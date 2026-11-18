@@ -1,9 +1,10 @@
-import { NodeArray, nodeToArray } from "../utilities/nodeToArray.js";
+import { nodeToArray } from "../utilities/nodeToArray.js";
+import type { NodeChild } from "./NodeRenderer.js";
 import { Renderer } from "./Renderer.js";
 
 export class DOMRenderer extends Renderer {
 
-    nodeArray: NodeArray | NodeArray[] = [];
+    nodeArray: NodeChild = [];
     content: Element;
 
     static getTemplate(content: string) {

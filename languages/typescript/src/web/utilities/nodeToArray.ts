@@ -1,37 +1,37 @@
 import { stringToDocument } from "./stringToDocument.js";
-import { toCamelCase } from "../../core/patterns/naming-conventions/toCamelCase.js";
+import type { NodeAttributes, NodeChild, NodeTemplate } from "../renderers/NodeRenderer.js";
 
-export type NodeArray = [string, Record<string, string>?, ...any[]];
-// Create a tree structure similar to React's element structure
-export const nodeToArray = (node: Node | Element | Document): NodeArray | NodeArray[] => {
+export type NodeArray = NodeTemplate;
+
+// Create a tree structure similar to React's element structure; the inverse of NodeRenderer.render
+// Node types are checked via nodeType rather than instanceof so nodes from other realms (iframes, jsdom) work
+export const nodeToArray = (node: string | Node): NodeChild => {
   if (typeof node === "string") {
     const doc = stringToDocument(node);
-    if (doc) {
-      // Convert the document to an array of nodes
-      return Array.from(doc.body.childNodes).map(child => nodeToArray(child) as NodeArray);
-    }
-  } else if (node instanceof Document && node.body) {
-    return nodeToArray(node.body);
-  } else if (node instanceof DocumentFragment) {
-    // If it's an DocumentFragment, convert it to a tree structure
-    return Array.from(node.children).map(child => nodeToArray(child) as NodeArray);
-
-  } else if (node instanceof Node) {
-    if (node.textContent && node.nodeType === Node.TEXT_NODE) {
-      // If it's a text node, return its text content
-      return [node.textContent];
-    } else if (node instanceof Element) {
-      // If it's a Node, convert it to a tree structure
-      return [
-        node.tagName,
-        Array.from(node.attributes || []).reduce((acc, attr) => {
-          const camelCasedName = toCamelCase(attr.name);
-          acc[camelCasedName] = attr.value;
-          return acc;
-        }, {} as Record<string, string>),
-        ...Array.from(node.childNodes).map<NodeArray>(child => nodeToArray(child) as NodeArray)
-      ];
-    }
+    return Array.from(doc.body.childNodes, nodeToArray);
   }
-  return []; // Return null for unsupported types
+
+  switch (node.nodeType) {
+    case Node.DOCUMENT_NODE:
+      const body = (node as Document).body;
+      return body ? nodeToArray(body) : null;
+    case Node.DOCUMENT_FRAGMENT_NODE:
+      return Array.from(node.childNodes, nodeToArray);
+    case Node.TEXT_NODE:
+      return node.textContent || null;
+    case Node.ELEMENT_NODE:
+      const element = node as Element;
+      return [
+        // localName keeps SVG casing (e.g. foreignObject) where tagName would be uppercased for HTML
+        element.localName,
+        Array.from(element.attributes).reduce((acc, attr) => {
+          acc[attr.name] = attr.value;
+          return acc;
+        }, {} as NodeAttributes),
+        ...Array.from(element.childNodes, nodeToArray)
+      ];
+    default:
+      // Comments, processing instructions, etc. have no template representation
+      return null;
+  }
 }
