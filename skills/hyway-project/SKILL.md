@@ -199,3 +199,6 @@ Common to all: pnpm workspace, `strict` TypeScript, ESLint + Prettier, `.nvmrc`,
 
 ## TODO
 - Add example workflow and config templates under `skills/hyway-project/templates/`
+- Define comment-level details and supporting-document options per level
+- Add a refactor-to-standards checklist
+- See `skills/README.md` for the full TODO list
