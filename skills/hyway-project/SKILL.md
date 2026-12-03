@@ -5,7 +5,7 @@ description: Build, maintain, or refactor a project to my preferred conventions:
 
 # Hyway Project
 
-> Status: in progress (folder structure and clean-code conventions done). See `skills/README.md` for the plan.
+> Status: in progress (folder structure, clean-code conventions and CI/CD done). See `skills/README.md` for the plan.
 
 ## Scope
 - Domain-based file structure
@@ -126,6 +126,36 @@ pnpm-workspace.yaml
 ### Tooling
 - ESLint, Prettier and `tsc --noEmit` run via pnpm scripts (`lint`, `format`, `typecheck`, `test`) and in CI.
 
+## CI/CD workflows
+
+All workflows live in `.github/workflows/` and use pnpm with caching. Pin action versions to a major tag (or SHA for third-party actions) and set least-privilege `permissions`.
+
+### CI (every project): `ci.yml`
+- Triggers: `pull_request` and `push` to `main`.
+- Steps: checkout, `pnpm/action-setup`, `actions/setup-node` (`cache: pnpm`, Node from `.nvmrc` or `package.json` `engines`), `pnpm install --frozen-lockfile`, then `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- `concurrency` group per ref with `cancel-in-progress: true`.
+- `permissions: contents: read`.
+
+### GitHub Pages (public repos only): `pages.yml`
+- Trigger: `push` to `main` plus `workflow_dispatch`.
+- Build job: install, build static output (Astro `dist/`, Next.js with `output: 'export'` to `out/`, Stencil docs or storybook), then `actions/upload-pages-artifact`.
+- Deploy job: `needs: build`, `actions/deploy-pages`, `environment: github-pages`.
+- Permissions: `contents: read`, `pages: write`, `id-token: write`.
+- Set the framework base path (`base` in Astro, `basePath` in Next.js) for project sites served at `/<repo>/`.
+- Skip for private repos and for apps that need a server (Strapi, Next.js with SSR).
+
+### Docker / container registry: `docker.yml`
+- Triggers: `push` to `main`, version tags `v*`, and `workflow_dispatch`; build without pushing on pull requests.
+- Steps: `docker/setup-buildx-action`, `docker/login-action` (default registry GHCR with `GITHUB_TOKEN`), `docker/metadata-action` for tags and labels, `docker/build-push-action` with `cache-from/to: type=gha`.
+- Permissions: `contents: read`, `packages: write`.
+- Tags: `latest` on `main`, semver on tags, short SHA always.
+- Use a multi-stage `Dockerfile`: pnpm install and build stage, then a slim runtime stage running as a non-root user; add a `.dockerignore`.
+- Best fit for Strapi and Next.js (standalone output) servers.
+
+### Conventions
+- Never commit secrets; use repository or environment secrets and OIDC where possible.
+- Enable Dependabot for `github-actions`, `npm` and `docker` ecosystems.
+- Per-framework build output: Astro `dist/`, Next.js `.next/` or `out/`, Stencil `dist/` and `www/`, Strapi `build/` plus server.
+
 ## TODO
-- Define CI workflows (Pages, Docker) in detail
 - Document per-framework setup steps
