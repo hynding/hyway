@@ -25,7 +25,7 @@ Works effectively and efficiently with my [savig](https://github.com/hynding/sav
 | --- | --- |
 | hyway-project | Drafted (templates pending) |
 | hyway-review | Drafted |
-| hyway-savig | Planned |
+| hyway-savig | Drafted (recipes pending) |
 
 ## Open questions
 
