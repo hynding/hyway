@@ -5,7 +5,7 @@ description: Build, maintain, or refactor a project to my preferred conventions:
 
 # Hyway Project
 
-> Status: in progress (folder structure, clean-code conventions and CI/CD done). See `skills/README.md` for the plan.
+> Status: drafted (structure, clean code, CI/CD, framework setup); templates pending. See `skills/README.md` for the plan.
 
 ## Scope
 - Domain-based file structure
@@ -157,5 +157,45 @@ All workflows live in `.github/workflows/` and use pnpm with caching. Pin action
 - Enable Dependabot for `github-actions`, `npm` and `docker` ecosystems.
 - Per-framework build output: Astro `dist/`, Next.js `.next/` or `out/`, Stencil `dist/` and `www/`, Strapi `build/` plus server.
 
+## Framework setup
+
+Common to all: pnpm workspace, `strict` TypeScript, ESLint + Prettier, `.nvmrc`, `.editorconfig`, and the `lint`, `format`, `typecheck`, `test`, `build` scripts that CI calls. Prefer official scaffolding and check current docs for exact flags.
+
+### pnpm
+- Create with `pnpm init`; set `"packageManager": "pnpm@<version>"` and `engines.node`.
+- Monorepo: `pnpm-workspace.yaml` with `apps/*` and `packages/*`; internal deps use `workspace:*`.
+- Root scripts delegate with `pnpm -r` or `pnpm --filter <pkg>`.
+- Commit `pnpm-lock.yaml`; CI installs with `--frozen-lockfile`.
+
+### TypeScript
+- Root `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `isolatedModules`) extended by each package.
+- Path aliases `@domains/*` and `@shared/*`; use project references for library packages.
+- Run `tsc --noEmit` as `typecheck`.
+
+### Next.js
+- Scaffold: `pnpm create next-app@latest --ts --eslint --app --src-dir`.
+- Keep `src/app` routes thin; domains in `src/domains/*`.
+- `output: 'export'` for Pages, `output: 'standalone'` for Docker.
+- Use server components by default; add `'use client'` only at leaves that need it.
+
+### Astro
+- Scaffold: `pnpm create astro@latest` (strict TypeScript template).
+- `src/pages` for routes only; domains in `src/domains/*`; content collections for content.
+- Set `site` and `base` for Pages; add UI framework integrations only when needed.
+- Static output by default; adapter only for SSR.
+
+### Stencil
+- Scaffold: `pnpm create stencil` (component starter) in `packages/ui`.
+- One folder per component (`.tsx`, `.css`, `.spec.tsx`, `.e2e.ts`), shadow DOM, a shared tag prefix (e.g. `hy-`).
+- Enable docs and framework output targets (React/Angular wrappers) when consumed by apps.
+- Publish or consume via `workspace:*`.
+
+### Strapi
+- Scaffold: `pnpm create strapi@latest` in `apps/cms` (TypeScript).
+- Keep `src/api/<domain>` with content-type, controller, service and route; shared components in `src/components`.
+- Config via `config/*.ts` reading environment variables; commit `.env.example`, never `.env`.
+- Use Postgres in production (SQLite for local only); persist uploads outside the container.
+- Deploy via Docker; do not publish to Pages.
+
 ## TODO
-- Document per-framework setup steps
+- Add example workflow and config templates under `skills/hyway-project/templates/`
