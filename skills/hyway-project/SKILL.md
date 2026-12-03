@@ -5,7 +5,7 @@ description: Build, maintain, or refactor a project to my preferred conventions:
 
 # Hyway Project
 
-> Status: in progress (folder structure done). See `skills/README.md` for the plan.
+> Status: in progress (folder structure and clean-code conventions done). See `skills/README.md` for the plan.
 
 ## Scope
 - Domain-based file structure
@@ -89,7 +89,43 @@ pnpm-workspace.yaml
 3. Add boundary lint rules, then run build, lint and tests after each move.
 4. Keep commits small: moves only, no behavior changes.
 
+## Clean-code conventions
+
+### Naming
+- Names reveal intent; avoid abbreviations, encodings and noise words (`data`, `info`, `manager`).
+- Booleans read as questions (`isActive`, `hasAccess`); functions are verbs, types are nouns.
+- One word per concept across the codebase.
+
+### Functions
+- Small, do one thing, one level of abstraction.
+- At most 3 parameters; group more into a typed object.
+- No boolean flag arguments; split into two functions.
+- Prefer pure functions; separate commands (change state) from queries (return values).
+- Use early returns and guard clauses instead of deep nesting.
+
+### Structure and design
+- Single responsibility per module; depend on abstractions at domain boundaries.
+- DRY after the third repetition, not before; prefer duplication over the wrong abstraction.
+- Composition over inheritance.
+- No magic numbers or strings; use named constants or enums.
+- Delete dead code; version control remembers it.
+
+### TypeScript
+- `strict` mode on; no `any` (use `unknown` and narrow).
+- Model states with discriminated unions; make illegal states unrepresentable.
+- Prefer `readonly` and immutability; validate external input at the boundary.
+
+### Errors
+- Throw or return typed errors; never swallow them silently.
+- Fail fast with clear messages; handle errors at the layer that can act on them.
+
+### Tests
+- Fast, independent, repeatable; one behavior per test, named by behavior.
+- Test public APIs of a domain, not internals.
+
+### Tooling
+- ESLint, Prettier and `tsc --noEmit` run via pnpm scripts (`lint`, `format`, `typecheck`, `test`) and in CI.
+
 ## TODO
-- Define clean-code conventions
 - Define CI workflows (Pages, Docker) in detail
 - Document per-framework setup steps
