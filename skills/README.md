@@ -23,7 +23,7 @@ Works effectively and efficiently with my [savig](https://github.com/hynding/sav
 
 | Skill | Status |
 | --- | --- |
-| hyway-project | Planned |
+| hyway-project | In progress (folder structure drafted) |
 | hyway-review | Planned |
 | hyway-savig | Planned |
 

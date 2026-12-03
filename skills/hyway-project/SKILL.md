@@ -5,7 +5,7 @@ description: Build, maintain, or refactor a project to my preferred conventions:
 
 # Hyway Project
 
-> Status: stub. See `skills/README.md` for the plan.
+> Status: in progress (folder structure done). See `skills/README.md` for the plan.
 
 ## Scope
 - Domain-based file structure
@@ -29,7 +29,67 @@ description: Build, maintain, or refactor a project to my preferred conventions:
 - Standard
 - Verbose
 
+## Domain-based folder structure
+
+Organize by business domain (what the code is about), not by technical layer (what the code is).
+
+### Principles
+1. **Group by domain, then by role.** `orders/order.service.ts`, not `services/order.service.ts`.
+2. **Colocate.** Keep a domain's components, logic, types, tests, styles and docs together; things that change together live together.
+3. **Public API per domain.** Each domain exposes an `index.ts` barrel; other domains import only from it, never from its internals.
+4. **One-way dependencies.** `app` -> `domains` -> `shared`. Domains must not import from `app`; avoid cycles between domains. Enforce with lint rules (e.g. `eslint-plugin-boundaries` or `import/no-restricted-paths`).
+5. **Shared is small and generic.** Only domain-agnostic code goes in `shared/` (ui primitives, utils, config). Promote code there only after a second real consumer exists.
+6. **Name by ubiquitous language.** Use the terms the business uses; singular domain names are fine, but be consistent.
+7. **Shallow nesting.** Max about 3 levels inside a domain; split into subdomains when a folder exceeds ~10 files.
+8. **Tests next to code** (`*.test.ts`); end-to-end tests at the repo root or per app.
+9. **Consistent file naming:** `kebab-case` files, `<name>.<role>.ts` suffixes (`.service`, `.model`, `.types`, `.test`).
+10. **Package boundaries in monorepos.** Use pnpm workspaces: `apps/*` for deployables, `packages/*` for libraries.
+
+### Reference layout (pnpm monorepo)
+```
+apps/
+  web/                    # Next.js or Astro app
+    src/
+      app/                # routing, composition, providers (thin)
+      domains/
+        orders/
+          components/
+          order.service.ts
+          order.types.ts
+          order.test.ts
+          index.ts        # public API
+        catalog/
+      shared/
+        ui/
+        lib/
+        config/
+  cms/                    # Strapi (src/api/<domain> is already domain-based)
+packages/
+  ui/                     # Stencil component library
+  shared/                 # cross-app types and utilities
+pnpm-workspace.yaml
+```
+
+### Framework mapping
+- **Next.js:** keep `app/` routes thin; they compose from `domains/*`. Use private folders (`_components`) and route groups `(group)` for organization without affecting URLs.
+- **Astro:** `src/pages` only routes; domain components, content and logic in `src/domains/*`.
+- **Strapi:** keep its `src/api/<domain>` convention; share code via `src/components` and workspace packages.
+- **Stencil:** one folder per component (`components/<name>/`) with tsx, css, spec and e2e files; group by domain in larger libraries.
+- **TypeScript:** configure path aliases (`@domains/*`, `@shared/*`) and project references for packages.
+
+### Anti-patterns
+- Top-level `components/`, `services/`, `utils/` or `helpers/` dumping grounds
+- Cross-domain deep imports (`orders/internal/x` from `catalog`)
+- A `shared/` folder that grows into a second app
+- Domains named after technology (`redux`, `api`) instead of the business
+
+### Refactoring to this structure
+1. Identify domains from the nouns and features in the code and docs.
+2. Move one domain at a time, adding its `index.ts` and updating imports.
+3. Add boundary lint rules, then run build, lint and tests after each move.
+4. Keep commits small: moves only, no behavior changes.
+
 ## TODO
-- Define the folder structure rules
-- Define comment levels
-- Define supported frameworks/packages and deploy targets
+- Define clean-code conventions
+- Define CI workflows (Pages, Docker) in detail
+- Document per-framework setup steps
