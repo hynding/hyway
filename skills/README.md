@@ -31,4 +31,4 @@ Works effectively and efficiently with my [savig](https://github.com/hynding/sav
 
 - ~~Which frameworks/packages should `hyway-project` support first?~~ Answered: pnpm, TypeScript, Stencil, Next.js, Strapi, Astro.
 - ~~What comment levels should be offered?~~ Answered: None, Minimal, Standard, Verbose.
-- Which deployment targets beyond GitHub Pages?
+- ~~Which deployment targets beyond GitHub Pages?~~ Answered: Docker/container registry.
