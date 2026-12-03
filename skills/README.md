@@ -24,7 +24,7 @@ Works effectively and efficiently with my [savig](https://github.com/hynding/sav
 | Skill | Status |
 | --- | --- |
 | hyway-project | Drafted (templates pending) |
-| hyway-review | Planned |
+| hyway-review | Drafted |
 | hyway-savig | Planned |
 
 ## Open questions
