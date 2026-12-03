@@ -14,6 +14,20 @@ description: Build, maintain, or refactor a project to my preferred conventions:
 - Comment and supporting-document levels when generating code
 - Framework and package support for implementing, updating and refactoring to standards
 
+## Initial framework/package support
+- pnpm (package manager)
+- TypeScript
+- Stencil
+- Next.js
+- Strapi
+- Astro
+
+## Comment levels
+- None
+- Minimal
+- Standard
+- Verbose
+
 ## TODO
 - Define the folder structure rules
 - Define comment levels
