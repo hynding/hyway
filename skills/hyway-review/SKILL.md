@@ -1,0 +1,85 @@
+---
+name: hyway-review
+description: Assist code reviews with strict adherence to clean-code principles. Use when reviewing a diff, pull request, or file for readability, design, naming, function size, error handling, tests, and structure.
+---
+
+# Hyway Review
+
+> Status: drafted. See `skills/README.md` for the plan. Conventions are shared with `hyway-project`.
+
+## Approach
+1. Read the whole diff and the surrounding code before commenting.
+2. Review strictly against the checklist below; cite file and line for every finding.
+3. Report only findings that matter; no praise padding, no restating the diff.
+4. Propose a concrete fix for each finding; show a short snippet when it clarifies.
+5. Do not change code unless asked; review is read-only by default.
+
+## Severity
+- **Blocker:** bug, security issue, data loss, broken contract, missing error handling on a critical path.
+- **Major:** clean-code violation that harms maintainability (large function, wrong abstraction, hidden coupling, untested behavior).
+- **Minor:** naming, small readability, consistency.
+- **Nit:** optional preference; label it as such and keep it rare.
+
+Strict mode: Blockers and Majors must be resolved before approval; Minors should be resolved or justified.
+
+## Checklist
+
+### Naming
+- Names reveal intent; no abbreviations, encodings or noise words (`data`, `info`, `manager`).
+- Booleans read as questions; functions are verbs; types are nouns.
+- One word per concept across the codebase.
+
+### Functions
+- Small, one thing, one level of abstraction.
+- At most 3 parameters; no boolean flag arguments.
+- Commands and queries separated; side effects explicit.
+- Guard clauses and early returns instead of deep nesting.
+
+### Design
+- Single responsibility per module; dependencies point inward (`app` -> `domains` -> `shared`).
+- No cross-domain deep imports; domains use each other's `index.ts` only.
+- No duplication of knowledge; no premature abstraction either.
+- No magic numbers or strings; no dead or commented-out code.
+- Composition over inheritance.
+
+### TypeScript
+- No `any`, unchecked casts or non-null assertions without justification.
+- Discriminated unions model states; external input validated at the boundary.
+- `readonly` and immutability preferred.
+
+### Errors
+- No swallowed errors or empty `catch`; messages are actionable.
+- Errors handled at the layer that can act on them.
+
+### Comments
+- Comments explain why, not what; stale or redundant comments are findings.
+- Match the comment level chosen for the project (None, Minimal, Standard, Verbose).
+
+### Tests
+- New behavior and bug fixes have tests; each test checks one behavior and is named by it.
+- Tests are fast, independent and avoid testing internals.
+
+### Structure and tooling
+- Files live in the right domain; naming follows `<name>.<role>.ts`.
+- Lint, typecheck, test and build pass; CI workflow changes are least-privilege and pinned.
+- No secrets or generated artifacts committed.
+
+## Output format
+```
+## Summary
+<1-3 sentences: overall verdict and biggest risk>
+
+## Findings
+### Blocker
+- `path/file.ts:42` <issue>. Why it matters. Fix: <suggestion>
+### Major
+...
+### Minor
+...
+### Nit
+...
+
+## Verdict
+Approve | Approve with minor changes | Request changes
+```
+Omit empty severity sections. Request changes if any Blocker or Major remains.
