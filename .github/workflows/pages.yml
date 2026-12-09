@@ -1,7 +1,8 @@
 name: Deploy site
 
-# Manual trigger only: run from the Actions tab. Add a `push` trigger once you're happy with it.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
