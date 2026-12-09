@@ -1,5 +1,5 @@
 {
   "name": "hyway-games",
   "private": true,
-  "workspaces": ["shared/typescript", "2048/typescript", "snake/typescript"]
+  "workspaces": ["2048/typescript", "snake/typescript"]
 }

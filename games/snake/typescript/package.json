@@ -6,10 +6,11 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "pretest": "tsc -b ../../../languages/typescript/tsconfig.esm.json --force",
     "test": "node --test src/"
   },
   "dependencies": {
-    "@hyway/game-core": "*"
+    "hyway": "file:../../../languages/typescript"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

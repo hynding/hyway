@@ -1,0 +1,6 @@
+[package]
+name = "hyway-core"
+version = "0.1.0"
+edition = "2021"
+description = "Dependency-free core utilities (Rust counterpart of hyway/core)"
+license = "MIT"

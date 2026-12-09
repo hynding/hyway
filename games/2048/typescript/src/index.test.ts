@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canMove, continueGame, createRng, fromGrid, move, newGame, slide, toGrid } from "./index.ts";
+import { getSeededRandom as createRng } from "hyway/core";
+import { canMove, continueGame, fromGrid, move, newGame, slide, toGrid } from "./index.ts";
 
 test("slides and merges once per pair", () => {
   const s = fromGrid([[2, 2, 2, 2], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);

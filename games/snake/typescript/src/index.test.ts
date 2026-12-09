@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRng, newGame, setDirection, start, tick, tickIntervalMs, togglePause } from "./index.ts";
+import { getSeededRandom as createRng } from "hyway/core";
+import { newGame, setDirection, start, tick, tickIntervalMs, togglePause } from "./index.ts";
 import type { GameState } from "./index.ts";
 
 const rng = createRng(1);

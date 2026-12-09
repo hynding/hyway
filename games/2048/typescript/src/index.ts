@@ -3,11 +3,17 @@
  * and a list of events a renderer can use to drive animations.
  */
 
-import { createRng, pickRandom } from "@hyway/game-core";
-import type { Direction, Rng } from "@hyway/game-core";
+import {
+  getMergedLineArray,
+  getRandomBoolean,
+  getRandomInteger,
+  getRandomItemFromArray,
+  getUnoccupiedIndicesArray,
+} from "hyway/core";
+import type { Direction } from "hyway/core";
 
-export { createRng };
-export type { Direction, Rng };
+export type { Direction };
+export type Rng = () => number; // returns [0, 1)
 
 export interface Position {
   row: number;
@@ -77,7 +83,7 @@ export function newGame(rng: Rng = Math.random, options: Options = {}, best = 0)
   };
   const events: GameEvent[] = [];
   const extra = options.extraStartTiles ?? DEFAULTS.extraStartTiles;
-  const extraCount = options.randomStartTiles ? Math.floor(rng() * (extra + 1)) : extra;
+  const extraCount = options.randomStartTiles ? getRandomInteger(0, extra, rng) : extra;
   const count = (options.startTiles ?? DEFAULTS.startTiles) + extraCount;
   for (let i = 0; i < count; i++) {
     const spawned = spawnTile(state, rng, options);
@@ -110,19 +116,18 @@ export function fromGrid(grid: number[][], score = 0, options: Options = {}): Ga
 }
 
 export function emptyCells(state: GameState): Position[] {
-  const occupied = new Set(state.tiles.map((t) => t.row * state.size + t.col));
-  const out: Position[] = [];
-  for (let i = 0; i < state.size * state.size; i++) {
-    if (!occupied.has(i)) out.push({ row: Math.floor(i / state.size), col: i % state.size });
-  }
-  return out;
+  const n = state.size;
+  return getUnoccupiedIndicesArray(n * n, state.tiles.map((t) => t.row * n + t.col)).map((i) => ({
+    row: Math.floor(i / n),
+    col: i % n,
+  }));
 }
 
 export function spawnTile(state: GameState, rng: Rng, options: Options = {}): MoveResult {
   const cells = emptyCells(state);
   if (cells.length === 0) return { state, moved: false, scoreGained: 0, events: [] };
-  const at = pickRandom(cells, rng)!;
-  const value = rng() < (options.fourChance ?? DEFAULTS.fourChance) ? 4 : 2;
+  const at = getRandomItemFromArray(cells, rng)!;
+  const value = getRandomBoolean(options.fourChance ?? DEFAULTS.fourChance, rng) ? 4 : 2;
   const tile: Tile = { id: state.nextId, value, row: at.row, col: at.col };
   return {
     state: { ...state, tiles: [...state.tiles, tile], nextId: state.nextId + 1 },
@@ -152,27 +157,26 @@ export function slide(state: GameState, direction: Direction): MoveResult {
   let nextId = state.nextId;
 
   for (let line = 0; line < n; line++) {
-    const queue: Tile[] = [];
-    for (let pos = 0; pos < n; pos++) {
+    const cells = Array.from({ length: n }, (_, pos) => {
       const p = coord(line, pos);
-      const t = byCell.get(p.row * n + p.col);
-      if (t) queue.push(t);
-    }
-    let target = 0;
-    for (let i = 0; i < queue.length; i++, target++) {
-      const a = queue[i];
+      return byCell.get(p.row * n + p.col) ?? null;
+    });
+    const merged = getMergedLineArray(
+      cells,
+      (a, b) => a.value === b.value,
+      (a, b) => ({ ...a, value: a.value + b.value }),
+    );
+    merged.forEach(({ value, sources }, target) => {
       const dest = coord(line, target);
-      const b = queue[i + 1];
-      if (b && b.value === a.value) {
-        const value = a.value * 2;
-        const merged: Tile = { id: nextId++, value, row: dest.row, col: dest.col };
-        tiles.push(merged);
-        scoreGained += value;
+      const [a, b] = sources.map((src) => cells[src]!);
+      if (b) {
+        const tile: Tile = { id: nextId++, value: value.value, row: dest.row, col: dest.col };
+        tiles.push(tile);
+        scoreGained += tile.value;
         events.push({ type: "move", id: a.id, from: { row: a.row, col: a.col }, to: dest });
         events.push({ type: "move", id: b.id, from: { row: b.row, col: b.col }, to: dest });
-        events.push({ type: "merge", ids: [a.id, b.id], into: merged.id, at: dest, value });
+        events.push({ type: "merge", ids: [a.id, b.id], into: tile.id, at: dest, value: tile.value });
         moved = true;
-        i++;
       } else {
         tiles.push({ ...a, row: dest.row, col: dest.col });
         if (a.row !== dest.row || a.col !== dest.col) {
@@ -180,7 +184,7 @@ export function slide(state: GameState, direction: Direction): MoveResult {
           events.push({ type: "move", id: a.id, from: { row: a.row, col: a.col }, to: dest });
         }
       }
-    }
+    });
   }
   if (!moved) return { state, moved: false, scoreGained: 0, events: [] };
   const score = state.score + scoreGained;

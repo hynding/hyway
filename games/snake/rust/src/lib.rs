@@ -3,14 +3,14 @@
 
 use std::collections::VecDeque;
 
-pub use game_core::{Direction, Rng, SeededRng};
-use game_core::pick_random;
+use hyway_core::data_structures::arrays::{random_item, unoccupied_indices};
+use hyway_core::data_structures::grids::{is_point_in_grid, stepped_point, wrapped_point};
+use hyway_core::math::geometry::queue_direction;
+use hyway_core::math::ramp::ramped_number;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Point {
-    pub x: i32,
-    pub y: i32,
-}
+pub use hyway_core::data_structures::grids::GridPoint as Point;
+pub use hyway_core::math::geometry::Direction;
+pub use hyway_core::math::random::{Rng, SeededRng};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
@@ -128,38 +128,35 @@ impl GameState {
         if !matches!(self.status, Status::Ready | Status::Playing) {
             return false;
         }
-        let last = self.input_queue.back().copied().unwrap_or(self.direction);
-        if dir == last || dir == last.opposite() || self.input_queue.len() >= self.options.input_buffer {
-            return false;
+        let queued = queue_direction(&mut self.input_queue, self.direction, dir, self.options.input_buffer);
+        if queued {
+            self.status = Status::Playing;
         }
-        self.input_queue.push_back(dir);
-        self.status = Status::Playing;
-        true
+        queued
     }
 
     /// Milliseconds between ticks; speeds up as food is eaten.
     pub fn tick_interval_ms(&self) -> u32 {
         let o = &self.options;
-        o.base_interval_ms
-            .saturating_sub(self.food_eaten.saturating_mul(o.speedup_ms))
-            .max(o.min_interval_ms)
+        ramped_number(
+            o.base_interval_ms as i64,
+            o.min_interval_ms as i64,
+            -(o.speedup_ms as i64),
+            self.food_eaten as i64,
+        ) as u32
     }
 
     pub fn empty_cells(&self) -> Vec<Point> {
-        let mut out = Vec::new();
-        for y in 0..self.options.height {
-            for x in 0..self.options.width {
-                let p = Point { x, y };
-                if !self.snake.contains(&p) {
-                    out.push(p);
-                }
-            }
-        }
-        out
+        let w = self.options.width;
+        let occupied = self.snake.iter().map(|p| (p.y * w + p.x) as usize);
+        unoccupied_indices((w * self.options.height) as usize, occupied)
+            .into_iter()
+            .map(|i| Point { x: i as i32 % w, y: i as i32 / w })
+            .collect()
     }
 
     fn place_food(&self, rng: &mut impl Rng) -> Option<Point> {
-        pick_random(&self.empty_cells(), rng).copied()
+        random_item(&self.empty_cells(), rng).copied()
     }
 
     /// Advances the game one step. No-op unless status is `Playing`.
@@ -169,14 +166,12 @@ impl GameState {
         }
         let direction = self.input_queue.pop_front().unwrap_or(self.direction);
         self.direction = direction;
-        let (dx, dy) = direction.delta();
         let o = self.options;
-        let old = self.snake[0];
-        let mut head = Point { x: old.x + dx, y: old.y + dy };
+        let mut head = stepped_point(self.snake[0], direction);
 
         if o.wrap {
-            head = Point { x: (head.x + o.width) % o.width, y: (head.y + o.height) % o.height };
-        } else if head.x < 0 || head.y < 0 || head.x >= o.width || head.y >= o.height {
+            head = wrapped_point(head, o.width, o.height);
+        } else if !is_point_in_grid(head, o.width, o.height) {
             return self.die(DeathReason::Wall);
         }
 

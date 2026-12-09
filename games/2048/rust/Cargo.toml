@@ -8,4 +8,4 @@ name = "game_2048"
 path = "src/lib.rs"
 
 [dependencies]
-game-core = { path = "../../shared/rust" }
+hyway-core = { path = "../../../languages/rust/core" }

@@ -3,11 +3,19 @@
  * on its own timer (see `tickIntervalMs`) and renders the returned state.
  */
 
-import { createRng, DELTAS, OPPOSITE, pickRandom } from "@hyway/game-core";
-import type { Direction, Rng } from "@hyway/game-core";
+import {
+  getDirectionQueueArray,
+  getRampedNumber,
+  getRandomItemFromArray,
+  getSteppedPoint,
+  getUnoccupiedIndicesArray,
+  getWrappedPoint,
+  isPointInGrid,
+} from "hyway/core";
+import type { Direction } from "hyway/core";
 
-export { createRng };
-export type { Direction, Rng };
+export type { Direction };
+export type Rng = () => number; // returns [0, 1)
 
 export interface Point {
   x: number;
@@ -117,31 +125,27 @@ export function togglePause(state: GameState): GameState {
  */
 export function setDirection(state: GameState, dir: Direction): GameState {
   if (state.status !== "ready" && state.status !== "playing") return state;
-  const last = state.inputQueue.length ? state.inputQueue[state.inputQueue.length - 1] : state.direction;
-  if (dir === last || dir === OPPOSITE[last]) return state;
-  if (state.inputQueue.length >= state.options.inputBuffer) return state;
-  return { ...state, inputQueue: [...state.inputQueue, dir], status: "playing" };
+  const inputQueue = getDirectionQueueArray(state.inputQueue, state.direction, dir, state.options.inputBuffer);
+  if (inputQueue === state.inputQueue) return state;
+  return { ...state, inputQueue: [...inputQueue], status: "playing" };
 }
 
 /** Milliseconds between ticks for the current progress; speeds up as food is eaten. */
 export function tickIntervalMs(state: GameState): number {
   const o = state.options;
-  return Math.max(o.minIntervalMs, o.baseIntervalMs - state.foodEaten * o.speedupMs);
+  return getRampedNumber(o.baseIntervalMs, o.minIntervalMs, -o.speedupMs, state.foodEaten);
 }
 
 export function emptyCells(state: GameState): Point[] {
-  const taken = new Set(state.snake.map((p) => p.y * state.width + p.x));
-  const out: Point[] = [];
-  for (let y = 0; y < state.height; y++) {
-    for (let x = 0; x < state.width; x++) {
-      if (!taken.has(y * state.width + x)) out.push({ x, y });
-    }
-  }
-  return out;
+  const w = state.width;
+  return getUnoccupiedIndicesArray(w * state.height, state.snake.map((p) => p.y * w + p.x)).map((i) => ({
+    x: i % w,
+    y: Math.floor(i / w),
+  }));
 }
 
 function placeFood(state: GameState, rng: Rng): Point | null {
-  return pickRandom(emptyCells(state), rng);
+  return getRandomItemFromArray(emptyCells(state), rng);
 }
 
 /** Advances the game one step. No-op unless status is "playing". */
@@ -150,12 +154,11 @@ export function tick(state: GameState, rng: Rng = Math.random): TickResult {
 
   const [queued, ...rest] = state.inputQueue;
   const direction = queued ?? state.direction;
-  const d = DELTAS[direction];
-  let head: Point = { x: state.snake[0].x + d.x, y: state.snake[0].y + d.y };
+  let head: Point = getSteppedPoint(state.snake[0], direction);
 
   if (state.wrap) {
-    head = { x: (head.x + state.width) % state.width, y: (head.y + state.height) % state.height };
-  } else if (head.x < 0 || head.y < 0 || head.x >= state.width || head.y >= state.height) {
+    head = getWrappedPoint(head, state.width, state.height);
+  } else if (!isPointInGrid(head, state.width, state.height)) {
     return die(state, direction, rest, "wall");
   }
 

@@ -1,8 +1,11 @@
 //! 2048 game logic. Pure and UI-agnostic: every operation returns a new
 //! state plus a list of events a renderer can use to drive animations.
 
-pub use game_core::{Direction, Rng, SeededRng};
-use game_core::pick_random;
+use hyway_core::data_structures::arrays::{merged_line, random_item, unoccupied_indices};
+use hyway_core::math::random::{random_boolean, random_integer};
+
+pub use hyway_core::math::geometry::Direction;
+pub use hyway_core::math::random::{Rng, SeededRng};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Position {
@@ -85,7 +88,7 @@ impl GameState {
         let mut state = Self::empty(options, best);
         let mut events = Vec::new();
         let extra = if options.random_start_tiles {
-            ((rng.next_f64() * (options.extra_start_tiles + 1) as f64) as usize).min(options.extra_start_tiles)
+            random_integer(0, options.extra_start_tiles as i64, rng) as usize
         } else {
             options.extra_start_tiles
         };
@@ -135,16 +138,12 @@ impl GameState {
     }
 
     pub fn empty_cells(&self) -> Vec<Position> {
-        let grid = self.to_grid();
-        let mut out = Vec::new();
-        for (r, row) in grid.iter().enumerate() {
-            for (c, &v) in row.iter().enumerate() {
-                if v == 0 {
-                    out.push(Position { row: r, col: c });
-                }
-            }
-        }
-        out
+        let n = self.size;
+        let occupied = self.tiles.iter().map(|t| t.pos.row * n + t.pos.col);
+        unoccupied_indices(n * n, occupied)
+            .into_iter()
+            .map(|i| Position { row: i / n, col: i % n })
+            .collect()
     }
 
     pub fn can_move(&self) -> bool {
@@ -166,8 +165,8 @@ impl GameState {
         if cells.is_empty() {
             return None;
         }
-        let at = *pick_random(&cells, rng)?;
-        let value = if rng.next_f64() < self.options.four_chance { 4 } else { 2 };
+        let at = *random_item(&cells, rng)?;
+        let value = if random_boolean(self.options.four_chance, rng) { 4 } else { 2 };
         let id = self.next_id;
         self.next_id += 1;
         self.tiles.push(Tile { id, value, pos: at });
@@ -195,39 +194,34 @@ impl GameState {
         let mut next_id = self.next_id;
 
         for line in 0..n {
-            let queue: Vec<Tile> = (0..n)
-                .filter_map(|p| {
+            let cells: Vec<Option<Tile>> = (0..n)
+                .map(|p| {
                     let c = coord(line, p);
                     by_cell[c.row * n + c.col]
                 })
                 .collect();
-            let (mut i, mut target) = (0, 0);
-            while i < queue.len() {
-                let a = queue[i];
+            let merged = merged_line(&cells, |a, b| a.value == b.value, |a, b| Tile { value: a.value + b.value, ..*a });
+            for (target, entry) in merged.iter().enumerate() {
                 let dest = coord(line, target);
-                match queue.get(i + 1) {
-                    Some(b) if b.value == a.value => {
-                        let value = a.value * 2;
-                        let id = next_id;
-                        next_id += 1;
-                        tiles.push(Tile { id, value, pos: dest });
-                        gained += value;
-                        events.push(Event::Move { id: a.id, from: a.pos, to: dest });
-                        events.push(Event::Move { id: b.id, from: b.pos, to: dest });
-                        events.push(Event::Merge { ids: [a.id, b.id], into: id, at: dest, value });
+                let a = cells[entry.sources[0]].unwrap();
+                if let Some(&bi) = entry.sources.get(1) {
+                    let b = cells[bi].unwrap();
+                    let value = entry.value.value;
+                    let id = next_id;
+                    next_id += 1;
+                    tiles.push(Tile { id, value, pos: dest });
+                    gained += value;
+                    events.push(Event::Move { id: a.id, from: a.pos, to: dest });
+                    events.push(Event::Move { id: b.id, from: b.pos, to: dest });
+                    events.push(Event::Merge { ids: [a.id, b.id], into: id, at: dest, value });
+                    moved = true;
+                } else {
+                    tiles.push(Tile { pos: dest, ..a });
+                    if a.pos != dest {
                         moved = true;
-                        i += 2;
-                    }
-                    _ => {
-                        tiles.push(Tile { pos: dest, ..a });
-                        if a.pos != dest {
-                            moved = true;
-                            events.push(Event::Move { id: a.id, from: a.pos, to: dest });
-                        }
-                        i += 1;
+                        events.push(Event::Move { id: a.id, from: a.pos, to: dest });
                     }
                 }
-                target += 1;
             }
         }
         if !moved {
