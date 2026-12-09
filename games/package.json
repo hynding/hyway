@@ -1,0 +1,15 @@
+{
+  "name": "hyway-games",
+  "private": true,
+  "workspaces": [
+    "2048/typescript",
+    "snake/typescript"
+  ],
+  "scripts": {
+    "build:ui:2048": "node scripts/build-ui.mjs 2048",
+    "build:ui:snake": "node scripts/build-ui.mjs snake"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
