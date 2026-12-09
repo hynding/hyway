@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "lib": ["esnext", "dom"],
+    "types": ["node"],
+    "typeRoots": ["../languages/typescript/node_modules/@types"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": "../languages/typescript",
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["../languages/typescript/src/**/*.ts"]
+}
