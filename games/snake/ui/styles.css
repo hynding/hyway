@@ -1,0 +1,33 @@
+:root {
+  --bg: #4a752c;
+  --bar: #578a34;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #fff; font-family: Helvetica, Arial, sans-serif; }
+.game { max-width: 560px; margin: 0 auto; padding: 16px; }
+header { display: flex; align-items: center; gap: 12px; background: var(--bar); padding: 8px 12px; border-radius: 8px 8px 0 0; }
+h1 { margin: 0; font-size: 28px; flex: 1; }
+.score { font-size: 14px; text-transform: uppercase; }
+.score b { font-size: 22px; margin-left: 4px; }
+header button { background: rgba(0, 0, 0, 0.25); border: 0; border-radius: 6px; padding: 6px; cursor: pointer; }
+header button img { width: 22px; height: 22px; display: block; }
+.engine { font-size: 13px; }
+.engine a { color: #fff; }
+.stage { position: relative; }
+
+/* Cells are placed from --x/--y within a --cols x --rows grid, so any board size works. */
+.board { position: relative; overflow: hidden; touch-action: none; }
+.cell {
+  position: absolute;
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  left: calc(100% / var(--cols) * var(--x));
+  top: calc(100% / var(--rows) * var(--y));
+}
+.entities { position: absolute; inset: 0; }
+canvas.board { display: block; width: 100%; height: auto; }
+
+.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(0, 0, 0, 0.45); }
+.overlay[hidden] { display: none; }
+.overlay img { width: 64px; height: 64px; }
+.overlay p { margin: 0; font-size: 24px; font-weight: 700; text-align: center; }

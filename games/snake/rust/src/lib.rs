@@ -1,6 +1,9 @@
 //! Snake game logic. Tick-based, pure and UI-agnostic: the host calls `tick`
 //! on its own timer (see `tick_interval_ms`) and renders the resulting state.
 
+#[cfg(feature = "wasm")]
+pub mod wasm;
+
 use std::collections::VecDeque;
 
 use hyway_core::data_structures::arrays::{random_item, unoccupied_indices};

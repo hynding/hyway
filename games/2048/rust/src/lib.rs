@@ -1,6 +1,9 @@
 //! 2048 game logic. Pure and UI-agnostic: every operation returns a new
 //! state plus a list of events a renderer can use to drive animations.
 
+#[cfg(feature = "wasm")]
+pub mod wasm;
+
 use hyway_core::data_structures::arrays::{merged_line, random_item, unoccupied_indices};
 use hyway_core::math::random::{random_boolean, random_integer};
 

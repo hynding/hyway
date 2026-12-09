@@ -6,6 +6,12 @@ edition = "2021"
 [lib]
 name = "game_snake"
 path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 hyway-core = { path = "../../../languages/rust/core" }
+wasm-bindgen = { version = "0.2", optional = true }
+
+[features]
+# WebAssembly bindings for the browser UIs; build with scripts/build-ui.mjs.
+wasm = ["dep:wasm-bindgen"]

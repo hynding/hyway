@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snake · Canvas</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <main class="game">
+      <header>
+        <h1>Snake</h1>
+        <div class="score">Score <b id="score">0</b></div>
+        <button id="pause" aria-label="Pause"><img id="pause-icon" alt="" /></button>
+        <button id="restart" aria-label="Restart"><img id="restart-icon" alt="" /></button>
+      </header>
+      <p class="engine"><a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a></p>
+      <div class="stage">
+        <canvas id="board" class="board"></canvas>
+        <div id="overlay" class="overlay" hidden>
+          <img id="overlay-icon" alt="" />
+          <p id="overlay-text"></p>
+        </div>
+      </div>
+    </main>
+    <script type="module">
+      const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      import(`../dist/dom-canvas/${engine}.js`);
+    </script>
+  </body>
+</html>
