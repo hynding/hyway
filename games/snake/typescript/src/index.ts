@@ -3,8 +3,11 @@
  * on its own timer (see `tickIntervalMs`) and renders the returned state.
  */
 
-export type Direction = "up" | "down" | "left" | "right";
-export type Rng = () => number; // returns [0, 1)
+import { createRng, DELTAS, OPPOSITE, pickRandom } from "@hyway/game-core";
+import type { Direction, Rng } from "@hyway/game-core";
+
+export { createRng };
+export type { Direction, Rng };
 
 export interface Point {
   x: number;
@@ -69,32 +72,6 @@ const DEFAULTS: Required<Options> = {
   minIntervalMs: 60,
   speedupMs: 4,
 };
-
-const DELTAS: Record<Direction, Point> = {
-  up: { x: 0, y: -1 },
-  down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-  right: { x: 1, y: 0 },
-};
-
-const OPPOSITE: Record<Direction, Direction> = {
-  up: "down",
-  down: "up",
-  left: "right",
-  right: "left",
-};
-
-/** Deterministic seedable RNG (mulberry32) for tests and replays. */
-export function createRng(seed: number): Rng {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Creates a game in the "ready" status; call `start` to begin. */
 export function newGame(rng: Rng = Math.random, options: Options = {}): TickResult {
@@ -164,9 +141,7 @@ export function emptyCells(state: GameState): Point[] {
 }
 
 function placeFood(state: GameState, rng: Rng): Point | null {
-  const cells = emptyCells(state);
-  if (cells.length === 0) return null;
-  return cells[Math.min(cells.length - 1, Math.floor(rng() * cells.length))];
+  return pickRandom(emptyCells(state), rng);
 }
 
 /** Advances the game one step. No-op unless status is "playing". */

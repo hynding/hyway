@@ -1,13 +1,8 @@
 //! 2048 game logic. Pure and UI-agnostic: every operation returns a new
 //! state plus a list of events a renderer can use to drive animations.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction {
-    Up,
-    Down,
-    Left,
-    Right,
-}
+pub use game_core::{Direction, Rng, SeededRng};
+use game_core::pick_random;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Position {
@@ -63,33 +58,6 @@ pub enum Event {
     Move { id: u32, from: Position, to: Position },
     Merge { ids: [u32; 2], into: u32, at: Position, value: u32 },
     Spawn { id: u32, at: Position, value: u32 },
-}
-
-/// Source of randomness; implement it to plug in any RNG.
-pub trait Rng {
-    /// Returns a value in `[0, 1)`.
-    fn next_f64(&mut self) -> f64;
-}
-
-/// Small deterministic RNG (SplitMix64) for tests and replays.
-#[derive(Clone, Debug)]
-pub struct SeededRng(u64);
-
-impl SeededRng {
-    pub fn new(seed: u64) -> Self {
-        Self(seed)
-    }
-}
-
-impl Rng for SeededRng {
-    fn next_f64(&mut self) -> f64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^= z >> 31;
-        (z >> 11) as f64 / (1u64 << 53) as f64
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -198,8 +166,7 @@ impl GameState {
         if cells.is_empty() {
             return None;
         }
-        let idx = ((rng.next_f64() * cells.len() as f64) as usize).min(cells.len() - 1);
-        let at = cells[idx];
+        let at = *pick_random(&cells, rng)?;
         let value = if rng.next_f64() < self.options.four_chance { 4 } else { 2 };
         let id = self.next_id;
         self.next_id += 1;

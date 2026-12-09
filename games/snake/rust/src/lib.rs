@@ -3,33 +3,8 @@
 
 use std::collections::VecDeque;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction {
-    Up,
-    Down,
-    Left,
-    Right,
-}
-
-impl Direction {
-    pub fn opposite(self) -> Self {
-        match self {
-            Self::Up => Self::Down,
-            Self::Down => Self::Up,
-            Self::Left => Self::Right,
-            Self::Right => Self::Left,
-        }
-    }
-
-    fn delta(self) -> (i32, i32) {
-        match self {
-            Self::Up => (0, -1),
-            Self::Down => (0, 1),
-            Self::Left => (-1, 0),
-            Self::Right => (1, 0),
-        }
-    }
-}
+pub use game_core::{Direction, Rng, SeededRng};
+use game_core::pick_random;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Point {
@@ -91,33 +66,6 @@ pub enum Event {
     SpawnFood { at: Point },
     Die { reason: DeathReason },
     Win,
-}
-
-/// Source of randomness; implement it to plug in any RNG.
-pub trait Rng {
-    /// Returns a value in `[0, 1)`.
-    fn next_f64(&mut self) -> f64;
-}
-
-/// Small deterministic RNG (SplitMix64) for tests and replays.
-#[derive(Clone, Debug)]
-pub struct SeededRng(u64);
-
-impl SeededRng {
-    pub fn new(seed: u64) -> Self {
-        Self(seed)
-    }
-}
-
-impl Rng for SeededRng {
-    fn next_f64(&mut self) -> f64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^= z >> 31;
-        (z >> 11) as f64 / (1u64 << 53) as f64
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -211,12 +159,7 @@ impl GameState {
     }
 
     fn place_food(&self, rng: &mut impl Rng) -> Option<Point> {
-        let cells = self.empty_cells();
-        if cells.is_empty() {
-            return None;
-        }
-        let i = ((rng.next_f64() * cells.len() as f64) as usize).min(cells.len() - 1);
-        Some(cells[i])
+        pick_random(&self.empty_cells(), rng).copied()
     }
 
     /// Advances the game one step. No-op unless status is `Playing`.

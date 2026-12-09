@@ -3,8 +3,11 @@
  * and a list of events a renderer can use to drive animations.
  */
 
-export type Direction = "up" | "down" | "left" | "right";
-export type Rng = () => number; // returns [0, 1)
+import { createRng, pickRandom } from "@hyway/game-core";
+import type { Direction, Rng } from "@hyway/game-core";
+
+export { createRng };
+export type { Direction, Rng };
 
 export interface Position {
   row: number;
@@ -62,25 +65,6 @@ export interface MoveResult {
 
 const DEFAULTS = { size: 4, target: 2048, fourChance: 0.1, startTiles: 2, extraStartTiles: 0 };
 
-/** Deterministic seedable RNG (mulberry32) for tests and replays. */
-export function createRng(seed: number): Rng {
-  // Keep the state as an unsigned 32-bit integer.
-  let a = seed >>> 0;
-  // Each call returns the next pseudo-random number in [0, 1).
-  return () => {
-    // Advance the state by a fixed odd increment, wrapping at 2^32.
-    a = (a + 0x6d2b79f5) >>> 0;
-    // Work on a copy so the stored state stays untouched.
-    let t = a;
-    // First mixing round: xor-shift, then multiply (forcing the multiplier odd).
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    // Second mixing round: fold in a second multiply and xor-shift.
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    // Final xor-shift, convert to unsigned, and scale by 2^32 into [0, 1).
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export function newGame(rng: Rng = Math.random, options: Options = {}, best = 0): MoveResult {
   let state: GameState = {
     size: options.size ?? DEFAULTS.size,
@@ -137,7 +121,7 @@ export function emptyCells(state: GameState): Position[] {
 export function spawnTile(state: GameState, rng: Rng, options: Options = {}): MoveResult {
   const cells = emptyCells(state);
   if (cells.length === 0) return { state, moved: false, scoreGained: 0, events: [] };
-  const at = cells[Math.min(cells.length - 1, Math.floor(rng() * cells.length))];
+  const at = pickRandom(cells, rng)!;
   const value = rng() < (options.fourChance ?? DEFAULTS.fourChance) ? 4 : 2;
   const tile: Tile = { id: state.nextId, value, row: at.row, col: at.col };
   return {
