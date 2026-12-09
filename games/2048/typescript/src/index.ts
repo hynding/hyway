@@ -37,6 +37,15 @@ export interface Options {
   target?: number;
   /** Probability that a spawned tile is a 4 instead of a 2. */
   fourChance?: number;
+  /** Tiles every game starts with. Default 2. */
+  startTiles?: number;
+  /** Additional start tiles on top of `startTiles`. Default 0. */
+  extraStartTiles?: number;
+  /**
+   * If false (default) the total is exactly `startTiles + extraStartTiles`.
+   * If true, the extra count is random: between 0 and `extraStartTiles`.
+   */
+  randomStartTiles?: boolean;
 }
 
 export type GameEvent =
@@ -51,16 +60,23 @@ export interface MoveResult {
   events: GameEvent[];
 }
 
-const DEFAULTS = { size: 4, target: 2048, fourChance: 0.1 };
+const DEFAULTS = { size: 4, target: 2048, fourChance: 0.1, startTiles: 2, extraStartTiles: 0 };
 
 /** Deterministic seedable RNG (mulberry32) for tests and replays. */
 export function createRng(seed: number): Rng {
+  // Keep the state as an unsigned 32-bit integer.
   let a = seed >>> 0;
+  // Each call returns the next pseudo-random number in [0, 1).
   return () => {
+    // Advance the state by a fixed odd increment, wrapping at 2^32.
     a = (a + 0x6d2b79f5) >>> 0;
+    // Work on a copy so the stored state stays untouched.
     let t = a;
+    // First mixing round: xor-shift, then multiply (forcing the multiplier odd).
     t = Math.imul(t ^ (t >>> 15), t | 1);
+    // Second mixing round: fold in a second multiply and xor-shift.
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    // Final xor-shift, convert to unsigned, and scale by 2^32 into [0, 1).
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
@@ -76,7 +92,10 @@ export function newGame(rng: Rng = Math.random, options: Options = {}, best = 0)
     nextId: 1,
   };
   const events: GameEvent[] = [];
-  for (let i = 0; i < 2; i++) {
+  const extra = options.extraStartTiles ?? DEFAULTS.extraStartTiles;
+  const extraCount = options.randomStartTiles ? Math.floor(rng() * (extra + 1)) : extra;
+  const count = (options.startTiles ?? DEFAULTS.startTiles) + extraCount;
+  for (let i = 0; i < count; i++) {
     const spawned = spawnTile(state, rng, options);
     state = spawned.state;
     events.push(...spawned.events);

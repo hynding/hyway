@@ -36,11 +36,25 @@ pub struct Options {
     pub target: u32,
     /// Probability that a spawned tile is a 4 instead of a 2.
     pub four_chance: f64,
+    /// Tiles every game starts with.
+    pub start_tiles: usize,
+    /// Additional start tiles on top of `start_tiles`.
+    pub extra_start_tiles: usize,
+    /// If false the total is exactly `start_tiles + extra_start_tiles`.
+    /// If true, the extra count is random: between 0 and `extra_start_tiles`.
+    pub random_start_tiles: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { size: 4, target: 2048, four_chance: 0.1 }
+        Self {
+            size: 4,
+            target: 2048,
+            four_chance: 0.1,
+            start_tiles: 2,
+            extra_start_tiles: 0,
+            random_start_tiles: false,
+        }
     }
 }
 
@@ -102,7 +116,12 @@ impl GameState {
     pub fn new(rng: &mut impl Rng, options: Options, best: u32) -> (Self, Vec<Event>) {
         let mut state = Self::empty(options, best);
         let mut events = Vec::new();
-        for _ in 0..2 {
+        let extra = if options.random_start_tiles {
+            ((rng.next_f64() * (options.extra_start_tiles + 1) as f64) as usize).min(options.extra_start_tiles)
+        } else {
+            options.extra_start_tiles
+        };
+        for _ in 0..options.start_tiles + extra {
             events.extend(state.spawn(rng));
         }
         state.update_status();
@@ -343,6 +362,17 @@ mod tests {
         assert_eq!(won.status, Status::Won);
         won.continue_game();
         assert_eq!(won.status, Status::Playing);
+    }
+
+    #[test]
+    fn configurable_start_tiles() {
+        let o = Options { start_tiles: 3, extra_start_tiles: 2, ..Options::default() };
+        assert_eq!(GameState::new(&mut SeededRng::new(1), o, 0).0.tiles.len(), 5);
+        for seed in 0..20 {
+            let o = Options { extra_start_tiles: 3, random_start_tiles: true, ..Options::default() };
+            let n = GameState::new(&mut SeededRng::new(seed), o, 0).0.tiles.len();
+            assert!((2..=5).contains(&n));
+        }
     }
 
     #[test]

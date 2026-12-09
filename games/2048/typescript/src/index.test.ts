@@ -49,3 +49,11 @@ test("detects loss and win/continue", () => {
 test("deterministic with the same seed", () => {
   assert.deepEqual(toGrid(newGame(createRng(42)).state), toGrid(newGame(createRng(42)).state));
 });
+
+test("configurable start tiles", () => {
+  assert.equal(newGame(createRng(1), { startTiles: 3, extraStartTiles: 2 }).state.tiles.length, 5);
+  for (let seed = 0; seed < 20; seed++) {
+    const n = newGame(createRng(seed), { extraStartTiles: 3, randomStartTiles: true }).state.tiles.length;
+    assert.ok(n >= 2 && n <= 5);
+  }
+});
