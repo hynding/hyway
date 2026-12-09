@@ -1,0 +1,8 @@
+[package]
+name = "game-2048"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "game_2048"
+path = "src/lib.rs"
