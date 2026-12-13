@@ -1,0 +1,14 @@
+{
+  "name": "hyway-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "npx --yes serve dist"
+  },
+  "devDependencies": {
+    "marked": "^15.0.0",
+    "typedoc": "^0.28.0",
+    "typescript": "^5.8.0"
+  }
+}

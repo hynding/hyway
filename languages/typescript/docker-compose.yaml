@@ -1,6 +1,6 @@
 services:
   hyway:
-    image: node:22
+    image: node:26
     container_name: ts-package
     working_dir: /app
     volumes:

@@ -6,6 +6,8 @@
       "rewriteRelativeImportExtensions": true,
       "strict": true,
       "target": "es6",
+      "lib": ["esnext", "dom"],
+      "types": ["node"],
       "outDir": "dist",
       "rootDir": "src"
     },
