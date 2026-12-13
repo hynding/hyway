@@ -27,6 +27,13 @@ languages/rust/core             reusable Rust crate `hyway-core`
 
 To refactor a project into small, tested, reusable pieces, follow `skills/hyway-refactor/SKILL.md` (overview in `docs/refactoring.md`).
 
+## Editing files
+
+- Write hand-authored files with the file tools (`create` for new, `edit` for existing), including small edits to `package.json` and `.gitignore`. Do not use heredocs, `echo`/`printf` redirects, `sed -i` or `node -e` to write file contents.
+- Use the shell for running programs (`git`, `npm`, `cargo`, `tsc`). Files that build tools generate (`dist/`, `ui/wasm/`) are fine.
+- Create directories first (`mkdir`), then create files in a separate step.
+- Before each shell call, check: does this write file contents? If so, use a file tool.
+
 ## Commands
 
 ```sh
