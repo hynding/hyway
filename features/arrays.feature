@@ -1,3 +1,4 @@
+@typescript
 Feature: Arrays
 
     Scenario: adjacent mathends

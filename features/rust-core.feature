@@ -1,4 +1,4 @@
-@Rust @RustOnly
+@rust
 Feature: Rust core utilities
 
     Scenario Outline: direction opposites

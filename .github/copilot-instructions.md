@@ -1,1 +1,1 @@
-See [AGENTS.md](../AGENTS.md) for how to create and update games and use the `languages/` libraries.
+Follow [AGENTS.md](../AGENTS.md) for this repo's layout, library rules, naming (`docs/naming.md`), cucumber testing and code rules.

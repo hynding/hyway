@@ -1,3 +1,4 @@
+@typescript
 Feature: Node Renderer
 
     Background:
@@ -6,7 +7,6 @@ Feature: Node Renderer
         <!DOCTYPE html><html><head></head><body></body></html>
         """
 
-    @JavaScript
     Scenario: Rendering text and nested children after a leading text child
         Given the following node template
         """
@@ -18,7 +18,6 @@ Feature: Node Renderer
         <p>Hi <b>there</b>3</p>
         """
 
-    @JavaScript
     Scenario: Rendering attributes, data, styles and child lists
         Given the following node template
         """
@@ -32,7 +31,6 @@ Feature: Node Renderer
         <ul class="list" disabled="" data-id="7" style="color: red;"><li>a</li><li>b</li></ul>
         """
 
-    @JavaScript
     Scenario: Rendering a list of nodes as a fragment
         Given the following node template
         """
@@ -44,7 +42,6 @@ Feature: Node Renderer
         <h1>Title</h1>text<hr>
         """
 
-    @JavaScript
     Scenario: Rendering SVG elements in the SVG namespace
         Given the following node template
         """
@@ -57,7 +54,6 @@ Feature: Node Renderer
         Then the rendered "circle" element should be in the SVG namespace
         And the rendered "p" element should be in the HTML namespace
 
-    @JavaScript
     Scenario: Round-tripping a document through nodeToArray
         Given the following HTML
         """

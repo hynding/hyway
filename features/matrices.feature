@@ -1,3 +1,4 @@
+@typescript
 Feature: Matrices
 
   Scenario: getUniqueValueIndicesFromMatrix
