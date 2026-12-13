@@ -23,6 +23,10 @@ languages/rust/core             reusable Rust crate `hyway-core`
 5. **UI**: add assets to `ui/svg/` only (shared by both languages). Renderers depend on an `Engine` interface; the TS and Rust engines are adapters. Rust is exposed through `src/wasm.rs` with a flat, JS-friendly API.
 6. Add tests for new behavior, and a cucumber scenario in `features/` for shared primitives when relevant.
 
+## Refactoring other projects
+
+To refactor a project into small, tested, reusable pieces, follow `skills/hyway-refactor/SKILL.md` (overview in `docs/refactoring.md`).
+
 ## Commands
 
 ```sh
