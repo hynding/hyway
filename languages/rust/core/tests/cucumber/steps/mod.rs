@@ -1,4 +1,5 @@
 mod direction;
+mod equal_runs;
 mod is_point_in_grid;
 mod merged_line;
 mod is_direction_queueable;

@@ -36,6 +36,21 @@ Feature: Game primitives
         When I list the unoccupied indices of 4 slots with "1,3" occupied
         Then the unoccupied indices should be "0,2"
 
+    Scenario Outline: equal runs list each stretch of equal neighbours that is long enough
+        When I find the equal runs of at least <min> in "<items>"
+        Then the equal runs should be "<runs>"
+
+        Examples:
+            | min | items             | runs     |
+            | 3   | a,a,a,b,b,c,c,c,c | 0:3,5:4  |
+            | 2   | a,a,a,b,b,c,c,c,c | 0:3,3:2,5:4 |
+            | 3   | a,b,a,b           |          |
+            | 1   | a,b               | 0:1,1:1  |
+            | 3   |                   |          |
+
+    Scenario: equal runs need a min length of at least 1
+        Then finding equal runs of at least 0 should fail with "min length must be at least 1"
+
     Scenario Outline: rectangles overlap only when they share some area
         Then the rects "<a>" and "<b>" should be "<result>"
 

@@ -3,6 +3,8 @@
 // export { getRandomIndexFromArray } from './getRandomIndexFromArray.js'
 // export { getShuffledArray } from './getShuffledArray.js'
 export * from './getAdjacentMathendArray.js'
+export * from './EqualRun.js'
+export * from './getEqualRuns.js'
 export * from './getFlattenedArray.js'
 export * from './getRandomIndexFromArray.js'
 export * from './getRandomItem.js'
