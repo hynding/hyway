@@ -5,7 +5,8 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git://github.com/hynding/hyway.git"
+    "url": "git+https://github.com/hynding/hyway.git",
+    "directory": "languages/typescript"
   },
   "scripts": {
     "build": "tsc -p tsconfig.esm.json",
