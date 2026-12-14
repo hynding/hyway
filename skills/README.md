@@ -16,6 +16,9 @@ Builds and/or maintains my preferred project conventions, including but not limi
 ### Hyway Review (`hyway-review`)
 Assists code reviews with strict adherence to clean-code principles.
 
+### Hyway Refactor (`hyway-refactor`)
+Points at a project and refactors it into small, test-driven, reusable methods and variables, moving generic ones into `languages/`. See `docs/refactoring.md`.
+
 ### Hyway SaViG (`hyway-savig`)
 Works effectively and efficiently with my [savig](https://github.com/hynding/savig) GitHub project to create animated assets.
 
@@ -25,6 +28,7 @@ Works effectively and efficiently with my [savig](https://github.com/hynding/sav
 | --- | --- |
 | hyway-project | Drafted (templates pending) |
 | hyway-review | Drafted |
+| hyway-refactor | Drafted |
 | hyway-savig | Drafted (recipes pending) |
 
 ## Open questions

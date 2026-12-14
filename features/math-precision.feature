@@ -1,3 +1,4 @@
+@typescript
 Feature: Math Precision
 
     Especially in Javascript, 
@@ -12,7 +13,6 @@ Feature: Math Precision
     we will utilize BigInt
     to surpass the limitations of 64-bit values in these calculations
 
-    @JavaScript
     Scenario: Adding floats
         Given the following values
             | values      | answer |
@@ -21,7 +21,6 @@ Feature: Math Precision
         When I get the sum of the values
         Then the result should match the provided answer
 
-    @JavaScript
     Scenario: Multiplying floats
         Given the following values
             | values   | answer |

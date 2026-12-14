@@ -1,3 +1,4 @@
+@typescript
 Feature: DAG
 
     Scenario: Dag test

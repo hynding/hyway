@@ -1,6 +1,6 @@
+@typescript
 Feature: DOM Helpers
 
-    @JavaScript
     Scenario: Using the Element Factory
         Given the following HTML
         """

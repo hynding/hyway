@@ -1,4 +1,6 @@
 dist
+# TypeScript incremental build state (rewritten by every build)
+*.tsbuildinfo
 # Logs
 logs
 *.log

@@ -20,7 +20,7 @@ function runCucumber() {
   return JSON.parse(readFileSync(out, "utf8"));
 }
 
-/** Minimal Gherkin reader for features cucumber-js does not run (e.g. @RustOnly). */
+/** Minimal Gherkin reader for features cucumber-js does not run (tagged @rust but not @typescript). */
 function parseGherkin(text, uri) {
   const feature = { uri, name: "", description: "", tags: [], elements: [] };
   let tags = [];
