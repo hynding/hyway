@@ -3,11 +3,13 @@
   "private": true,
   "workspaces": [
     "2048/typescript",
-    "snake/typescript"
+    "snake/typescript",
+    "runner/typescript"
   ],
   "scripts": {
     "build:ui:2048": "node scripts/build-ui.mjs 2048",
-    "build:ui:snake": "node scripts/build-ui.mjs snake"
+    "build:ui:snake": "node scripts/build-ui.mjs snake",
+    "build:ui:runner": "node scripts/build-ui.mjs runner"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"
