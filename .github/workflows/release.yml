@@ -23,6 +23,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # tags and history pick the bumps
+          # Keep the write token out of .git/config while dependencies are installed and tests run;
+          # only the push step below uses it.
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -33,7 +36,7 @@ jobs:
       - name: Test release tool
         working-directory: ./tools/release
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm test
 
       - name: Bump versions
@@ -53,7 +56,7 @@ jobs:
       - name: Test and build TypeScript
         working-directory: ./languages/typescript
         run: |
-          npm install
+          npm ci --ignore-scripts
           npm test
           npm run build
 
@@ -65,10 +68,11 @@ jobs:
         if: steps.versions.outputs.tags != ''
         env:
           TAGS: ${{ steps.versions.outputs.tags }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           for tag in $TAGS; do git tag -a "$tag" -m "$tag"; done
           # Atomic: if master moved meanwhile, nothing is pushed and the next run releases these changes.
-          git push --atomic origin HEAD:master $TAGS
+          git push --atomic "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:master $TAGS
 
       - uses: JS-DevTools/npm-publish@v3
         with:
