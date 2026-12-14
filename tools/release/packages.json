@@ -1,0 +1,23 @@
+[
+  {
+    "name": "hyway",
+    "ecosystem": "npm",
+    "path": "languages/typescript",
+    "paths": [
+      "languages/typescript/src",
+      "languages/typescript/index.js",
+      "languages/typescript/package.json",
+      "languages/typescript/README.md",
+      "languages/typescript/tsconfig*.json"
+    ]
+  },
+  {
+    "name": "hyway-core",
+    "ecosystem": "cargo",
+    "path": "languages/rust/core",
+    "paths": [
+      "languages/rust/core/src",
+      "languages/rust/core/Cargo.toml"
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "name": "hyway-release",
+  "private": true,
+  "description": "Automatic semver bumps and tags for every hyway package on pushes to master.",
+  "type": "module",
+  "scripts": {
+    "release": "node release.mjs",
+    "test": "cucumber-js"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0"
+  }
+}
