@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 
 use hyway_core::data_structures::arrays::{random_item, unoccupied_indices};
 use hyway_core::data_structures::grids::{is_point_in_grid, stepped_point, wrapped_point};
-use hyway_core::math::geometry::queue_direction;
+use hyway_core::math::geometry::is_direction_queueable;
 use hyway_core::math::ramp::ramped_number;
 
 pub use hyway_core::data_structures::grids::GridPoint as Point;
@@ -131,11 +131,12 @@ impl GameState {
         if !matches!(self.status, Status::Ready | Status::Playing) {
             return false;
         }
-        let queued = queue_direction(&mut self.input_queue, self.direction, dir, self.options.input_buffer);
-        if queued {
-            self.status = Status::Playing;
+        if !is_direction_queueable(&self.input_queue, self.direction, dir, self.options.input_buffer) {
+            return false;
         }
-        queued
+        self.input_queue.push_back(dir);
+        self.status = Status::Playing;
+        true
     }
 
     /// Milliseconds between ticks; speeds up as food is eaten.

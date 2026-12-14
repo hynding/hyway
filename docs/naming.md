@@ -20,6 +20,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 - Names say what, not how: no `helper`, `util`, `data`, `do`, `handle`, `manager`.
 - Booleans read as yes/no questions: `isPlaying`, `has_won`.
 - A language-specific idiom is fine when the other language has no equivalent (a Rust method `Direction::opposite()` for TS `getOppositeDirection`). List it in the table below.
+- Share decisions, not mutation styles. When one language would change its input in place and another would return a copy, the shared function is the pure part (a predicate or a returned value) and each caller applies it in its own idiom. Example: `isDirectionQueueable` decides; TS spreads into a new array, Rust calls `push_back`.
 - Cucumber step text uses the canonical phrase (`When I merge the game line`), so one scenario binds in every language.
 
 ## Current shared names
@@ -36,10 +37,38 @@ A shared function has one **canonical name**: a short English phrase naming what
 | merged line entry | `MergedLineEntry` | `MergedLineEntry` | matches |
 | direction | `Direction` (string union) | `Direction` (enum) | idiom |
 | opposite direction | `getOppositeDirection` | `Direction::opposite` | idiom |
-| merged line | `getMergedLineArray` | `merged_line` | rename TS to `getMergedLine` |
-| random item | `getRandomItemFromArray` | `random_item` | rename TS to `getRandomItem` |
-| unoccupied indices | `getUnoccupiedIndicesArray` | `unoccupied_indices` | rename TS to `getUnoccupiedIndices` |
-| direction queue | `getDirectionQueueArray` | `queue_direction` | pick one name for both |
+| merged line | `getMergedLine` | `merged_line` | matches |
+| random item | `getRandomItem` | `random_item` | matches |
+| unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
+| direction queueable | `isDirectionQueueable` | `is_direction_queueable` | matches |
 | seeded random | `getSeededRandom` (returns a function) | `SeededRng` (struct) | idiom |
 
+### Deprecated TypeScript names
+
+Kept as aliases until the next major version of the `hyway` package; new code uses the canonical name.
+
+| Deprecated | Use |
+| --- | --- |
+| `getMergedLineArray` | `getMergedLine` |
+| `getRandomItemFromArray` | `getRandomItem` |
+| `getUnoccupiedIndicesArray` | `getUnoccupiedIndices` |
+| `getDirectionQueueArray` | `isDirectionQueueable`, then append `next` |
+
 Renaming an exported TypeScript name breaks users of the published `hyway` package: add the new name, keep the old one as a deprecated alias for one minor version, then remove it.
+
+## Adding a language
+
+1. Spell every canonical phrase with that language's official style guide. Keep the words and their order; only casing, prefixes and separators change.
+2. Use `get` (or `Get`) for value-returning functions only where the language's own convention does (TypeScript, Java, Kotlin, C#). Drop it where the convention is a plain noun (Rust, Python, Go, Swift).
+3. Predicates start with `is` / `has` / `can` in every language, cased the language's way.
+4. Mirror the folder path (`<area>/<subarea>/`), one exported item per file, file named after the item in the language's file-naming style.
+5. Add a column for the language to the tables in this file and a tag (`@python`, `@go`, ...) to every shared scenario the language implements. See AGENTS.md, Testing.
+
+| Kind | TypeScript | Rust | Python | Go | Kotlin / Java | C# | Swift |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Value | `getRampedNumber` | `ramped_number` | `ramped_number` | `RampedNumber` (exported) | `getRampedNumber` | `GetRampedNumber` | `rampedNumber` |
+| Predicate | `isPointInGrid` | `is_point_in_grid` | `is_point_in_grid` | `IsPointInGrid` | `isPointInGrid` | `IsPointInGrid` | `isPointInGrid` |
+| Type | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` |
+| Constant | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DirectionDeltas` | `DIRECTION_DELTAS` | `DirectionDeltas` | `directionDeltas` |
+| File | `getRampedNumber.ts` | `ramped_number.rs` | `ramped_number.py` | `ramped_number.go` | `RampedNumber.kt` / `.java` (in a holder class) | `RampedNumber.cs` (in a static class) | `RampedNumber.swift` |
+| Folder | `data-structures/` | `data_structures/` | `data_structures/` | `datastructures/` | `datastructures/` | `DataStructures/` | `DataStructures/` |

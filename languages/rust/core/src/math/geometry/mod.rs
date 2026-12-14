@@ -1,5 +1,5 @@
 mod direction;
-mod queue_direction;
+mod is_direction_queueable;
 
 pub use direction::Direction;
-pub use queue_direction::queue_direction;
+pub use is_direction_queueable::is_direction_queueable;
