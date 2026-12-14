@@ -1,8 +1,11 @@
 import assert from 'assert'
 import { Given, When, Then, world } from '@cucumber/cucumber'
-import { getMergedLineArray } from '@/core/data-structures/arrays/getMergedLineArray'
+import { getMergedLine } from '@/core/data-structures/arrays/getMergedLine'
+import { getRandomItem } from '@/core/data-structures/arrays/getRandomItem'
+import { getUnoccupiedIndices } from '@/core/data-structures/arrays/getUnoccupiedIndices'
 import { getWrappedPoint } from '@/core/data-structures/grids/getWrappedPoint'
-import { getDirectionQueueArray, type Direction } from '@/core/math/geometry/Direction'
+import type { Direction } from '@/core/math/geometry/Direction'
+import { isDirectionQueueable } from '@/core/math/geometry/isDirectionQueueable'
 import { getSeededRandom } from '@/core/math/random/getSeededRandom'
 import { getRampedNumber } from '@/core/math/ramp/getRampedNumber'
 
@@ -11,7 +14,7 @@ Given('the game line {string}', (line: string) => {
 })
 
 When('I merge the game line', () => {
-    world.merged = getMergedLineArray<number>(world.line, (a, b) => a === b, (a, b) => a + b)
+    world.merged = getMergedLine<number>(world.line, (a, b) => a === b, (a, b) => a + b)
         .map(entry => entry.value)
 })
 
@@ -36,9 +39,11 @@ Given('the current direction is {string}', (direction: string) => {
 })
 
 When('I queue the directions {string} with a limit of {int}', (directions: string, limit: number) => {
-    let queue: readonly Direction[] = []
+    const queue: Direction[] = []
     for (const next of directions.split(',') as Direction[]) {
-        queue = getDirectionQueueArray(queue, world.direction, next, limit)
+        if (isDirectionQueueable(queue, world.direction, next, limit)) {
+            queue.push(next)
+        }
     }
     world.queue = queue
 })
@@ -53,4 +58,21 @@ Then('the point {int},{int} wrapped in a {int}x{int} grid should be {int},{int}'
 
 Then('ramping {int} to {int} by {int} over {int} steps should give {int}', (start: number, limit: number, step: number, count: number, expected: number) => {
     assert.strictEqual(getRampedNumber(start, limit, step, count), expected)
+})
+
+When('I pick a random item from {string} with a fixed random of {float}', (items: string, fixed: number) => {
+    const item = getRandomItem(items.split(',').filter(Boolean), () => fixed)
+    world.text = item ?? 'none'
+})
+
+Then('the random item should be {string}', (expected: string) => {
+    assert.strictEqual(world.text, expected)
+})
+
+When('I list the unoccupied indices of {int} slots with {string} occupied', (count: number, occupied: string) => {
+    world.text = getUnoccupiedIndices(count, occupied.split(',').filter(Boolean).map(Number)).join(',')
+})
+
+Then('the unoccupied indices should be {string}', (expected: string) => {
+    assert.strictEqual(world.text, expected)
 })
