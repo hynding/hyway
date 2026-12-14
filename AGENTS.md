@@ -18,6 +18,7 @@ games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, 
 site/                           GitHub Pages generator (features, API docs, games, docs/)
 skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md
+tools/release/                  automatic versioning for every package (see Versioning)
 ```
 
 ## Library rules
@@ -27,7 +28,19 @@ docs/                           naming.md, refactoring.md
 3. **One exported item per file**, in every language: `getRampedNumber.ts`, `ramped_number.rs`. Re-export from the folder's `index.ts` / `mod.rs`.
 4. **No runtime dependencies** in `languages/`. Dev dependencies (test runners, build tools) are fine.
 5. **Same behavior across languages**: same canonical name (see `docs/naming.md`), same parameters and order, same defaults, same results for the same seed. Prove it with one shared cucumber scenario tagged for each language.
-6. **Changing the published TS package**: `npm-publish.yml` publishes `languages/typescript` on every push to master. Bump `version` in `languages/typescript/package.json` with the change (patch for fixes, minor for additions, major for removals or renames). Keep a renamed export as a deprecated alias for one minor version.
+6. **Don't bump versions by hand.** Pushes to master release every changed package automatically (see Versioning). Keep a renamed export as a deprecated alias for one minor version.
+
+## Versioning
+
+`.github/workflows/release.yml` runs `tools/release` on every push to master. For each package in `tools/release/packages.json` (npm `hyway`, crate `hyway-core`) that changed since its last tag (`hyway@v1.2.0`), it bumps the manifest and lockfiles, commits, tags and publishes. Commit messages pick the bump, so write conventional commits:
+
+- `feat: ...` for an addition: minor
+- `fix: ...`, `perf: ...`, `refactor: ...`: patch
+- `feat!: ...` or a `BREAKING CHANGE:` footer for a removal, rename or behavior change: major
+- `docs:`, `test:`, `chore:`, `ci:`, `build:`, `style:`: no release
+- Any other message releases a patch.
+
+A new language's package goes in `tools/release/packages.json`, with an ecosystem module if it is a new one (see `tools/release/README.md`).
 
 ## Testing: cucumber for everything
 
@@ -89,6 +102,9 @@ cd languages/rust/core && cargo test
 cd games && npm install && npm test --workspaces && cargo test
 npx tsc -p <game>/ui/tsconfig.json
 npm run build:ui:<game>         # needs wasm32-unknown-unknown target and wasm-bindgen-cli; `-- --skip-wasm` for TS only
+
+# Release tool: cucumber scenarios tagged @release
+cd tools/release && npm install && npm test
 
 # Site (see site/README.md)
 cd site && npm install && BASE=/ npm run build

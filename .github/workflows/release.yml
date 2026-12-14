@@ -1,0 +1,76 @@
+name: Release
+
+# On every push to master: bump each package in tools/release/packages.json that changed since its
+# last release tag, commit the new versions, tag them (<name>@v<version>) and publish.
+# Re-running this workflow is safe: nothing is bumped twice and npm publishing skips published versions.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags and history pick the bumps
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test release tool
+        working-directory: ./tools/release
+        run: |
+          npm ci
+          npm test
+
+      - name: Bump versions
+        id: versions
+        run: node tools/release/release.mjs
+
+      - name: Commit new versions
+        if: steps.versions.outputs.tags != ''
+        env:
+          SUMMARY: ${{ steps.versions.outputs.summary }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git diff --cached --quiet || git commit -m "chore(release): $SUMMARY [skip ci]"
+
+      - name: Test and build TypeScript
+        working-directory: ./languages/typescript
+        run: |
+          npm install
+          npm test
+          npm run build
+
+      - name: Test Rust
+        working-directory: ./languages/rust/core
+        run: cargo test --locked
+
+      - name: Tag and push
+        if: steps.versions.outputs.tags != ''
+        env:
+          TAGS: ${{ steps.versions.outputs.tags }}
+        run: |
+          for tag in $TAGS; do git tag -a "$tag" -m "$tag"; done
+          # Atomic: if master moved meanwhile, nothing is pushed and the next run releases these changes.
+          git push --atomic origin HEAD:master $TAGS
+
+      - uses: JS-DevTools/npm-publish@v3
+        with:
+          package: ./languages/typescript
+          token: ${{ secrets.NPM_TOKEN }}

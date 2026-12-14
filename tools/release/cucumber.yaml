@@ -1,0 +1,6 @@
+default:
+  tags: "@release"
+  paths:
+    - "../../features/**/*.feature"
+  import:
+    - "steps/**/*.mjs"

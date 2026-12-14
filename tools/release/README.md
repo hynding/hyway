@@ -1,0 +1,36 @@
+# Release tool
+
+Bumps, tags and (via `.github/workflows/release.yml`) publishes every hyway package on each push to master. Dependency-free; cucumber is a dev dependency for its scenarios in `features/release-versioning.feature` (tag `@release`).
+
+## How a version is picked
+
+For each package in `packages.json`:
+
+1. Find its latest tag, `<name>@v<version>` (for example `hyway@v1.2.0`, `hyway-core@v0.1.1`).
+2. Read the non-merge commits since that tag that touch the package's `paths`.
+3. Each commit asks for a bump; the largest one wins:
+
+| Commit message                                         | Bump                |
+| ------------------------------------------------------ | ------------------- |
+| `feat!: ...`, `fix(core)!: ...`, `BREAKING CHANGE:` footer | major           |
+| `feat: ...`, `feat(scope): ...`                        | minor               |
+| `fix:`, `perf:`, `refactor:`, `revert:`, or any message that is not a conventional commit | patch |
+| `docs:`, `test:`, `chore:`, `ci:`, `build:`, `style:`  | none                |
+
+- **No tag yet**: the manifest's current version is released and tagged as is.
+- **Manifest already above the tag** (someone bumped it by hand): that version is used, nothing is added.
+- **No commits, or only "none" commits**: no release.
+
+The tool rewrites the manifest and every tracked lockfile that points at the package (`games/package-lock.json`, `games/Cargo.lock`, ...). The workflow then commits `chore(release): ... [skip ci]`, runs the tests, pushes the commit and tags together, and publishes.
+
+## Commands
+
+```sh
+cd tools/release && npm install && npm test   # scenarios tagged @release
+node tools/release/release.mjs                # from the repo root: bump what changed (writes files, prints outputs)
+```
+
+## Adding a package or a language
+
+- **Another package in a supported ecosystem** (npm, cargo): add an entry to `packages.json` with `name`, `ecosystem`, `path` (the folder with the manifest) and `paths` (what counts as a change; defaults to `path`).
+- **A new ecosystem**: add `src/ecosystems/<ecosystem>.mjs` exporting an object with `manifest`, `lockfile`, `readVersion(text)`, `writeVersion(text, version)` and `updateLockfile(text, { name, lockDir, packageDir, version })`, register it in `src/ecosystems/index.mjs`, add scenarios for it, then add the package to `packages.json` and its test and publish steps to `release.yml`.
