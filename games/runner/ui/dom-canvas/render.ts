@@ -18,7 +18,7 @@ function loaded(name: string): HTMLImageElement | null {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-/** Matches the canvas's pixel size to its CSS size, so the letterboxed view stays sharp at any scale. */
+/** Matches the canvas's pixel size to its CSS size, so the wide view stays sharp at any scale. */
 function fitToDisplay(canvas: HTMLCanvasElement): number {
   const width = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
   const height = Math.round((width * VIEW_HEIGHT) / VIEW_WIDTH);

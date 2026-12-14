@@ -1,4 +1,4 @@
-//! Infinite runner in a 2.4:1 letterbox. Jump hurdles, slide under beams, shoot drones and kick the
+//! Infinite runner in a wide 2.4:1 view. Jump hurdles, slide under beams, shoot drones and kick the
 //! brutes chasing from behind, as speed and waves of obstacles build up to configurable caps.
 //! Tick-based, pure and UI-agnostic: the host calls `tick` 60 times a second, sends actions with
 //! `act`, and renders the resulting state.

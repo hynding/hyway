@@ -1,6 +1,6 @@
 /**
  * Fixed world geometry and physics. Distances are integer world units, times are ticks.
- * The view is 2400 x 1000 units: a 2.4:1 letterbox, close to the 2.39:1 cinema ratio.
+ * The view is 2400 x 1000 units: a wide 2.4:1 view, close to the 2.39:1 cinema ratio.
  * Altitude grows upward from the ground; x grows rightward across the view.
  */
 

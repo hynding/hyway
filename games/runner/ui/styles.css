@@ -1,19 +1,16 @@
-/* The view is letterboxed: a 2.4:1 stage (close to the 2.39:1 cinema ratio), centered on black bars. */
+/*
+ * The view is a wide 2.4:1 stage (close to the 2.39:1 cinema ratio). It spans the page width with no
+ * bars around it; the site's frame for this game has the same ratio, so it fits exactly.
+ */
 * { box-sizing: border-box; }
-html, body { height: 100%; }
 body {
   margin: 0;
-  background: #000;
   color: #fff;
   font-family: Helvetica, Arial, sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
 }
 .stage {
   position: relative;
-  width: min(100vw, calc(100vh * 12 / 5));
+  width: 100%;
   aspect-ratio: 12 / 5;
   overflow: hidden;
   touch-action: none;

@@ -15,7 +15,7 @@ npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 
 ## Runner
 
-An infinite runner in a 2.4:1 letterbox (close to the 2.39:1 cinema ratio; black bars fill the rest of the window).
+An infinite runner in a wide 2.4:1 view (close to the 2.39:1 cinema ratio). The stage spans the page width with no bars; the site embeds it in a frame of the same ratio.
 
 | Key (or swipe) | Action | Gets past |
 | --- | --- | --- |
