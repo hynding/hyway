@@ -4,12 +4,12 @@
  */
 
 import {
-  getDirectionQueueArray,
   getRampedNumber,
-  getRandomItemFromArray,
+  getRandomItem,
   getSteppedPoint,
-  getUnoccupiedIndicesArray,
+  getUnoccupiedIndices,
   getWrappedPoint,
+  isDirectionQueueable,
   isPointInGrid,
 } from "hyway/core";
 import type { Direction } from "hyway/core";
@@ -125,9 +125,8 @@ export function togglePause(state: GameState): GameState {
  */
 export function setDirection(state: GameState, dir: Direction): GameState {
   if (state.status !== "ready" && state.status !== "playing") return state;
-  const inputQueue = getDirectionQueueArray(state.inputQueue, state.direction, dir, state.options.inputBuffer);
-  if (inputQueue === state.inputQueue) return state;
-  return { ...state, inputQueue: [...inputQueue], status: "playing" };
+  if (!isDirectionQueueable(state.inputQueue, state.direction, dir, state.options.inputBuffer)) return state;
+  return { ...state, inputQueue: [...state.inputQueue, dir], status: "playing" };
 }
 
 /** Milliseconds between ticks for the current progress; speeds up as food is eaten. */
@@ -138,14 +137,14 @@ export function tickIntervalMs(state: GameState): number {
 
 export function emptyCells(state: GameState): Point[] {
   const w = state.width;
-  return getUnoccupiedIndicesArray(w * state.height, state.snake.map((p) => p.y * w + p.x)).map((i) => ({
+  return getUnoccupiedIndices(w * state.height, state.snake.map((p) => p.y * w + p.x)).map((i) => ({
     x: i % w,
     y: Math.floor(i / w),
   }));
 }
 
 function placeFood(state: GameState, rng: Rng): Point | null {
-  return getRandomItemFromArray(emptyCells(state), rng);
+  return getRandomItem(emptyCells(state), rng);
 }
 
 /** Advances the game one step. No-op unless status is "playing". */

@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 
 use hyway_core::data_structures::arrays::{random_item, unoccupied_indices};
 use hyway_core::data_structures::grids::{is_point_in_grid, stepped_point, wrapped_point};
-use hyway_core::math::geometry::queue_direction;
+use hyway_core::math::geometry::is_direction_queueable;
 use hyway_core::math::ramp::ramped_number;
 
 pub use hyway_core::data_structures::grids::GridPoint as Point;
@@ -131,11 +131,12 @@ impl GameState {
         if !matches!(self.status, Status::Ready | Status::Playing) {
             return false;
         }
-        let queued = queue_direction(&mut self.input_queue, self.direction, dir, self.options.input_buffer);
-        if queued {
-            self.status = Status::Playing;
+        if !is_direction_queueable(&self.input_queue, self.direction, dir, self.options.input_buffer) {
+            return false;
         }
-        queued
+        self.input_queue.push_back(dir);
+        self.status = Status::Playing;
+        true
     }
 
     /// Milliseconds between ticks; speeds up as food is eaten.
@@ -212,110 +213,5 @@ impl GameState {
         self.status = Status::Lost;
         self.death_reason = Some(reason);
         vec![Event::Die { reason }]
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn fresh(options: Options) -> (GameState, SeededRng) {
-        let mut rng = SeededRng::new(1);
-        let (mut s, _) = GameState::new(&mut rng, options);
-        s.start();
-        (s, rng)
-    }
-
-    fn small() -> Options {
-        Options { width: 8, height: 8, ..Options::default() }
-    }
-
-    fn pts(v: &[(i32, i32)]) -> VecDeque<Point> {
-        v.iter().map(|&(x, y)| Point { x, y }).collect()
-    }
-
-    #[test]
-    fn moves_forward() {
-        let (mut s, mut rng) = fresh(small());
-        let head = s.snake[0];
-        s.tick(&mut rng);
-        assert_eq!(s.snake[0], Point { x: head.x + 1, y: head.y });
-        assert_eq!(s.snake.len(), 3);
-    }
-
-    #[test]
-    fn idle_unless_playing() {
-        let mut rng = SeededRng::new(1);
-        let (mut s, _) = GameState::new(&mut rng, small());
-        assert!(s.tick(&mut rng).is_empty());
-        s.start();
-        s.toggle_pause();
-        assert!(s.tick(&mut rng).is_empty());
-    }
-
-    #[test]
-    fn ignores_reversal_and_buffers_turns() {
-        let (mut s, mut rng) = fresh(small());
-        assert!(!s.set_direction(Direction::Left));
-        assert!(s.set_direction(Direction::Up));
-        assert!(s.set_direction(Direction::Left));
-        assert!(!s.set_direction(Direction::Down));
-        s.tick(&mut rng);
-        assert_eq!(s.direction, Direction::Up);
-        s.tick(&mut rng);
-        assert_eq!(s.direction, Direction::Left);
-    }
-
-    #[test]
-    fn eating_grows_and_scores() {
-        let (mut s, mut rng) = fresh(small());
-        let head = s.snake[0];
-        s.food = Some(Point { x: head.x + 1, y: head.y });
-        let before = s.tick_interval_ms();
-        let events = s.tick(&mut rng);
-        assert_eq!(s.snake.len(), 4);
-        assert_eq!(s.score, 10);
-        assert!(events.iter().any(|e| matches!(e, Event::Eat { .. })));
-        assert!(!s.snake.contains(&s.food.unwrap()));
-        assert!(s.tick_interval_ms() < before);
-    }
-
-    #[test]
-    fn wall_kills_unless_wrapping() {
-        let (mut s, mut rng) = fresh(small());
-        for _ in 0..10 {
-            s.tick(&mut rng);
-        }
-        assert_eq!(s.status, Status::Lost);
-        assert_eq!(s.death_reason, Some(DeathReason::Wall));
-
-        let (mut w, mut rng) = fresh(Options { wrap: true, ..small() });
-        for _ in 0..10 {
-            w.tick(&mut rng);
-        }
-        assert_eq!(w.status, Status::Playing);
-    }
-
-    #[test]
-    fn self_collision_but_tail_cell_is_free() {
-        let (mut s, mut rng) = fresh(small());
-        s.snake = pts(&[(3, 3), (3, 4), (4, 4), (4, 3)]);
-        s.food = Some(Point { x: 0, y: 0 });
-        let mut longer = s.clone();
-        longer.snake.push_back(Point { x: 5, y: 3 });
-        s.tick(&mut rng);
-        assert_eq!(s.status, Status::Playing);
-        longer.tick(&mut rng);
-        assert_eq!(longer.status, Status::Lost);
-        assert_eq!(longer.death_reason, Some(DeathReason::SelfCollision));
-    }
-
-    #[test]
-    fn wins_when_board_full() {
-        let (mut s, mut rng) = fresh(Options { width: 4, height: 1, ..Options::default() });
-        s.snake = pts(&[(2, 0), (1, 0), (0, 0)]);
-        s.food = Some(Point { x: 3, y: 0 });
-        s.tick(&mut rng);
-        assert_eq!(s.status, Status::Won);
     }
 }

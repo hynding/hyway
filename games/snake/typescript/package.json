@@ -6,13 +6,17 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "pretest": "tsc -b ../../../languages/typescript/tsconfig.esm.json --force",
-    "test": "node --test src/"
+    "pretest": "npm run build:hyway && npm run typecheck:tests",
+    "build:hyway": "cd ../../../languages/typescript && npx tsc -b tsconfig.esm.json --force",
+    "typecheck:tests": "tsc -p tests --noEmit",
+    "test": "cucumber-js"
   },
   "dependencies": {
     "hyway": "file:../../../languages/typescript"
   },
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@types/node": "^26.6.12",
     "typescript": "^5.6.0"
   }
 }
