@@ -6,6 +6,8 @@ import { getUnoccupiedIndices } from '@/core/data-structures/arrays/getUnoccupie
 import { getWrappedPoint } from '@/core/data-structures/grids/getWrappedPoint'
 import type { Direction } from '@/core/math/geometry/Direction'
 import { isDirectionQueueable } from '@/core/math/geometry/isDirectionQueueable'
+import { isRectOverlapping } from '@/core/math/geometry/isRectOverlapping'
+import type { Rect } from '@/core/math/geometry/Rect'
 import { getSeededRandom } from '@/core/math/random/getSeededRandom'
 import { getRampedNumber } from '@/core/math/ramp/getRampedNumber'
 
@@ -75,4 +77,15 @@ When('I list the unoccupied indices of {int} slots with {string} occupied', (cou
 
 Then('the unoccupied indices should be {string}', (expected: string) => {
     assert.strictEqual(world.text, expected)
+})
+
+/** Reads a rect written as "x,y,width,height". */
+const parseRect = (text: string): Rect => {
+    const [x, y, width, height] = text.split(',').map(Number)
+    return { x, y, width, height }
+}
+
+Then('the rects {string} and {string} should be {string}', (a: string, b: string, expected: string) => {
+    const overlapping = isRectOverlapping(parseRect(a), parseRect(b))
+    assert.strictEqual(overlapping ? 'overlapping' : 'apart', expected)
 })

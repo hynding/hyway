@@ -35,3 +35,15 @@ Feature: Game primitives
     Scenario: unoccupied indices are listed in ascending order
         When I list the unoccupied indices of 4 slots with "1,3" occupied
         Then the unoccupied indices should be "0,2"
+
+    Scenario Outline: rectangles overlap only when they share some area
+        Then the rects "<a>" and "<b>" should be "<result>"
+
+        Examples:
+            | a         | b         | result      |
+            | 0,0,10,10 | 5,5,10,10 | overlapping |
+            | 0,0,10,10 | 2,2,4,4   | overlapping |
+            | 0,0,10,10 | 10,0,5,5  | apart       |
+            | 0,0,10,10 | 0,10,5,5  | apart       |
+            | 0,0,10,10 | -6,3,5,2  | apart       |
+            | 0,0,10,10 | -6,3,7,2  | overlapping |
