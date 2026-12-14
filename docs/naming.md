@@ -43,3 +43,18 @@ A shared function has one **canonical name**: a short English phrase naming what
 | seeded random | `getSeededRandom` (returns a function) | `SeededRng` (struct) | idiom |
 
 Renaming an exported TypeScript name breaks users of the published `hyway` package: add the new name, keep the old one as a deprecated alias for one minor version, then remove it.
+
+## Games
+
+Game logic is functional in TypeScript (`move(state, ...)` returns a new state) and method-based in Rust (`state.apply_move(...)` changes it). That split is a shared idiom, so the same canonical phrase maps to a TS function and a Rust method. Enum values are lowercase strings in TS and variants in Rust; scenarios use the lowercase canonical word.
+
+| Canonical | TypeScript | Rust | Status |
+| --- | --- | --- | --- |
+| new game | `newGame(rng, options)` | `GameState::new(rng, options)` | idiom (constructor) |
+| move | `move` | `apply_move` | idiom (`move` is a Rust keyword) |
+| slide, continue game, can move, empty cells | `slide`, `continueGame`, `canMove`, `emptyCells` | `slide`, `continue_game`, `can_move`, `empty_cells` | matches |
+| grid / from grid | `toGrid`, `fromGrid` | `to_grid`, `GameState::from_grid` | idiom (`to_` / `from_` conversions) |
+| start, toggle pause, tick, set direction | `start`, `togglePause`, `tick`, `setDirection` | `start`, `toggle_pause`, `tick`, `set_direction` | matches |
+| tick interval ms | `tickIntervalMs` | `tick_interval_ms` | matches |
+| death reason "self" | `"self"` | `DeathReason::SelfCollision` | idiom (`Self` is reserved in Rust) |
+| event "spawn food" | `"spawnFood"` | `Event::SpawnFood` | matches |

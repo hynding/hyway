@@ -1,0 +1,43 @@
+name: Tests
+
+# One job per language. Each job runs every cucumber suite (library and games)
+# for that language's tag. Adding a language = adding a job here (see AGENTS.md).
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Library scenarios (@typescript)
+        working-directory: ./languages/typescript
+        run: |
+          npm install
+          npm test
+
+      - name: Game scenarios (@typescript)
+        working-directory: ./games
+        run: |
+          npm install
+          npm test --workspaces
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Library scenarios (@rust)
+        working-directory: ./languages/rust/core
+        run: cargo test
+
+      - name: Game scenarios (@rust)
+        working-directory: ./games
+        run: cargo test

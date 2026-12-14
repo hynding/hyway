@@ -18,7 +18,7 @@ Point an agent at a project and ask it to use the `hyway-refactor` skill (`skill
 | --- | --- |
 | Generic helper (TS) | `languages/typescript/src/core/<area>/<getName>.ts`, steps in `languages/typescript/tests/` |
 | Generic helper (Rust) | `languages/rust/core/src/<area>/<name>.rs`, steps in `languages/rust/core/tests/cucumber/steps/` |
-| Shared scenario | `features/<area>.feature`, tagged `@typescript @rust` |
+| Shared scenario | `features/library/<area>.feature`, tagged `@typescript @rust` |
 | Game/domain rule | the project itself |
 
 See also `AGENTS.md` for repo conventions.
