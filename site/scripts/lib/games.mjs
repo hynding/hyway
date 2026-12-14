@@ -79,7 +79,9 @@ ${games
 export function gamePage(game) {
   const first = game.renderers.find((r) => r.engines.length);
   const engines = first?.engines ?? [];
-  const src = (r, e) => url(`play/${game.id}/${r.id}/index.html?engine=${e}`);
+  // Link the folder, not index.html: `serve` (npm run preview) redirects index.html to a URL without the
+  // trailing slash and drops the query, which breaks the page's relative paths and its engine choice.
+  const src = (r, e) => url(`play/${game.id}/${r.id}/?engine=${e}`);
   const body = `
 ${breadcrumbs([{ label: "Games", href: url("games/") }, { label: game.name }])}
 ${pageHeader({ eyebrow: "Game", title: game.name, lead: inlineCode(game.description), actions: `<a class="button button--ghost" href="${treeUrl(`games/${game.id}`)}">Source</a>` })}
