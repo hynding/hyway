@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Kind 4: purple hexagon -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#dcb8f5"/>
+      <stop offset="0.5" stop-color="#8e4ec6"/>
+      <stop offset="1" stop-color="#4a1f73"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 6 L89 28 L89 72 L50 94 L11 72 L11 28 Z" fill="url(#g)" stroke="#33134f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M50 28 L69 39 L69 61 L50 72 L31 61 L31 39 Z" fill="#a46bd6" stroke="#efdcfd" stroke-opacity="0.5" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="27" rx="12" ry="5" fill="#fff" fill-opacity="0.6" transform="rotate(-30 32 27)"/>
+</svg>

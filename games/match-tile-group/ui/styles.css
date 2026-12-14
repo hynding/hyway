@@ -1,0 +1,114 @@
+/*
+ * The page puts the board and its settings side by side when there is room, and stacks them when
+ * there is not. The board's stage keeps the board's own aspect ratio (set by app.ts), margin included.
+ */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: #e8ecf8;
+  background: radial-gradient(circle at 30% 20%, #26304d, #0f1424 70%);
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+  gap: 1rem;
+  align-items: start;
+  padding: 0.75rem;
+}
+@media (max-width: 40rem) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+}
+
+.game { display: grid; gap: 0.5rem; justify-items: center; }
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hud .stat b { font-size: 1.4em; margin-left: 0.3em; color: #fff; }
+.hud .spacer { flex: 1; }
+.hud a { color: #c9d2ee; font-size: 0.8em; }
+.hud button { background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 6px; padding: 0.3rem; cursor: pointer; }
+.hud button img { width: 1.25rem; height: 1.25rem; display: block; }
+
+.stage {
+  position: relative;
+  /* As wide as fits both the column and the viewport's height; the aspect ratio sets the height. */
+  width: min(100%, calc((100vh - 7rem) * var(--stage-aspect, 1)));
+  max-width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hint { margin: 0; font-size: 0.8rem; color: #9aa6c8; text-align: center; }
+
+canvas.board { display: block; width: 100%; height: 100%; }
+.board { position: absolute; inset: 0; overflow: hidden; }
+
+/* DOM-element renderer: every piece is placed with a transform from the top-left corner. */
+.board > div { position: absolute; inset: 0; pointer-events: none; }
+.board .board-panel, .board .cell, .board .edges > div, .board .borders > div, .board .mark, .board .tile, .board .popups > div {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.board .board-panel { background: #1b2236; border-radius: 0.6rem; outline: 0.35rem solid #1b2236; }
+.board .cell::before { content: ""; position: absolute; inset: 4%; background: #232c45; border-radius: 14%; }
+.board .edges > div { border-radius: 999px; }
+.board .borders > div { background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55); border-radius: 999px; }
+.board .mark { border-radius: 14%; }
+.board .mark.cursor { outline: 3px dashed #fff; outline-offset: -5px; }
+.board .mark.selected { outline: 3px solid #fff6c2; outline-offset: -5px; }
+.board .tile { will-change: transform; }
+.board .popups > div { font-weight: bold; white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: rgba(10, 14, 26, 0.55);
+  text-align: center;
+}
+.overlay[hidden] { display: none; }
+.overlay p { margin: 0; font-size: 2rem; font-weight: bold; text-shadow: 0 2px 6px #000; }
+.overlay small { font-size: 1rem; }
+
+button[type="submit"], .overlay button {
+  font: inherit;
+  font-weight: bold;
+  color: #10152a;
+  background: #ffb224;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.settings {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+}
+.settings h2 { margin: 0; font-size: 1.1rem; }
+.settings fieldset { display: grid; gap: 0.4rem; margin: 0; padding: 0.5rem 0.6rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; }
+.settings legend { padding: 0 0.3rem; color: #c9d2ee; }
+.settings .field { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.settings .field input { width: 4.5rem; font: inherit; padding: 0.2rem 0.3rem; border-radius: 4px; border: 1px solid #44506f; background: #10152a; color: inherit; }
+.settings .field input:disabled { opacity: 0.4; }
+.settings .check { display: flex; align-items: center; gap: 0.4rem; }
+.settings .problem { margin: 0; min-height: 1.2em; color: #ff9a9e; }
+.settings .problem:empty { display: none; }

@@ -1,6 +1,6 @@
 # Games
 
-`2048`, `snake` and `runner`, each with `typescript/` and `rust/` logic and a `ui/` directory:
+`2048`, `snake`, `runner` and `match-tile-group`, each with `typescript/` and `rust/` logic and a `ui/` directory:
 
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
@@ -9,7 +9,7 @@ Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` 
 
 ```sh
 npm install
-npm run build:ui:snake        # or build:ui:2048 / build:ui:runner; add `-- --skip-wasm` for TypeScript only
+npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group; add `-- --skip-wasm` for TypeScript only
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
@@ -32,3 +32,16 @@ Art is data-driven, so real sprite sheets drop in without code changes:
 
 - `ui/sprites.ts` – one horizontal strip per entity, with named animations. The player asks for the most specific pose first (`jumping-shooting`, then `shooting`, then `jumping`), so a sheet only needs the poses it has.
 - `ui/parallax.ts` – background layers, back to front, each a seamless tile with a scroll factor.
+
+## Match tile group
+
+Swap neighbouring tiles to line up a group of one kind. Drag a tile onto its neighbour, tap two neighbours, or move with the arrow keys (or WASD) and press Space or Enter to pick a tile, then an arrow to swap it.
+
+- **Match size** is 3 by default and goes up to 6. A line of at least that many clears, longer lines and crossing lines clear together, and each cleared tile scores 10 points times the chain (refills that line up again score double, then triple, ...).
+- **Sides**: new tiles come in from the top by default, or from any mix of top, bottom, left and right. Each cell belongs to its nearest configured side (ties go to top, bottom, left, right in that order), and tiles drift away from their side. With more than one side the board outlines the regions and colours each lane's edge; a horizontal plus a vertical side splits the board along a zig-zag staircase.
+- **Incoming tiles**: the logic keeps each lane's next tile, and the board can show them just outside its edge.
+- The game ends when the move limit (30 by default, or none) runs out or no swap can line anything up.
+
+The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&incoming=0`).
+
+The UI turns each swap's events into animation phases (`ui/timeline.ts`), keeps its own lagging copy of the board while they play (`ui/animator.ts`), and builds a pure `Scene` for each frame (`ui/scene.ts`) that the canvas and DOM renderers draw: idle tiles breathe, cleared tiles swell, glow and spin away, new tiles fall in from their side, a new game deals every tile in from its side, and game over seizes the tiles up from the centre out.

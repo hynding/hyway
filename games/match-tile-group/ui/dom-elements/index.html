@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Match tile group · DOM elements</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="game" aria-label="Game">
+        <header class="hud">
+          <div class="stat">Score <b id="score">0</b></div>
+          <div class="stat">Moves <b id="moves">0</b></div>
+          <span class="spacer"></span>
+          <a href="?engine=typescript">TypeScript</a>
+          <a href="?engine=rust">Rust</a>
+          <button id="restart" aria-label="New game"><img id="restart-icon" alt="" /></button>
+        </header>
+        <div id="stage" class="stage">
+          <div id="board" class="board"></div>
+          <div id="overlay" class="overlay" hidden>
+            <p id="overlay-title"></p>
+            <small id="overlay-text"></small>
+            <button id="overlay-button" type="button">Play again</button>
+          </div>
+        </div>
+        <p class="hint">Swap neighbouring tiles to line up a group: drag a tile, tap two tiles, or use the arrow keys and Space.</p>
+      </section>
+      <form id="settings" class="settings" aria-label="Settings"></form>
+    </main>
+    <script type="module">
+      const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      import(`../dist/dom-elements/${engine}.js`);
+    </script>
+  </body>
+</html>

@@ -4,9 +4,12 @@ import { badge, breadcrumbs, pageHeader } from "./layout.mjs";
 import { distDir, esc, inlineCode, read, repoRoot, treeUrl, url, walk } from "./util.mjs";
 
 const GAMES_DIR = join(repoRoot, "games");
-const GAME_NAMES = { 2048: "2048", snake: "Snake", runner: "Runner" };
-/** Games whose view is wider than tall: their frame spans the page at this aspect ratio instead of sharing a column. */
-const WIDE_GAME_ASPECTS = { runner: "12 / 5" };
+const GAME_NAMES = { 2048: "2048", snake: "Snake", runner: "Runner", "match-tile-group": "Match tile group" };
+/**
+ * Games whose page is wider than tall: their frame spans the page at this aspect ratio instead of
+ * sharing a column. Match tile group's page puts its settings form beside the board.
+ */
+const WIDE_GAME_ASPECTS = { runner: "12 / 5", "match-tile-group": "3 / 2" };
 
 const loc = (dir) => walk(dir, (f) => /\.(ts|rs)$/.test(f) && !/\.test\./.test(f) && !f.includes("/dist/")).reduce((n, f) => n + read(f).split("\n").length, 0);
 

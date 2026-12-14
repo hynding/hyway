@@ -50,6 +50,7 @@ jobs:
           npm run build:ui:2048
           npm run build:ui:snake
           npm run build:ui:runner
+          npm run build:ui:match-tile-group
 
       - name: Build site
         working-directory: ./site

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Kind 2: green triangle -->
+  <defs>
+    <linearGradient id="g" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#8eeeb8"/>
+      <stop offset="0.5" stop-color="#30a46c"/>
+      <stop offset="1" stop-color="#145c3a"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 8 L93 86 Q94 90 89 90 L11 90 Q6 90 7 86 Z" fill="url(#g)" stroke="#0d3d26" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M50 38 L70 76 L30 76 Z" fill="#3fc283" stroke="#d3f9e4" stroke-opacity="0.5" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="40" cy="36" rx="5" ry="12" fill="#fff" fill-opacity="0.6" transform="rotate(30 40 36)"/>
+</svg>
