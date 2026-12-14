@@ -19,7 +19,7 @@ Ask for or infer: target path, language(s), and scope (whole project or specific
    - Separate pure logic from I/O, state and rendering.
    - Constants: name magic values; group them in a constants module.
 5. **Classify each extraction.**
-   - *Generic* (no domain knowledge) -> add to `languages/<lang>/` core in a matching path, one exported item per file, named per `docs/naming.md`; in every language the project uses, covered by one shared scenario in `features/<area>.feature` tagged with each language (`@typescript`, `@rust`).
+   - *Generic* (no domain knowledge) -> add to `languages/<lang>/` core in a matching path, one exported item per file, named per `docs/naming.md`; in every language the project uses, covered by one shared scenario in `features/library/<area>.feature` tagged with each language (`@typescript`, `@rust`).
    - *Domain-specific* -> keep in the project, in its own small module.
 6. **Rewire.** The project imports from `hyway/core` / `hyway-core`; delete the local copies.
 7. **Verify.** Run all tests and typechecks for the project and for any `languages/` code touched; behavior must be unchanged.

@@ -1,23 +1,29 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { badge, pageHeader } from "./layout.mjs";
 import { esc, read, repoRel, repoRoot, slug, sourceUrl, walk } from "./util.mjs";
 
-const TS_DIR = join(repoRoot, "languages/typescript");
 const FEATURES_DIR = join(repoRoot, "features");
 
-/** Run the TypeScript cucumber suite and return its JSON report (cucumber's own results). */
-function runCucumber() {
+/** Every TypeScript cucumber suite: the library, plus each game that has a cucumber config. */
+function typeScriptSuiteDirs() {
+  const gameSuites = walk(join(repoRoot, "games"), (f) => f.endsWith("/typescript/cucumber.yaml"))
+    .map((file) => dirname(file));
+  return [join(repoRoot, "languages/typescript"), ...gameSuites];
+}
+
+/** Run one TypeScript cucumber suite and return its JSON report (cucumber's own results). */
+function runCucumber(suiteDir) {
   const out = join(mkdtempSync(join(tmpdir(), "hyway-cucumber-")), "report.json");
   try {
-    execFileSync("npx", ["cucumber-js", "--format", `json:${out}`], { cwd: TS_DIR, stdio: "pipe" });
+    execFileSync("npx", ["cucumber-js", "--format", `json:${out}`], { cwd: suiteDir, stdio: "pipe" });
   } catch (error) {
     // A failing scenario still produces a report; surface it on the site instead of aborting.
-    console.warn("cucumber-js reported failures:\n" + (error.stdout?.toString() ?? "").split("\n").slice(-12).join("\n"));
+    console.warn(`cucumber-js reported failures in ${repoRel(suiteDir)}:\n` + (error.stdout?.toString() ?? "").split("\n").slice(-12).join("\n"));
   }
-  return JSON.parse(readFileSync(out, "utf8"));
+  return existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : [];
 }
 
 /** Minimal Gherkin reader for features cucumber-js does not run (tagged @rust but not @typescript). */
@@ -54,7 +60,7 @@ const scenarioStatus = (el) => {
 };
 
 export function collectFeatures() {
-  const report = runCucumber();
+  const report = typeScriptSuiteDirs().flatMap(runCucumber);
   const byUri = new Map(report.map((f) => [f.uri.replace(/^.*features\//, "features/"), f]));
   const features = [];
   for (const file of walk(FEATURES_DIR, (f) => f.endsWith(".feature"))) {

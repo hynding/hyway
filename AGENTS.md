@@ -10,9 +10,10 @@ languages/typescript/src/web    browser helpers, e.g. `hyway/web/input/bindDirec
 languages/typescript/src/node   Node helpers (`hyway/node`)
 languages/typescript/tests      cucumber step definitions for TypeScript
 languages/rust/core             reusable Rust crate `hyway-core`; cucumber steps in tests/cucumber/steps
-features/                       cucumber scenarios shared by every language (see Testing)
-games/<game>/typescript/        game logic (pure, UI-agnostic)
-games/<game>/rust/              game logic (pure, UI-agnostic), src/wasm.rs (feature `wasm`)
+features/library/               cucumber scenarios for the libraries, shared by every language (see Testing)
+features/games/<game>/          cucumber scenarios for one game, shared by its TS and Rust versions
+games/<game>/typescript/        game logic (pure, UI-agnostic); cucumber steps in tests/
+games/<game>/rust/              game logic (pure, UI-agnostic), src/wasm.rs (feature `wasm`); cucumber steps in tests/cucumber/steps
 games/<game>/ui/svg/            SVG assets shared by the TypeScript and Rust UIs
 games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, typescript.ts and rust.ts
 site/                           GitHub Pages generator (features, API docs, games, docs/)
@@ -31,15 +32,31 @@ docs/                           naming.md, refactoring.md
 
 ## Testing: cucumber for everything
 
-All tests, in every language, are cucumber scenarios in `features/`. Do not add `node:test`, `#[test]` or other test runners for new code.
+All tests, in every language, are cucumber scenarios in `features/`. Do not add `node:test`, `#[test]` or other test runners.
 
-- **Tags pick the languages.** Tag a feature or a scenario with every language that implements it: `@typescript`, `@rust`. A scenario tagged with both is a contract that both implementations must pass. Each runner only runs its own tag, and the Rust runner fails on steps it has not implemented.
-- **Write once, bind per language.** Step text uses the canonical phrase from `docs/naming.md` and no language names, so the same scenario binds in TS (`languages/typescript/tests/<area>-steps.ts`) and Rust (`languages/rust/core/tests/cucumber/steps/<item>.rs`).
+**Folders pick the suite, tags pick the language.** A suite is one folder of scenarios and one runner per language:
+
+| Suite | Scenarios | TypeScript runner | Rust runner |
+| --- | --- | --- | --- |
+| library | `features/library/<area>.feature` | `languages/typescript` (`cucumber.yaml`, steps in `tests/`) | `languages/rust/core` (`tests/cucumber/`) |
+| game | `features/games/<game>/<topic>.feature` | `games/<game>/typescript` (`cucumber.yaml`, steps in `tests/`) | `games/<game>/rust` (`tests/cucumber/`) |
+
+- **Tags pick the languages.** Tag a feature, rule or scenario with every language that implements it: `@typescript`, `@rust`. A scenario tagged with both is a contract that both implementations must pass. Each runner reads only its suite's folder and runs only its own tag. Every runner fails on a step it has not implemented (cucumber-js is strict by default; Rust uses `fail_on_skipped`).
+- **Write once, bind per language.** Step text uses the canonical phrase from `docs/naming.md` and no language names, so the same scenario binds in every language. Enum-like values in steps (`"won"`, `"spawn food"`, `"self"`) are canonical lowercase words; each binding maps its own names to them in one `parsing` module.
 - **Language-specific behavior** (float precision in JS, DOM rendering) gets its own scenario with only that language's tag.
-- **Organize by area**: `features/<area>.feature` with the same area names as the library folders. Use `Scenario Outline` with `Examples` for tables of cases instead of copying scenarios.
+- **Organize by area**: library features use the same area names as the library folders; game features are split by topic (`sliding`, `status`). Use `Scenario Outline` with `Examples` for tables of cases instead of copying scenarios. Options go in a two-column `Given the options` table of canonical option names.
+- **Step code is layered** like the code under test: a `world` (scenario state only), a `parsing` module (table/text to values and back, no assertions) and step files grouped by topic that each do one thing.
 - Scenarios describe behavior, not implementation: Given (state), When (one action), Then (observable result).
 - New behavior needs a scenario first (red, green, refactor). A bug fix starts with a scenario that reproduces it.
-- Games still use `node:test` and `#[test]`; move them to cucumber when you touch them.
+- Seeded results are only shared contracts once the languages' seeded RNGs match; until then, set state explicitly (`the food is at 0,0`) instead of asserting where a seed puts things.
+
+### Adding a language
+
+1. Pick its tag (`@go`, `@python`): the language's name, lowercase.
+2. For each suite it implements, add a runner next to its code that reads only that suite's folder, runs only scenarios with its tag (on the feature, rule or scenario), and fails on undefined steps. Follow the library and game runners above.
+3. Bind the steps in that language, with a `world`, a `parsing` module and topic step files. Add naming rules for it to `docs/naming.md`.
+4. Add the tag to every existing scenario it passes, so the scenario becomes a contract for it too.
+5. Add a job to `.github/workflows/tests.yml` that runs its suites, and its commands below.
 
 ## Code rules
 
@@ -65,6 +82,7 @@ All tests, in every language, are cucumber scenarios in `features/`. Do not add 
 3. `ui/<renderer>/index.html` for each renderer, plus `typescript.ts` and `rust.ts`.
 4. A `build:ui:<game>` script in `games/package.json`, and a matching line in `.github/workflows/pages.yml` (games are listed there by name).
 5. A display name in `GAME_NAMES` in `site/scripts/lib/games.mjs` if it is not the folder name.
+6. Scenarios in `features/games/<game>/` tagged `@typescript @rust`, a `cucumber.yaml` and `tests/` in `typescript/` (copy another game's `package.json` scripts), and `tests/cucumber/` plus the `[[test]] name = "cucumber"` entry in `rust/Cargo.toml`. The site picks up any `games/*/typescript/cucumber.yaml`.
 
 ## Refactoring other projects
 
@@ -85,7 +103,7 @@ cd languages/typescript && npm install && npm test
 # Rust library: cucumber scenarios tagged @rust
 cd languages/rust/core && cargo test
 
-# Games
+# Games: cucumber scenarios in features/games/<game>, both languages (TS needs the library's npm install first)
 cd games && npm install && npm test --workspaces && cargo test
 npx tsc -p <game>/ui/tsconfig.json
 npm run build:ui:<game>         # needs wasm32-unknown-unknown target and wasm-bindgen-cli; `-- --skip-wasm` for TS only

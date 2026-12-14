@@ -2,7 +2,7 @@ default:
   parallel: 2
   tags: "@typescript"
   paths:
-    - "../../features/**/*.feature"
+    - "../../features/library/**/*.feature"
   requireModule:
     - tsx/cjs
   require:
