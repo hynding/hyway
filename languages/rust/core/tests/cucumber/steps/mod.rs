@@ -1,7 +1,7 @@
 mod direction;
 mod is_point_in_grid;
 mod merged_line;
-mod queue_direction;
+mod is_direction_queueable;
 mod ramped_number;
 pub mod random_boolean;
 mod random_integer;

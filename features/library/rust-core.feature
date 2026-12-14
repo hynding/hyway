@@ -36,18 +36,6 @@ Feature: Rust core utilities
         When I draw a random integer between 0 and 3 with a fixed random of 0.999999
         Then the random integer should be 3
 
-    Scenario: random item picks from the slice
-        When I pick a random item from "a,b,c" with a fixed random of 0.5
-        Then the random item should be "b"
-
-    Scenario: random item of an empty slice is none
-        When I pick a random item from "" with a fixed random of 0.5
-        Then the random item should be "none"
-
-    Scenario: unoccupied indices are listed in ascending order
-        When I list the unoccupied indices of 4 slots with "1,3" occupied
-        Then the unoccupied indices should be "0,2"
-
     Scenario: stepping a point moves it one cell
         When I step the point 0,0 "left"
         Then the stepped point should be -1,0

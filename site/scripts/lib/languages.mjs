@@ -183,7 +183,7 @@ ${pageHeader({ eyebrow: "Languages", title: "One toolkit, two languages", lead: 
   </a></li>
 </ul>
 <h2 id="parity">Parity</h2>
-<p>${shared} core primitives exist in both languages. Items are matched by name (<code>getMergedLineArray</code> ↔ <code>merged_line</code>).</p>
+<p>${shared} core primitives exist in both languages. Items are matched by name (<code>getMergedLine</code> ↔ <code>merged_line</code>).</p>
 <div class="table-wrap"><table class="matrix">
   <thead><tr><th scope="col">Primitive</th><th scope="col">TypeScript</th><th scope="col">Rust</th></tr></thead>
   <tbody>

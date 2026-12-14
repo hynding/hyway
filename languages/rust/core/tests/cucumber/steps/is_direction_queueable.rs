@@ -1,5 +1,5 @@
 use cucumber::{given, then, when};
-use hyway_core::math::geometry::queue_direction;
+use hyway_core::math::geometry::is_direction_queueable;
 
 use crate::world::{direction_name, join, parse_direction, CoreWorld};
 
@@ -12,8 +12,10 @@ fn current_direction(world: &mut CoreWorld, name: String) {
 fn queue_directions(world: &mut CoreWorld, names: String, limit: usize) {
     let current = world.direction.expect("current direction");
     world.queue.clear();
-    for name in names.split(',') {
-        queue_direction(&mut world.queue, current, parse_direction(name), limit);
+    for next in names.split(',').map(parse_direction) {
+        if is_direction_queueable(&world.queue, current, next, limit) {
+            world.queue.push_back(next);
+        }
     }
 }
 

@@ -4,11 +4,11 @@
  */
 
 import {
-  getMergedLineArray,
+  getMergedLine,
   getRandomBoolean,
   getRandomInteger,
-  getRandomItemFromArray,
-  getUnoccupiedIndicesArray,
+  getRandomItem,
+  getUnoccupiedIndices,
 } from "hyway/core";
 import type { Direction } from "hyway/core";
 
@@ -117,7 +117,7 @@ export function fromGrid(grid: number[][], score = 0, options: Options = {}): Ga
 
 export function emptyCells(state: GameState): Position[] {
   const n = state.size;
-  return getUnoccupiedIndicesArray(n * n, state.tiles.map((t) => t.row * n + t.col)).map((i) => ({
+  return getUnoccupiedIndices(n * n, state.tiles.map((t) => t.row * n + t.col)).map((i) => ({
     row: Math.floor(i / n),
     col: i % n,
   }));
@@ -126,7 +126,7 @@ export function emptyCells(state: GameState): Position[] {
 export function spawnTile(state: GameState, rng: Rng, options: Options = {}): MoveResult {
   const cells = emptyCells(state);
   if (cells.length === 0) return { state, moved: false, scoreGained: 0, events: [] };
-  const at = getRandomItemFromArray(cells, rng)!;
+  const at = getRandomItem(cells, rng)!;
   const value = getRandomBoolean(options.fourChance ?? DEFAULTS.fourChance, rng) ? 4 : 2;
   const tile: Tile = { id: state.nextId, value, row: at.row, col: at.col };
   return {
@@ -161,7 +161,7 @@ export function slide(state: GameState, direction: Direction): MoveResult {
       const p = coord(line, pos);
       return byCell.get(p.row * n + p.col) ?? null;
     });
-    const merged = getMergedLineArray(
+    const merged = getMergedLine(
       cells,
       (a, b) => a.value === b.value,
       (a, b) => ({ ...a, value: a.value + b.value }),
