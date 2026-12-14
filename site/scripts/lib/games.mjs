@@ -4,7 +4,7 @@ import { badge, breadcrumbs, pageHeader } from "./layout.mjs";
 import { distDir, esc, inlineCode, read, repoRoot, treeUrl, url, walk } from "./util.mjs";
 
 const GAMES_DIR = join(repoRoot, "games");
-const GAME_NAMES = { 2048: "2048", snake: "Snake" };
+const GAME_NAMES = { 2048: "2048", snake: "Snake", runner: "Runner" };
 
 const loc = (dir) => walk(dir, (f) => /\.(ts|rs)$/.test(f) && !/\.test\./.test(f) && !f.includes("/dist/")).reduce((n, f) => n + read(f).split("\n").length, 0);
 

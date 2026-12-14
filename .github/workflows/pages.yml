@@ -49,6 +49,7 @@ jobs:
           npm install
           npm run build:ui:2048
           npm run build:ui:snake
+          npm run build:ui:runner
 
       - name: Build site
         working-directory: ./site

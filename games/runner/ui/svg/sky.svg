@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500">
+  <!-- Parallax layer 0 (still): fills the whole 2400x1000 view. -->
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14213d" />
+      <stop offset="0.55" stop-color="#5a3d7a" />
+      <stop offset="1" stop-color="#f4845f" />
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffd6a5" />
+      <stop offset="0.5" stop-color="#ffb4a2" stop-opacity="0.6" />
+      <stop offset="1" stop-color="#ffb4a2" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="500" fill="url(#dusk)" />
+  <circle cx="860" cy="300" r="150" fill="url(#glow)" />
+  <circle cx="860" cy="300" r="60" fill="#ffe8d6" />
+  <g fill="#fff" opacity="0.7">
+    <circle cx="80" cy="40" r="1.5" /><circle cx="210" cy="90" r="1" /><circle cx="330" cy="30" r="1.5" />
+    <circle cx="470" cy="70" r="1" /><circle cx="610" cy="24" r="1.5" /><circle cx="720" cy="80" r="1" />
+    <circle cx="990" cy="50" r="1.5" /><circle cx="1120" cy="100" r="1" /><circle cx="150" cy="150" r="1" />
+  </g>
+</svg>

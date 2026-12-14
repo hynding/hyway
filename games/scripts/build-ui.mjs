@@ -1,4 +1,4 @@
-// Usage: node scripts/build-ui.mjs <2048|snake> [--skip-wasm]
+// Usage: node scripts/build-ui.mjs <2048|snake|runner> [--skip-wasm]
 // Builds the Rust game to WebAssembly (needs the wasm32-unknown-unknown target and wasm-bindgen-cli),
 // then bundles every UI entry point into <game>/ui/dist.
 import { execFileSync } from "node:child_process";
@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [game, ...flags] = process.argv.slice(2);
-const crates = { 2048: "game_2048", snake: "game_snake" };
+const crates = { 2048: "game_2048", snake: "game_snake", runner: "game_runner" };
 if (!crates[game]) {
-  console.error("Usage: node scripts/build-ui.mjs <2048|snake> [--skip-wasm]");
+  console.error(`Usage: node scripts/build-ui.mjs <${Object.keys(crates).join("|")}> [--skip-wasm]`);
   process.exit(1);
 }
 

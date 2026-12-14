@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="150" viewBox="0 0 400 150">
+  <!-- Parallax layer (ground, moves with the world): a seamless horizontal tile. -->
+  <rect width="400" height="150" fill="#3a2e39" />
+  <rect width="400" height="14" fill="#7f5539" />
+  <rect y="14" width="400" height="4" fill="#582f0e" />
+  <g fill="#4a3b48">
+    <rect x="20" y="40" width="160" height="10" rx="5" />
+    <rect x="220" y="40" width="160" height="10" rx="5" />
+    <rect x="-80" y="90" width="160" height="10" rx="5" />
+    <rect x="120" y="90" width="160" height="10" rx="5" />
+    <rect x="320" y="90" width="160" height="10" rx="5" />
+  </g>
+</svg>

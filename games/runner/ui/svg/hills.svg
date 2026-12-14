@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="300" viewBox="0 0 1800 300">
+  <!-- Parallax layer (middle): a seamless horizontal tile. -->
+  <path d="M0 160 C150 80 300 80 450 150 S750 220 900 130 S1200 40 1350 120 S1650 200 1800 160 L1800 300 L0 300 Z" fill="#2d6a4f" />
+  <path d="M0 220 C200 170 400 170 600 210 S1000 250 1200 200 S1600 180 1800 220 L1800 300 L0 300 Z" fill="#1b4332" />
+</svg>

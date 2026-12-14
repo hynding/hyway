@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Runner · Canvas</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <canvas id="board" class="board"></canvas>
+      <header class="hud">
+        <div class="stat">Score <b id="score">0</b></div>
+        <div class="stat">Level <b id="level">1</b></div>
+        <span class="spacer"></span>
+        <a href="?engine=typescript">TypeScript</a>
+        <a href="?engine=rust">Rust</a>
+        <button id="pause" aria-label="Pause"><img id="pause-icon" alt="" /></button>
+        <button id="restart" aria-label="Restart"><img id="restart-icon" alt="" /></button>
+      </header>
+      <div id="overlay" class="overlay" hidden>
+        <img id="overlay-icon" alt="" />
+        <p id="overlay-text"></p>
+        <small id="overlay-hint"></small>
+      </div>
+    </main>
+    <script type="module">
+      const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      import(`../dist/dom-canvas/${engine}.js`);
+    </script>
+  </body>
+</html>

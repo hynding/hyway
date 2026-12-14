@@ -3,3 +3,5 @@ dist
 target
 ui/dist
 ui/wasm
+# wasm-bindgen output inside each game (snake's predates this line and stays tracked)
+runner/ui/wasm
