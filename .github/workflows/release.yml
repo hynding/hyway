@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write # npm trusted publishing (OIDC); no npm token secret needed
 
 concurrency:
   group: release
@@ -74,7 +75,14 @@ jobs:
           # Atomic: if master moved meanwhile, nothing is pushed and the next run releases these changes.
           git push --atomic "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:master $TAGS
 
-      - uses: JS-DevTools/npm-publish@v3
-        with:
-          package: ./languages/typescript
-          token: ${{ secrets.NPM_TOKEN }}
+      # Trusted publishing: npmjs.com > hyway > Settings > Trusted publisher must name
+      # hynding/hyway and workflow release.yml. npm adds provenance automatically.
+      - name: Publish hyway to npm
+        working-directory: ./languages/typescript
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "hyway@$version" version > /dev/null 2>&1; then
+            echo "hyway@$version is already on npm"
+            exit 0
+          fi
+          npm publish
