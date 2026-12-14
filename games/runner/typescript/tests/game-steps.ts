@@ -33,6 +33,10 @@ Then("the death cause should be {string}", function (this: RunnerWorld, cause: s
   assert.equal(this.game.deathCause ?? "none", cause);
 });
 
+Then("the death ticks should be {int}", function (this: RunnerWorld, ticks: number) {
+  assert.equal(this.game.deathTicks, ticks);
+});
+
 Then("the score should be {int}", function (this: RunnerWorld, score: number) {
   assert.equal(this.game.score, score);
 });

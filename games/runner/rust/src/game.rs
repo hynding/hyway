@@ -26,6 +26,8 @@ pub struct GameState {
     pub defeated: i64,
     pub score: i64,
     pub death_cause: Option<ObstacleKind>,
+    /// Ticks since the player was hit; drives the death animation.
+    pub death_ticks: u32,
     pub next_id: u32,
     pub options: Options,
 }
@@ -52,6 +54,7 @@ impl GameState {
             defeated: 0,
             score: 0,
             death_cause: None,
+            death_ticks: 0,
             next_id: 1,
             options,
         }
@@ -212,8 +215,13 @@ impl GameState {
         self.score = self.distance / DISTANCE_PER_POINT + self.defeated * POINTS_PER_DEFEAT;
     }
 
-    /// Advances the game one tick (1/60 s). No-op unless status is `Playing`.
+    /// Advances the game one tick (1/60 s). While `Lost` it only counts `death_ticks`, so the host can
+    /// time a death animation; in any other status but `Playing` it does nothing.
     pub fn tick(&mut self, rng: &mut impl Rng) -> Vec<Event> {
+        if self.status == Status::Lost {
+            self.death_ticks += 1;
+            return Vec::new();
+        }
         if self.status != Status::Playing {
             return Vec::new();
         }

@@ -78,6 +78,8 @@ export interface GameState {
   defeated: number;
   score: number;
   deathCause: ObstacleKind | null;
+  /** Ticks since the player was hit; drives the death animation. */
+  deathTicks: number;
   nextId: number;
   options: Required<Options>;
 }

@@ -4,6 +4,9 @@ import type { Attack, Engine, GameStatus, Movement, ObstacleKind, ObstacleView, 
 /** Shape of the wasm-bindgen `RunnerGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
   status(): string;
+  /** Obstacle kind, or empty while alive. */
+  death_cause(): string;
+  death_ticks(): number;
   distance(): number;
   speed(): number;
   level(): number;
@@ -50,6 +53,8 @@ export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[])
       const [x, altitude, width, height, movementTicks, attackTicks] = game.player();
       return {
         status: game.status() as GameStatus,
+        deathCause: (game.death_cause() || null) as ObstacleKind | null,
+        deathTicks: game.death_ticks(),
         distance: game.distance(),
         speed: game.speed(),
         level: game.level(),

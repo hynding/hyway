@@ -1,6 +1,6 @@
 import { getAnimationFrame } from "hyway/core";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../typescript/src/constants.ts";
-import type { Box, GameStatus, ObstacleView, PlayerView, Snapshot } from "./engine.ts";
+import type { Box, ObstacleView, PlayerView, Snapshot } from "./engine.ts";
 import { OBSTACLE_SHEETS, PLAYER_SHEET, PROJECTILE_SHEET } from "./sprites.ts";
 import type { SpriteSheet } from "./sprites.ts";
 
@@ -26,8 +26,9 @@ export interface SpritePlacement {
  * Animations for the player, most specific first, so a sheet can define combined poses
  * ("jumping-shooting") or fall back to the attack or movement alone.
  */
-export function playerCues(player: PlayerView, status: GameStatus): AnimationCue[] {
-  if (status === "lost") return [{ name: "hit", ticks: player.movementTicks }];
+export function playerCues(snapshot: Pick<Snapshot, "player" | "status" | "deathCause" | "deathTicks">): AnimationCue[] {
+  if (snapshot.status === "lost") return deathCues(snapshot);
+  const player: PlayerView = snapshot.player;
   const movement = { name: player.movement, ticks: player.movementTicks };
   if (player.attack === "none") return [movement];
   return [
@@ -35,6 +36,19 @@ export function playerCues(player: PlayerView, status: GameStatus): AnimationCue
     { name: player.attack, ticks: player.attackTicks },
     movement,
   ];
+}
+
+/** The death animation for what hit the player (`hit-hurdle`, ...), falling back to a plain `hit`. */
+function deathCues(snapshot: Pick<Snapshot, "deathCause" | "deathTicks">): AnimationCue[] {
+  const hit = { name: "hit", ticks: snapshot.deathTicks };
+  return snapshot.deathCause ? [{ name: `hit-${snapshot.deathCause}`, ticks: snapshot.deathTicks }, hit] : [hit];
+}
+
+/** Ticks the death animation plays before its last frame holds; 0 for a still frame. */
+export function deathAnimationTicks(snapshot: Pick<Snapshot, "deathCause" | "deathTicks">): number {
+  const cue = deathCues(snapshot).find((candidate) => PLAYER_SHEET.animations[candidate.name]);
+  const animation = cue && PLAYER_SHEET.animations[cue.name];
+  return animation ? animation.frames.length * animation.ticksPerFrame : 0;
 }
 
 export function obstacleCues(obstacle: ObstacleView): AnimationCue[] {
@@ -85,7 +99,7 @@ export function sceneSprites(snapshot: Snapshot): SceneSprite[] {
     sheet: PROJECTILE_SHEET,
     placement: placeSprite(PROJECTILE_SHEET, projectile, 0),
   }));
-  const playerFrame = spriteFrame(PLAYER_SHEET, playerCues(snapshot.player, snapshot.status));
+  const playerFrame = spriteFrame(PLAYER_SHEET, playerCues(snapshot));
   const player = { key: "player", sheet: PLAYER_SHEET, placement: placeSprite(PLAYER_SHEET, snapshot.player, playerFrame) };
   return [...obstacles, ...projectiles, player].filter((sprite) => isPlacementVisible(sprite.placement));
 }

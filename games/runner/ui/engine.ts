@@ -31,6 +31,10 @@ export interface ProjectileView extends Box {
 
 export interface Snapshot {
   status: GameStatus;
+  /** What hit the player, once "lost". */
+  deathCause: ObstacleKind | null;
+  /** Ticks since the hit; drives the death animation. */
+  deathTicks: number;
   /** World units scrolled so far; drives the parallax layers. */
   distance: number;
   speed: number;

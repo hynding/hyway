@@ -21,7 +21,7 @@ const still = (frame: number): Animation => ({ frames: [frame], ticksPerFrame: 1
 
 export const PLAYER_SHEET: SpriteSheet = {
   image: "player.svg",
-  frameCount: 14,
+  frameCount: 26,
   drawWidth: 107,
   drawHeight: 160,
   animations: {
@@ -35,7 +35,12 @@ export const PLAYER_SHEET: SpriteSheet = {
     "sliding-shooting": { frames: [6, 7], ticksPerFrame: 5, loop: true },
     kicking: { frames: [11, 12, 12, 11], ticksPerFrame: 4, loop: false },
     "sliding-kicking": { frames: [6, 7], ticksPerFrame: 5, loop: true },
+    // Deaths play once, then hold their last frame; the game over screen waits for them.
     hit: still(13),
+    "hit-hurdle": { frames: [14, 15, 16], ticksPerFrame: 8, loop: false },
+    "hit-beam": { frames: [17, 18, 19], ticksPerFrame: 10, loop: false },
+    "hit-drone": { frames: [20, 21, 20, 21, 20, 21, 22], ticksPerFrame: 5, loop: false },
+    "hit-brute": { frames: [23, 23, 24, 25], ticksPerFrame: 9, loop: false },
   },
 };
 

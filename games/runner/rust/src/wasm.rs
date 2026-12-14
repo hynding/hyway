@@ -53,6 +53,23 @@ impl Game {
         .to_string()
     }
 
+    /// The obstacle kind that hit the player, or empty while alive.
+    pub fn death_cause(&self) -> String {
+        match self.state.death_cause {
+            Some(ObstacleKind::Hurdle) => "hurdle",
+            Some(ObstacleKind::Beam) => "beam",
+            Some(ObstacleKind::Drone) => "drone",
+            Some(ObstacleKind::Brute) => "brute",
+            None => "",
+        }
+        .to_string()
+    }
+
+    /// Ticks since the player was hit.
+    pub fn death_ticks(&self) -> u32 {
+        self.state.death_ticks
+    }
+
     pub fn distance(&self) -> f64 {
         self.state.distance as f64
     }

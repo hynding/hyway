@@ -23,6 +23,7 @@ export function newGame(options: Options = {}): GameState {
     defeated: 0,
     score: 0,
     deathCause: null,
+    deathTicks: 0,
     nextId: 1,
     options: resolved,
   };
@@ -195,8 +196,12 @@ function scored(state: GameState): GameState {
   return { ...state, score: Math.floor(state.distance / DISTANCE_PER_POINT) + state.defeated * POINTS_PER_DEFEAT };
 }
 
-/** Advances the game one tick (1/60 s). No-op unless status is "playing". */
+/**
+ * Advances the game one tick (1/60 s). While "lost" it only counts `deathTicks`, so the host can time
+ * a death animation; in any other status but "playing" it does nothing.
+ */
 export function tick(state: GameState, random: Rng = Math.random): TickResult {
+  if (state.status === "lost") return { state: { ...state, deathTicks: state.deathTicks + 1 }, events: NO_EVENTS };
   if (state.status !== "playing") return { state, events: NO_EVENTS };
   const actions = runBufferedActions(state);
   const stepped = steppedPlayer(actions.state.player);

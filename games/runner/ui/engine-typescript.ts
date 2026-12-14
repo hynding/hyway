@@ -8,6 +8,8 @@ function toSnapshot(state: GameState): Snapshot {
   const { movement, movementTicks, attack, attackTicks } = state.player;
   return {
     status: state.status,
+    deathCause: state.deathCause,
+    deathTicks: state.deathTicks,
     distance: state.distance,
     speed: speed(state),
     level: level(state),

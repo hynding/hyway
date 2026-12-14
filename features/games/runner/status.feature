@@ -39,6 +39,15 @@ Feature: Runner status
         Then the distance should be 300
         And the score should be 80
 
+    Scenario: a lost game only counts ticks since the hit, for the death animation
+        Given the game has started
+        And a hurdle at 560
+        And the game has ticked 1 times
+        When the game ticks 30 times
+        Then the death ticks should be 30
+        And the distance should be 15
+        And there should be no events
+
     Scenario: a lost game ignores actions
         Given the game has started
         And a hurdle at 560

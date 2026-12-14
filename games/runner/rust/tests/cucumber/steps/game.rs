@@ -38,6 +38,11 @@ fn death_cause_should_be(world: &mut RunnerWorld, cause: String) {
     assert_eq!(obstacle_kind_name(world.game().death_cause), cause);
 }
 
+#[then(expr = "the death ticks should be {int}")]
+fn death_ticks_should_be(world: &mut RunnerWorld, ticks: u32) {
+    assert_eq!(world.game().death_ticks, ticks);
+}
+
 #[then(expr = "the score should be {int}")]
 fn score_should_be(world: &mut RunnerWorld, score: i64) {
     assert_eq!(world.game().score, score);
