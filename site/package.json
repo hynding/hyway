@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "preview": "npx --yes serve dist"
+    "build:local": "node scripts/build.mjs --base /",
+    "preview": "npx --yes serve dist",
+    "preview:local": "npm run build:local && npm run preview"
   },
   "devDependencies": {
     "marked": "^15.0.0",
