@@ -1,0 +1,22 @@
+# Safety net for the whole repo: never commit secrets, keys or local env files.
+# Package-specific build output is ignored in each package's own .gitignore.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.npmrc.local
+*.secret
+secrets.*
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+
+# Dependencies installed anywhere in the tree
+node_modules/
