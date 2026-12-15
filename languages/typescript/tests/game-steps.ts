@@ -1,11 +1,14 @@
 import assert from 'assert'
 import { Given, When, Then, world } from '@cucumber/cucumber'
+import { getEqualRuns } from '@/core/data-structures/arrays/getEqualRuns'
 import { getMergedLine } from '@/core/data-structures/arrays/getMergedLine'
 import { getRandomItem } from '@/core/data-structures/arrays/getRandomItem'
 import { getUnoccupiedIndices } from '@/core/data-structures/arrays/getUnoccupiedIndices'
 import { getWrappedPoint } from '@/core/data-structures/grids/getWrappedPoint'
 import type { Direction } from '@/core/math/geometry/Direction'
 import { isDirectionQueueable } from '@/core/math/geometry/isDirectionQueueable'
+import { isRectOverlapping } from '@/core/math/geometry/isRectOverlapping'
+import type { Rect } from '@/core/math/geometry/Rect'
 import { getSeededRandom } from '@/core/math/random/getSeededRandom'
 import { getRampedNumber } from '@/core/math/ramp/getRampedNumber'
 
@@ -75,4 +78,28 @@ When('I list the unoccupied indices of {int} slots with {string} occupied', (cou
 
 Then('the unoccupied indices should be {string}', (expected: string) => {
     assert.strictEqual(world.text, expected)
+})
+
+When('I find the equal runs of at least {int} in {string}', (minLength: number, items: string) => {
+    const runs = getEqualRuns(items === '' ? [] : items.split(','), minLength)
+    world.text = runs.map(({ start, length }) => `${start}:${length}`).join(',')
+})
+
+Then('the equal runs should be {string}', (expected: string) => {
+    assert.strictEqual(world.text, expected)
+})
+
+Then('finding equal runs of at least {int} should fail with {string}', (minLength: number, message: string) => {
+    assert.throws(() => getEqualRuns(['a'], minLength), { name: 'RangeError', message })
+})
+
+/** Reads a rect written as "x,y,width,height". */
+const parseRect = (text: string): Rect => {
+    const [x, y, width, height] = text.split(',').map(Number)
+    return { x, y, width, height }
+}
+
+Then('the rects {string} and {string} should be {string}', (a: string, b: string, expected: string) => {
+    const overlapping = isRectOverlapping(parseRect(a), parseRect(b))
+    assert.strictEqual(overlapping ? 'overlapping' : 'apart', expected)
 })

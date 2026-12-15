@@ -8,8 +8,11 @@ export const distDir = join(siteRoot, "dist");
 export const REPO_URL = "https://github.com/hynding/hyway";
 export const BRANCH = "master";
 
-// GitHub project pages are served from /<repo>/; override with BASE=/ for local preview.
-export const BASE = (process.env.BASE ?? "/hyway/").replace(/\/?$/, "/");
+// GitHub project pages are served from /<repo>/. For local preview, pass `--base /` (works in every
+// shell, used by `npm run preview:local`) or set BASE=/; the flag wins over the variable.
+const baseFlag = process.argv.indexOf("--base");
+const baseArg = baseFlag === -1 ? undefined : process.argv[baseFlag + 1];
+export const BASE = (baseArg ?? process.env.BASE ?? "/hyway/").replace(/\/?$/, "/");
 
 export const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

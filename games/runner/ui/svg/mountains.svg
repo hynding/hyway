@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="500" viewBox="0 0 2400 500">
+  <!-- Parallax layer (far): a seamless horizontal tile; both edges meet the same ridge height. -->
+  <path d="M0 300 L180 170 L320 250 L520 90 L700 240 L860 160 L1040 280 L1240 120 L1420 230 L1600 60 L1800 250 L1960 180 L2160 270 L2280 200 L2400 300 L2400 500 L0 500 Z" fill="#3d2c5e" />
+  <path d="M520 90 L570 130 L540 128 L520 150 L500 126 L470 130 Z M1600 60 L1650 104 L1620 100 L1600 120 L1580 98 L1550 104 Z M1240 120 L1280 150 L1240 160 L1210 146 Z" fill="#c8b6e2" opacity="0.7" />
+</svg>

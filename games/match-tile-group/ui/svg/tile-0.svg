@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Kind 0: red round gem -->
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#ff9a9e"/>
+      <stop offset="0.45" stop-color="#e5484d"/>
+      <stop offset="1" stop-color="#8c1d22"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="50" r="42" fill="url(#g)" stroke="#5c1014" stroke-width="4"/>
+  <circle cx="50" cy="50" r="24" fill="none" stroke="#ffd1d3" stroke-opacity="0.45" stroke-width="3"/>
+  <ellipse cx="36" cy="30" rx="13" ry="8" fill="#fff" fill-opacity="0.7" transform="rotate(-30 36 30)"/>
+</svg>

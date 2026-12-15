@@ -1,0 +1,89 @@
+/*
+ * The view is a wide 2.4:1 stage (close to the 2.39:1 cinema ratio). It spans the page width with no
+ * bars around it; the site's frame for this game has the same ratio, so it fits exactly.
+ */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #fff;
+  font-family: Helvetica, Arial, sans-serif;
+}
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 12 / 5;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.hud {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1.2vmin;
+  padding: 1.2vmin 1.6vmin;
+  font-size: max(12px, 2.2vmin);
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+}
+.hud .stat b { font-size: 1.4em; margin-left: 0.3em; }
+.hud .spacer { flex: 1; }
+.hud a { color: #fff; font-size: 0.75em; opacity: 0.8; }
+.hud button { background: rgba(0, 0, 0, 0.35); border: 0; border-radius: 6px; padding: 0.5vmin; cursor: pointer; }
+.hud button img { width: max(16px, 3vmin); height: max(16px, 3vmin); display: block; }
+
+canvas.board { display: block; width: 100%; height: 100%; }
+.board { position: absolute; inset: 0; overflow: hidden; }
+.layer { position: absolute; left: 0; width: 100%; overflow: hidden; }
+.layer-strip { position: absolute; top: 0; left: 0; height: 100%; background-repeat: repeat-x; will-change: transform; }
+.entities { position: absolute; inset: 0; }
+.sprite { position: absolute; background-repeat: no-repeat; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1vmin;
+  background: rgba(0, 0, 0, 0.45);
+}
+.overlay[hidden] { display: none; }
+.overlay img { width: 8vmin; height: 8vmin; }
+.overlay p { margin: 0; font-size: max(18px, 4vmin); font-weight: 700; text-align: center; }
+.guide {
+  list-style: none;
+  margin: 1vmin 0;
+  padding: 0;
+  display: flex;
+  gap: 2vmin;
+  align-items: stretch;
+}
+.guide[hidden] { display: none; }
+.guide li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8vmin;
+  width: 15vmin;
+  padding: 1.2vmin;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  text-align: center;
+  font-size: max(11px, 1.8vmin);
+}
+.guide-sprite { height: 11vmin; background-repeat: no-repeat; }
+.guide kbd {
+  font: 700 max(14px, 2.6vmin) Helvetica, Arial, sans-serif;
+  min-width: 2.2em;
+  padding: 0.1em 0.4em;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.overlay small { font-size: max(12px, 2.2vmin); opacity: 0.85; }

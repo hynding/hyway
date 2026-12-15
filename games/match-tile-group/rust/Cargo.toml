@@ -1,0 +1,25 @@
+[package]
+name = "game-match-tile-group"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "game_match_tile_group"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+hyway-core = { path = "../../../languages/rust/core" }
+wasm-bindgen = { version = "0.2", optional = true }
+
+[dev-dependencies]
+cucumber = "0.23"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "cucumber"
+harness = false
+
+[features]
+# WebAssembly bindings for the browser UIs; build with scripts/build-ui.mjs.
+wasm = ["dep:wasm-bindgen"]

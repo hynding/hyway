@@ -1,5 +1,5 @@
-// Builds the static site into site/dist. Usage: npm run build
-// Env: BASE=/ for local preview (defaults to /hyway/ for GitHub Pages).
+// Builds the static site into site/dist. Usage: npm run build (GitHub Pages, base /hyway/)
+// or npm run build:local (base /, for `npm run preview`). `--base <path>` or BASE=<path> sets any base.
 import { cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { collectDocs, docPage, docsIndexPage } from "./lib/docs.mjs";

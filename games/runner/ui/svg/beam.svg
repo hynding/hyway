@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="890" viewBox="0 0 140 890">
+  <!-- Beam: one frame, 140x890 (its hit box), hanging from the top of the view. Slide under it. -->
+  <defs>
+    <pattern id="truss" width="140" height="70" patternUnits="userSpaceOnUse">
+      <path d="M18 0 L122 70 M122 0 L18 70" stroke="#5c677d" stroke-width="6" />
+    </pattern>
+    <pattern id="warning" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="14" height="28" fill="#ffb703" />
+      <rect x="14" width="14" height="28" fill="#1b1b1e" />
+    </pattern>
+  </defs>
+  <rect x="10" y="0" width="120" height="860" fill="#33415c" />
+  <rect x="10" y="0" width="120" height="860" fill="url(#truss)" />
+  <rect x="10" y="0" width="12" height="860" fill="#1d2d44" />
+  <rect x="118" y="0" width="12" height="860" fill="#1d2d44" />
+  <rect x="0" y="840" width="140" height="50" rx="4" fill="url(#warning)" stroke="#1b1b1e" stroke-width="3" />
+</svg>

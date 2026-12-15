@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12">
+  <!-- Shot: one frame, 24x12 (its hit box). -->
+  <defs>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd166" stop-opacity="0" />
+      <stop offset="1" stop-color="#ffd166" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="2" width="24" height="8" rx="4" fill="url(#bolt)" />
+  <circle cx="19" cy="6" r="4" fill="#fff" />
+</svg>

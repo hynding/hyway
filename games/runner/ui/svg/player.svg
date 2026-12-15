@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1664" height="96" viewBox="0 0 1664 96">
+  <!-- Player sprite sheet: 26 frames of 64x96, facing right, feet on the bottom edge.
+       Frames: 0-3 running, 4 jumping, 5 falling, 6-7 sliding, 8-9 shooting, 10 shooting in the air,
+       11-12 kicking (backward), 13 hit (generic). Deaths: 14-16 tripped by a hurdle, 17-19 knocked back
+       by a beam, 20-22 zapped by a drone, 23-25 grabbed and thrown by a brute.
+       Replace with any sheet of the same layout, or change sprites.ts. -->
+  <defs>
+    <style>
+      .limb { fill: none; stroke: #264653; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+      .torso { fill: none; stroke: #2a9d8f; stroke-width: 13; stroke-linecap: round; }
+      .gun { fill: #e76f51; }
+      .flash { fill: #ffd166; }
+      .dust { fill: #e9c46a; opacity: 0.6; }
+      .star { fill: #ffd166; }
+      .zap-limb { fill: none; stroke: #fff3b0; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+      .zap-torso { fill: none; stroke: #ffd166; stroke-width: 13; stroke-linecap: round; }
+      .char-limb { fill: none; stroke: #111; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+      .char-torso { fill: none; stroke: #333; stroke-width: 13; stroke-linecap: round; }
+      .bolt { fill: none; stroke: #4cc9f0; stroke-width: 3; stroke-linejoin: round; }
+      .smoke { fill: #8d99ae; opacity: 0.55; }
+    </style>
+    <g id="head">
+      <circle r="10" fill="#2a9d8f" />
+      <rect x="1" y="-5" width="9" height="6" rx="2" fill="#ffd166" />
+    </g>
+    <g id="head-hit">
+      <circle r="10" fill="#2a9d8f" />
+      <path d="M1 -6 l6 6 M7 -6 l-6 6" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+    <path id="star" class="star" d="M0 -5 l1.5 3.5 l3.5 0.5 l-2.5 2.5 l0.5 3.5 l-3 -1.7 l-3 1.7 l0.5 -3.5 l-2.5 -2.5 l3.5 -0.5 z" />
+    <g id="head-char">
+      <circle r="10" fill="#222" />
+      <rect x="1" y="-5" width="9" height="6" rx="2" fill="#555" />
+    </g>
+    <g id="gun"><rect class="gun" x="50" y="28" width="13" height="6" rx="2" /></g>
+  </defs>
+
+  <!-- 0-3 running -->
+  <g>
+    <polyline class="limb" points="34,32 24,44 18,38" />
+    <polyline class="limb" points="31,56 22,74 12,86" />
+    <line class="torso" x1="34" y1="28" x2="31" y2="56" />
+    <polyline class="limb" points="31,56 42,72 50,93" />
+    <polyline class="limb" points="34,32 44,42 50,36" />
+    <use xlink:href="#head" href="#head" transform="translate(36 16)" />
+  </g>
+  <g transform="translate(64 0)">
+    <polyline class="limb" points="34,31 30,46 36,52" />
+    <polyline class="limb" points="32,56 40,72 36,88" />
+    <line class="torso" x1="34" y1="27" x2="32" y2="56" />
+    <polyline class="limb" points="32,56 30,76 26,94" />
+    <polyline class="limb" points="34,31 38,44 44,40" />
+    <use xlink:href="#head" href="#head" transform="translate(35 15)" />
+  </g>
+  <g transform="translate(128 0)">
+    <polyline class="limb" points="34,32 46,44 52,38" />
+    <polyline class="limb" points="31,56 44,70 40,86" />
+    <line class="torso" x1="34" y1="28" x2="31" y2="56" />
+    <polyline class="limb" points="31,56 22,72 18,93" />
+    <polyline class="limb" points="34,32 22,42 18,48" />
+    <use xlink:href="#head" href="#head" transform="translate(36 16)" />
+  </g>
+  <g transform="translate(192 0)">
+    <polyline class="limb" points="34,31 38,44 44,40" />
+    <polyline class="limb" points="32,56 30,76 26,94" />
+    <line class="torso" x1="34" y1="27" x2="32" y2="56" />
+    <polyline class="limb" points="32,56 40,72 36,88" />
+    <polyline class="limb" points="34,31 30,46 36,52" />
+    <use xlink:href="#head" href="#head" transform="translate(35 15)" />
+  </g>
+
+  <!-- 4 jumping, 5 falling -->
+  <g transform="translate(256 0)">
+    <polyline class="limb" points="36,30 24,22" />
+    <polyline class="limb" points="32,52 24,66 28,78" />
+    <line class="torso" x1="36" y1="26" x2="32" y2="52" />
+    <polyline class="limb" points="32,52 44,60 40,74" />
+    <polyline class="limb" points="36,30 46,20" />
+    <use xlink:href="#head" href="#head" transform="translate(38 14)" />
+  </g>
+  <g transform="translate(320 0)">
+    <polyline class="limb" points="34,32 18,30" />
+    <polyline class="limb" points="32,56 24,72 20,88" />
+    <line class="torso" x1="34" y1="28" x2="32" y2="56" />
+    <polyline class="limb" points="32,56 42,72 46,90" />
+    <polyline class="limb" points="34,32 50,30" />
+    <use xlink:href="#head" href="#head" transform="translate(36 16)" />
+  </g>
+
+  <!-- 6-7 sliding -->
+  <g transform="translate(384 0)">
+    <polyline class="limb" points="22,76 12,90" />
+    <line class="torso" x1="20" y1="74" x2="36" y2="86" />
+    <polyline class="limb" points="36,86 46,84 56,88" />
+    <polyline class="limb" points="36,86 50,90 62,92" />
+    <polyline class="limb" points="24,74 36,70" />
+    <use xlink:href="#head" href="#head" transform="translate(16 64)" />
+  </g>
+  <g transform="translate(448 0)">
+    <circle class="dust" cx="6" cy="92" r="4" />
+    <circle class="dust" cx="14" cy="94" r="3" />
+    <polyline class="limb" points="22,76 12,90" />
+    <line class="torso" x1="20" y1="75" x2="36" y2="87" />
+    <polyline class="limb" points="36,87 46,85 56,89" />
+    <polyline class="limb" points="36,87 50,91 62,93" />
+    <polyline class="limb" points="24,75 36,71" />
+    <use xlink:href="#head" href="#head" transform="translate(16 65)" />
+  </g>
+
+  <!-- 8-9 shooting, 10 shooting in the air -->
+  <g transform="translate(512 0)">
+    <polyline class="limb" points="34,32 26,44" />
+    <polyline class="limb" points="31,56 22,74 12,86" />
+    <line class="torso" x1="34" y1="28" x2="31" y2="56" />
+    <polyline class="limb" points="31,56 42,72 50,93" />
+    <use xlink:href="#gun" href="#gun" />
+    <polyline class="limb" points="34,32 46,33 52,31" />
+    <use xlink:href="#head" href="#head" transform="translate(36 16)" />
+  </g>
+  <g transform="translate(576 0)">
+    <polyline class="limb" points="34,32 26,44" />
+    <polyline class="limb" points="31,56 44,70 40,86" />
+    <line class="torso" x1="34" y1="28" x2="31" y2="56" />
+    <polyline class="limb" points="31,56 22,72 18,93" />
+    <use xlink:href="#gun" href="#gun" />
+    <circle class="flash" cx="60" cy="31" r="4" />
+    <polyline class="limb" points="34,32 46,33 52,31" />
+    <use xlink:href="#head" href="#head" transform="translate(36 16)" />
+  </g>
+  <g transform="translate(640 0)">
+    <polyline class="limb" points="36,30 24,22" />
+    <polyline class="limb" points="32,52 24,66 28,78" />
+    <line class="torso" x1="36" y1="26" x2="32" y2="52" />
+    <polyline class="limb" points="32,52 44,60 40,74" />
+    <use xlink:href="#gun" href="#gun" />
+    <polyline class="limb" points="36,30 46,33 52,31" />
+    <use xlink:href="#head" href="#head" transform="translate(38 14)" />
+  </g>
+
+  <!-- 11-12 kicking backward (to the left) -->
+  <g transform="translate(704 0)">
+    <polyline class="limb" points="40,38 30,46" />
+    <polyline class="limb" points="32,58 18,62 6,60" />
+    <line class="torso" x1="40" y1="34" x2="32" y2="58" />
+    <polyline class="limb" points="32,58 36,76 36,95" />
+    <polyline class="limb" points="40,38 50,46" />
+    <use xlink:href="#head" href="#head" transform="translate(44 24)" />
+  </g>
+  <g transform="translate(768 0)">
+    <polyline class="limb" points="42,38 32,48" />
+    <polyline class="limb" points="34,58 16,58 2,52" />
+    <line class="torso" x1="42" y1="34" x2="34" y2="58" />
+    <polyline class="limb" points="34,58 38,76 38,95" />
+    <polyline class="limb" points="42,38 52,48" />
+    <use xlink:href="#head" href="#head" transform="translate(47 24)" />
+  </g>
+
+  <!-- 13 hit -->
+  <g transform="translate(832 0)">
+    <polyline class="limb" points="32,36 22,20" />
+    <polyline class="limb" points="34,60 24,78 20,94" />
+    <line class="torso" x1="32" y1="34" x2="34" y2="60" />
+    <polyline class="limb" points="34,60 44,78 50,92" />
+    <polyline class="limb" points="32,36 44,20" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(30 22)" />
+  </g>
+
+  <!-- 14-16 tripped by a hurdle: stumble, pitch forward, face down -->
+  <g transform="translate(896 0)">
+    <polyline class="limb" points="44,46 54,40" />
+    <polyline class="limb" points="30,64 20,80 8,84" />
+    <line class="torso" x1="44" y1="44" x2="30" y2="64" />
+    <polyline class="limb" points="30,64 38,80 40,95" />
+    <polyline class="limb" points="44,46 58,52" />
+    <use xlink:href="#head" href="#head" transform="translate(50 34)" />
+  </g>
+  <g transform="translate(960 0)">
+    <polyline class="limb" points="30,74 18,70 6,64" />
+    <polyline class="limb" points="50,68 56,86" />
+    <line class="torso" x1="50" y1="66" x2="30" y2="74" />
+    <polyline class="limb" points="30,74 20,82 10,80" />
+    <polyline class="limb" points="50,68 60,82" />
+    <use xlink:href="#head" href="#head" transform="translate(56 60)" />
+  </g>
+  <g transform="translate(1024 0)">
+    <circle class="dust" cx="62" cy="92" r="3" />
+    <polyline class="limb" points="28,90 14,91 2,92" />
+    <line class="torso" x1="48" y1="89" x2="28" y2="90" />
+    <polyline class="limb" points="28,90 14,94 4,95" />
+    <polyline class="limb" points="46,90 60,93" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(54 86)" />
+  </g>
+
+  <!-- 17-19 knocked back by a beam: head snaps back, fall backward, flat on the back seeing stars -->
+  <g transform="translate(1088 0)">
+    <polyline class="limb" points="30,32 18,36" />
+    <polyline class="limb" points="34,56 40,72 36,88" />
+    <line class="torso" x1="30" y1="28" x2="34" y2="56" />
+    <polyline class="limb" points="34,56 30,76 26,94" />
+    <polyline class="limb" points="30,32 20,24" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(24 18)" />
+    <use xlink:href="#star" href="#star" transform="translate(42 8)" />
+  </g>
+  <g transform="translate(1152 0)">
+    <polyline class="limb" points="16,70 8,56" />
+    <polyline class="limb" points="36,74 48,64 58,60" />
+    <line class="torso" x1="16" y1="68" x2="36" y2="74" />
+    <polyline class="limb" points="36,74 50,72 60,70" />
+    <polyline class="limb" points="18,70 14,54" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(10 62)" />
+    <use xlink:href="#star" href="#star" transform="translate(22 44)" />
+  </g>
+  <g transform="translate(1216 0)">
+    <polyline class="limb" points="16,88 22,78" />
+    <polyline class="limb" points="36,88 48,80 60,90" />
+    <line class="torso" x1="14" y1="88" x2="36" y2="88" />
+    <polyline class="limb" points="36,88 50,92 62,93" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(8 84)" />
+    <use xlink:href="#star" href="#star" transform="translate(12 66)" />
+    <use xlink:href="#star" href="#star" transform="translate(26 62)" />
+    <use xlink:href="#star" href="#star" transform="translate(38 70)" />
+  </g>
+
+  <!-- 20-22 zapped by a drone: flash, flash dark, a smoking heap -->
+  <g transform="translate(1280 0)">
+    <polyline class="bolt" points="58,10 50,22 58,26 48,40" />
+    <polyline class="bolt" points="8,30 16,40 8,46 16,58" />
+    <polyline class="zap-limb" points="34,32 48,18" />
+    <polyline class="zap-limb" points="32,56 24,74 22,94" />
+    <line class="zap-torso" x1="34" y1="28" x2="32" y2="56" />
+    <polyline class="zap-limb" points="32,56 42,74 44,94" />
+    <polyline class="zap-limb" points="34,32 20,18" />
+    <circle r="11" cx="35" cy="16" fill="#fff3b0" />
+  </g>
+  <g transform="translate(1344 0)">
+    <polyline class="bolt" points="10,10 18,22 10,26 20,40" />
+    <polyline class="bolt" points="56,30 48,40 56,46 48,58" />
+    <polyline class="char-limb" points="34,32 48,18" />
+    <polyline class="char-limb" points="32,56 24,74 22,94" />
+    <line class="char-torso" x1="34" y1="28" x2="32" y2="56" />
+    <polyline class="char-limb" points="32,56 42,74 44,94" />
+    <polyline class="char-limb" points="34,32 20,18" />
+    <use xlink:href="#head-char" href="#head-char" transform="translate(35 16)" />
+  </g>
+  <g transform="translate(1408 0)">
+    <circle class="smoke" cx="28" cy="60" r="6" />
+    <circle class="smoke" cx="36" cy="48" r="8" />
+    <circle class="smoke" cx="30" cy="34" r="5" />
+    <ellipse cx="32" cy="92" rx="22" ry="7" fill="#222" />
+    <use xlink:href="#head-char" href="#head-char" transform="translate(44 84)" />
+  </g>
+
+  <!-- 23-25 caught by a brute: lifted kicking, thrown forward, crumpled -->
+  <g transform="translate(1472 0)">
+    <polyline class="limb" points="32,26 20,12" />
+    <polyline class="limb" points="30,48 22,62 26,74" />
+    <line class="torso" x1="32" y1="22" x2="30" y2="48" />
+    <polyline class="limb" points="30,48 40,62 48,68" />
+    <polyline class="limb" points="32,26 46,14" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(34 12)" />
+  </g>
+  <g transform="translate(1536 0)">
+    <polyline class="limb" points="28,56 14,50 4,52" />
+    <polyline class="limb" points="50,52 62,44" />
+    <line class="torso" x1="50" y1="50" x2="28" y2="56" />
+    <polyline class="limb" points="28,56 14,62 6,66" />
+    <polyline class="limb" points="50,52 60,60" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(56 44)" />
+  </g>
+  <g transform="translate(1600 0)">
+    <polyline class="limb" points="28,88 20,80 10,88" />
+    <line class="torso" x1="46" y1="86" x2="28" y2="88" />
+    <polyline class="limb" points="28,88 18,94 8,94" />
+    <polyline class="limb" points="46,87 56,94" />
+    <use xlink:href="#head-hit" href="#head-hit" transform="translate(52 82)" />
+    <use xlink:href="#star" href="#star" transform="translate(44 66)" />
+    <use xlink:href="#star" href="#star" transform="translate(58 62)" />
+  </g>
+</svg>

@@ -4,7 +4,12 @@ import { badge, breadcrumbs, pageHeader } from "./layout.mjs";
 import { distDir, esc, inlineCode, read, repoRoot, treeUrl, url, walk } from "./util.mjs";
 
 const GAMES_DIR = join(repoRoot, "games");
-const GAME_NAMES = { 2048: "2048", snake: "Snake" };
+const GAME_NAMES = { 2048: "2048", snake: "Snake", runner: "Runner", "match-tile-group": "Match tile group" };
+/**
+ * Games whose page is wider than tall: their frame spans the page at this aspect ratio instead of
+ * sharing a column. Match tile group's page puts its settings form beside the board.
+ */
+const WIDE_GAME_ASPECTS = { runner: "12 / 5", "match-tile-group": "3 / 2" };
 
 const loc = (dir) => walk(dir, (f) => /\.(ts|rs)$/.test(f) && !/\.test\./.test(f) && !f.includes("/dist/")).reduce((n, f) => n + read(f).split("\n").length, 0);
 
@@ -35,6 +40,7 @@ export function collectGames() {
       return {
         id: d.name,
         name: GAME_NAMES[d.name] ?? d.name,
+        wideAspect: WIDE_GAME_ASPECTS[d.name] ?? null,
         description: docComment(d.name),
         renderers,
         playable: renderers.some((r) => r.engines.length),
@@ -76,13 +82,15 @@ ${games
 export function gamePage(game) {
   const first = game.renderers.find((r) => r.engines.length);
   const engines = first?.engines ?? [];
-  const src = (r, e) => url(`play/${game.id}/${r.id}/index.html?engine=${e}`);
+  // Link the folder, not index.html: `serve` (npm run preview) redirects index.html to a URL without the
+  // trailing slash and drops the query, which breaks the page's relative paths and its engine choice.
+  const src = (r, e) => url(`play/${game.id}/${r.id}/?engine=${e}`);
   const body = `
 ${breadcrumbs([{ label: "Games", href: url("games/") }, { label: game.name }])}
 ${pageHeader({ eyebrow: "Game", title: game.name, lead: inlineCode(game.description), actions: `<a class="button button--ghost" href="${treeUrl(`games/${game.id}`)}">Source</a>` })}
 ${
   first
-    ? `<section aria-labelledby="play-h" class="split">
+    ? `<section aria-labelledby="play-h" class="${game.wideAspect ? "stack" : "split"}">
   <div>
     <h2 id="play-h">Play</h2>
     <div class="engine-switch" role="group" aria-label="Choose renderer and engine">
@@ -91,7 +99,7 @@ ${game.renderers
   .map(({ r, e }, i) => `      <button class="button button--ghost" type="button" data-play-src="${src(r, e)}" aria-pressed="${i === 0}">${esc(r.label)} · ${e === "rust" ? "Rust (wasm)" : "TypeScript"}</button>`)
   .join("\n")}
     </div>
-    <iframe class="play-frame" data-play-frame title="${esc(game.name)}" src="${src(first, engines[0])}"></iframe>
+    <iframe class="play-frame${game.wideAspect ? " play-frame--wide" : ""}"${game.wideAspect ? ` style="aspect-ratio: ${game.wideAspect}"` : ""} data-play-frame title="${esc(game.name)}" src="${src(first, engines[0])}"></iframe>
   </div>
   <div>
     <h2>Under the hood</h2>

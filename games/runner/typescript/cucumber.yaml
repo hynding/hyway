@@ -1,0 +1,6 @@
+default:
+  tags: "@typescript"
+  paths:
+    - "../../../features/games/runner/**/*.feature"
+  import:
+    - "tests/**/*.ts"

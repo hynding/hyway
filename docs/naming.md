@@ -42,6 +42,11 @@ A shared function has one **canonical name**: a short English phrase naming what
 | unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
 | direction queueable | `isDirectionQueueable` | `is_direction_queueable` | matches |
 | seeded random | `getSeededRandom` (returns a function) | `SeededRng` (struct) | idiom |
+| equal run, equal runs | `EqualRun`, `getEqualRuns` | `EqualRun`, `equal_runs` | matches |
+| rect | `Rect` | `Rect` | matches |
+| rect overlapping | `isRectOverlapping` | `is_rect_overlapping` | matches |
+| animation, animation frame | `Animation`, `getAnimationFrame` | none yet | TypeScript only (UI) |
+| fixed step clock, fixed steps | `FixedStepClock`, `getFixedSteps` | none yet | TypeScript only (UI) |
 
 ### Deprecated TypeScript names
 
@@ -70,6 +75,18 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | tick interval ms | `tickIntervalMs` | `tick_interval_ms` | matches |
 | death reason "self" | `"self"` | `DeathReason::SelfCollision` | idiom (`Self` is reserved in Rust) |
 | event "spawn food" | `"spawnFood"` | `Event::SpawnFood` | matches |
+| runner: new game | `newGame(options)` | `GameState::new(options)` | idiom (constructor; no randomness until waves spawn) |
+| runner: act, tick, start, toggle pause | `act`, `tick`, `start`, `togglePause` | `act`, `tick`, `start`, `toggle_pause` | matches |
+| runner: level, speed, spawn gap, wave size | `level`, `speed`, `spawnGap`, `waveSize` (functions of the state) | `level`, `speed`, `spawn_gap`, `wave_size` (methods) | matches |
+| runner: obstacle specs | `OBSTACLE_SPECS[kind]` | `obstacle_spec(kind)` | idiom (record lookup vs `match`) |
+| runner: player rect, obstacle rect | `playerRect`, `obstacleRect` | `Player::rect`, `Obstacle::rect` | idiom (method) |
+| match tile group: new game | `newGame(options, random)` | `GameState::new(options, rng)` | idiom (constructor) |
+| match tile group: swap, from grid, to grid | `swap`, `fromGrid`, `toGrid` | `swap`, `GameState::from_grid`, `to_grid` | matches (constructor idiom for `from_grid`) |
+| match tile group: lanes, cell side, matched cells, can swap | `lanes`, `cellSide`, `matchedCells`, `canSwap` (functions of the state) | `lanes`, `cell_side`, `matched_cells`, `can_swap` (methods) | matches |
+| match tile group: lane point | `lanePoint(lane, index, shape)` | `lane_point(lane, index, options)` | matches |
+| match tile group: box size, max blast radius | `boxSize(matchSize)`, `maxBlastRadius(width, height)` | `box_size(match_size)`, `max_blast_radius(width, height)` | matches |
+| match tile group: sides, over reasons | `"top"`, `"outOfMoves"` | `Side::Top`, `OverReason::OutOfMoves` | matches |
+| runner: actions, obstacles, movements | `"jump"`, `"hurdle"`, `"sliding"` | `Action::Jump`, `ObstacleKind::Hurdle`, `Movement::Sliding` | matches |
 
 ## Adding a language
 
