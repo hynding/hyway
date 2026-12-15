@@ -164,7 +164,7 @@ Feature: Data formats
                 | a: [1, 2 | unexpected end of the stream within a flow collection (1:9)   |
                 | a: b: c  | bad indentation of a mapping entry (1:5)                      |
                 | !foo x   | unknown scalar tag !<!foo> (1:1)                              |
-                | "\q"     | unknown escape sequence (1:3)                                 |
+                | "\\q"    | unknown escape sequence (1:3)                                 |
 
         Scenario: an empty stream has no document
             When I parse the yaml:
@@ -221,24 +221,24 @@ Feature: Data formats
             Then the yaml should be <yaml>
 
             Examples:
-                | json         | yaml         |
-                | "hello"      | hello        |
-                | ""           | ''           |
-                | "yes"        | 'yes'        |
-                | "1.5"        | '1.5'        |
-                | "~"          | '~'          |
-                | "2001-12-14" | '2001-12-14' |
-                | "<<"         | '<<'         |
-                | "a: b"       | 'a: b'       |
-                | "- a"        | '- a'        |
-                | "#a"         | '#a'         |
-                | "a#b"        | a#b          |
-                | "-a"         | -a           |
-                | "it's"       | it's         |
-                | "say \"hi\"" | say "hi"     |
-                | " "          | " "          |
-                | "tab\there"  | "tab\there"  |
-                | "é ☺"        | é ☺          |
+                | json             | yaml         |
+                | "hello"          | hello        |
+                | ""               | ''           |
+                | "yes"            | 'yes'        |
+                | "1.5"            | '1.5'        |
+                | "~"              | '~'          |
+                | "2001-12-14"     | '2001-12-14' |
+                | "<<"             | '<<'         |
+                | "a: b"           | 'a: b'       |
+                | "- a"            | '- a'        |
+                | "#a"             | '#a'         |
+                | "a#b"            | a#b          |
+                | "-a"             | -a           |
+                | "it's"           | it's         |
+                | "say \\"hi\\""   | say "hi"     |
+                | " "              | " "          |
+                | "tab\\there"     | "tab\\there" |
+                | "é ☺"            | é ☺          |
 
         Scenario Outline: numbers, booleans and null
             When I write the json <json> as yaml

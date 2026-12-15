@@ -1,3 +1,4 @@
+mod data_formats;
 mod direction;
 mod equal_runs;
 mod is_point_in_grid;

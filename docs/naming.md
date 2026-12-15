@@ -45,6 +45,11 @@ A shared function has one **canonical name**: a short English phrase naming what
 | equal run, equal runs | `EqualRun`, `getEqualRuns` | `EqualRun`, `equal_runs` | matches |
 | rect | `Rect` | `Rect` | matches |
 | rect overlapping | `isRectOverlapping` | `is_rect_overlapping` | matches |
+| json value, json options | `JsonValue`, `JsonOptions` | `JsonValue` (enum), `JsonOptions` | matches |
+| yaml options, yaml error | `YamlOptions`, `YamlError` | `YamlOptions`, `YamlError` | matches; an unlimited line width is `lineWidth: -1` in TS and `line_width: None` in Rust |
+| parsed yaml, yaml text | `getParsedYaml`, `getYamlText` | `parsed_yaml`, `yaml_text` | matches (TS throws `YamlError`, Rust returns `Result`) |
+| json from yaml, yaml from json | `getJsonFromYaml`, `getYamlFromJson` | `json_from_yaml`, `yaml_from_json` | matches |
+| parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | animation, animation frame | `Animation`, `getAnimationFrame` | none yet | TypeScript only (UI) |
 | fixed step clock, fixed steps | `FixedStepClock`, `getFixedSteps` | none yet | TypeScript only (UI) |
 
