@@ -1,6 +1,6 @@
 import { STANDARD_TAG_PREFIX } from './constants.js'
 import { getBooleanScalar, getFloatScalar, getIntegerScalar, getNullScalar } from './getResolvedScalar.js'
-import type { NodeKind } from './NodeKind.js'
+import type { Node } from './Node.js'
 
 type ScalarResolver = (text: string) => null | boolean | number | string | undefined
 
@@ -18,19 +18,21 @@ const MAPPING_TAG = `${STANDARD_TAG_PREFIX}map`
 export type TaggedValue = { value: unknown } | { error: string }
 
 /** The value of a node whose explicit `tag` the core schema knows: str, null, bool, int, float, seq or map. */
-export function getTaggedValue(tag: string, kind: NodeKind, content: { value: unknown, source: string }): TaggedValue {
-  if (kind === 'scalar' || kind === 'empty') return getTaggedScalar(tag, kind, content.source)
-  if (kind === 'sequence' && tag === SEQUENCE_TAG) return { value: content.value }
-  if (kind === 'mapping' && tag === MAPPING_TAG) return { value: content.value }
+export function getTaggedValue(tag: string, node: Node): TaggedValue {
+  const { kind } = node
+  if (kind === 'scalar' || kind === 'empty') return getTaggedScalar(tag, node)
+  if (kind === 'sequence' && tag === SEQUENCE_TAG) return { value: node.value }
+  if (kind === 'mapping' && tag === MAPPING_TAG) return { value: node.value }
   return { error: `unknown ${kind} tag !<${tag}>` }
 }
 
-function getTaggedScalar(tag: string, kind: NodeKind, source: string): TaggedValue {
-  if (kind === 'empty' && tag === SEQUENCE_TAG) return { value: [] }
-  if (kind === 'empty' && tag === MAPPING_TAG) return { value: {} }
+function getTaggedScalar(tag: string, node: Node): TaggedValue {
+  const isEmpty = node.kind === 'empty'
+  if (isEmpty && tag === SEQUENCE_TAG) return { value: [] }
+  if (isEmpty && tag === MAPPING_TAG) return { value: {} }
   const resolve = SCALAR_RESOLVERS[tag]
   if (resolve === undefined) return { error: `unknown scalar tag !<${tag}>` }
-  const value = resolve(source)
+  const value = resolve(node.source)
   if (value === undefined) return { error: `cannot resolve a node with !<${tag}> explicit tag` }
   return { value }
 }

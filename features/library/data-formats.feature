@@ -214,6 +214,31 @@ Feature: Data formats
                 """
             Then it should fail with "deficient indentation (3:3)"
 
+        # Not in js-yaml, which shares aliased values instead of copying them. Copies stop at one
+        # million values and string characters, so nested aliases cannot exhaust memory.
+        Scenario: aliases cannot expand without limit
+            When I parse the yaml:
+                """
+                a: &a [lol, lol, lol, lol, lol, lol, lol, lol, lol, lol]
+                b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]
+                c: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]
+                d: &d [*c, *c, *c, *c, *c, *c, *c, *c, *c, *c]
+                e: &e [*d, *d, *d, *d, *d, *d, *d, *d, *d, *d]
+                f: [*e, *e, *e, *e, *e, *e, *e, *e, *e, *e]
+                """
+            Then it should fail with "aliases expand beyond 1000000 values and characters (6:10)"
+
+        Scenario: aliases within the limit are copied
+            When I parse the yaml:
+                """
+                base: &base {name: web, ports: [80, 443]}
+                copies: [*base, *base]
+                """
+            Then the parsed value should be:
+                """
+                {"base":{"name":"web","ports":[80,443]},"copies":[{"name":"web","ports":[80,443]},{"name":"web","ports":[80,443]}]}
+                """
+
     Rule: Writing YAML quotes only what would read back differently
 
         Scenario Outline: strings

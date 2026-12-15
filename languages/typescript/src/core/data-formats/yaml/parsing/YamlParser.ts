@@ -5,7 +5,6 @@ import { isWhiteSpace, isWhiteSpaceOrLineBreak } from './characters.js'
 import { END, NON_SPECIFIC_TAG } from './constants.js'
 import { getResolvedScalar } from './getResolvedScalar.js'
 import { getTaggedValue } from './getTaggedValue.js'
-import type { NodeKind } from './NodeKind.js'
 import { readBlockScalar } from './readBlockScalar.js'
 import { readDirectives } from './readDirectives.js'
 import { readDoubleQuotedScalar } from './readDoubleQuotedScalar.js'
@@ -13,19 +12,15 @@ import { readNodeName } from './readNodeName.js'
 import { readPlainScalar } from './readPlainScalar.js'
 import { readSingleQuotedScalar } from './readSingleQuotedScalar.js'
 import { readTag } from './readTag.js'
-import { type Mapping, setMappingEntry } from './setMappingEntry.js'
+import type { Node } from './Node.js'
+import { Anchors } from './Anchors.js'
+import { type Mapping, type MappingEntry, setMappingEntry } from './setMappingEntry.js'
 import { YamlCursor } from './YamlCursor.js'
 
 /** Where a node sits: inside or outside a flow collection, as a block sequence entry or elsewhere in a block. */
 type Context = 'flow-in' | 'flow-out' | 'block-in' | 'block-out'
 
-/** A node's value with what it was read as; `source` is a scalar's text before its type was resolved. */
-interface Node {
-  kind: NodeKind
-  value: unknown
-  source: string
-}
-
+/** A node's tag and anchor, read before its content. */
 interface Properties {
   tag: string | typeof NON_SPECIFIC_TAG | null
   tagPosition: number
@@ -40,12 +35,43 @@ interface CursorState {
   firstTabInLine: number
 }
 
+/** What reading a node's properties found out about where its content starts. */
+interface PropertyScan {
+  properties: Properties
+  propertyStart: CursorState | null
+  /** The sign of the content's indentation against its parent's: 1 deeper, 0 same, -1 less. */
+  indentStatus: number
+  atNewLine: boolean
+  allowBlockCollections: boolean
+}
+
+/** A block mapping being read: its entries so far and the key waiting for a value. */
+interface BlockMapping {
+  mapping: Mapping
+  key: unknown
+  keyPosition: number
+  /** Whether the pending key came after `?`, so its value may follow on a `:` line. */
+  atExplicitKey: boolean
+  isDetected: boolean
+  allowCompact: boolean
+}
+
+/** How reading an implicit `key:` went: read, no node here (the mapping ends), or a node that is not a key. */
+type ImplicitKey = { kind: 'read' } | { kind: 'missing' } | { kind: 'not-a-key', node: Node }
+
+interface ComposeOptions {
+  allowToSeek: boolean
+  allowCompact: boolean
+}
+
+/** Options for a node that may not seek past line breaks and may start a compact collection. */
+const IN_PLACE: ComposeOptions = { allowToSeek: false, allowCompact: true }
 const EMPTY_NODE: Node = { kind: 'empty', value: null, source: '' }
 
 /** Reads every document of a YAML stream into JSON-compatible values. */
 export class YamlParser {
   private readonly cursor: YamlCursor
-  private anchors = new Map<string, unknown>()
+  private anchors = new Anchors()
   private handles = new Map<string, string>()
   private depth = 0
 
@@ -82,7 +108,7 @@ export class YamlParser {
 
   private readDocument(): { value: unknown, position: number } | null {
     const cursor = this.cursor
-    this.anchors = new Map()
+    this.anchors = new Anchors()
     const directives = readDirectives(cursor)
     this.handles = directives.handles
     cursor.skipSpaceAndComments()
@@ -94,7 +120,7 @@ export class YamlParser {
     } else if (directives.count > 0) {
       cursor.fail('directives end mark is expected')
     }
-    const node = this.compose(cursor.lineIndent - 1, 'block-out', { allowToSeek: false, allowCompact: true })
+    const node = this.compose(cursor.lineIndent - 1, 'block-out', IN_PLACE)
     cursor.skipSpaceAndComments()
     const document = hasStartMarker || node !== null ? { value: node?.value ?? null, position } : null
     if (cursor.isAtLineStartSeparator()) {
@@ -111,37 +137,14 @@ export class YamlParser {
     this.cursor.skipSpaceAndComments()
   }
 
-  private compose(parentIndent: number, context: Context, options: { allowToSeek: boolean, allowCompact: boolean }): Node | null {
+  private compose(parentIndent: number, context: Context, options: ComposeOptions): Node | null {
     const cursor = this.cursor
     if (this.depth >= MAX_YAML_DEPTH) cursor.fail(`nesting exceeded maxDepth (${MAX_YAML_DEPTH})`)
     this.depth += 1
-    const properties: Properties = { tag: null, tagPosition: cursor.position, anchor: null }
     const allowBlockStyles = context === 'block-out' || context === 'block-in'
-    let allowBlockCollections = allowBlockStyles
-    let indentStatus = 1
-    let atNewLine = false
-    let propertyStart: CursorState | null = null
-    if (options.allowToSeek && cursor.skipSpaceAndComments()) {
-      atNewLine = true
-      indentStatus = Math.sign(cursor.lineIndent - parentIndent)
-    }
-    if (indentStatus === 1) {
-      while (true) {
-        const ch = cursor.peek()
-        const before = this.saveCursor()
-        if (atNewLine && ((ch === '!' && properties.tag !== null) || (ch === '&' && properties.anchor !== null))) break
-        if (!this.readProperty(properties)) break
-        propertyStart ??= before
-        if (cursor.skipSpaceAndComments()) {
-          atNewLine = true
-          allowBlockCollections = allowBlockStyles
-          indentStatus = Math.sign(cursor.lineIndent - parentIndent)
-        } else {
-          allowBlockCollections = false
-        }
-      }
-    }
-    if (allowBlockCollections) allowBlockCollections = atNewLine || options.allowCompact
+    const scan = this.readProperties(parentIndent, allowBlockStyles, options)
+    const { properties, propertyStart, indentStatus } = scan
+    const allowBlockCollections = scan.allowBlockCollections && (scan.atNewLine || options.allowCompact)
     let content: Node | null = null
     if (indentStatus === 1 || context === 'block-out') {
       const flowIndent = context === 'flow-in' || context === 'flow-out' ? parentIndent : parentIndent + 1
@@ -155,6 +158,34 @@ export class YamlParser {
     const node = this.applyProperties(properties, content)
     this.depth -= 1
     return node
+  }
+
+  // Reads any tag and anchor before the content, noting whether a line break followed them.
+  private readProperties(parentIndent: number, allowBlockStyles: boolean, options: ComposeOptions): PropertyScan {
+    const cursor = this.cursor
+    const properties: Properties = { tag: null, tagPosition: cursor.position, anchor: null }
+    const scan: PropertyScan = { properties, propertyStart: null, indentStatus: 1, atNewLine: false, allowBlockCollections: allowBlockStyles }
+    if (options.allowToSeek && cursor.skipSpaceAndComments()) {
+      scan.atNewLine = true
+      scan.indentStatus = Math.sign(cursor.lineIndent - parentIndent)
+    }
+    if (scan.indentStatus !== 1) return scan
+    // Keeps reading properties even after a line break changes the indentation, as js-yaml does.
+    while (true) {
+      const ch = cursor.peek()
+      const before = this.saveCursor()
+      if (scan.atNewLine && ((ch === '!' && properties.tag !== null) || (ch === '&' && properties.anchor !== null))) break
+      if (!this.readProperty(properties)) break
+      scan.propertyStart ??= before
+      if (cursor.skipSpaceAndComments()) {
+        scan.atNewLine = true
+        scan.allowBlockCollections = allowBlockStyles
+        scan.indentStatus = Math.sign(cursor.lineIndent - parentIndent)
+      } else {
+        scan.allowBlockCollections = false
+      }
+    }
+    return scan
   }
 
   private readContent(request: {
@@ -206,10 +237,11 @@ export class YamlParser {
     const cursor = this.cursor
     const position = cursor.position + 1
     const name = readNodeName(cursor, 'alias')
-    if (!this.anchors.has(name)) cursor.failAt(position, `unidentified alias "${name}"`)
+    const expanded = this.anchors.expand(name)
+    if ('error' in expanded) return cursor.failAt(position, expanded.error)
     cursor.skipSpaceAndComments()
     if (properties.tag !== null || properties.anchor !== null) cursor.fail('alias node should not have any properties')
-    return { kind: 'alias', value: this.anchors.get(name), source: '' }
+    return { kind: 'alias', value: expanded.value, source: '' }
   }
 
   // Gives the node its tag's value and records its anchor.
@@ -224,7 +256,7 @@ export class YamlParser {
     const { tag } = properties
     if (tag === null) return node
     if (tag === NON_SPECIFIC_TAG) return node.kind === 'scalar' || node.kind === 'empty' ? { ...node, value: node.source } : node
-    const tagged = getTaggedValue(tag, node.kind, node)
+    const tagged = getTaggedValue(tag, node)
     if ('error' in tagged) return this.cursor.failAt(properties.tagPosition, tagged.error)
     return { ...node, value: tagged.value }
   }
@@ -246,7 +278,7 @@ export class YamlParser {
         continue
       }
       const line = cursor.line
-      items.push(this.compose(nodeIndent, 'block-in', { allowToSeek: false, allowCompact: true })?.value ?? null)
+      items.push(this.compose(nodeIndent, 'block-in', IN_PLACE)?.value ?? null)
       cursor.skipSpaceAndComments()
       ch = cursor.peek()
       if ((cursor.line === line || cursor.lineIndent > nodeIndent) && ch !== END) cursor.fail('bad indentation of a sequence entry')
@@ -263,85 +295,105 @@ export class YamlParser {
   private readBlockMapping(nodeIndent: number, flowIndent: number): Node | null {
     const cursor = this.cursor
     if (cursor.firstTabInLine !== -1) return null
-    const mapping: Mapping = {}
-    let key: unknown = null
-    let keyPosition = cursor.position
-    let atExplicitKey = false
-    let isDetected = false
-    let allowCompact = false
-    let ch = cursor.peek()
-    while (ch !== END) {
-      if (!atExplicitKey) this.failOnTabIndent()
-      const following = cursor.peek(1)
+    const state: BlockMapping = { mapping: {}, key: null, keyPosition: cursor.position, atExplicitKey: false, isDetected: false, allowCompact: false }
+    while (cursor.peek() !== END) {
+      if (!state.atExplicitKey) this.failOnTabIndent()
       const line = cursor.line
-      if ((ch === '?' || ch === ':') && isWhiteSpaceOrLineBreak(following)) {
-        if (ch === '?') {
-          if (atExplicitKey) setMappingEntry(cursor, mapping, { key, value: null }, keyPosition)
-          key = null
-          keyPosition = cursor.position
-          atExplicitKey = true
-        } else if (!atExplicitKey) {
-          // A `:` with no key before it maps a null key, as in js-yaml 5.
-          key = null
-          keyPosition = cursor.position
-        }
-        if (ch === ':') atExplicitKey = false
-        isDetected = true
-        allowCompact = true
-        cursor.position += 1
-        ch = following
+      if (this.isAtMappingIndicator()) {
+        this.readMappingIndicator(state)
       } else {
-        keyPosition = cursor.position
-        const keyNode = this.compose(flowIndent, 'flow-out', { allowToSeek: false, allowCompact: true })
-        if (keyNode === null) break
-        if (cursor.line !== line) {
-          if (isDetected) cursor.fail('can not read a block mapping entry; a multiline key may not be an implicit key')
-          return keyNode
-        }
-        ch = cursor.peek()
-        while (isWhiteSpace(ch)) ch = cursor.advance()
-        if (ch !== ':') {
-          if (isDetected) cursor.fail('can not read an implicit mapping pair; a colon is missed')
-          return keyNode
-        }
-        ch = cursor.advance()
-        if (!isWhiteSpaceOrLineBreak(ch)) cursor.fail('a whitespace character is expected after the key-value separator within a block mapping')
-        if (atExplicitKey) setMappingEntry(cursor, mapping, { key, value: null }, keyPosition)
-        isDetected = true
-        atExplicitKey = false
-        allowCompact = false
-        key = keyNode.value
+        const implicitKey = this.readImplicitKey(state, flowIndent, line)
+        if (implicitKey.kind === 'missing') break
+        if (implicitKey.kind === 'not-a-key') return implicitKey.node
       }
-      if (cursor.line === line || cursor.lineIndent > nodeIndent) {
-        const valueNode = this.compose(nodeIndent, 'block-out', { allowToSeek: true, allowCompact })
-        if (atExplicitKey) {
-          key = valueNode === null ? key : valueNode.value
-        } else {
-          setMappingEntry(cursor, mapping, { key, value: valueNode?.value ?? null }, keyPosition)
-          key = null
-        }
-        cursor.skipSpaceAndComments()
-        ch = cursor.peek()
-      }
-      if ((cursor.line === line || cursor.lineIndent > nodeIndent) && ch !== END) cursor.fail('bad indentation of a mapping entry')
+      this.readMappingValue(state, nodeIndent, line)
       if (cursor.lineIndent < nodeIndent) break
     }
-    if (atExplicitKey) setMappingEntry(cursor, mapping, { key, value: null }, keyPosition)
-    return isDetected ? { kind: 'mapping', value: mapping, source: '' } : null
+    if (state.atExplicitKey) this.flushKey(state, null)
+    return state.isDetected ? { kind: 'mapping', value: state.mapping, source: '' } : null
+  }
+
+  private isAtMappingIndicator(): boolean {
+    const ch = this.cursor.peek()
+    return (ch === '?' || ch === ':') && isWhiteSpaceOrLineBreak(this.cursor.peek(1))
+  }
+
+  // `? ` starts an explicit key; `: ` starts the value of the explicit key, or of a null key.
+  private readMappingIndicator(state: BlockMapping): void {
+    const isExplicitKey = this.cursor.peek() === '?'
+    if (isExplicitKey && state.atExplicitKey) this.flushKey(state, null)
+    if (isExplicitKey || !state.atExplicitKey) {
+      // A `:` with no key before it maps a null key, as in js-yaml 5.
+      state.key = null
+      state.keyPosition = this.cursor.position
+    }
+    state.atExplicitKey = isExplicitKey
+    state.isDetected = true
+    state.allowCompact = true
+    this.cursor.position += 1
+  }
+
+  private readImplicitKey(state: BlockMapping, flowIndent: number, line: number): ImplicitKey {
+    const cursor = this.cursor
+    // A pending explicit key is reported at the implicit key's position, as in js-yaml.
+    state.keyPosition = cursor.position
+    const keyNode = this.compose(flowIndent, 'flow-out', IN_PLACE)
+    if (keyNode === null) return { kind: 'missing' }
+    if (cursor.line !== line) {
+      if (state.isDetected) cursor.fail('can not read a block mapping entry; a multiline key may not be an implicit key')
+      return { kind: 'not-a-key', node: keyNode }
+    }
+    while (isWhiteSpace(cursor.peek())) cursor.advance()
+    if (cursor.peek() !== ':') {
+      if (state.isDetected) cursor.fail('can not read an implicit mapping pair; a colon is missed')
+      return { kind: 'not-a-key', node: keyNode }
+    }
+    if (!isWhiteSpaceOrLineBreak(cursor.advance())) {
+      cursor.fail('a whitespace character is expected after the key-value separator within a block mapping')
+    }
+    if (state.atExplicitKey) this.flushKey(state, null)
+    state.key = keyNode.value
+    state.isDetected = true
+    state.atExplicitKey = false
+    state.allowCompact = false
+    return { kind: 'read' }
+  }
+
+  // Reads the value on the key's line or indented below it: the value of the pending key, or
+  // the explicit key itself after `?`.
+  private readMappingValue(state: BlockMapping, nodeIndent: number, line: number): void {
+    const cursor = this.cursor
+    if (cursor.line === line || cursor.lineIndent > nodeIndent) {
+      const valueNode = this.compose(nodeIndent, 'block-out', { allowToSeek: true, allowCompact: state.allowCompact })
+      if (!state.atExplicitKey) this.flushKey(state, valueNode?.value ?? null)
+      else if (valueNode !== null) state.key = valueNode.value
+      cursor.skipSpaceAndComments()
+    }
+    if ((cursor.line === line || cursor.lineIndent > nodeIndent) && cursor.peek() !== END) {
+      cursor.fail('bad indentation of a mapping entry')
+    }
+  }
+
+  // Adds the pending key with `value` and clears it.
+  private flushKey(state: BlockMapping, value: unknown): void {
+    setMappingEntry(this.cursor, state.mapping, { key: state.key, value, keyPosition: state.keyPosition })
+    state.key = null
   }
 
   // `&anchor key: value` puts the properties on the key, so read again from them as a mapping.
   private readBlockMappingFromProperty(propertyStart: CursorState, flowIndent: number, properties: Properties): Node | null {
     const fallback = this.saveCursor()
-    const anchors = new Map(this.anchors)
+    const checkpoint = this.anchors.checkpoint()
     this.restoreCursor(propertyStart)
+    // An error ends the whole parse, so it needs no roll back.
     const mapping = this.readBlockMapping(propertyStart.position - propertyStart.lineStart, flowIndent)
     if (mapping !== null && mapping.kind === 'mapping') {
+      this.anchors.commit()
       properties.tag = null
       properties.anchor = null
       return mapping
     }
-    this.anchors = anchors
+    this.anchors.rollBack(checkpoint)
     this.restoreCursor(fallback)
     return null
   }
@@ -366,7 +418,7 @@ export class YamlParser {
       if (!readNext) cursor.fail('missed comma between flow collection entries')
       if (ch === ',') cursor.fail("expected the node content, but found ','")
       const entry = this.readFlowEntry(nodeIndent, isMapping ? 'mapping' : 'sequence')
-      if (isMapping) setMappingEntry(cursor, mapping, entry, entry.keyPosition)
+      if (isMapping) setMappingEntry(cursor, mapping, entry)
       else if (entry.isPair) items.push(this.getSinglePairMapping(entry))
       else items.push(entry.key)
       cursor.skipSpaceAndComments(nodeIndent)
@@ -378,7 +430,7 @@ export class YamlParser {
   }
 
   // In a flow mapping the `:` may follow its key on a later line; in a flow sequence it may not.
-  private readFlowEntry(nodeIndent: number, collection: 'mapping' | 'sequence'): { key: unknown, value: unknown, keyPosition: number, isPair: boolean } {
+  private readFlowEntry(nodeIndent: number, collection: 'mapping' | 'sequence'): MappingEntry & { isPair: boolean } {
     const cursor = this.cursor
     let isExplicitPair = false
     if (cursor.peek() === '?' && isWhiteSpaceOrLineBreak(cursor.peek(1))) {
@@ -388,20 +440,20 @@ export class YamlParser {
     }
     const line = cursor.line
     const keyPosition = cursor.position
-    const key = this.compose(nodeIndent, 'flow-in', { allowToSeek: false, allowCompact: true })?.value ?? null
+    const key = this.compose(nodeIndent, 'flow-in', IN_PLACE)?.value ?? null
     cursor.skipSpaceAndComments(nodeIndent)
     if ((!isExplicitPair && collection === 'sequence' && cursor.line !== line) || cursor.peek() !== ':') {
       return { key, value: null, keyPosition, isPair: isExplicitPair }
     }
     cursor.advance()
     cursor.skipSpaceAndComments(nodeIndent)
-    const value = this.compose(nodeIndent, 'flow-in', { allowToSeek: false, allowCompact: true })?.value ?? null
+    const value = this.compose(nodeIndent, 'flow-in', IN_PLACE)?.value ?? null
     return { key, value, keyPosition, isPair: true }
   }
 
-  private getSinglePairMapping(entry: { key: unknown, value: unknown, keyPosition: number }): Mapping {
+  private getSinglePairMapping(entry: MappingEntry): Mapping {
     const mapping: Mapping = {}
-    setMappingEntry(this.cursor, mapping, entry, entry.keyPosition)
+    setMappingEntry(this.cursor, mapping, entry)
     return mapping
   }
 

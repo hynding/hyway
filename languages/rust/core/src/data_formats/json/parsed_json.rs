@@ -1,4 +1,4 @@
-use super::{insert_object_entry, JsonError, JsonValue};
+use super::{JsonError, JsonValue, ObjectEntries};
 
 /// Deepest nesting of arrays and objects, so deep input fails instead of overflowing the stack.
 const MAX_JSON_DEPTH: usize = 1000;
@@ -99,11 +99,11 @@ impl Reader {
 
     fn read_object(&mut self) -> Result<JsonValue, JsonError> {
         self.expect('{')?;
-        let mut entries = Vec::new();
+        let mut entries = ObjectEntries::default();
         self.skip_white_space();
         if self.peek() == Some('}') {
             self.position += 1;
-            return Ok(JsonValue::Object(entries));
+            return Ok(entries.into_value());
         }
         loop {
             self.skip_white_space();
@@ -115,11 +115,11 @@ impl Reader {
             self.expect(':')?;
             self.skip_white_space();
             let value = self.read_value()?;
-            insert_object_entry(&mut entries, key, value);
+            entries.insert(key, value);
             self.skip_white_space();
             if self.peek() == Some('}') {
                 self.position += 1;
-                return Ok(JsonValue::Object(entries));
+                return Ok(entries.into_value());
             }
             self.expect(',')?;
         }
