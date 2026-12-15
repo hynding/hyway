@@ -32,6 +32,17 @@ export function parsePoint(text: string): GridPoint {
   return { x, y };
 }
 
+/** Reads "on" or "off". */
+function parseSwitch(value: string): boolean {
+  if (value !== "on" && value !== "off") throw new Error(`expected on or off, got "${value}"`);
+  return value === "on";
+}
+
+/** Writes points as "x,y x,y". */
+export function formatPoints(points: readonly GridPoint[]): string {
+  return points.map(({ x, y }) => `${x},${y}`).join(" ");
+}
+
 function parseOption(name: string, value: string): Options {
   switch (name) {
     case "width":
@@ -46,6 +57,12 @@ function parseOption(name: string, value: string): Options {
       return { sides: value.split(",").map(parseSide) };
     case "move limit":
       return { moveLimit: value === "none" ? null : Number(value) };
+    case "box matches":
+      return { boxMatches: parseSwitch(value) };
+    case "exploding boxes":
+      return { explodingBoxes: parseSwitch(value) };
+    case "blast radius":
+      return { blastRadius: Number(value) };
     default:
       throw new Error(`unknown match tile group option "${name}"`);
   }

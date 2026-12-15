@@ -40,8 +40,10 @@ Swap neighbouring tiles to line up a group of one kind. Drag a tile onto its nei
 - **Match size** is 3 by default and goes up to 6. A line of at least that many clears, longer lines and crossing lines clear together, and each cleared tile scores 10 points times the chain (refills that line up again score double, then triple, ...).
 - **Sides**: new tiles come in from the top by default, or from any mix of top, bottom, left and right. Each cell belongs to its nearest configured side (ties go to top, bottom, left, right in that order), and tiles drift away from their side. With more than one side the board outlines the regions and colours each lane's edge; a horizontal plus a vertical side splits the board along a zig-zag staircase.
 - **Incoming tiles**: the logic keeps each lane's next tile, and the board can show them just outside its edge.
+- **Box matches** (off by default): a solid box of one kind also clears. Its size follows the match size: 2×2 for 3, 2×3 for 4, 3×3 for 5, 3×4 for 6, in either orientation.
+- **Exploding boxes** (needs box matches): a matched box also clears every tile within the **blast radius** of it, counting diagonal steps, so the blast is a square ring around the box. The radius goes from 1 to half the board's longest side, and the explosion cascades outwards ring by ring.
 - The game ends when the move limit (30 by default, or none) runs out or no swap can line anything up.
 
-The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&incoming=0`).
+The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&incoming=0&boxMatches=1&explodingBoxes=1&blastRadius=2`).
 
 The UI turns each swap's events into animation phases (`ui/timeline.ts`), keeps its own lagging copy of the board while they play (`ui/animator.ts`), and builds a pure `Scene` for each frame (`ui/scene.ts`) that the canvas and DOM renderers draw: idle tiles breathe, cleared tiles swell, glow and spin away, new tiles fall in from their side, a new game deals every tile in from its side, and game over seizes the tiles up from the centre out.

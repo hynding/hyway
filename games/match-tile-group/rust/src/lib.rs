@@ -20,5 +20,6 @@ pub use game::GameState;
 pub use hyway_core::data_structures::grids::GridPoint;
 pub use hyway_core::math::random::{Rng, SeededRng};
 pub use lanes::lane_point;
-pub use options::Options;
-pub use types::{Drop, Event, Lane, OverReason, Side, Status, Tile};
+pub use matching::box_size;
+pub use options::{max_blast_radius, Options};
+pub use types::{BoxSize, Drop, Event, Explosion, Lane, OverReason, Side, Status, Tile};

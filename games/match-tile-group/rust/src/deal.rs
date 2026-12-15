@@ -4,7 +4,7 @@ use hyway_core::math::random::Rng;
 
 use crate::board::{tile_index, Board};
 use crate::constants::MAX_DEAL_ATTEMPTS;
-use crate::matching::has_matching_swap;
+use crate::matching::{box_cells, box_shapes, has_matching_swap};
 use crate::{Options, Tile};
 
 pub struct Deal {
@@ -30,11 +30,26 @@ fn repeated_tile(tiles: &[Tile], width: usize, cells: &[GridPoint]) -> Option<Ti
     cells.iter().all(|&cell| tiles[tile_index(cell, width)] == first).then_some(first)
 }
 
-/// Kinds that would not line up a match at `point` with the tiles already dealt above and to its left.
+/// The already dealt cells of each box whose bottom-right corner is `point`.
+fn boxes_ending_at(point: GridPoint, match_size: usize) -> Vec<Vec<GridPoint>> {
+    box_shapes(match_size)
+        .into_iter()
+        .map(|shape| {
+            let corner = GridPoint { x: point.x - shape.width as i32 + 1, y: point.y - shape.height as i32 + 1 };
+            box_cells(corner, shape).into_iter().filter(|&cell| cell != point).collect()
+        })
+        .collect()
+}
+
+/// Kinds that would not make a match at `point` with the tiles already dealt above and to its left.
+/// Every unsafe kind is the tile to the left or above, so three kinds always leave one.
 fn safe_tiles(tiles: &[Tile], point: GridPoint, options: &Options) -> Vec<Tile> {
     let before = options.match_size - 1;
-    let unsafe_tiles: Vec<Option<Tile>> =
-        [LEFTWARD, UPWARD].iter().map(|&step| repeated_tile(tiles, options.width, &cells_before(point, step, before))).collect();
+    let mut groups: Vec<Vec<GridPoint>> = [LEFTWARD, UPWARD].iter().map(|&step| cells_before(point, step, before)).collect();
+    if options.box_matches {
+        groups.extend(boxes_ending_at(point, options.match_size));
+    }
+    let unsafe_tiles: Vec<Option<Tile>> = groups.iter().map(|cells| repeated_tile(tiles, options.width, cells)).collect();
     (0..options.tile_kinds as Tile).filter(|&tile| !unsafe_tiles.contains(&Some(tile))).collect()
 }
 
@@ -56,7 +71,7 @@ pub fn deal(options: &Options, rng: &mut impl Rng) -> Deal {
     let mut tiles = Vec::new();
     for _ in 0..MAX_DEAL_ATTEMPTS {
         tiles = dealt_tiles(options, rng);
-        if has_matching_swap(&Board::from_tiles(options.width, options.height, &tiles), options.match_size) {
+        if has_matching_swap(&Board::from_tiles(options.width, options.height, &tiles), options) {
             return Deal { tiles, is_playable: true };
         }
     }

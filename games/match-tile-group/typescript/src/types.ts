@@ -28,6 +28,24 @@ export interface Options {
   sides?: readonly Side[];
   /** Moves before the game is over; null for no limit. */
   moveLimit?: number | null;
+  /** Also clear a filled box of one kind; its size comes from the match size (see `boxSize`). */
+  boxMatches?: boolean;
+  /** A box match also clears every tile within `blastRadius` of it. Needs `boxMatches`. */
+  explodingBoxes?: boolean;
+  /** Steps (diagonals count as one) from a box that an explosion reaches: 1 to half the longest side. */
+  blastRadius?: number;
+}
+
+/** The sides of the box that counts as a match, either way round. */
+export interface BoxSize {
+  short: number;
+  long: number;
+}
+
+/** A tile blown up by an exploding box, `ring` steps away from it. */
+export interface Explosion {
+  cell: GridPoint;
+  ring: number;
 }
 
 /**
@@ -68,8 +86,10 @@ export interface Drop {
 export type GameEvent =
   | { type: "swap"; from: GridPoint; to: GridPoint }
   | { type: "reject"; from: GridPoint; to: GridPoint }
-  | { type: "clear"; cells: GridPoint[]; chain: number; points: number }
-  | { type: "drop"; drops: Drop[] }
+  /** `cells` are every cleared cell, exploded ones included, row by row. */
+  | { type: "clear"; cells: GridPoint[]; exploded: Explosion[]; chain: number; points: number }
+  /** `incoming` is each lane's next tile once this drop has landed. */
+  | { type: "drop"; drops: Drop[]; incoming: Tile[] }
   | { type: "over"; reason: OverReason };
 
 export interface SwapResult {

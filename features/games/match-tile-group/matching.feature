@@ -63,6 +63,8 @@ Feature: Match tile group matching
             | A | A | B | A | C |
         When I swap 2,4 with 3,4
         Then the events should be "swap, clear, drop, clear, drop"
+        And the incoming tiles from the "top" after drop 1 should be "FABFD"
+        And the incoming tiles from the "top" after drop 2 should be "EEEFD"
         And the board should be
             | F | A | B | D | B |
             | A | B | C | B | C |

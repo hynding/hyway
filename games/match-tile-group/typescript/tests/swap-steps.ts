@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { Then, When } from "@cucumber/cucumber";
-import { swap } from "../src/index.ts";
+import { lanes, swap } from "../src/index.ts";
 import type { Drop, GridPoint } from "../src/index.ts";
-import { formatEventTypes, parsePoint } from "./parsing.ts";
+import { formatEventTypes, formatPoints, formatTile, parsePoint, parseSide } from "./parsing.ts";
 import type { MatchTileGroupWorld } from "./world.ts";
 
 function swapTiles(world: MatchTileGroupWorld, from: string, to: string): void {
@@ -23,6 +23,22 @@ Then("the swap should be {string}", function (this: MatchTileGroupWorld, outcome
 
 Then("the events should be {string}", function (this: MatchTileGroupWorld, types: string) {
   assert.equal(formatEventTypes(this.events), types);
+});
+
+Then("the exploded tiles should be {string}", function (this: MatchTileGroupWorld, points: string) {
+  const exploded = this.events.flatMap((event) => (event.type === "clear" ? event.exploded.map((explosion) => explosion.cell) : []));
+  assert.equal(formatPoints(exploded), points);
+});
+
+Then("the incoming tiles from the {string} after drop {int} should be {string}", function (this: MatchTileGroupWorld, side: string, drop: number, letters: string) {
+  const dropEvents = this.events.flatMap((event) => (event.type === "drop" ? [event] : []));
+  const incoming = dropEvents[drop - 1]?.incoming;
+  assert.ok(incoming, `there is no drop ${drop}`);
+  const fromSide = lanes(this.game)
+    .map((lane, i) => ({ lane, tile: incoming[i] }))
+    .filter(({ lane }) => lane.side === parseSide(side))
+    .map(({ tile }) => formatTile(tile));
+  assert.equal(fromSide.join(""), letters);
 });
 
 function drops(world: MatchTileGroupWorld): Drop[] {

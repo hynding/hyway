@@ -84,6 +84,7 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | match tile group: swap, from grid, to grid | `swap`, `fromGrid`, `toGrid` | `swap`, `GameState::from_grid`, `to_grid` | matches (constructor idiom for `from_grid`) |
 | match tile group: lanes, cell side, matched cells, can swap | `lanes`, `cellSide`, `matchedCells`, `canSwap` (functions of the state) | `lanes`, `cell_side`, `matched_cells`, `can_swap` (methods) | matches |
 | match tile group: lane point | `lanePoint(lane, index, shape)` | `lane_point(lane, index, options)` | matches |
+| match tile group: box size, max blast radius | `boxSize(matchSize)`, `maxBlastRadius(width, height)` | `box_size(match_size)`, `max_blast_radius(width, height)` | matches |
 | match tile group: sides, over reasons | `"top"`, `"outOfMoves"` | `Side::Top`, `OverReason::OutOfMoves` | matches |
 | runner: actions, obstacles, movements | `"jump"`, `"hurdle"`, `"sliding"` | `Action::Jump`, `ObstacleKind::Hurdle`, `Movement::Sliding` | matches |
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
 import { getSeededRandom } from "hyway/core";
-import { DEFAULT_OPTIONS, newGame } from "../src/index.ts";
+import { boxSize, DEFAULT_OPTIONS, newGame } from "../src/index.ts";
 import { formatMovesLeft, formatOverReason, parseOptions, scriptedRandom } from "./parsing.ts";
 import type { MatchTileGroupWorld } from "./world.ts";
 
@@ -32,6 +32,10 @@ Then("the score should be {int}", function (this: MatchTileGroupWorld, score: nu
 
 Then("the moves left should be {string}", function (this: MatchTileGroupWorld, movesLeft: string) {
   assert.equal(formatMovesLeft(this.game.movesLeft), movesLeft);
+});
+
+Then("the box for a match size of {int} should be {int} by {int}", function (this: MatchTileGroupWorld, matchSize: number, short: number, long: number) {
+  assert.deepEqual(boxSize(matchSize), { short, long });
 });
 
 Then("a new game should fail with {string}", function (this: MatchTileGroupWorld, message: string) {

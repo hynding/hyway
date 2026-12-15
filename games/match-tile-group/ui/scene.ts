@@ -1,10 +1,10 @@
 import type { Animation, VisualBoard } from "./animator.ts";
 import { phaseClock } from "./animator.ts";
-import { clamp01, easeFallAndBounce, easeInOutSine } from "./easing.ts";
+import { clamp01, easeFallAndBounce, easeInOutSine, easeInQuad, easeOutQuad } from "./easing.ts";
 import type { GridPoint, Side, Snapshot, Tile } from "./engine.ts";
 import { cellCentre, depthFromEdge, incomingCell, outward, viewSize } from "./layout.ts";
 import type { ViewPoint, ViewSize } from "./layout.ts";
-import { dropDistance, dropDuration, DEAL_FALL_MS, SEIZE_SPREAD_MS, SEIZE_TILE_MS } from "./timeline.ts";
+import { CLEAR_MS, dropDistance, dropDuration, DEAL_FALL_MS, EXPLODE_MS, explodeDelay, SEIZE_SPREAD_MS, SEIZE_TILE_MS } from "./timeline.ts";
 import type { Phase } from "./timeline.ts";
 
 /** One tile to draw, centred at `x`, `y` in view units. */
@@ -51,6 +51,16 @@ export interface Scene {
   selected: ViewPoint | null;
   cursor: ViewPoint | null;
   popups: Popup[];
+  /** Shock rings of exploding tiles. */
+  bursts: Burst[];
+}
+
+/** An expanding ring, centred at `x`, `y`, in view units. */
+export interface Burst {
+  x: number;
+  y: number;
+  radius: number;
+  alpha: number;
 }
 
 /** Implemented by the DOM-element and canvas renderers. */
@@ -83,6 +93,10 @@ const REJECT_NUDGE = 0.35;
 const POPUP_RISE = 0.7;
 const INCOMING_SCALE = 0.72;
 const INCOMING_ALPHA = 0.6;
+const EXPLODE_SWELL_SCALE = 1.45;
+const EXPLODE_SPIN = 1.4;
+/** How far (in cells) an explosion's shock ring spreads. */
+const BURST_RADIUS = 0.75;
 
 function pointOf(board: VisualBoard, i: number): GridPoint {
   return { x: i % board.width, y: Math.floor(i / board.width) };
@@ -157,6 +171,33 @@ function dealtSprite(input: SceneInput, phase: Extract<Phase, { kind: "deal" }>,
   return { ...restingSprite(tile, point), ...at };
 }
 
+/** A tile blown up by a box: it flares, swells and spins away fast; still until its ring goes off. */
+function explodingSprite(tile: Tile, point: GridPoint, progress: number): TileSprite {
+  const sprite = restingSprite(tile, point);
+  if (progress <= 0) return sprite;
+  const fade = easeInQuad(progress);
+  return {
+    ...sprite,
+    scale: TILE_SCALE * (1 + (EXPLODE_SWELL_SCALE - 1) * progress),
+    alpha: 1 - fade,
+    rotation: EXPLODE_SPIN * progress * (seizedTilt(point) >= 0 ? 1 : -1),
+    glow: 1 - fade,
+  };
+}
+
+/** The shock ring around each tile as its explosion goes off. */
+function explosionBursts(input: SceneInput): Burst[] {
+  const phase = input.animation.current?.phase;
+  if (phase?.kind !== "clear") return [];
+  const { elapsedMs } = phaseClock(input.animation, input.nowMs);
+  return phase.exploded.flatMap(({ cell, ring }) => {
+    const t = (elapsedMs - explodeDelay(ring)) / EXPLODE_MS;
+    if (t <= 0 || t >= 1) return [];
+    const centre = cellCentre(cell);
+    return [{ x: centre.x, y: centre.y, radius: BURST_RADIUS * easeOutQuad(t), alpha: 1 - t }];
+  });
+}
+
 function clearingSprite(tile: Tile, point: GridPoint, progress: number): TileSprite {
   const sprite = restingSprite(tile, point);
   if (progress < CLEAR_SWELL_END) {
@@ -180,9 +221,12 @@ function phaseSprite(input: SceneInput, phase: Phase, tile: Tile, point: GridPoi
       const t = phase.kind === "swap" ? easeInOutSine(progress) : REJECT_NUDGE * Math.sin(Math.PI * progress);
       return { ...restingSprite(tile, point), ...lerp(cellCentre(point), cellCentre(other), t) };
     }
-    case "clear":
-      if (phase.cells.some((cell) => isSame(cell, point))) return clearingSprite(tile, point, progress);
+    case "clear": {
+      const explosion = phase.exploded.find((e) => isSame(e.cell, point));
+      if (explosion) return explodingSprite(tile, point, clamp01((elapsedMs - explodeDelay(explosion.ring)) / EXPLODE_MS));
+      if (phase.cells.some((cell) => isSame(cell, point))) return clearingSprite(tile, point, clamp01(elapsedMs / CLEAR_MS));
       break;
+    }
     case "drop":
       // Tiles that move are drawn by `droppingSprites`.
       if (phase.drops.some((drop) => !drop.isNew && isSame(drop.from, point))) return null;
@@ -218,12 +262,18 @@ function tileSprites(input: SceneInput): TileSprite[] {
 /** Each lane's next tile outside the board; it fades back in as the tiles in front of it land. */
 function incomingSprites(input: SceneInput): TileSprite[] {
   if (!input.showIncoming) return [];
-  const current = input.animation.current;
-  const isEntering = current?.phase.kind === "drop" || current?.phase.kind === "deal";
-  const alpha = INCOMING_ALPHA * (isEntering ? phaseClock(input.animation, input.nowMs).progress : 1);
-  return input.snapshot.incoming.map(({ side, line, tile }) => {
-    const centre = cellCentre(incomingCell(side, line, input.snapshot));
-    return { tile, x: centre.x, y: centre.y, scale: INCOMING_SCALE, alpha, rotation: 0, grey: input.animation.isFrozen ? 1 : 0, glow: 0 };
+  const { animation } = input;
+  const phase = animation.current?.phase;
+  const { progress } = phaseClock(animation, input.nowMs);
+  // While tiles drop in, each lane that took a tile shows its new next tile fading in.
+  const tiles = phase?.kind === "drop" ? phase.incoming : animation.incoming;
+  const enteredFrom = phase?.kind === "drop" ? phase.drops.filter((drop) => drop.isNew).map((drop) => drop.from) : [];
+  return input.snapshot.incoming.map(({ side, line }, i) => {
+    const cell = incomingCell(side, line, input.snapshot);
+    const isFadingIn = phase?.kind === "deal" || enteredFrom.some((from) => isSame(from, cell));
+    const centre = cellCentre(cell);
+    const alpha = INCOMING_ALPHA * (isFadingIn ? progress : 1);
+    return { tile: tiles[i], x: centre.x, y: centre.y, scale: INCOMING_SCALE, alpha, rotation: 0, grey: animation.isFrozen ? 1 : 0, glow: 0 };
   });
 }
 
@@ -289,5 +339,6 @@ export function buildScene(input: SceneInput): Scene {
     selected: input.selected ? cellCentre(input.selected) : null,
     cursor: input.cursor ? cellCentre(input.cursor) : null,
     popups: clearPopups(input),
+    bursts: explosionBursts(input),
   };
 }

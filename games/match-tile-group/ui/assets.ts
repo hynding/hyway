@@ -23,3 +23,5 @@ export const BORDER_SHADOW = "rgba(0, 0, 0, 0.55)";
 export const BOARD_COLOUR = "#1b2236";
 export const CELL_COLOUR = "#232c45";
 export const GLOW_COLOUR = "#fff6c2";
+export const BURST_COLOUR = "#ff8a2a";
+export const BURST_FILL = "rgba(255, 214, 102, 0.35)";

@@ -6,6 +6,8 @@ export const easeInOutSine = (t: number): number => -(Math.cos(Math.PI * t) - 1)
 
 export const easeInQuad = (t: number): number => t * t;
 
+export const easeOutQuad = (t: number): number => 1 - (1 - t) * (1 - t);
+
 const BOUNCE_SPLIT = 0.8;
 const BOUNCE_HEIGHT = 0.08;
 

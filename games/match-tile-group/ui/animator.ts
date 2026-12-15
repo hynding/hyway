@@ -15,6 +15,11 @@ export interface Animation {
   current: { phase: Phase; startMs: number } | null;
   /** Score shown so far: points are added as each clear finishes. */
   score: number;
+  /**
+   * Each lane's next tile as the player should see it. The engine has already drawn the tiles that
+   * follow later drops, so this only moves on as each drop lands.
+   */
+  incoming: Tile[];
   /** Set once the game over animation has run: the tiles stay seized. */
   isFrozen: boolean;
 }
@@ -48,7 +53,7 @@ export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
 
 /** A fresh game: the deal animation runs first. */
 export function startedAnimation(snapshot: Snapshot, deal: Phase, nowMs: number): Animation {
-  return { board: boardOf(snapshot), queue: [], current: { phase: deal, startMs: nowMs }, score: snapshot.score, isFrozen: false };
+  return { board: boardOf(snapshot), queue: [], current: { phase: deal, startMs: nowMs }, score: snapshot.score, incoming: snapshot.incoming.map((lane) => lane.tile), isFrozen: false };
 }
 
 export function isAnimating(animation: Animation): boolean {
@@ -64,6 +69,7 @@ function finished(animation: Animation, phase: Phase): Animation {
     ...animation,
     board: boardAfter(animation.board, phase),
     score: animation.score + (phase.kind === "clear" ? phase.points : 0),
+    incoming: phase.kind === "drop" ? phase.incoming : animation.incoming,
     isFrozen: animation.isFrozen || phase.kind === "seize",
   };
 }

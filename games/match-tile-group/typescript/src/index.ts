@@ -9,4 +9,5 @@ export * from "./constants.ts";
 export * from "./types.ts";
 export { canSwap, cellSide, fromGrid, lanes, matchedCells, newGame, swap, toGrid } from "./game.ts";
 export { lanePoint } from "./lanes.ts";
-export { DEFAULT_OPTIONS } from "./options.ts";
+export { boxSize } from "./matching.ts";
+export { DEFAULT_OPTIONS, maxBlastRadius } from "./options.ts";

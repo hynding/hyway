@@ -2,7 +2,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
-use game_match_tile_group::{GameState, SeededRng, Status};
+use game_match_tile_group::{box_size, BoxSize, GameState, SeededRng, Status};
 
 use crate::parsing::{moves_left_name, over_reason_name, parse_options, scripted_values};
 use crate::world::{MatchTileGroupWorld, TestRng};
@@ -44,6 +44,11 @@ fn score_should_be(world: &mut MatchTileGroupWorld, score: u32) {
 #[then(expr = "the moves left should be {string}")]
 fn moves_left_should_be(world: &mut MatchTileGroupWorld, moves_left: String) {
     assert_eq!(moves_left_name(world.game().moves_left), moves_left);
+}
+
+#[then(expr = "the box for a match size of {int} should be {int} by {int}")]
+fn box_for_match_size(_: &mut MatchTileGroupWorld, match_size: usize, short: usize, long: usize) {
+    assert_eq!(box_size(match_size), BoxSize { short, long });
 }
 
 #[then(expr = "a new game should fail with {string}")]

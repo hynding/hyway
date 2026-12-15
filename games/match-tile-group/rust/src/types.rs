@@ -34,6 +34,20 @@ pub struct Lane {
     pub cells: Vec<GridPoint>,
 }
 
+/// The sides of the box that counts as a match, either way round.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BoxSize {
+    pub short: usize,
+    pub long: usize,
+}
+
+/// A tile blown up by an exploding box, `ring` steps away from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Explosion {
+    pub cell: GridPoint,
+    pub ring: usize,
+}
+
 /// A tile sliding to a new cell. New tiles start outside the board, beyond their side's edge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Drop {
@@ -47,7 +61,9 @@ pub struct Drop {
 pub enum Event {
     Swap { from: GridPoint, to: GridPoint },
     Reject { from: GridPoint, to: GridPoint },
-    Clear { cells: Vec<GridPoint>, chain: u32, points: u32 },
-    Drop { drops: Vec<Drop> },
+    /// `cells` are every cleared cell, exploded ones included, row by row.
+    Clear { cells: Vec<GridPoint>, exploded: Vec<Explosion>, chain: u32, points: u32 },
+    /// `incoming` is each lane's next tile once this drop has landed.
+    Drop { drops: Vec<Drop>, incoming: Vec<Tile> },
     Over { reason: OverReason },
 }

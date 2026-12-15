@@ -3,7 +3,7 @@ import type { GridPoint } from "hyway/core";
 import { tileIndex } from "./board.ts";
 import type { Board } from "./board.ts";
 import { MAX_DEAL_ATTEMPTS } from "./constants.ts";
-import { hasMatchingSwap } from "./matching.ts";
+import { boxCells, boxShapes, hasMatchingSwap } from "./matching.ts";
 import type { Options, Rng, Tile } from "./types.ts";
 
 export interface Deal {
@@ -28,10 +28,23 @@ function repeatedTile(board: Board, cells: readonly GridPoint[]): Tile | null {
   return tiles.every((tile) => tile === first) ? first : null;
 }
 
-/** Kinds that would not line up a match at `point` with the tiles already dealt above and to its left. */
+/** The already dealt cells of each box whose bottom-right corner is `point`. */
+function boxesEndingAt(point: GridPoint, matchSize: number): GridPoint[][] {
+  return boxShapes(matchSize).map((shape) => {
+    const corner = { x: point.x - shape.width + 1, y: point.y - shape.height + 1 };
+    return boxCells(corner, shape).filter((cell) => cell.x !== point.x || cell.y !== point.y);
+  });
+}
+
+/**
+ * Kinds that would not make a match at `point` with the tiles already dealt above and to its left.
+ * Every unsafe kind is the tile to the left or above, so three kinds always leave one.
+ */
 function safeTiles(board: Board, point: GridPoint, options: Required<Options>): Tile[] {
   const before = options.matchSize - 1;
-  const unsafe = [LEFTWARD, UPWARD].map((step) => repeatedTile(board, cellsBefore(point, step, before)));
+  const lines = [LEFTWARD, UPWARD].map((step) => cellsBefore(point, step, before));
+  const boxes = options.boxMatches ? boxesEndingAt(point, options.matchSize) : [];
+  const unsafe = [...lines, ...boxes].map((cells) => repeatedTile(board, cells));
   const kinds = Array.from({ length: options.tileKinds }, (_, tile) => tile);
   return kinds.filter((tile) => !unsafe.includes(tile));
 }
@@ -56,7 +69,7 @@ export function deal(options: Required<Options>, random: Rng): Deal {
   let tiles: Tile[] = [];
   for (let attempt = 0; attempt < MAX_DEAL_ATTEMPTS; attempt++) {
     tiles = dealtTiles(options, random);
-    if (hasMatchingSwap({ width: options.width, height: options.height, tiles }, options.matchSize)) return { tiles, isPlayable: true };
+    if (hasMatchingSwap({ width: options.width, height: options.height, tiles }, options)) return { tiles, isPlayable: true };
   }
   return { tiles, isPlayable: false };
 }

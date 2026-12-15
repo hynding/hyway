@@ -8,7 +8,15 @@ export const DEFAULT_OPTIONS: Required<Options> = {
   tileKinds: 6,
   sides: ["top"],
   moveLimit: 30,
+  boxMatches: false,
+  explodingBoxes: false,
+  blastRadius: 1,
 };
+
+/** The largest blast radius: half the board's longest side. */
+export function maxBlastRadius(width: number, height: number): number {
+  return Math.floor(Math.max(width, height) / 2);
+}
 
 function isBetween(value: number, min: number, max: number): boolean {
   return Number.isInteger(value) && value >= min && value <= max;
@@ -33,5 +41,9 @@ export function resolveOptions(options: Options): Required<Options> {
   if (o.sides.length === 0) throw new RangeError("sides must name at least one side");
   if (new Set(o.sides).size !== o.sides.length) throw new RangeError("sides must not repeat");
   if (o.moveLimit !== null && o.moveLimit < 1) throw new RangeError("move limit must be at least 1");
+  if (o.explodingBoxes && !o.boxMatches) throw new RangeError("exploding boxes need box matches");
+  if (!isBetween(o.blastRadius, 1, maxBlastRadius(o.width, o.height))) {
+    throw new RangeError("blast radius must be between 1 and half the longest side");
+  }
   return o;
 }

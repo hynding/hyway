@@ -15,12 +15,33 @@ pub struct Options {
     pub sides: Vec<Side>,
     /// Moves before the game is over; `None` for no limit.
     pub move_limit: Option<u32>,
+    /// Also clear a filled box of one kind; its size comes from the match size (see `box_size`).
+    pub box_matches: bool,
+    /// A box match also clears every tile within `blast_radius` of it. Needs `box_matches`.
+    pub exploding_boxes: bool,
+    /// Steps (diagonals count as one) from a box that an explosion reaches: 1 to half the longest side.
+    pub blast_radius: usize,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { width: 8, height: 8, match_size: MIN_MATCH_SIZE, tile_kinds: 6, sides: vec![Side::Top], move_limit: Some(30) }
+        Self {
+            width: 8,
+            height: 8,
+            match_size: MIN_MATCH_SIZE,
+            tile_kinds: 6,
+            sides: vec![Side::Top],
+            move_limit: Some(30),
+            box_matches: false,
+            exploding_boxes: false,
+            blast_radius: 1,
+        }
     }
+}
+
+/// The largest blast radius: half the board's longest side.
+pub fn max_blast_radius(width: usize, height: usize) -> usize {
+    width.max(height) / 2
 }
 
 fn is_between(value: usize, min: usize, max: usize) -> bool {
@@ -42,5 +63,10 @@ impl Options {
         let repeats = self.sides.iter().enumerate().any(|(i, side)| self.sides[..i].contains(side));
         assert!(!repeats, "sides must not repeat");
         assert!(self.move_limit != Some(0), "move limit must be at least 1");
+        assert!(!self.exploding_boxes || self.box_matches, "exploding boxes need box matches");
+        assert!(
+            is_between(self.blast_radius, 1, max_blast_radius(self.width, self.height)),
+            "blast radius must be between 1 and half the longest side"
+        );
     }
 }

@@ -5,7 +5,7 @@ use crate::board::{is_neighbour, is_on_board, Board};
 use crate::constants::POINTS_PER_TILE;
 use crate::deal::deal;
 use crate::lanes::{board_lanes, cell_side};
-use crate::matching::{find_matched_cells, has_matching_swap};
+use crate::matching::{find_clearing, find_matched_cells, has_matching_swap, Clearing};
 use crate::refill::{incoming_tiles, Settling};
 use crate::{Event, Lane, Options, OverReason, Side, Status, Tile};
 
@@ -89,14 +89,14 @@ impl GameState {
         cell_side(point, &self.options)
     }
 
-    /// Cells that are part of a line of at least the match size; empty between moves.
+    /// Cells that are part of a line of at least the match size, or of a matching box; empty between moves.
     pub fn matched_cells(&self) -> Vec<GridPoint> {
-        find_matched_cells(&self.board(), self.options.match_size)
+        find_matched_cells(&self.board(), &self.options)
     }
 
     /// True when some swap of neighbouring tiles lines up a match.
     pub fn can_swap(&self) -> bool {
-        has_matching_swap(&self.board(), self.options.match_size)
+        has_matching_swap(&self.board(), &self.options)
     }
 
     fn is_swap_allowed(&self, from: GridPoint, to: GridPoint) -> bool {
@@ -111,7 +111,7 @@ impl GameState {
         let mut events = Vec::new();
         let mut settling = Settling { board, incoming: std::mem::take(&mut self.incoming) };
         for chain in 1.. {
-            let cells = find_matched_cells(&settling.board, self.options.match_size);
+            let Clearing { cells, exploded } = find_clearing(&settling.board, &self.options);
             if cells.is_empty() {
                 break;
             }
@@ -119,8 +119,8 @@ impl GameState {
             settling.board.clear(&cells);
             let drops = settling.refill(&self.options, rng);
             self.score += points;
-            events.push(Event::Clear { cells, chain, points });
-            events.push(Event::Drop { drops });
+            events.push(Event::Clear { cells, exploded, chain, points });
+            events.push(Event::Drop { drops, incoming: settling.incoming.clone() });
         }
         self.tiles = settling.board.full_tiles();
         self.incoming = settling.incoming;
@@ -144,7 +144,7 @@ impl GameState {
         }
         let mut swapped = self.board();
         swapped.swap(from, to);
-        if find_matched_cells(&swapped, self.options.match_size).is_empty() {
+        if find_matched_cells(&swapped, &self.options).is_empty() {
             return rejected;
         }
 

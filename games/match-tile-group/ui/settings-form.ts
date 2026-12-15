@@ -1,5 +1,6 @@
 import { MAX_BOARD_LENGTH, MAX_MATCH_SIZE, MAX_TILE_KINDS, MIN_BOARD_LENGTH, MIN_MATCH_SIZE, MIN_TILE_KINDS, SIDES } from "../typescript/src/constants.ts";
-import { DEFAULT_OPTIONS, resolveOptions } from "../typescript/src/options.ts";
+import { boxSize } from "../typescript/src/matching.ts";
+import { DEFAULT_OPTIONS, maxBlastRadius, resolveOptions } from "../typescript/src/options.ts";
 import type { Options, Side } from "./engine.ts";
 import { optionsProblem } from "./settings.ts";
 import type { Settings } from "./settings.ts";
@@ -33,7 +34,30 @@ interface Controls {
   moveLimit: HTMLInputElement;
   noLimit: HTMLInputElement;
   showIncoming: HTMLInputElement;
+  boxMatches: HTMLInputElement;
+  /** The box matches label, which names the box for the current match size. */
+  boxLabel: HTMLElement;
+  explodingBoxes: HTMLInputElement;
+  blastRadius: HTMLInputElement;
   problem: HTMLElement;
+}
+
+function boxLabelText(matchSize: number): string {
+  const { short, long } = boxSize(matchSize);
+  return `Match ${short}×${long} boxes`;
+}
+
+/** Keeps the box controls in step: the box label follows the match size, and each box option only shows when it applies. */
+function refreshBoxControls(controls: Controls): void {
+  const matchSize = Number(controls.numbers.matchSize.value);
+  if (matchSize >= MIN_MATCH_SIZE && matchSize <= MAX_MATCH_SIZE) controls.boxLabel.textContent = boxLabelText(matchSize);
+  const maxRadius = Math.max(1, maxBlastRadius(Number(controls.numbers.width.value), Number(controls.numbers.height.value)));
+  controls.blastRadius.max = String(maxRadius);
+  if (Number(controls.blastRadius.value) > maxRadius) controls.blastRadius.value = String(maxRadius);
+  const explodingRow = controls.explodingBoxes.closest("label")!;
+  const radiusRow = controls.blastRadius.closest("label")!;
+  explodingRow.hidden = !controls.boxMatches.checked;
+  radiusRow.hidden = !controls.boxMatches.checked || !controls.explodingBoxes.checked;
 }
 
 function buildControls(form: HTMLFormElement): Controls {
@@ -46,17 +70,29 @@ function buildControls(form: HTMLFormElement): Controls {
   const showIncoming = element("input", { type: "checkbox", name: "incoming" });
   const problem = element("p", { className: "problem", role: "alert" } as Partial<HTMLParagraphElement>);
   noLimit.addEventListener("change", () => (moveLimit.disabled = noLimit.checked));
+  const boxMatches = element("input", { type: "checkbox", name: "boxMatches" });
+  const boxLabel = element("span");
+  const explodingBoxes = element("input", { type: "checkbox", name: "explodingBoxes" });
+  const blastRadius = element("input", { type: "number", name: "blastRadius", min: "1", required: true });
 
   form.replaceChildren(
     element("h2", { textContent: "Settings" }),
     element("fieldset", {}, [element("legend", { textContent: "Board" }), ...NUMBER_FIELDS.map(({ key, label }) => labelled(label, numbers[key]))]),
+    element("fieldset", {}, [
+      element("legend", { textContent: "Boxes" }),
+      element("label", { className: "check" }, [boxMatches, boxLabel]),
+      labelled("Exploding boxes", explodingBoxes),
+      labelled("Blast radius", blastRadius),
+    ]),
     element("fieldset", {}, [element("legend", { textContent: "New tiles come from" }), ...SIDES.map((side) => labelled(SIDE_LABELS[side], sides[side]))]),
     element("fieldset", {}, [element("legend", { textContent: "Moves" }), labelled("Move limit", moveLimit), labelled("No limit", noLimit)]),
     element("fieldset", {}, [element("legend", { textContent: "Display" }), labelled("Show the next tiles outside the board", showIncoming)]),
     problem,
     element("button", { type: "submit", textContent: "New game" }),
   );
-  return { numbers, sides, moveLimit, noLimit, showIncoming, problem };
+  const controls = { numbers, sides, moveLimit, noLimit, showIncoming, boxMatches, boxLabel, explodingBoxes, blastRadius, problem };
+  form.addEventListener("input", () => refreshBoxControls(controls));
+  return controls;
 }
 
 function fill(controls: Controls, settings: Settings): void {
@@ -68,12 +104,20 @@ function fill(controls: Controls, settings: Settings): void {
   // While "No limit" is ticked, the disabled field keeps the default to come back to.
   controls.moveLimit.value = String(options.moveLimit ?? DEFAULT_OPTIONS.moveLimit);
   controls.showIncoming.checked = settings.showIncoming;
+  controls.boxMatches.checked = options.boxMatches;
+  controls.explodingBoxes.checked = options.explodingBoxes;
+  controls.blastRadius.value = String(options.blastRadius);
+  refreshBoxControls(controls);
 }
 
 function read(controls: Controls): { options: Options; showIncoming: boolean } {
   const options: Options = {
     sides: SIDES.filter((side) => controls.sides[side].checked),
     moveLimit: controls.noLimit.checked ? null : Number(controls.moveLimit.value),
+    boxMatches: controls.boxMatches.checked,
+    // Hidden options don't apply: exploding needs boxes, and the radius keeps its value for later.
+    explodingBoxes: controls.boxMatches.checked && controls.explodingBoxes.checked,
+    blastRadius: Number(controls.blastRadius.value),
   };
   for (const { key } of NUMBER_FIELDS) options[key] = Number(controls.numbers[key].value);
   return { options, showIncoming: controls.showIncoming.checked };

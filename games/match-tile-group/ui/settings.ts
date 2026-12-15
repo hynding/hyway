@@ -12,12 +12,16 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = { options: DEFAULT_OPTIONS, showIncoming: true };
 
 const NO_LIMIT = "none";
-const OPTION_KEYS = ["width", "height", "matchSize", "tileKinds"] as const;
+const OPTION_KEYS = ["width", "height", "matchSize", "tileKinds", "blastRadius"] as const;
+const SWITCH_KEYS = ["boxMatches", "explodingBoxes"] as const;
+const ON = "1";
+const OFF = "0";
 
 /** Writes the options as a query string; the Rust engine reads the same format. */
 export function optionsQuery(options: Required<Options>): string {
   const params = new URLSearchParams();
   for (const key of OPTION_KEYS) params.set(key, String(options[key]));
+  for (const key of SWITCH_KEYS) params.set(key, options[key] ? ON : OFF);
   params.set("sides", options.sides.join(","));
   params.set("moveLimit", options.moveLimit === null ? NO_LIMIT : String(options.moveLimit));
   return params.toString().replaceAll("%2C", ",");
@@ -32,6 +36,10 @@ function parseOptions(params: URLSearchParams): Options {
   for (const key of OPTION_KEYS) {
     const value = params.get(key);
     if (value !== null) options[key] = Number(value);
+  }
+  for (const key of SWITCH_KEYS) {
+    const value = params.get(key);
+    if (value !== null) options[key] = value === ON;
   }
   const sides = params.get("sides");
   if (sides !== null) options.sides = parseSides(sides);

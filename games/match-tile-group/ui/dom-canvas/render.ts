@@ -1,4 +1,4 @@
-import { BOARD_COLOUR, BORDER_COLOUR, BORDER_SHADOW, CELL_COLOUR, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
+import { BOARD_COLOUR, BORDER_COLOUR, BORDER_SHADOW, BURST_COLOUR, BURST_FILL, CELL_COLOUR, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
 import type { SceneRenderer } from "../scene.ts";
 import { outward } from "../layout.ts";
 import type { Scene, Segment, TileSprite } from "../scene.ts";
@@ -11,6 +11,7 @@ const EDGE_OFFSET = 0.12;
 const MARK_WIDTH = 0.06;
 const GLOW_BLUR = 0.5;
 const POPUP_FONT = 0.5;
+const BURST_WIDTH = 0.08;
 
 const images = new Map<string, HTMLImageElement>();
 /** Loads once; returns null until the image can be drawn (the next frame will try again). */
@@ -111,6 +112,21 @@ function drawMark(ctx: CanvasRenderingContext2D, centre: { x: number; y: number 
   ctx.restore();
 }
 
+function drawBursts(ctx: CanvasRenderingContext2D, scene: Scene): void {
+  ctx.save();
+  ctx.lineWidth = BURST_WIDTH;
+  for (const burst of scene.bursts) {
+    ctx.globalAlpha = burst.alpha;
+    ctx.strokeStyle = BURST_COLOUR;
+    ctx.fillStyle = BURST_FILL;
+    ctx.beginPath();
+    ctx.arc(burst.x, burst.y, burst.radius, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawPopups(ctx: CanvasRenderingContext2D, scene: Scene): void {
   ctx.font = `bold ${POPUP_FONT}px Helvetica, Arial, sans-serif`;
   ctx.textAlign = "center";
@@ -139,6 +155,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
       drawEdges(ctx, scene);
       scene.incoming.forEach((sprite) => drawSprite(ctx, sprite));
       scene.tiles.forEach((sprite) => drawSprite(ctx, sprite));
+      drawBursts(ctx, scene);
       drawBorders(ctx, scene.borders);
       drawMark(ctx, scene.cursor, BORDER_COLOUR, [0.12, 0.08]);
       drawMark(ctx, scene.selected, GLOW_COLOUR, []);

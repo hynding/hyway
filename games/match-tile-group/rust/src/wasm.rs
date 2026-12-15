@@ -4,7 +4,7 @@
 
 use wasm_bindgen::prelude::*;
 
-use crate::{Drop, Event, GameState, GridPoint, Options, OverReason, SeededRng, Side, Status};
+use crate::{Drop, Event, Explosion, GameState, GridPoint, Options, OverReason, SeededRng, Side, Status};
 
 fn side_name(side: Side) -> &'static str {
     match side {
@@ -29,7 +29,7 @@ fn parse_number(name: &str, value: &str) -> usize {
     value.parse().unwrap_or_else(|_| panic!("{name} needs a number"))
 }
 
-/// Reads `width=8&height=8&matchSize=3&tileKinds=6&sides=top,left&moveLimit=30` (`moveLimit=none`
+/// Reads `width=8&height=8&matchSize=3&tileKinds=6&sides=top,left&moveLimit=30&boxMatches=1&explodingBoxes=1&blastRadius=2` (`moveLimit=none`
 /// for no limit). Missing keys keep their defaults.
 fn parse_options(query: &str) -> Options {
     query.split('&').filter(|pair| !pair.is_empty()).fold(Options::default(), |options, pair| {
@@ -41,6 +41,9 @@ fn parse_options(query: &str) -> Options {
             "tileKinds" => Options { tile_kinds: parse_number(name, value), ..options },
             "sides" => Options { sides: value.split(',').map(parse_side).collect(), ..options },
             "moveLimit" => Options { move_limit: (value != "none").then(|| parse_number(name, value) as u32), ..options },
+            "boxMatches" => Options { box_matches: value == "1", ..options },
+            "explodingBoxes" => Options { exploding_boxes: value == "1", ..options },
+            "blastRadius" => Options { blast_radius: parse_number(name, value), ..options },
             _ => options,
         }
     })
@@ -52,6 +55,10 @@ fn point_json(point: GridPoint) -> String {
 
 fn drop_json(drop: &Drop) -> String {
     format!(r#"{{"from":{},"to":{},"tile":{},"isNew":{}}}"#, point_json(drop.from), point_json(drop.to), drop.tile, drop.is_new)
+}
+
+fn explosion_json(explosion: &Explosion) -> String {
+    format!(r#"{{"cell":{},"ring":{}}}"#, point_json(explosion.cell), explosion.ring)
 }
 
 fn over_reason_name(reason: OverReason) -> &'static str {
@@ -69,10 +76,16 @@ fn event_json(event: &Event) -> String {
     match event {
         Event::Swap { from, to } => format!(r#"{{"type":"swap","from":{},"to":{}}}"#, point_json(*from), point_json(*to)),
         Event::Reject { from, to } => format!(r#"{{"type":"reject","from":{},"to":{}}}"#, point_json(*from), point_json(*to)),
-        Event::Clear { cells, chain, points } => {
-            format!(r#"{{"type":"clear","cells":[{}],"chain":{chain},"points":{points}}}"#, join(cells.iter().map(|c| point_json(*c))))
-        }
-        Event::Drop { drops } => format!(r#"{{"type":"drop","drops":[{}]}}"#, join(drops.iter().map(drop_json))),
+        Event::Clear { cells, exploded, chain, points } => format!(
+            r#"{{"type":"clear","cells":[{}],"exploded":[{}],"chain":{chain},"points":{points}}}"#,
+            join(cells.iter().map(|c| point_json(*c))),
+            join(exploded.iter().map(explosion_json))
+        ),
+        Event::Drop { drops, incoming } => format!(
+            r#"{{"type":"drop","drops":[{}],"incoming":[{}]}}"#,
+            join(drops.iter().map(drop_json)),
+            join(incoming.iter().map(|tile| tile.to_string()))
+        ),
         Event::Over { reason } => format!(r#"{{"type":"over","reason":"{}"}}"#, over_reason_name(*reason)),
     }
 }

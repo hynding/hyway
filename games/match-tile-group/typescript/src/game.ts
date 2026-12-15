@@ -4,7 +4,7 @@ import type { Board } from "./board.ts";
 import { POINTS_PER_TILE } from "./constants.ts";
 import { deal } from "./deal.ts";
 import { boardLanes, cellSide as sideOfCell } from "./lanes.ts";
-import { findMatchedCells, hasMatchingSwap } from "./matching.ts";
+import { findClearing, findMatchedCells, hasMatchingSwap } from "./matching.ts";
 import { resolveOptions } from "./options.ts";
 import { incomingTiles, refilled } from "./refill.ts";
 import type { Settling } from "./refill.ts";
@@ -58,14 +58,14 @@ export function cellSide(state: GameState, point: GridPoint): Side {
   return sideOfCell(point, state.options);
 }
 
-/** Cells that are part of a line of at least the match size; empty between moves. */
+/** Cells that are part of a line of at least the match size, or of a matching box; empty between moves. */
 export function matchedCells(state: GameState): GridPoint[] {
-  return findMatchedCells(state, state.options.matchSize);
+  return findMatchedCells(state, state.options);
 }
 
 /** True when some swap of neighbouring tiles lines up a match. */
 export function canSwap(state: GameState): boolean {
-  return hasMatchingSwap(state, state.options.matchSize);
+  return hasMatchingSwap(state, state.options);
 }
 
 function isSwapAllowed(state: GameState, from: GridPoint, to: GridPoint): boolean {
@@ -85,12 +85,15 @@ function cascade(state: GameState, board: Board, random: Rng): Cascade {
   let settling: Settling = { board, incoming: state.incoming };
   let points = 0;
   for (let chain = 1; ; chain++) {
-    const cells = findMatchedCells(settling.board, state.options.matchSize);
+    const { cells, exploded } = findClearing(settling.board, state.options);
     if (cells.length === 0) break;
     const chainPoints = cells.length * POINTS_PER_TILE * chain;
     const cleared = { ...settling.board, tiles: clearedTiles(settling.board, cells) };
     const refill = refilled({ board: cleared, incoming: settling.incoming }, state.options, random);
-    events.push({ type: "clear", cells, chain, points: chainPoints }, { type: "drop", drops: refill.drops });
+    events.push(
+      { type: "clear", cells, exploded, chain, points: chainPoints },
+      { type: "drop", drops: refill.drops, incoming: [...refill.incoming] },
+    );
     settling = refill;
     points += chainPoints;
   }
@@ -111,7 +114,7 @@ export function swap(state: GameState, from: GridPoint, to: GridPoint, random: R
   const rejected: SwapResult = { state, events: [{ type: "reject", from, to }] };
   if (!isSwapAllowed(state, from, to)) return rejected;
   const swapped: Board = { ...state, tiles: swappedTiles(state, from, to) };
-  if (findMatchedCells(swapped, state.options.matchSize).length === 0) return rejected;
+  if (findMatchedCells(swapped, state.options).length === 0) return rejected;
 
   const settled = cascade(state, swapped, random);
   const moved: GameState = {

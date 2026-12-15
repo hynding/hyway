@@ -1,4 +1,4 @@
-import { BORDER_COLOUR, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
+import { BORDER_COLOUR, BURST_COLOUR, BURST_FILL, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
 import { outward } from "../layout.ts";
 import type { Scene, SceneRenderer, Segment, TileSprite } from "../scene.ts";
 
@@ -56,6 +56,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
   const edgeLayer = layer(root, "edges");
   const incomingLayer = layer(root, "incoming");
   const tileLayer = layer(root, "tiles");
+  const burstLayer = layer(root, "bursts");
   const borderLayer = layer(root, "borders");
   const markLayer = layer(root, "marks");
   const popupLayer = layer(root, "popups");
@@ -92,6 +93,12 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
       pooled(markLayer, marks.length, () => document.createElement("div")).forEach((el, i) => {
         placeCellBox(el, marks[i].at.x - 0.5, marks[i].at.y - 0.5, unit);
         el.className = marks[i].className;
+      });
+
+      pooled(burstLayer, scene.bursts.length, () => document.createElement("div")).forEach((el, i) => {
+        const burst = scene.bursts[i];
+        const size = 2 * burst.radius * unit;
+        el.style.cssText = `width:${size}px;height:${size}px;opacity:${burst.alpha};border:${Math.max(2, 0.08 * unit)}px solid ${BURST_COLOUR};background:${BURST_FILL};transform:translate(${burst.x * unit - size / 2}px,${burst.y * unit - size / 2}px)`;
       });
 
       pooled(popupLayer, scene.popups.length, () => document.createElement("div")).forEach((el, i) => {

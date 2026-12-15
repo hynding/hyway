@@ -44,6 +44,20 @@ pub fn parse_point(text: &str) -> GridPoint {
     GridPoint { x: x.parse().expect("x"), y: y.parse().expect("y") }
 }
 
+/// Reads "on" or "off".
+fn parse_switch(value: &str) -> bool {
+    match value {
+        "on" => true,
+        "off" => false,
+        other => panic!("expected on or off, got {other:?}"),
+    }
+}
+
+/// Writes points as "x,y x,y".
+pub fn format_points(points: &[GridPoint]) -> String {
+    points.iter().map(|p| format!("{},{}", p.x, p.y)).collect::<Vec<_>>().join(" ")
+}
+
 fn apply_option(options: Options, name: &str, value: &str) -> Options {
     let number = || value.parse::<usize>().unwrap_or_else(|_| panic!("{name} needs a number"));
     match name {
@@ -53,6 +67,9 @@ fn apply_option(options: Options, name: &str, value: &str) -> Options {
         "tile kinds" => Options { tile_kinds: number(), ..options },
         "sides" => Options { sides: value.split(',').map(parse_side).collect(), ..options },
         "move limit" => Options { move_limit: (value != "none").then(|| number() as u32), ..options },
+        "box matches" => Options { box_matches: parse_switch(value), ..options },
+        "exploding boxes" => Options { exploding_boxes: parse_switch(value), ..options },
+        "blast radius" => Options { blast_radius: number(), ..options },
         other => panic!("unknown match tile group option {other:?}"),
     }
 }
