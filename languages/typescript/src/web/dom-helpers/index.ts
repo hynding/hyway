@@ -9,4 +9,4 @@ export * from "./elementFactory.js";
 export * from "./getCanvasContext.js";
 export * from "./getRequiredElement.js";
 
-export * from "./canvas/Canvas.js";
+export * from "./canvas/index.js";

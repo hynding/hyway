@@ -3,6 +3,10 @@ import type { JSDOM } from "jsdom";
 import type { Animation } from "@/core/animation/Animation";
 import type { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
 import type { Direction } from "@/core/math/geometry/Direction";
+import type { Circle } from "@/core/math/geometry/shapes/Circle";
+import type { Polygon } from "@/core/math/geometry/shapes/Polygon";
+import type { Canvas } from "@/web/dom-helpers/canvas/Canvas";
+import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
 import type { Iteration } from "@/web/components/directives/Iteration";
 import type { NodeChild } from "@/web/renderers/NodeRenderer";
 
@@ -47,6 +51,15 @@ export class LibraryWorld extends World {
   /** Template files the scenario's fetch serves, by path. */
   files = new Map<string, string>();
   iteration: Iteration | undefined;
+  /** Every call and style change the scenario's canvases made, in order. */
+  drawing: string[] = [];
+  /** Animation frame callbacks waiting to run. */
+  frames: FrameRequestCallback[] = [];
+  /** The timestamps a renderer's step ran at. */
+  stepTimes: number[] = [];
+  canvas: Canvas | undefined;
+  renderer: Canvas2dRenderer | undefined;
+  graphics: (Circle | Polygon)[] = [];
   /** What an attempted action returned, or the error it threw. */
   result: unknown;
   error: unknown;

@@ -5,7 +5,7 @@
   "exclude": ["**/index.ts"],
   "reporter": ["text-summary", "lcov"],
   "check-coverage": true,
-  "lines": 21,
-  "functions": 68,
-  "branches": 68
+  "lines": 54,
+  "functions": 80,
+  "branches": 77
 }
