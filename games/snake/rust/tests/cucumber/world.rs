@@ -11,10 +11,14 @@ pub struct SnakeWorld {
 
 impl SnakeWorld {
     pub fn game(&self) -> &GameState {
-        self.state.as_ref().expect("no game: add a step that creates a new game")
+        self.state
+            .as_ref()
+            .expect("no game: add a step that creates a new game")
     }
 
     pub fn game_mut(&mut self) -> &mut GameState {
-        self.state.as_mut().expect("no game: add a step that creates a new game")
+        self.state
+            .as_mut()
+            .expect("no game: add a step that creates a new game")
     }
 }

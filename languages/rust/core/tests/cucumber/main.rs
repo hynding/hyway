@@ -4,10 +4,6 @@
     clippy::too_many_arguments,
     reason = "cucumber passes each captured value as its own owned step argument"
 )]
-#![expect(
-    clippy::expect_used,
-    reason = "a failed expectation is how a step reports a failed scenario"
-)]
 
 mod steps;
 mod world;

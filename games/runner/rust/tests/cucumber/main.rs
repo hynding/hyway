@@ -1,3 +1,9 @@
+//! Cucumber runner for the `@rust` scenarios in `features/games/runner`.
+#![expect(
+    clippy::needless_pass_by_value,
+    reason = "cucumber passes each captured value as its own owned step argument"
+)]
+
 mod parsing;
 mod steps;
 mod world;
@@ -5,7 +11,10 @@ mod world;
 use cucumber::World as _;
 use world::RunnerWorld;
 
-const FEATURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../features/games/runner");
+const FEATURES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../features/games/runner"
+);
 const LANGUAGE_TAG: &str = "rust";
 
 #[tokio::main]
@@ -16,7 +25,12 @@ async fn main() {
         .fail_on_skipped()
         .filter_run(FEATURES, |feature, rule, scenario| {
             let rule_tags = rule.into_iter().flat_map(|r| r.tags.iter());
-            feature.tags.iter().chain(rule_tags).chain(scenario.tags.iter()).any(|t| t == LANGUAGE_TAG)
+            feature
+                .tags
+                .iter()
+                .chain(rule_tags)
+                .chain(scenario.tags.iter())
+                .any(|t| t == LANGUAGE_TAG)
         })
         .await;
 }

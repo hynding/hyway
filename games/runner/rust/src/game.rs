@@ -1,15 +1,24 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    reason = "speeds, wave sizes and per-tick event counts are small and never negative"
+)]
+
 use hyway_core::data_structures::arrays::random_item;
 use hyway_core::math::geometry::{is_rect_overlapping, Rect};
 use hyway_core::math::random::Rng;
 
 use crate::constants::{
-    DISTANCE_PER_POINT, PLAYER_WIDTH, PLAYER_X, POINTS_PER_DEFEAT, PROJECTILE_HEIGHT, PROJECTILE_SPEED, PROJECTILE_WIDTH,
-    VIEW_WIDTH,
+    DISTANCE_PER_POINT, PLAYER_WIDTH, PLAYER_X, POINTS_PER_DEFEAT, PROJECTILE_HEIGHT,
+    PROJECTILE_SPEED, PROJECTILE_WIDTH, VIEW_WIDTH,
 };
 use crate::obstacles::obstacle_start_x;
 use crate::options::Options;
 use crate::player::Player;
-use crate::types::{Action, Attack, BufferedAction, Event, Obstacle, ObstacleKind, Projectile, Status};
+use crate::types::{
+    Action, Attack, BufferedAction, Event, Obstacle, ObstacleKind, Projectile, Status,
+};
 use crate::waves::{wave_length, WAVE_PATTERNS};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,7 +42,12 @@ pub struct GameState {
 }
 
 fn projectile_rect(projectile: &Projectile) -> Rect {
-    Rect { x: projectile.x, y: projectile.altitude, width: PROJECTILE_WIDTH, height: PROJECTILE_HEIGHT }
+    Rect {
+        x: projectile.x,
+        y: projectile.altitude,
+        width: PROJECTILE_WIDTH,
+        height: PROJECTILE_HEIGHT,
+    }
 }
 
 impl GameState {
@@ -41,6 +55,7 @@ impl GameState {
     ///
     /// # Panics
     /// On invalid options (see `Options::validate`).
+    #[must_use]
     pub fn new(options: Options) -> Self {
         options.validate();
         Self {
@@ -78,10 +93,16 @@ impl GameState {
         if !self.player.attack(Attack::Shooting) {
             return None;
         }
-        let projectile = Projectile { id: self.next_id, x: PLAYER_X + PLAYER_WIDTH, altitude: self.player.muzzle_altitude() };
+        let projectile = Projectile {
+            id: self.next_id,
+            x: PLAYER_X + PLAYER_WIDTH,
+            altitude: self.player.muzzle_altitude(),
+        };
         self.next_id += 1;
         self.projectiles.push(projectile);
-        Some(Event::Shoot { projectile_id: projectile.id })
+        Some(Event::Shoot {
+            projectile_id: projectile.id,
+        })
     }
 
     /// Runs an action now, or returns `None` when the player can't do it yet.
@@ -97,7 +118,10 @@ impl GameState {
     /// Keeps one pending copy of each action, with a fresh timer.
     fn buffer(&mut self, action: Action) {
         self.buffered_actions.retain(|entry| entry.action != action);
-        self.buffered_actions.push(BufferedAction { action, ticks_left: self.options.action_buffer_ticks });
+        self.buffered_actions.push(BufferedAction {
+            action,
+            ticks_left: self.options.action_buffer_ticks,
+        });
     }
 
     /// Runs an action for the player: jump (up), slide (down), shoot (right) or kick (left).
@@ -125,7 +149,10 @@ impl GameState {
             match self.perform(entry.action) {
                 Some(event) => events.push(event),
                 None if entry.ticks_left > 1 => {
-                    self.buffered_actions.push(BufferedAction { ticks_left: entry.ticks_left - 1, ..entry });
+                    self.buffered_actions.push(BufferedAction {
+                        ticks_left: entry.ticks_left - 1,
+                        ..entry
+                    });
                 }
                 None => {}
             }
@@ -150,11 +177,15 @@ impl GameState {
         let obstacles = &mut self.obstacles;
         self.projectiles.retain(|projectile| {
             let target = obstacles.iter_mut().find(|obstacle| {
-                obstacle.is_defeatable_by(Action::Shoot) && is_rect_overlapping(projectile_rect(projectile), obstacle.rect())
+                obstacle.is_defeatable_by(Action::Shoot)
+                    && is_rect_overlapping(projectile_rect(projectile), obstacle.rect())
             });
             let Some(target) = target else { return true };
             target.defeat();
-            events.push(Event::Defeat { obstacle_id: target.id, kind: target.kind });
+            events.push(Event::Defeat {
+                obstacle_id: target.id,
+                kind: target.kind,
+            });
             false
         });
         self.defeated += events.len() as i64;
@@ -169,9 +200,14 @@ impl GameState {
         let reach = self.player.kick_rect();
         let mut events = Vec::new();
         for obstacle in &mut self.obstacles {
-            if obstacle.is_defeatable_by(Action::Kick) && is_rect_overlapping(reach, obstacle.rect()) {
+            if obstacle.is_defeatable_by(Action::Kick)
+                && is_rect_overlapping(reach, obstacle.rect())
+            {
                 obstacle.defeat();
-                events.push(Event::Defeat { obstacle_id: obstacle.id, kind: obstacle.kind });
+                events.push(Event::Defeat {
+                    obstacle_id: obstacle.id,
+                    kind: obstacle.kind,
+                });
             }
         }
         self.defeated += events.len() as i64;
@@ -188,7 +224,8 @@ impl GameState {
 
     fn prune(&mut self) {
         self.obstacles.retain(|obstacle| !obstacle.is_gone());
-        self.projectiles.retain(|projectile| projectile.x <= VIEW_WIDTH);
+        self.projectiles
+            .retain(|projectile| projectile.x <= VIEW_WIDTH);
     }
 
     /// Spawns the next wave once the distance reaches it, picking a random pattern no bigger than the wave size.
@@ -197,17 +234,29 @@ impl GameState {
             return Vec::new();
         }
         let size = self.wave_size() as usize;
-        let eligible: Vec<_> = WAVE_PATTERNS.iter().filter(|pattern| pattern.len() <= size).collect();
-        let wave = **random_item(&eligible, rng).expect("max wave size is at least 1, so a wave fits");
+        let eligible: Vec<_> = WAVE_PATTERNS
+            .iter()
+            .filter(|pattern| pattern.len() <= size)
+            .collect();
+        let wave =
+            **random_item(&eligible, rng).expect("max wave size is at least 1, so a wave fits");
         let mut events = Vec::new();
         for entry in wave {
-            let obstacle =
-                Obstacle { id: self.next_id, kind: entry.kind, x: obstacle_start_x(entry.kind, entry.offset), defeated: false, ticks: 0 };
+            let obstacle = Obstacle {
+                id: self.next_id,
+                kind: entry.kind,
+                x: obstacle_start_x(entry.kind, entry.offset),
+                defeated: false,
+                ticks: 0,
+            };
             self.next_id += 1;
             self.obstacles.push(obstacle);
-            events.push(Event::Spawn { obstacle_id: obstacle.id, kind: obstacle.kind });
+            events.push(Event::Spawn {
+                obstacle_id: obstacle.id,
+                kind: obstacle.kind,
+            });
         }
-        self.next_wave_distance = self.distance + wave_length(wave) as i64 + self.spawn_gap();
+        self.next_wave_distance = self.distance + i64::from(wave_length(wave)) + self.spawn_gap();
         events
     }
 

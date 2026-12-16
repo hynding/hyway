@@ -91,7 +91,9 @@ impl GameState {
     pub fn new(rng: &mut impl Rng, options: Options) -> (Self, Vec<Event>) {
         let y = options.height / 2;
         let head_x = (options.width - 1).min(options.width / 2 + options.initial_length / 2);
-        let snake = (0..options.initial_length).map(|i| Point { x: head_x - i, y }).collect();
+        let snake = (0..options.initial_length)
+            .map(|i| Point { x: head_x - i, y })
+            .collect();
         let mut state = Self {
             options,
             snake,
@@ -131,7 +133,12 @@ impl GameState {
         if !matches!(self.status, Status::Ready | Status::Playing) {
             return false;
         }
-        if !is_direction_queueable(&self.input_queue, self.direction, dir, self.options.input_buffer) {
+        if !is_direction_queueable(
+            &self.input_queue,
+            self.direction,
+            dir,
+            self.options.input_buffer,
+        ) {
             return false;
         }
         self.input_queue.push_back(dir);
@@ -140,22 +147,39 @@ impl GameState {
     }
 
     /// Milliseconds between ticks; speeds up as food is eaten.
+    ///
+    /// # Panics
+    ///
+    /// Never: the ramp stays between two `u32` intervals.
+    #[must_use]
     pub fn tick_interval_ms(&self) -> u32 {
         let o = &self.options;
-        ramped_number(
-            o.base_interval_ms as i64,
-            o.min_interval_ms as i64,
-            -(o.speedup_ms as i64),
-            self.food_eaten as i64,
-        ) as u32
+        let interval = ramped_number(
+            i64::from(o.base_interval_ms),
+            i64::from(o.min_interval_ms),
+            -i64::from(o.speedup_ms),
+            i64::from(self.food_eaten),
+        );
+        u32::try_from(interval).expect("the ramp stays between two u32 intervals")
     }
 
+    /// Cells the snake does not cover, row by row.
+    #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_sign_loss,
+        reason = "board cells have non-negative coordinates and the board's area fits in i32"
+    )]
     pub fn empty_cells(&self) -> Vec<Point> {
         let w = self.options.width;
         let occupied = self.snake.iter().map(|p| (p.y * w + p.x) as usize);
         unoccupied_indices((w * self.options.height) as usize, occupied)
             .into_iter()
-            .map(|i| Point { x: i as i32 % w, y: i as i32 / w })
+            .map(|i| Point {
+                x: i as i32 % w,
+                y: i as i32 / w,
+            })
             .collect()
     }
 
@@ -181,7 +205,11 @@ impl GameState {
 
         let eating = self.food == Some(head);
         // The tail vacates its cell this tick unless we are growing.
-        let body_len = if eating { self.snake.len() } else { self.snake.len() - 1 };
+        let body_len = if eating {
+            self.snake.len()
+        } else {
+            self.snake.len() - 1
+        };
         if self.snake.iter().take(body_len).any(|&p| p == head) {
             return self.die(DeathReason::SelfCollision);
         }
@@ -189,24 +217,27 @@ impl GameState {
         let tail = if eating { None } else { self.snake.pop_back() };
         self.snake.push_front(head);
         let mut events = vec![Event::Move { head, tail }];
-
         if eating {
-            self.score += o.points_per_food;
-            self.food_eaten += 1;
-            self.food = None;
-            events.push(Event::Eat { at: head, score: self.score });
-            match self.place_food(rng) {
-                Some(at) => {
-                    self.food = Some(at);
-                    events.push(Event::SpawnFood { at });
-                }
-                None => {
-                    self.status = Status::Won;
-                    events.push(Event::Win);
-                }
-            }
+            events.extend(self.eat(head, rng));
         }
         events
+    }
+
+    /// Scores the food at `head` and places the next one; the game is won when no cell is left.
+    fn eat(&mut self, head: Point, rng: &mut impl Rng) -> Vec<Event> {
+        self.score += self.options.points_per_food;
+        self.food_eaten += 1;
+        self.food = None;
+        let eaten = Event::Eat {
+            at: head,
+            score: self.score,
+        };
+        let Some(at) = self.place_food(rng) else {
+            self.status = Status::Won;
+            return vec![eaten, Event::Win];
+        };
+        self.food = Some(at);
+        vec![eaten, Event::SpawnFood { at }]
     }
 
     fn die(&mut self, reason: DeathReason) -> Vec<Event> {

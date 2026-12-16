@@ -5,7 +5,7 @@ members = ["2048/rust", "snake/rust", "runner/rust", "match-tile-group/rust"]
 # Every game opts in with `[lints] workspace = true`. Keep in step with [lints] in
 # languages/rust/core/Cargo.toml; thresholds are in /clippy.toml.
 [workspace.lints.rust]
-missing_docs = "deny"
+# Unlike hyway-core, games are not published, so missing_docs is left to review (AGENTS.md).
 unsafe_code = "forbid"
 unused_qualifications = "deny"
 
@@ -16,9 +16,9 @@ pedantic = { level = "deny", priority = -1 }
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 dbg_macro = "deny"
-expect_used = "deny"
 print_stderr = "deny"
 print_stdout = "deny"
 todo = "deny"
 unimplemented = "deny"
+# An invariant that cannot fail uses expect("why it holds") instead.
 unwrap_used = "deny"

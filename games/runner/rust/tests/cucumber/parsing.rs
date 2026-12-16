@@ -4,22 +4,38 @@ use game_runner::{Action, Event, Movement, ObstacleKind, Options, Status};
 /// Reads a two-column table of canonical option names and values.
 pub fn parse_options(step: &Step) -> Options {
     let rows = &step.table.as_ref().expect("step needs a table").rows;
-    rows.iter().fold(Options::default(), |options, row| apply_option(options, &row[0], &row[1]))
+    rows.iter().fold(Options::default(), |options, row| {
+        apply_option(options, &row[0], &row[1])
+    })
 }
 
-fn apply_option(options: Options, name: &str, value: &str) -> Options {
-    let number = || value.parse::<i64>().unwrap_or_else(|_| panic!("{name} needs a number"));
+fn apply_option(mut options: Options, name: &str, value: &str) -> Options {
+    let number = || {
+        value
+            .parse::<i64>()
+            .unwrap_or_else(|_| panic!("{name} needs a number"))
+    };
+    if name == "action buffer ticks" {
+        options.action_buffer_ticks =
+            u32::try_from(number()).unwrap_or_else(|_| panic!("{name} needs a count"));
+        return options;
+    }
+    *number_option(&mut options, name) = number();
+    options
+}
+
+/// The whole-number option a canonical name refers to.
+fn number_option<'a>(options: &'a mut Options, name: &str) -> &'a mut i64 {
     match name {
-        "base speed" => Options { base_speed: number(), ..options },
-        "max speed" => Options { max_speed: number(), ..options },
-        "speed step" => Options { speed_step: number(), ..options },
-        "level distance" => Options { level_distance: number(), ..options },
-        "base spawn gap" => Options { base_spawn_gap: number(), ..options },
-        "min spawn gap" => Options { min_spawn_gap: number(), ..options },
-        "spawn gap step" => Options { spawn_gap_step: number(), ..options },
-        "max wave size" => Options { max_wave_size: number(), ..options },
-        "levels per wave size" => Options { levels_per_wave_size: number(), ..options },
-        "action buffer ticks" => Options { action_buffer_ticks: number() as u32, ..options },
+        "base speed" => &mut options.base_speed,
+        "max speed" => &mut options.max_speed,
+        "speed step" => &mut options.speed_step,
+        "level distance" => &mut options.level_distance,
+        "base spawn gap" => &mut options.base_spawn_gap,
+        "min spawn gap" => &mut options.min_spawn_gap,
+        "spawn gap step" => &mut options.spawn_gap_step,
+        "max wave size" => &mut options.max_wave_size,
+        "levels per wave size" => &mut options.levels_per_wave_size,
         other => panic!("unknown runner option {other:?}"),
     }
 }
@@ -58,7 +74,7 @@ pub fn obstacle_kind_name(kind: Option<ObstacleKind>) -> &'static str {
 }
 
 /// Canonical event name used in scenarios.
-pub fn event_name(event: &Event) -> &'static str {
+pub fn event_name(event: Event) -> &'static str {
     match event {
         Event::Jump => "jump",
         Event::Land => "land",

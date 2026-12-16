@@ -14,12 +14,18 @@ fn the_options(world: &mut MatchTileGroupWorld, step: &Step) {
 
 #[given(expr = "the incoming tiles are {string}")]
 fn incoming_tiles(world: &mut MatchTileGroupWorld, letters: String) {
-    world.rng = TestRng::Scripted { values: scripted_values(&letters, world.options.tile_kinds), next: 0 };
+    world.rng = TestRng::Scripted {
+        values: scripted_values(&letters, world.options.tile_kinds),
+        next: 0,
+    };
 }
 
 #[when(expr = "I start a new game with seed {int}")]
 fn new_game(world: &mut MatchTileGroupWorld, seed: u64) {
-    world.state = Some(GameState::new(world.options.clone(), &mut SeededRng::new(seed)));
+    world.state = Some(GameState::new(
+        world.options.clone(),
+        &mut SeededRng::new(seed),
+    ));
 }
 
 #[then(expr = "the status should be {string}")]
@@ -54,7 +60,13 @@ fn box_for_match_size(_: &mut MatchTileGroupWorld, match_size: usize, short: usi
 #[then(expr = "a new game should fail with {string}")]
 fn new_game_fails(world: &mut MatchTileGroupWorld, message: String) {
     let options = world.options.clone();
-    let panic = catch_unwind(AssertUnwindSafe(|| GameState::new(options, &mut SeededRng::new(0)))).expect_err("the new game did not fail");
-    let text = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()));
+    let panic = catch_unwind(AssertUnwindSafe(|| {
+        GameState::new(options, &mut SeededRng::new(0))
+    }))
+    .expect_err("the new game did not fail");
+    let text = panic
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| panic.downcast_ref::<&str>().map(ToString::to_string));
     assert_eq!(text.as_deref(), Some(message.as_str()));
 }

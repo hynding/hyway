@@ -39,7 +39,12 @@ fn direction_should_be(world: &mut SnakeWorld, direction: String) {
 
 #[then(expr = "the queued turns should be {string}")]
 fn queued_turns(world: &mut SnakeWorld, directions: String) {
-    let queued: Vec<_> = world.game().input_queue.iter().map(|&d| direction_name(d)).collect();
+    let queued: Vec<_> = world
+        .game()
+        .input_queue
+        .iter()
+        .map(|&d| direction_name(d))
+        .collect();
     assert_eq!(queued.join(","), directions);
 }
 
@@ -50,12 +55,23 @@ fn no_turn_queued(world: &mut SnakeWorld) {
 
 #[then(expr = "the events should be {string}")]
 fn events_should_be(world: &mut SnakeWorld, names: String) {
-    assert_eq!(world.events.iter().map(event_name).collect::<Vec<_>>().join(","), names);
+    assert_eq!(
+        world
+            .events
+            .iter()
+            .map(event_name)
+            .collect::<Vec<_>>()
+            .join(","),
+        names
+    );
 }
 
 #[then(expr = "the events should include {string}")]
 fn events_should_include(world: &mut SnakeWorld, name: String) {
-    assert!(world.events.iter().any(|e| event_name(e) == name), "no {name:?} event");
+    assert!(
+        world.events.iter().any(|e| event_name(e) == name),
+        "no {name:?} event"
+    );
 }
 
 #[then("there should be no events")]

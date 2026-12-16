@@ -20,5 +20,8 @@ pub use hyway_core::math::random::{Rng, SeededRng};
 pub use obstacles::{obstacle_spec, ObstacleSpec};
 pub use options::Options;
 pub use player::Player;
-pub use types::{Action, Approach, Attack, BufferedAction, Event, Movement, Obstacle, ObstacleKind, Projectile, Status};
+pub use types::{
+    Action, Approach, Attack, BufferedAction, Event, Movement, Obstacle, ObstacleKind, Projectile,
+    Status,
+};
 pub use waves::{WaveEntry, WAVE_PATTERNS};

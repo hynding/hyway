@@ -1,5 +1,9 @@
 //! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API:
 //! typed arrays and strings instead of nested structs.
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "rows and columns are below the board size, which is far below u32::MAX"
+)]
 
 use wasm_bindgen::prelude::*;
 
@@ -24,17 +28,20 @@ pub struct Game {
 #[wasm_bindgen(js_class = Game2048)]
 impl Game {
     #[wasm_bindgen(constructor)]
+    #[must_use]
     pub fn new(seed: u32, best: u32) -> Game {
-        let mut rng = SeededRng::new(seed as u64);
+        let mut rng = SeededRng::new(u64::from(seed));
         let (state, _) = GameState::new(&mut rng, Options::default(), best);
         Game { state, rng }
     }
 
+    #[must_use]
     pub fn size(&self) -> usize {
         self.state.size
     }
 
     /// Flat `[id, value, row, col, ...]`, four numbers per tile.
+    #[must_use]
     pub fn tiles(&self) -> Vec<u32> {
         self.state
             .tiles
@@ -43,15 +50,18 @@ impl Game {
             .collect()
     }
 
+    #[must_use]
     pub fn score(&self) -> u32 {
         self.state.score
     }
 
+    #[must_use]
     pub fn best(&self) -> u32 {
         self.state.best
     }
 
     /// `"playing"`, `"won"` or `"lost"`.
+    #[must_use]
     pub fn status(&self) -> String {
         match self.state.status {
             Status::Playing => "playing",

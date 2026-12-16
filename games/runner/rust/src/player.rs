@@ -1,8 +1,9 @@
 use hyway_core::math::geometry::Rect;
 
 use crate::constants::{
-    FAST_FALL_VELOCITY, GRAVITY, JUMP_VELOCITY, KICK_HEIGHT, KICK_REACH, KICK_TICKS, MUZZLE_HEIGHT, PLAYER_HEIGHT,
-    PLAYER_WIDTH, PLAYER_X, SHOOT_TICKS, SLIDE_TICKS, SLIDING_HEIGHT, SLIDING_MUZZLE_HEIGHT,
+    FAST_FALL_VELOCITY, GRAVITY, JUMP_VELOCITY, KICK_HEIGHT, KICK_REACH, KICK_TICKS, MUZZLE_HEIGHT,
+    PLAYER_HEIGHT, PLAYER_WIDTH, PLAYER_X, SHOOT_TICKS, SLIDE_TICKS, SLIDING_HEIGHT,
+    SLIDING_MUZZLE_HEIGHT,
 };
 use crate::types::{Attack, Event, Movement};
 
@@ -43,6 +44,7 @@ fn attack_ticks(attack: Attack) -> u32 {
 }
 
 impl Player {
+    #[must_use]
     pub fn is_airborne(&self) -> bool {
         self.altitude > 0 || self.velocity > 0
     }
@@ -111,7 +113,11 @@ impl Player {
         }
         self.altitude = altitude;
         self.velocity -= GRAVITY;
-        self.set_movement(if self.velocity > 0 { Movement::Jumping } else { Movement::Falling });
+        self.set_movement(if self.velocity > 0 {
+            Movement::Jumping
+        } else {
+            Movement::Falling
+        });
         None
     }
 
@@ -138,19 +144,40 @@ impl Player {
         event
     }
 
+    #[must_use]
     pub fn rect(&self) -> Rect {
-        let height = if self.movement == Movement::Sliding { SLIDING_HEIGHT } else { PLAYER_HEIGHT };
-        Rect { x: PLAYER_X, y: self.altitude, width: PLAYER_WIDTH, height }
+        let height = if self.movement == Movement::Sliding {
+            SLIDING_HEIGHT
+        } else {
+            PLAYER_HEIGHT
+        };
+        Rect {
+            x: PLAYER_X,
+            y: self.altitude,
+            width: PLAYER_WIDTH,
+            height,
+        }
     }
 
     /// Area behind the player that a kick hits, while kicking.
+    #[must_use]
     pub fn kick_rect(&self) -> Rect {
-        Rect { x: PLAYER_X - KICK_REACH, y: self.altitude, width: KICK_REACH + PLAYER_WIDTH / 2, height: KICK_HEIGHT }
+        Rect {
+            x: PLAYER_X - KICK_REACH,
+            y: self.altitude,
+            width: KICK_REACH + PLAYER_WIDTH / 2,
+            height: KICK_HEIGHT,
+        }
     }
 
     /// Altitude a shot leaves at.
+    #[must_use]
     pub fn muzzle_altitude(&self) -> i32 {
-        let height = if self.movement == Movement::Sliding { SLIDING_MUZZLE_HEIGHT } else { MUZZLE_HEIGHT };
+        let height = if self.movement == Movement::Sliding {
+            SLIDING_MUZZLE_HEIGHT
+        } else {
+            MUZZLE_HEIGHT
+        };
         self.altitude + height
     }
 }
