@@ -20,6 +20,9 @@ site/                           GitHub Pages generator (features, API docs, game
 skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md
 tools/release/                  automatic versioning for every package (see Versioning)
+tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
+eslint.config.mjs, tsconfig.strict.json, .prettierrc.json   repo-wide TypeScript lint, type and format rules
+clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 ```
 
 ## Library rules
@@ -70,17 +73,84 @@ All tests, in every language, are cucumber scenarios in `features/`. Do not add 
 3. Bind the steps in that language, with a `world`, a `parsing` module and topic step files. Add naming rules for it to `docs/naming.md`.
 4. Add the tag to every existing scenario it passes, so the scenario becomes a contract for it too.
 5. Add a job to `.github/workflows/tests.yml` that runs its suites, and its commands below.
+6. Give it the same gates as TypeScript and Rust before its first library code lands: the strictest static analysis the language has, a formatter in check mode, coverage on the cucumber run with the thresholds above, and a lint job in `.github/workflows/tests.yml`. Add a row to the Linting and Coverage tables.
 
-## Code rules
+#### PHP (8.3+)
+
+- **Runner**: Behat reads `features/library` (and game folders) with the `@php` tag; contexts are the step files, with a `World` and a `Parsing` class.
+- **Layout**: `languages/php/core` as Composer package `hyway/core`, namespace `Hyway\Core\<Area>` (PSR-4). Shared functions are namespaced functions, one per file named after it (`Math/Ramp/getRampedNumber.php`), loaded through Composer's `autoload.files`; types and value objects are `final readonly` classes, one per file.
+- **Strictness**: `declare(strict_types=1);` in every file. PHPStan at `level: max` with `phpstan/phpstan-strict-rules` and `phpstan/phpstan-deprecation-rules`, no baseline for new code. Native types on every parameter, property and return; `mixed` only at I/O boundaries.
+- **Format**: PHP-CS-Fixer with the `@PER-CS` and `@PHP83Migration` rule sets, `--dry-run --diff` in CI.
+- **Coverage**: Behat under PCOV with `dvdoug/behat-code-coverage`, same thresholds as the other languages.
+- **Errors**: an out-of-range argument throws `\InvalidArgumentException` (where TS throws `RangeError`) with the shared message; "no result" returns `null`. Randomness is injected as `\Random\Randomizer`, last parameter.
+- **Naming**: PSR-1/PSR-12 casing; functions follow the TypeScript column in `docs/naming.md` (`getRampedNumber`, `isPointInGrid`).
+
+## Architecture (domain-driven)
+
+- **Bounded contexts.** Each library area (`math/geometry`, `data-structures/grids`, `animation`, ...) and each game is its own context with its own vocabulary. A context talks to another only through its public entry point (`index.ts`, `mod.rs`, `lib.rs`). Games never import from each other; anything two contexts share is generic and moves to `languages/`.
+- **Ubiquitous language.** The canonical phrases in `docs/naming.md` are the domain's words. Code, step text, events and UI labels use the same words; a new concept gets a canonical phrase before it gets code.
+- **Layers point inward.** Inside a game: `domain` (types, options, constants, rules and state transitions in `typescript/src` and `rust/src`, pure) ← `adapters` (`rust/src/wasm.rs`, `ui/engine-*.ts`, turning the domain into a flat API) ← `ui` (renderers, input, timers, DOM). Inside the library: `core` (pure) ← `web` / `node` (I/O). An inner layer never imports an outer one; lint enforces it (see Linting).
+- **Domain objects own their rules.** State changes go through domain functions (`move`, `swap`, `tick`) that validate and return events; renderers only read state and events. Value types (`GridPoint`, `Rect`) are immutable data with no behavior beyond what their name promises.
+
+## Code rules (clean code)
 
 - **Separation of concerns**: pure logic, state transitions, I/O (DOM, timers, files, network) and rendering live in separate functions and files. Logic never imports from `web/`, `node/` or UI code.
-- **Small functions**: one job, a name that says it, at most 3 parameters (group more into an options object / struct), no boolean flag parameters (split into two functions), early returns instead of nested conditionals.
+- **Small functions**: one job, a name that says it, at most 3 parameters (group more into an options object / struct), no boolean flag parameters (split into two functions), early returns instead of nested conditionals. Limits: 40 lines per function, cyclomatic complexity 10, nesting depth 3, 300 lines per file.
+- **Command-query separation**: a function either returns a value or changes state, not both, except domain transitions that return the events they caused.
 - **Pure where possible**: inputs in, value out. Inject randomness and time (`random: () => number`, `rng: &mut impl Rng`) as the last parameter.
-- **No magic values**: name constants (`UPPER_SNAKE_CASE`) next to their use or in the area's `constants` module.
-- **Variables** are named for what they hold, are `const` / immutable by default, and live in the smallest scope.
-- **Errors**: validate arguments at public boundaries. An invalid argument throws in TS (`RangeError`/`TypeError`) and panics in Rust (documented in the doc comment), with the same message. An expected "no result" returns `null` in TS and `Option`/`Result` in Rust. No silent fallbacks.
-- **Comments** explain why, not what. Public items get a one-line doc comment (`/** */`, `///`).
+- **No magic values**: name constants (`UPPER_SNAKE_CASE`) next to their use or in the area's `constants` module. `-1`, `0`, `1` and `2` are fine inline.
+- **Variables** are named for what they hold, are `const` / immutable by default, and live in the smallest scope. Never reassign a parameter.
+- **Types**: no `any`, no non-null assertions (`!`) and no unchecked casts; model states as discriminated unions (TS) or enums (Rust). Prefer string-literal unions to TS `enum`.
+- **Errors**: validate arguments at public boundaries. An invalid argument throws in TS (`RangeError`/`TypeError`) and panics in Rust (documented in a `# Panics` section), with the same message. An expected "no result" returns `null` in TS and `Option`/`Result` in Rust. No silent fallbacks, no empty `catch`, no `unwrap()` (use `expect("why it cannot fail")`).
+- **Comments** explain why, not what. Public items get a one-line doc comment (`/** */`, `///`). No commented-out code and no `TODO`/`FIXME` (open an issue instead).
+- **No dead code**: unused variables, parameters and imports are errors; remove an export nothing uses.
 - Reviews follow `skills/hyway-review/SKILL.md`.
+
+## Imports and modules
+
+- **One exported item per file**, named after it (see Library rules); a folder's `index.ts` / `mod.rs` only re-exports and holds no logic.
+- **Named exports only**; no `export default`. The import name is the file name.
+- **Across packages, import the entry point**: `hyway/core`, `hyway/web`, `hyway_core::math::random`. Never a deep path (`hyway/core/math/...`) or a relative path into another package (`../../languages/...`).
+- **Within a package**, use relative imports. The library spells them with `.js` (`./getRampedNumber.js`); games use `.ts` (`allowImportingTsExtensions`). Rust uses `crate::` and `super::`.
+- **Type-only imports** are marked (`import { type GridPoint }`) so they leave no runtime import.
+- **No import cycles**; if two modules need each other, the shared part becomes a third module.
+- Rust: `use` groups in the order std, external crates, `crate`, separated by blank lines; `pub use` only in `mod.rs` / `lib.rs`.
+
+## Naming
+
+`docs/naming.md` is the source of truth. In short:
+
+- **Functions**: verb or `get` + noun in TS (`getRampedNumber`, `queueDirection`), noun in Rust (`ramped_number`); predicates start with `is` / `has` / `can` in every language.
+- **Booleans** (variables, fields, options) read as yes/no questions: `isPlaying`, `has_won`, `canSwap`, `shouldWrap`.
+- **Types** PascalCase, **constants** `UPPER_SNAKE_CASE`, **folders** kebab-case in TS and snake_case in Rust.
+- **Files**: named after their one export (`getRampedNumber.ts`, `GridPoint.ts`, `ramped_number.rs`). Game modules are named by topic (`matching.ts` / `matching.rs`, same name in both languages). Features are `<area>.feature` / `<topic>.feature` in kebab-case; TS step files are `<topic>-steps.ts`, Rust step files `steps/<topic>.rs`.
+- No abbreviations (`dir`, `cfg`, `cb`) and no noise words (`helper`, `util`, `data`, `manager`, `handle`).
+
+## Linting and formatting
+
+Tools check the rules above wherever they can, and CI fails on any error or warning. Review covers the rest (import cycles, `use` grouping, command-query separation, layering in UI code).
+
+| Language | Lint | Types | Format |
+| --- | --- | --- | --- |
+| TypeScript | ESLint (`eslint.config.mjs`): typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, clean-code limits, naming convention, layer-import rules, and `tools/lint` rules | `tsconfig.strict.json`, extended by every tsconfig | Prettier (`.prettierrc.json`) |
+| Rust | Clippy `all` + `pedantic` and selected restriction lints (`[lints]` in `languages/rust/core/Cargo.toml` and `[workspace.lints]` in `games/Cargo.toml`), thresholds in `clippy.toml` | rustc, `missing_docs` on the library | rustfmt (`rustfmt.toml`) |
+
+- **Exceptions are local and explained.** Rust: `#[expect(lint, reason = "...")]` on the item, never `#[allow]` (Clippy rejects it); an `expect` that stops firing is itself an error. TypeScript: change a threshold in `eslint.config.mjs` for everyone, or add `// eslint-disable-next-line rule -- reason`; unused disables are errors.
+- **Baseline.** Violations that predate a rule are listed in `eslint-suppressions.json`. The file may only shrink: fix a suppressed violation, then run `npx eslint --prune-suppressions .`. Never add to it by hand or with `--suppress-all`/`--suppress-rule` for new code.
+- typescript-eslint supports TypeScript below 6.1, so the root `package.json` pins TypeScript 6 for linting; packages still build with their own TypeScript.
+
+## Coverage
+
+Coverage is measured on every test run and fails the run below its threshold.
+
+| Suite | Tool | Threshold |
+| --- | --- | --- |
+| TypeScript games (`games/.c8rc.json`) | c8 around cucumber-js | 95% lines and functions, 90% branches |
+| TypeScript library (`languages/typescript/.c8rc.json`) | c8 around cucumber-js | the current floor; raise it whenever coverage rises, target 90% |
+| Rust library and games | `cargo llvm-cov` in CI | 95% lines |
+
+- Coverage counts only scenarios: a line is covered when a cucumber scenario runs it.
+- New or changed code is fully covered by scenarios. A threshold is only ever raised.
 
 ## Games
 
@@ -110,7 +180,14 @@ To refactor a project into small, tested, reusable pieces, follow `skills/hyway-
 ## Commands
 
 ```sh
-# TypeScript library: cucumber scenarios tagged @typescript
+# Lint and format check for all TypeScript and JavaScript (run from the repo root)
+npm install && npm run lint      # `npm run lint:fix` applies autofixes and Prettier
+
+# Rust lint and format (in languages/rust/core and in games)
+cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings
+cargo llvm-cov --fail-under-lines 95   # needs cargo-llvm-cov
+
+# TypeScript library: cucumber scenarios tagged @typescript, with coverage
 cd languages/typescript && npm install && npm test
 
 # Rust library: cucumber scenarios tagged @rust

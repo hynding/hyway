@@ -34,6 +34,31 @@ jobs:
           npm install
           npm test --workspaces
 
+  typescript-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      # Type-aware rules read each package's types, so install them and build hyway's
+      # declarations (the games import them through node_modules/hyway) first.
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json)
+          (cd games && npm install --ignore-scripts)
+
+      - name: ESLint and Prettier
+        run: npm run lint
+
+      - name: Type check game UIs
+        working-directory: ./games
+        run: for ui in */ui; do npx tsc -p "$ui"; done
+
   rust:
     runs-on: ubuntu-latest
     steps:
@@ -41,11 +66,28 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt, llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
 
-      - name: Library scenarios (@rust)
+      - name: Library lint and format
         working-directory: ./languages/rust/core
-        run: cargo test
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --all-features -- -D warnings
 
-      - name: Game scenarios (@rust)
+      - name: Library scenarios (@rust) with coverage
+        working-directory: ./languages/rust/core
+        run: cargo llvm-cov --fail-under-lines 95
+
+      - name: Game lint and format
         working-directory: ./games
-        run: cargo test
+        run: |
+          cargo fmt --check
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Game scenarios (@rust) with coverage
+        working-directory: ./games
+        run: cargo llvm-cov --workspace --fail-under-lines 95
