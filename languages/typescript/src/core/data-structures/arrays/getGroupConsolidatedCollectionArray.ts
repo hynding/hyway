@@ -53,8 +53,7 @@ export const getGroupConsolidatedCollectionArray = <T>(collectionArray: T[][]): 
         );
 
         const subSets = clonedCollection.filter(
-          (arr, j) =>
-            // j !== i &&
+          (arr) =>
             arr.length < length &&
             arr.length > 1 &&
             arr.every((item) => currentArray.includes(item)),

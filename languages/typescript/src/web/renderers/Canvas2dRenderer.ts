@@ -1,4 +1,3 @@
-import { Canvas } from "@/web/dom-helpers/index.js";
 import { Circle, Polygon } from "../../core/index.js";
 
 export type Canvas2dRendererOptions = {
@@ -22,7 +21,7 @@ export class Canvas2dRenderer {
   public canvas: HTMLCanvasElement;
   private context: CanvasRenderingContext2D;
   private graphics: Array<Circle | Polygon>;
-  private step?: (deltaTime?: number) => void;
+  private step: ((deltaTime?: number) => void) | undefined;
   public animate: boolean = false;
 
   constructor(config: Canvas2dRendererOptions = defaultOptions) {

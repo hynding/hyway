@@ -1,4 +1,4 @@
-import { Given, When, Then, world } from "@cucumber/cucumber";
+import { Given, world } from "@cucumber/cucumber";
 import { stub } from "sinon";
 
 const setupRandomStub = () => {

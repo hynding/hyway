@@ -58,7 +58,7 @@ Given(
 );
 
 When("I request the adjacent mathends to the {word}", (direction: string) => {
-  const { array, emptyValue, matchCount, operation } = world;
+  const { array, emptyValue, matchCount } = world;
   const isEnd = direction === "right";
   const equation = (value: number) => value * 2;
   world.result = getAdjacentMathendArray(array, isEnd, equation, emptyValue, matchCount);

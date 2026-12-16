@@ -1,7 +1,6 @@
 import assert from "assert";
 import { Given, When, Then, world } from "@cucumber/cucumber";
 import { JSDOM } from "jsdom";
-import { elementFactory } from "@/web/dom-helpers/elementFactory";
 import { NodeRenderer } from "@/web/renderers/NodeRenderer";
 import { nodeToArray } from "@/web/utilities/nodeToArray";
 

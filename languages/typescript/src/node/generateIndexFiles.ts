@@ -63,7 +63,6 @@ export const generateIndexFiles = (
             fs.lstatSync(path.join(dir, file)).isDirectory()), // include directories if child exports are enabled
       )
       .map((file) => {
-        const fileName = path.basename(file, ext);
         const relativePath = path.relative(dir, path.join(dir, file));
         const importPath = relativePath.replace(
           ext,

@@ -11,9 +11,8 @@
 // [A,B], [A,B,C], [A,C] are an exclusive value set
 // [A,B,C], [A,B,C], [A, C] are an exclusive value set
 
-export const getExclusiveValueSetIndicesFromMatrix = <T>(matrix: T[][]): number[][] => {
+export const getExclusiveValueSetIndicesFromMatrix = <T>(_matrix: T[][]): number[][] => {
   const exclusiveValueSetIndices: number[][] = [];
-  const orderedMatrixByLength = matrix.slice(0).sort((a, b) => a.length - b.length);
 
   return exclusiveValueSetIndices;
 };

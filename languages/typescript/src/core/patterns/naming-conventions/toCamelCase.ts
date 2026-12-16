@@ -1,4 +1,3 @@
-import { isHyphenated } from "./isHyphenated.js";
 
 export const toCamelCase = (name: string) => {
   if (typeof name !== "string") {

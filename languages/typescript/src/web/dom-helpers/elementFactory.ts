@@ -13,7 +13,7 @@ export type ElementFactoryType = {
   get: () => HTMLElement;
 };
 
-export const elementFactory = <T>(
+export const elementFactory = (
   reference: string | HTMLElement,
   isNew = true,
 ): ElementFactoryType => {

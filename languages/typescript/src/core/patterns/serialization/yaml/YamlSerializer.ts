@@ -1,5 +1,5 @@
 export class YamlSerializer {
-  serialize(data: any): string {
+  serialize(_data: any): string {
     // Implement YAML serialization logic here
     return "";
   }

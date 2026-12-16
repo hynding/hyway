@@ -1,5 +1,4 @@
-import assert from "assert";
-import { Given, When, Then, world } from "@cucumber/cucumber";
+import { Given, Then, world } from "@cucumber/cucumber";
 import { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
 
 type TestNode = { id: string; value: string };

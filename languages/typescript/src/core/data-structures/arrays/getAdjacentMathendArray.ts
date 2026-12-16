@@ -1,10 +1,3 @@
-const defaultOptions = {
-  isEnd: false,
-  equation: (value: number) => value * 2,
-  skipValue: 0,
-  matchCount: 2,
-};
-
 export const getAdjacentMathendArray = (
   array: number[],
   isEnd = false,

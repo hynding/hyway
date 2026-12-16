@@ -9,7 +9,7 @@ export const getUniqueValueIndicesFromMatrix = <T>(matrix: T[][]): number[][] =>
       valueMap.get(value)?.push([rowIndex, colIndex]);
     });
   });
-  valueMap.forEach((positions, value) => {
+  valueMap.forEach((positions) => {
     if (positions.length === 1) {
       indices.push(positions[0]);
     }

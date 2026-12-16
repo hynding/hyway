@@ -35,6 +35,7 @@ export class DOMRenderer extends Renderer {
     } else if (this.content.nodeType === Node.TEXT_NODE && this.content.textContent) {
       return document.createTextNode(this.content.textContent);
     }
+    return undefined;
   }
 
   virtualize() {
