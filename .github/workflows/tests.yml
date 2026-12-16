@@ -11,8 +11,62 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its older runs. Runs on master always finish.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Picks the languages a pull request touches. Jobs are skipped with `if` rather than a
+  # workflow `paths` filter, so a skipped job still reports and required checks pass.
+  # Pushes to master always run every job.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      typescript: ${{ steps.languages.outputs.typescript }}
+      rust: ${{ steps.languages.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: languages
+        env:
+          IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$IS_PULL_REQUEST" != "true" ]; then
+            echo "typescript=true" >> "$GITHUB_OUTPUT"
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          printf 'Changed files:\n%s\n' "$files"
+          # Shared by every language: scenarios and this workflow.
+          shared='^(features/|\.github/workflows/tests\.yml$)'
+          # Rust-only files; anything else (TS, JS, JSON, config, docs) runs the TypeScript jobs.
+          rust_only='(\.rs$|(^|/)Cargo\.(toml|lock)$|^clippy\.toml$|^rustfmt\.toml$|^rust-toolchain(\.toml)?$)'
+          rust='(^languages/rust/|^games/[^/]+/rust/|^games/Cargo\.(toml|lock)$|^clippy\.toml$|^rustfmt\.toml$|^rust-toolchain(\.toml)?$)'
+          is_typescript=false
+          is_rust=false
+          if printf '%s\n' "$files" | grep -Eq "$shared"; then
+            is_typescript=true
+            is_rust=true
+          fi
+          if printf '%s\n' "$files" | grep -Ev "$rust_only" | grep -q .; then
+            is_typescript=true
+          fi
+          if printf '%s\n' "$files" | grep -Eq "$rust"; then
+            is_rust=true
+          fi
+          echo "typescript=$is_typescript" >> "$GITHUB_OUTPUT"
+          echo "rust=$is_rust" >> "$GITHUB_OUTPUT"
+
   typescript:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +89,8 @@ jobs:
           npm test --workspaces
 
   typescript-lint:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +119,8 @@ jobs:
         run: for ui in */ui; do npx tsc -p "$ui"; done
 
   rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
