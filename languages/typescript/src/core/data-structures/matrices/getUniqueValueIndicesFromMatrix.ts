@@ -10,8 +10,9 @@ export const getUniqueValueIndicesFromMatrix = <T>(matrix: T[][]): number[][] =>
     });
   });
   valueMap.forEach((positions) => {
-    if (positions.length === 1) {
-      indices.push(positions[0]);
+    const [only, ...others] = positions;
+    if (only !== undefined && others.length === 0) {
+      indices.push(only);
     }
   });
   return indices;

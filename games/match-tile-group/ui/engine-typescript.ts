@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import { cellSide, lanes, newGame, swap } from "../typescript/src/index.ts";
 import type { GameState, Options } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
@@ -17,7 +18,7 @@ function toSnapshot(state: GameState): Snapshot {
     incoming: lanes(state).map((lane, i) => ({
       side: lane.side,
       line: lane.line,
-      tile: state.incoming[i],
+      tile: getRequiredItem(state.incoming, i),
     })),
     score: state.score,
     movesLeft: state.movesLeft,

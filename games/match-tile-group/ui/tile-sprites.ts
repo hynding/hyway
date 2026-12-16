@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import type { VisualBoard } from "./animator.ts";
 import { phaseClock } from "./animator.ts";
 import { clamp01, easeFallAndBounce, easeInOutSine, easeInQuad } from "./easing.ts";
@@ -129,7 +130,7 @@ function dealtSprite(input: SceneInput, phase: PhaseOf<"deal">, placed: PlacedTi
   const { point } = placed;
   const i = point.y * snapshot.width + point.x;
   const elapsedMs = phaseClock(input.animation, input.nowMs).elapsedMs;
-  const t = clamp01((elapsedMs - phase.delays[i]) / DEAL_FALL_MS);
+  const t = clamp01((elapsedMs - getRequiredItem(phase.delays, i)) / DEAL_FALL_MS);
   if (t <= 0) return null;
   const side = sideOf(snapshot, point);
   const step = outward(side);

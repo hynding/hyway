@@ -4,7 +4,16 @@ import type { Animation } from "@/core/animation/Animation";
 import { getAnimationFrame } from "@/core/animation/getAnimationFrame";
 import { getFixedSteps } from "@/core/animation/getFixedSteps";
 
-const LOOP_MODES: Record<string, boolean> = { looping: true, once: false };
+const LOOP_MODES: Partial<Record<string, boolean>> = { looping: true, once: false };
+
+/** Reads a canonical loop mode word ("looping", "once"). */
+const parseLoopMode = (mode: string): boolean => {
+  const isLooping = LOOP_MODES[mode];
+  if (isLooping === undefined) {
+    throw new TypeError(`Unknown loop mode "${mode}"`);
+  }
+  return isLooping;
+};
 
 Given(
   "the animation frames {string} at {int} ticks per frame, {word}",
@@ -12,7 +21,7 @@ Given(
     const animation: Animation = {
       frames: frames === "" ? [] : frames.split(",").map(Number),
       ticksPerFrame,
-      loop: LOOP_MODES[mode],
+      loop: parseLoopMode(mode),
     };
     world.animation = animation;
   },

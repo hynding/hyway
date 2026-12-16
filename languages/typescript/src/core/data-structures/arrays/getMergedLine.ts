@@ -1,3 +1,4 @@
+import { getRequiredItem } from "./getRequiredItem.js";
 import type { MergedLineEntry } from "./MergedLineEntry.js";
 
 /**
@@ -18,9 +19,9 @@ export const getMergedLine = <T>(
   });
   const result: MergedLineEntry<T>[] = [];
   for (let i = 0; i < items.length; i++) {
-    const a = items[i];
+    const a = getRequiredItem(items, i);
     const b = items[i + 1];
-    if (b && canMerge(a.value, b.value)) {
+    if (b !== undefined && canMerge(a.value, b.value)) {
       result.push({ value: merge(a.value, b.value), sources: [a.index, b.index] });
       i++;
     } else {

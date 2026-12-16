@@ -1,3 +1,4 @@
+import { getRequiredItem, getRequiredItems } from "hyway/core";
 import { PROJECTILE_HEIGHT, PROJECTILE_WIDTH } from "../typescript/src/constants.ts";
 import type {
   Attack,
@@ -34,19 +35,21 @@ export interface RustGame {
   restart(): void;
 }
 
+const PLAYER_FIELD_COUNT = 6;
 const OBSTACLE_STRIDE = 8;
 const PROJECTILE_STRIDE = 3;
 
 function obstacleViews(flat: Int32Array, kinds: readonly ObstacleKind[]): ObstacleView[] {
   const views: ObstacleView[] = [];
   for (let i = 0; i < flat.length; i += OBSTACLE_STRIDE) {
-    const [id, kind, x, altitude, width, height, defeated, ticks] = flat.subarray(
+    const [id, kind, x, altitude, width, height, defeated, ticks] = getRequiredItems(
+      flat,
       i,
-      i + OBSTACLE_STRIDE,
+      OBSTACLE_STRIDE,
     );
     views.push({
       id,
-      kind: kinds[kind],
+      kind: getRequiredItem(kinds, kind),
       x,
       altitude,
       width,
@@ -61,17 +64,34 @@ function obstacleViews(flat: Int32Array, kinds: readonly ObstacleKind[]): Obstac
 function projectileViews(flat: Int32Array): ProjectileView[] {
   const views: ProjectileView[] = [];
   for (let i = 0; i < flat.length; i += PROJECTILE_STRIDE) {
-    const [id, x, altitude] = flat.subarray(i, i + PROJECTILE_STRIDE);
+    const [id, x, altitude] = getRequiredItems(flat, i, PROJECTILE_STRIDE);
     views.push({ id, x, altitude, width: PROJECTILE_WIDTH, height: PROJECTILE_HEIGHT });
   }
   return views;
+}
+
+function playerView(game: RustGame): Snapshot["player"] {
+  const [x, altitude, width, height, movementTicks, attackTicks] = getRequiredItems(
+    game.player(),
+    0,
+    PLAYER_FIELD_COUNT,
+  );
+  return {
+    x,
+    altitude,
+    width,
+    height,
+    movement: game.movement() as Movement,
+    movementTicks,
+    attack: game.attack() as Attack,
+    attackTicks,
+  };
 }
 
 /** `kinds` is `RunnerGame.obstacle_kinds()` split on commas: kind names by code. */
 export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[]): Engine {
   return {
     snapshot(): Snapshot {
-      const [x, altitude, width, height, movementTicks, attackTicks] = game.player();
       return {
         status: game.status() as GameStatus,
         deathCause: game.death_cause() === "" ? null : (game.death_cause() as ObstacleKind),
@@ -80,16 +100,7 @@ export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[])
         speed: game.speed(),
         level: game.level(),
         score: game.score(),
-        player: {
-          x,
-          altitude,
-          width,
-          height,
-          movement: game.movement() as Movement,
-          movementTicks,
-          attack: game.attack() as Attack,
-          attackTicks,
-        },
+        player: playerView(game),
         obstacles: obstacleViews(game.obstacles(), kinds),
         projectiles: projectileViews(game.projectiles()),
       };

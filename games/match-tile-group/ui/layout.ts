@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import { lanePoint } from "../typescript/src/lanes.ts";
 import type { GridPoint, Side, Snapshot } from "./engine.ts";
 
@@ -83,7 +84,7 @@ export function isSamePoint(a: GridPoint, b: GridPoint): boolean {
 
 /** The side that refills a cell. */
 export function sideOf(snapshot: Snapshot, point: GridPoint): Side {
-  return snapshot.cellSides[point.y * snapshot.width + point.x];
+  return getRequiredItem(snapshot.cellSides, point.y * snapshot.width + point.x);
 }
 
 /** The column or row of a cell's lane. */

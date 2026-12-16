@@ -5,7 +5,7 @@ import { getCanvasContext } from "@/web/dom-helpers/getCanvasContext";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
 
 /** The window that "Given the following HTML" built for this scenario. */
-const scenarioWindow = (): JSDOM["window"] => (world as { dom: JSDOM }).dom.window;
+const scenarioWindow = (): JSDOM["window"] => (world as unknown as { dom: JSDOM }).dom.window;
 
 /** Canonical element type words in steps, mapped to the DOM classes of the scenario's window. */
 const elementType = (name: string): abstract new () => Element => {

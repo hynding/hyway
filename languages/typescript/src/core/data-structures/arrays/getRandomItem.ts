@@ -1,3 +1,5 @@
+import { getRequiredItem } from "./getRequiredItem.js";
+
 /** Uniformly random element, or null when the array is empty. */
 export const getRandomItem = <T>(
   items: readonly T[],
@@ -6,5 +8,5 @@ export const getRandomItem = <T>(
   if (items.length === 0) {
     return null;
   }
-  return items[Math.min(items.length - 1, Math.floor(random() * items.length))];
+  return getRequiredItem(items, Math.min(items.length - 1, Math.floor(random() * items.length)));
 };

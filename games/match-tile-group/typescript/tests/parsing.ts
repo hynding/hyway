@@ -1,4 +1,5 @@
 import type { DataTable } from "@cucumber/cucumber";
+import { getRequiredItem, getRequiredItems } from "hyway/core";
 import type { GameEvent, GridPoint, Options, OverReason, Rng, Side, Tile } from "../src/index.ts";
 import { SIDES } from "../src/index.ts";
 
@@ -28,7 +29,7 @@ export function parseSide(name: string): Side {
 
 /** Reads "x,y". */
 export function parsePoint(text: string): GridPoint {
-  const [x, y] = text.split(",").map(Number);
+  const [x, y] = getRequiredItems(text.split(",").map(Number), 0, 2);
   return { x, y };
 }
 
@@ -63,9 +64,10 @@ function parseOption(name: string, value: string): Options {
 
 /** Reads a two-column table of canonical option names and values. */
 export function parseOptions(table: DataTable): Options {
-  return table
-    .raw()
-    .reduce<Options>((options, [name, value]) => ({ ...options, ...parseOption(name, value) }), {});
+  return table.raw().reduce<Options>((options, row) => {
+    const [name, value] = getRequiredItems(row, 0, 2);
+    return { ...options, ...parseOption(name, value) };
+  }, {});
 }
 
 /**
@@ -77,7 +79,7 @@ export function scriptedRandom(letters: string, tileKinds: number): Rng {
     (letter) => (parseTile(letter) + 0.5) / tileKinds,
   );
   let next = 0;
-  return () => values[next++ % values.length];
+  return () => getRequiredItem(values, next++ % values.length);
 }
 
 const OVER_REASONS: Record<OverReason, string> = {

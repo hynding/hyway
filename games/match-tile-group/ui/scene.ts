@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import { phaseClock } from "./animator.ts";
 import { easeOutQuad } from "./easing.ts";
 import type { Side, Snapshot } from "./engine.ts";
@@ -52,7 +53,7 @@ function incomingSprites(input: SceneInput): TileSprite[] {
     const centre = cellCentre(cell);
     const alpha = INCOMING_ALPHA * (isFadingIn ? progress : 1);
     return {
-      tile: tiles[i],
+      tile: getRequiredItem(tiles, i),
       x: centre.x,
       y: centre.y,
       scale: INCOMING_SCALE,

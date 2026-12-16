@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import type { Snapshot, Tile } from "./engine.ts";
 import type { Phase } from "./timeline.ts";
 
@@ -48,7 +49,7 @@ export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
   switch (phase.kind) {
     case "swap": {
       const [i, j] = [index(board, phase.a), index(board, phase.b)];
-      [cells[i], cells[j]] = [cells[j], cells[i]];
+      [cells[i], cells[j]] = [getRequiredItem(cells, j), getRequiredItem(cells, i)];
       break;
     }
     case "clear":
@@ -107,8 +108,8 @@ export function advanced(animation: Animation, nowMs: number): Animation {
       next = { ...finished(next, next.current.phase), current: null };
       startMs = endMs;
     }
-    if (next.queue.length === 0) return next;
     const [phase, ...rest] = next.queue;
+    if (phase === undefined) return next;
     next = {
       ...next,
       queue: rest,

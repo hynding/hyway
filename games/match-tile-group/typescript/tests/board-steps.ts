@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { Given, Then } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
+import { getRequiredItem } from "hyway/core";
 import { canSwap, cellSide, fromGrid, lanes, matchedCells, toGrid } from "../src/index.ts";
 import { formatGrid, formatTile, parseGrid, parseSide } from "./parsing.ts";
 import type { MatchTileGroupWorld } from "./world.ts";
@@ -46,7 +47,7 @@ Then(
   "the incoming tiles from the {string} should be {string}",
   function (this: MatchTileGroupWorld, side: string, letters: string) {
     const fromSide = lanes(this.game)
-      .map((lane, i) => ({ lane, tile: this.game.incoming[i] }))
+      .map((lane, i) => ({ lane, tile: getRequiredItem(this.game.incoming, i) }))
       .filter(({ lane }) => lane.side === parseSide(side))
       .map(({ tile }) => formatTile(tile));
     assert.equal(fromSide.join(""), letters);

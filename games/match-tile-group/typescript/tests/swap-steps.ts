@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Then, When } from "@cucumber/cucumber";
+import { getRequiredItem } from "hyway/core";
 import { lanes, swap } from "../src/index.ts";
 import type { Drop, GridPoint } from "../src/index.ts";
 import { formatEventTypes, formatPoints, formatTile, parsePoint, parseSide } from "./parsing.ts";
@@ -23,8 +24,8 @@ When(
 const SWAP_OUTCOMES: Partial<Record<string, string>> = { swap: "accepted", reject: "rejected" };
 
 Then("the swap should be {string}", function (this: MatchTileGroupWorld, outcome: string) {
-  const first = this.events.length > 0 ? SWAP_OUTCOMES[this.events[0].type] : undefined;
-  assert.equal(first ?? "none", outcome);
+  const first = this.events[0];
+  assert.equal(first === undefined ? "none" : SWAP_OUTCOMES[first.type], outcome);
 });
 
 Then("the events should be {string}", function (this: MatchTileGroupWorld, types: string) {
@@ -44,9 +45,9 @@ Then(
   function (this: MatchTileGroupWorld, side: string, drop: number, letters: string) {
     const dropEvents = this.events.flatMap((event) => (event.type === "drop" ? [event] : []));
     assert.ok(drop >= 1 && drop <= dropEvents.length, `there is no drop ${drop}`);
-    const incoming = dropEvents[drop - 1].incoming;
+    const incoming = getRequiredItem(dropEvents, drop - 1).incoming;
     const fromSide = lanes(this.game)
-      .map((lane, i) => ({ lane, tile: incoming[i] }))
+      .map((lane, i) => ({ lane, tile: getRequiredItem(incoming, i) }))
       .filter(({ lane }) => lane.side === parseSide(side))
       .map(({ tile }) => formatTile(tile));
     assert.equal(fromSide.join(""), letters);

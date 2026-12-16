@@ -1,3 +1,4 @@
+import { getRequiredItem } from "../../data-structures/arrays/getRequiredItem.js";
 import { getOppositeDirection, type Direction } from "./Direction.js";
 
 /**
@@ -11,6 +12,6 @@ export const isDirectionQueueable = (
   next: Direction,
   limit: number,
 ): boolean => {
-  const last = queue.length ? queue[queue.length - 1] : current;
+  const last = queue.length > 0 ? getRequiredItem(queue, queue.length - 1) : current;
   return next !== last && next !== getOppositeDirection(last) && queue.length < limit;
 };

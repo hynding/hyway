@@ -8,6 +8,7 @@ import {
   getRandomBoolean,
   getRandomInteger,
   getRandomItem,
+  getRequiredItem,
   getUnoccupiedIndices,
 } from "hyway/core";
 import type { Direction } from "hyway/core";
@@ -103,7 +104,7 @@ export function newGame(rng: Rng = Math.random, options: Options = {}, best = 0)
 /** Row-major grid of tile values; 0 is empty. Handy for rendering/tests. */
 export function toGrid(state: GameState): number[][] {
   const grid = Array.from({ length: state.size }, () => Array<number>(state.size).fill(0));
-  for (const t of state.tiles) grid[t.row][t.col] = t.value;
+  for (const t of state.tiles) getRequiredItem(grid, t.row)[t.col] = t.value;
   return grid;
 }
 
@@ -233,9 +234,12 @@ function slideLine(
     (a, b) => ({ ...a, value: a.value + b.value }),
   );
   merged.forEach(({ sources }, target) => {
-    const tiles = sources.map((source) => cells[source]).filter((tile) => tile !== null);
-    const [first, second] = tiles;
-    if (tiles.length === 1) shiftTile(progress, first, to(target));
+    const tiles = sources
+      .map((source) => getRequiredItem(cells, source))
+      .filter((tile) => tile !== null);
+    const first = getRequiredItem(tiles, 0);
+    const second = tiles[1];
+    if (second === undefined) shiftTile(progress, first, to(target));
     else mergeTiles(progress, [first, second], to(target));
   });
 }
@@ -289,14 +293,10 @@ export function move(state: GameState, direction: Direction, rng: Rng = Math.ran
 export function canMove(state: GameState): boolean {
   if (emptyCells(state).length > 0) return true;
   const grid = toGrid(state);
-  const n = state.size;
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if (c + 1 < n && grid[r][c] === grid[r][c + 1]) return true;
-      if (r + 1 < n && grid[r][c] === grid[r + 1][c]) return true;
-    }
-  }
-  return false;
+  // Out-of-range neighbours read as undefined, which never equals a tile value.
+  return grid.some((row, r) =>
+    row.some((value, c) => value === row[c + 1] || value === grid[r + 1]?.[c]),
+  );
 }
 
 /** Player chooses to keep playing after reaching the target. */

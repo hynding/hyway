@@ -45,13 +45,16 @@ export const bindDirectionInput = (
   };
   const onTouchStart = (event: Event) => {
     const t = (event as TouchEvent).changedTouches[0];
+    if (!t) {
+      return;
+    }
     start = { x: t.clientX, y: t.clientY };
   };
   const onTouchEnd = (event: Event) => {
-    if (!start) {
+    const t = (event as TouchEvent).changedTouches[0];
+    if (!start || !t) {
       return;
     }
-    const t = (event as TouchEvent).changedTouches[0];
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     start = null;

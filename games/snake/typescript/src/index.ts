@@ -6,6 +6,7 @@
 import {
   getRampedNumber,
   getRandomItem,
+  getRequiredItem,
   getSteppedPoint,
   getUnoccupiedIndices,
   getWrappedPoint,
@@ -156,13 +157,13 @@ const isSamePoint = (a: Point, b: Point | null): boolean => b?.x === a.x && b.y 
 
 /** Takes the next queued direction, if any, as the direction of travel. */
 function takeQueuedDirection(state: GameState): GameState {
-  const direction = state.inputQueue.length > 0 ? state.inputQueue[0] : state.direction;
+  const direction = state.inputQueue[0] ?? state.direction;
   return { ...state, direction, inputQueue: state.inputQueue.slice(1) };
 }
 
 /** Where the head goes next, wrapped if the board wraps; null when it would leave the board. */
 function getNextHead(state: GameState): Point | null {
-  const head = getSteppedPoint(state.snake[0], state.direction);
+  const head = getSteppedPoint(getRequiredItem(state.snake, 0), state.direction);
   if (state.wrap) return getWrappedPoint(head, state.width, state.height);
   return isPointInGrid(head, state.width, state.height) ? head : null;
 }
@@ -171,7 +172,7 @@ function getNextHead(state: GameState): Point | null {
 function eat(state: GameState, rng: Rng): TickResult {
   const score = state.score + state.options.pointsPerFood;
   const fed: GameState = { ...state, score, foodEaten: state.foodEaten + 1, food: null };
-  const events: GameEvent[] = [{ type: "eat", at: state.snake[0], score }];
+  const events: GameEvent[] = [{ type: "eat", at: getRequiredItem(state.snake, 0), score }];
   const food = placeFood(fed, rng);
   if (food === null) {
     return { state: { ...fed, status: "won" }, events: [...events, { type: "win" }] };
@@ -192,7 +193,7 @@ export function tick(state: GameState, rng: Rng = Math.random): TickResult {
   if (body.some((p) => isSamePoint(head, p))) return die(turned, "self");
 
   const moved: GameState = { ...turned, snake: [head, ...body] };
-  const tail = isEating ? null : state.snake[state.snake.length - 1];
+  const tail = isEating ? null : getRequiredItem(state.snake, state.snake.length - 1);
   const moveEvent: GameEvent = { type: "move", head, tail };
   if (!isEating) return { state: moved, events: [moveEvent] };
   const fed = eat(moved, rng);

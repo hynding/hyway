@@ -188,7 +188,7 @@ export const component = (config: componentConfig) => {
                 if (child.hasAttribute("data-bind")) {
                   const key = child.getAttribute("data-bind")!;
                   const [bindId, bindKey] = key.split(".");
-                  if (bindId === id) {
+                  if (bindId === id && bindKey !== undefined) {
                     cloneChild.innerHTML = item[bindKey];
                   }
                   cloneChild.removeAttribute("data-bind");
@@ -197,7 +197,7 @@ export const component = (config: componentConfig) => {
                   const key = child.getAttribute("data-bind")!;
                   const [bindId, bindKey] = key.split(".");
                   console.log("bindId", bindId, "bindKey", bindKey);
-                  if (bindId === id) {
+                  if (bindId === id && bindKey !== undefined) {
                     child.innerHTML = item[bindKey];
                   }
                   child.removeAttribute("data-bind");
@@ -219,7 +219,7 @@ export const component = (config: componentConfig) => {
         const value = this.state[key];
         if (value) {
           if (!el.parentNode) {
-            parent.insertBefore(el, parent.children[index]);
+            parent.insertBefore(el, parent.children[index] ?? null);
           }
         } else {
           if (el.parentNode) {

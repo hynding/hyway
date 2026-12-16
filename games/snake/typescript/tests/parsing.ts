@@ -1,4 +1,5 @@
 import type { DataTable } from "@cucumber/cucumber";
+import { getRequiredItems } from "hyway/core";
 import type { Direction } from "hyway/core";
 import type { DeathReason, GameEvent, Options, Point } from "../src/index.ts";
 
@@ -13,7 +14,8 @@ const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>
 
 /** Reads a two-column table of canonical option names and values. */
 export function parseOptions(table: DataTable): Options {
-  return table.raw().reduce<Options>((options, [name, value]) => {
+  return table.raw().reduce<Options>((options, row) => {
+    const [name, value] = getRequiredItems(row, 0, 2);
     const parse = OPTION_PARSERS[name];
     if (parse === undefined) throw new Error(`unknown snake option "${name}"`);
     return { ...options, ...parse(value) };
@@ -23,7 +25,7 @@ export function parseOptions(table: DataTable): Options {
 /** Reads points written as "x,y x,y". */
 export function parsePoints(text: string): Point[] {
   return text.split(" ").map((pair) => {
-    const [x, y] = pair.split(",").map(Number);
+    const [x, y] = getRequiredItems(pair.split(",").map(Number), 0, 2);
     return { x, y };
   });
 }

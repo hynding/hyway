@@ -1,3 +1,5 @@
+import { getRequiredItem } from "./getRequiredItem.js";
+
 export const getAdjacentMathendArray = (
   array: number[],
   isEnd = false,
@@ -9,20 +11,21 @@ export const getAdjacentMathendArray = (
   if (isEnd) {
     values.reverse();
   }
-  const mathendValues = [];
+  const mathendValues: number[] = [];
   for (let i = 0; i < values.length; i++) {
+    const value = getRequiredItem(values, i);
     let currentMatchCount = 1;
     for (let j = 1; j < matchCount; j++) {
-      if (values[i] === values[i + j]) {
+      if (value === values[i + j]) {
         currentMatchCount++;
       } else {
         break;
       }
     }
     if (currentMatchCount === matchCount) {
-      mathendValues.push(equation(values[i]));
+      mathendValues.push(equation(value));
     } else {
-      mathendValues.push(values[i]);
+      mathendValues.push(value);
     }
     i += currentMatchCount - 1;
   }

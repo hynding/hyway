@@ -1,4 +1,4 @@
-import { getRandomInteger } from "hyway/core";
+import { getRandomInteger, getRequiredItem } from "hyway/core";
 import { tileIndex } from "./board.ts";
 import type { Board } from "./board.ts";
 import { boardLanes, lanePoint } from "./lanes.ts";
@@ -25,11 +25,13 @@ function packedLane(tiles: (Tile | null)[], lane: Lane, width: number): Drop[] {
   const drops: Drop[] = [];
   let to = lane.cells.length - 1;
   for (let from = lane.cells.length - 1; from >= 0; from--) {
-    const tile = tiles[tileIndex(lane.cells[from], width)];
+    const fromCell = getRequiredItem(lane.cells, from);
+    const tile = getRequiredItem(tiles, tileIndex(fromCell, width));
     if (tile === null) continue;
-    tiles[tileIndex(lane.cells[from], width)] = null;
-    tiles[tileIndex(lane.cells[to], width)] = tile;
-    if (from !== to) drops.push({ from: lane.cells[from], to: lane.cells[to], tile, isNew: false });
+    const toCell = getRequiredItem(lane.cells, to);
+    tiles[tileIndex(fromCell, width)] = null;
+    tiles[tileIndex(toCell, width)] = tile;
+    if (from !== to) drops.push({ from: fromCell, to: toCell, tile, isNew: false });
     to--;
   }
   return drops;
@@ -53,9 +55,9 @@ export function refilled(
     // Packing leaves the empty cells at the edge end of the lane.
     const gap = lane.cells.filter((cell) => tiles[tileIndex(cell, width)] === null).length;
     for (let entered = 0; entered < gap; entered++) {
-      const tile = incoming[laneIndex];
+      const tile = getRequiredItem(incoming, laneIndex);
       incoming[laneIndex] = randomTile(options.tileKinds, random);
-      const to = lane.cells[gap - 1 - entered];
+      const to = getRequiredItem(lane.cells, gap - 1 - entered);
       tiles[tileIndex(to, width)] = tile;
       drops.push({ from: lanePoint(lane, -1 - entered, options), to, tile, isNew: true });
     }

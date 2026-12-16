@@ -1,4 +1,5 @@
 import type { DataTable } from "@cucumber/cucumber";
+import { getRequiredItems } from "hyway/core";
 import type { GameEvent, Options } from "../src/index.ts";
 
 const EMPTY_CELL = ".";
@@ -26,7 +27,8 @@ const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>
 
 /** Reads a two-column table of canonical option names and values. */
 export function parseOptions(table: DataTable): Options {
-  return table.raw().reduce<Options>((options, [name, value]) => {
+  return table.raw().reduce<Options>((options, row) => {
+    const [name, value] = getRequiredItems(row, 0, 2);
     const parse = OPTION_PARSERS[name];
     if (parse === undefined) throw new Error(`unknown 2048 option "${name}"`);
     return { ...options, ...parse(value) };

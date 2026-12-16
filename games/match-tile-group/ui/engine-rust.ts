@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import type { Engine, GameEvent, GameStatus, OverReason, Side, Snapshot } from "./engine.ts";
 
 /** Shape of the wasm-bindgen `MatchTileGroupGame` class (see `rust/src/wasm.rs`). */
@@ -28,8 +29,8 @@ function toSnapshot(game: RustGame): Snapshot {
     tiles: [...game.tiles()],
     cellSides: game.cell_sides().split(",") as Side[],
     incoming: [...game.incoming()].map((tile, i) => ({
-      side: laneSides[i],
-      line: laneLines[i],
+      side: getRequiredItem(laneSides, i),
+      line: getRequiredItem(laneLines, i),
       tile,
     })),
     score: game.score(),

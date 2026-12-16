@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import {
   BORDER_COLOUR,
   BURST_COLOUR,
@@ -116,7 +117,7 @@ function renderCells(cellLayer: HTMLElement, scene: Scene, unit: number): void {
 function renderEdges(edgeLayer: HTMLElement, scene: Scene, unit: number): void {
   const thickness = Math.max(MIN_EDGE_PX, EDGE_WIDTH * unit);
   pooled(edgeLayer, scene.edges.length, div).forEach((el, i) => {
-    const edge = scene.edges[i];
+    const edge = getRequiredItem(scene.edges, i);
     const step = outward(edge.side);
     const [dx, dy] = [step.x * EDGE_OFFSET, step.y * EDGE_OFFSET];
     const shifted = { x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy };
@@ -131,7 +132,7 @@ function renderMarks(markLayer: HTMLElement, scene: Scene, unit: number): void {
     scene.selected && { at: scene.selected, className: "mark selected" },
   ].filter((m) => m !== null);
   pooled(markLayer, marks.length, div).forEach((el, i) => {
-    const { at, className } = marks[i];
+    const { at, className } = getRequiredItem(marks, i);
     placeCellBox(el, { x: at.x - HALF_CELL, y: at.y - HALF_CELL }, unit);
     el.className = className;
   });
@@ -140,7 +141,7 @@ function renderMarks(markLayer: HTMLElement, scene: Scene, unit: number): void {
 function renderBursts(burstLayer: HTMLElement, scene: Scene, unit: number): void {
   const border = Math.max(MIN_LINE_PX, BURST_WIDTH * unit);
   pooled(burstLayer, scene.bursts.length, div).forEach((el, i) => {
-    const burst = scene.bursts[i];
+    const burst = getRequiredItem(scene.bursts, i);
     const size = 2 * burst.radius * unit;
     el.style.cssText = `width:${size}px;height:${size}px;opacity:${burst.alpha};border:${border}px solid ${BURST_COLOUR};background:${BURST_FILL};transform:translate(${burst.x * unit - size / 2}px,${burst.y * unit - size / 2}px)`;
   });
@@ -148,7 +149,7 @@ function renderBursts(burstLayer: HTMLElement, scene: Scene, unit: number): void
 
 function renderPopups(popupLayer: HTMLElement, scene: Scene, unit: number): void {
   pooled(popupLayer, scene.popups.length, div).forEach((el, i) => {
-    const popup = scene.popups[i];
+    const popup = getRequiredItem(scene.popups, i);
     el.textContent = popup.text;
     el.style.cssText = `font-size:${POPUP_FONT * unit}px;opacity:${popup.alpha};transform:translate(-50%,-50%) translate(${popup.x * unit}px,${popup.y * unit}px);color:${GLOW_COLOUR}`;
   });
@@ -156,7 +157,7 @@ function renderPopups(popupLayer: HTMLElement, scene: Scene, unit: number): void
 
 function renderSprites(spriteLayer: HTMLElement, sprites: TileSprite[], unit: number): void {
   pooled(spriteLayer, sprites.length, tileElement).forEach((img, i) => {
-    placeSprite(img, sprites[i], unit);
+    placeSprite(img, getRequiredItem(sprites, i), unit);
   });
 }
 
@@ -180,7 +181,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
       renderSprites(layers.tiles, scene.tiles, unit);
       const thickness = Math.max(MIN_LINE_PX, BORDER_WIDTH * unit);
       pooled(layers.borders, scene.borders.length, div).forEach((el, i) => {
-        placeSegment(el, scene.borders[i], { unit, thickness });
+        placeSegment(el, getRequiredItem(scene.borders, i), { unit, thickness });
       });
       renderMarks(layers.marks, scene, unit);
       renderBursts(layers.bursts, scene, unit);

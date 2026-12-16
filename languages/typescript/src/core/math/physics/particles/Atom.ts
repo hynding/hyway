@@ -14,9 +14,6 @@ export class Atom {
   public electrons: Uint8Array = new Uint8Array(0);
 
   get valenceElectrons(): number {
-    if (this.electrons.length === 0) {
-      return 0;
-    }
-    return this.electrons[this.electrons.length - 1];
+    return this.electrons[this.electrons.length - 1] ?? 0;
   }
 }

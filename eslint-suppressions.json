@@ -72,14 +72,6 @@
       "count": 9
     }
   },
-  "languages/typescript/src/core/data-structures/arrays/getMergedLine.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    }
-  },
   "languages/typescript/src/core/data-structures/arrays/getMergedLineArray.ts": {
     "hyway/one-export-per-file": {
       "count": 1
@@ -98,9 +90,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
     },
     "no-console": {
@@ -127,9 +116,6 @@
   },
   "languages/typescript/src/core/data-structures/trees/getStringTreeFromArray.ts": {
     "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
     "@typescript-eslint/prefer-nullish-coalescing": {
@@ -178,9 +164,6 @@
   },
   "languages/typescript/src/core/math/geometry/isDirectionQueueable.ts": {
     "@typescript-eslint/max-params": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
     }
   },
@@ -486,7 +469,7 @@
   },
   "languages/typescript/src/web/dom-helpers/buildElement.ts": {
     "@typescript-eslint/strict-boolean-expressions": {
-      "count": 2
+      "count": 1
     }
   },
   "languages/typescript/src/web/dom-helpers/canvas/Canvas.ts": {
@@ -536,9 +519,6 @@
     }
   },
   "languages/typescript/src/web/input/bindDirectionInput.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
     },
