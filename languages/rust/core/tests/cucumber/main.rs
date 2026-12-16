@@ -1,3 +1,14 @@
+//! Cucumber runner for the `@rust` scenarios in `features/library`.
+#![expect(
+    clippy::needless_pass_by_value,
+    clippy::too_many_arguments,
+    reason = "cucumber passes each captured value as its own owned step argument"
+)]
+#![expect(
+    clippy::expect_used,
+    reason = "a failed expectation is how a step reports a failed scenario"
+)]
+
 mod steps;
 mod world;
 
@@ -16,7 +27,12 @@ async fn main() {
         .fail_on_skipped()
         .filter_run(FEATURES, |feature, rule, scenario| {
             let rule_tags = rule.into_iter().flat_map(|r| r.tags.iter());
-            feature.tags.iter().chain(rule_tags).chain(scenario.tags.iter()).any(|t| t == LANGUAGE_TAG)
+            feature
+                .tags
+                .iter()
+                .chain(rule_tags)
+                .chain(scenario.tags.iter())
+                .any(|t| t == LANGUAGE_TAG)
         })
         .await;
 }

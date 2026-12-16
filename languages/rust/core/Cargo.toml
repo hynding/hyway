@@ -5,6 +5,26 @@ edition = "2021"
 description = "Dependency-free core utilities (Rust counterpart of hyway/core)"
 license = "MIT"
 
+# Keep in step with [workspace.lints] in games/Cargo.toml; thresholds are in /clippy.toml.
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+unused_qualifications = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+# Exceptions use #[expect(lint, reason = "...")], which fails once the exception is no longer needed.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
 [dev-dependencies]
 cucumber = "0.23"
 futures = "0.3"

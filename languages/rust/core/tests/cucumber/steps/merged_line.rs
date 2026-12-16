@@ -10,7 +10,10 @@ fn game_line(world: &mut CoreWorld, line: String) {
 
 #[when("I merge the game line")]
 fn merge_game_line(world: &mut CoreWorld) {
-    world.merged = merged_line(&world.line, |a, b| a == b, |a, b| a + b).into_iter().map(|e| e.value).collect();
+    world.merged = merged_line(&world.line, |a, b| a == b, |a, b| a + b)
+        .into_iter()
+        .map(|e| e.value)
+        .collect();
 }
 
 #[then(expr = "the merged game line should be {string}")]

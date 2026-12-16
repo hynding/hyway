@@ -8,6 +8,9 @@ name = "game_runner"
 path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
+[lints]
+workspace = true
+
 [dependencies]
 hyway-core = { path = "../../../languages/rust/core" }
 wasm-bindgen = { version = "0.2", optional = true }
