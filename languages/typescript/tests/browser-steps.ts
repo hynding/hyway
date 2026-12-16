@@ -34,7 +34,10 @@ Given("the following HTML", function (this: LibraryWorld, html: string) {
     window: dom.window,
     document: dom.window.document,
     Node: dom.window.Node,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
     DOMParser: dom.window.DOMParser,
+    customElements: dom.window.customElements,
   });
 });
 

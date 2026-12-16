@@ -3,6 +3,7 @@ import type { JSDOM } from "jsdom";
 import type { Animation } from "@/core/animation/Animation";
 import type { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
 import type { Direction } from "@/core/math/geometry/Direction";
+import type { Iteration } from "@/web/components/directives/Iteration";
 import type { NodeChild } from "@/web/renderers/NodeRenderer";
 
 /** A float table row: the values to combine and the expected answer. */
@@ -41,6 +42,11 @@ export class LibraryWorld extends World {
   dom: JSDOM | undefined;
   template: NodeChild[] | undefined;
   container: Element | undefined;
+  /** The component element a scenario added to the page. */
+  element: HTMLElement | undefined;
+  /** Template files the scenario's fetch serves, by path. */
+  files = new Map<string, string>();
+  iteration: Iteration | undefined;
   /** What an attempted action returned, or the error it threw. */
   result: unknown;
   error: unknown;
