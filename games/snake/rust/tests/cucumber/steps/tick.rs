@@ -76,5 +76,5 @@ fn events_should_include(world: &mut SnakeWorld, name: String) {
 
 #[then("there should be no events")]
 fn no_events(world: &mut SnakeWorld) {
-    assert!(world.events.is_empty());
+    assert_eq!(world.events, [] as [game_snake::Event; 0]);
 }
