@@ -52,6 +52,9 @@ jobs:
           (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json)
           (cd games && npm install --ignore-scripts)
 
+      - name: Lint rule scenarios (@lint)
+        run: npm run test:lint-rules
+
       - name: ESLint and Prettier
         run: npm run lint
 

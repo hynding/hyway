@@ -4,34 +4,44 @@ import path from "node:path";
 
 const MESSAGE_ID = "fileName";
 
-function getFirstExportedName(node) {
-  if (node.declaration?.type === "VariableDeclaration")
-    return node.declaration.declarations[0]?.id.name ?? null;
-  if (node.declaration?.id) return node.declaration.id.name;
-  return node.specifiers?.[0]?.exported.name ?? null;
+/** Every name one `export` statement adds (`export const a = 1, b = 2` adds two). */
+function getExportedNames(node) {
+  const { declaration } = node;
+  if (declaration?.type === "VariableDeclaration") {
+    return declaration.declarations
+      .map((declarator) => declarator.id.name)
+      .filter((name) => name !== undefined);
+  }
+  if (declaration?.id) return [declaration.id.name];
+  return node.specifiers.map((specifier) => specifier.exported.name);
 }
 
 export const fileNameMatchesExport = {
   meta: {
     type: "suggestion",
-    docs: { description: "Name a file after the one item it exports." },
+    docs: { description: "Name a file after the item it exports." },
     schema: [],
     messages: {
       [MESSAGE_ID]:
-        "Name this file '{{expected}}' after its export '{{name}}', or move the export to a file of that name.",
+        "No export is named after this file. Rename the file to '{{expected}}' after its export '{{name}}', or move the export to a file of that name.",
     },
   },
   create(context) {
     const fileName = path.basename(context.filename).replace(/\.[cm]?tsx?$/, "");
-    let isChecked = false;
+    const exports = [];
     return {
       ExportNamedDeclaration(node) {
-        if (isChecked) return;
-        const name = getFirstExportedName(node);
-        if (name === null) return;
-        isChecked = true;
-        if (name === fileName) return;
-        context.report({ node, messageId: MESSAGE_ID, data: { name, expected: `${name}.ts` } });
+        for (const name of getExportedNames(node)) exports.push({ name, node });
+      },
+      "Program:exit"() {
+        const [first] = exports;
+        if (first === undefined) return;
+        if (exports.some(({ name }) => name === fileName)) return;
+        context.report({
+          node: first.node,
+          messageId: MESSAGE_ID,
+          data: { name: first.name, expected: `${first.name}.ts` },
+        });
       },
     };
   },

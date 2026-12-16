@@ -182,6 +182,7 @@ To refactor a project into small, tested, reusable pieces, follow `skills/hyway-
 ```sh
 # Lint and format check for all TypeScript and JavaScript (run from the repo root)
 npm install && npm run lint      # `npm run lint:fix` applies autofixes and Prettier
+npm run test:lint-rules          # cucumber scenarios tagged @lint for tools/lint (features/tools)
 
 # Rust lint and format (in languages/rust/core and in games)
 cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings

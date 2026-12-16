@@ -1,0 +1,6 @@
+default:
+  tags: "@lint"
+  paths:
+    - "features/tools/**/*.feature"
+  import:
+    - "tools/lint/steps/**/*.mjs"

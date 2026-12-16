@@ -8,9 +8,11 @@
     "lint:ts": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix . && prettier --write .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:lint-rules": "cucumber-js --config tools/lint/cucumber.yaml"
   },
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.0",
     "eslint": "^10.0.0",

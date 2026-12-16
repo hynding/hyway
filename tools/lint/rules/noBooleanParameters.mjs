@@ -2,15 +2,43 @@
 
 const MESSAGE_ID = "booleanParameter";
 
-function getParameterName(parameter) {
-  const target = parameter.type === "AssignmentPattern" ? parameter.left : parameter;
-  return target.type === "Identifier" ? target.name : null;
+/** Type nodes that may sit beside `boolean` in a flag's union (`flag?: boolean | undefined`). */
+const NULLISH_TYPES = new Set(["TSUndefinedKeyword", "TSNullKeyword"]);
+
+function isBooleanLiteralType(typeNode) {
+  return typeNode.type === "TSLiteralType" && typeof typeNode.literal.value === "boolean";
+}
+
+/** True for `boolean`, `true | false`, and either with `undefined` or `null` beside it. */
+function isBooleanType(typeNode) {
+  if (typeNode.type === "TSBooleanKeyword") return true;
+  if (typeNode.type !== "TSUnionType") return false;
+  const members = typeNode.types.filter((member) => !NULLISH_TYPES.has(member.type));
+  if (members.length === 0) return false;
+  if (members.every((member) => member.type === "TSBooleanKeyword")) return true;
+  return members.every(isBooleanLiteralType);
+}
+
+function getTarget(parameter) {
+  if (parameter.type === "AssignmentPattern") return parameter.left;
+  if (parameter.type === "TSParameterProperty") return getTarget(parameter.parameter);
+  return parameter;
 }
 
 function isBooleanTyped(parameter) {
-  const target = parameter.type === "AssignmentPattern" ? parameter.left : parameter;
-  if (target.typeAnnotation?.typeAnnotation.type === "TSBooleanKeyword") return true;
+  const typeNode = getTarget(parameter).typeAnnotation?.typeAnnotation;
+  if (typeNode !== undefined) return isBooleanType(typeNode);
   return parameter.type === "AssignmentPattern" && typeof parameter.right.value === "boolean";
+}
+
+function getParameterName(parameter) {
+  const target = getTarget(parameter);
+  return target.type === "Identifier" ? target.name : "parameter";
+}
+
+/** A setter takes exactly one value by definition, so a boolean setter is not a flag. */
+function isSetter(node) {
+  return node.parent?.type === "MethodDefinition" && node.parent.kind === "set";
 }
 
 export const noBooleanParameters = {
@@ -25,12 +53,13 @@ export const noBooleanParameters = {
   },
   create(context) {
     function checkParameters(node) {
+      if (isSetter(node)) return;
       for (const parameter of node.params) {
         if (!isBooleanTyped(parameter)) continue;
         context.report({
           node: parameter,
           messageId: MESSAGE_ID,
-          data: { name: getParameterName(parameter) ?? "parameter" },
+          data: { name: getParameterName(parameter) },
         });
       }
     }
@@ -38,6 +67,9 @@ export const noBooleanParameters = {
       FunctionDeclaration: checkParameters,
       FunctionExpression: checkParameters,
       ArrowFunctionExpression: checkParameters,
+      TSDeclareFunction: checkParameters,
+      TSEmptyBodyFunctionExpression: checkParameters,
+      TSMethodSignature: checkParameters,
     };
   },
 };

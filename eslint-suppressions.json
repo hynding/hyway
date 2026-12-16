@@ -650,9 +650,6 @@
     }
   },
   "languages/typescript/src/core/data-structures/arrays/getMergedLineArray.ts": {
-    "hyway/file-name-matches-export": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 1
     }
@@ -683,9 +680,6 @@
     }
   },
   "languages/typescript/src/core/data-structures/grids/getSteppedPoint.ts": {
-    "hyway/file-name-matches-export": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 1
     }
@@ -714,9 +708,6 @@
       "count": 4
     },
     "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
-    "hyway/file-name-matches-export": {
       "count": 1
     },
     "hyway/one-export-per-file": {
@@ -748,9 +739,6 @@
       "count": 3
     },
     "complexity": {
-      "count": 1
-    },
-    "hyway/file-name-matches-export": {
       "count": 1
     },
     "hyway/one-export-per-file": {
@@ -915,9 +903,6 @@
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 3
     },
-    "hyway/file-name-matches-export": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 2
     },
@@ -979,9 +964,6 @@
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 8
-    },
-    "hyway/file-name-matches-export": {
-      "count": 1
     },
     "hyway/one-export-per-file": {
       "count": 1
@@ -1163,9 +1145,6 @@
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 4
     },
-    "hyway/file-name-matches-export": {
-      "count": 1
-    },
     "hyway/no-boolean-parameters": {
       "count": 1
     },
@@ -1187,9 +1166,6 @@
       "count": 1
     },
     "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
-    "hyway/file-name-matches-export": {
       "count": 1
     },
     "hyway/one-export-per-file": {
@@ -1220,9 +1196,6 @@
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 5
-    },
-    "hyway/file-name-matches-export": {
-      "count": 1
     },
     "hyway/one-export-per-file": {
       "count": 1
@@ -1261,9 +1234,6 @@
     "complexity": {
       "count": 1
     },
-    "hyway/file-name-matches-export": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 4
     },
@@ -1285,9 +1255,6 @@
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 2
-    },
-    "hyway/file-name-matches-export": {
-      "count": 1
     },
     "hyway/one-export-per-file": {
       "count": 1
