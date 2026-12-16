@@ -1,4 +1,12 @@
-import { BORDER_COLOUR, BURST_COLOUR, BURST_FILL, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
+import {
+  BORDER_COLOUR,
+  BURST_COLOUR,
+  BURST_FILL,
+  GLOW_COLOUR,
+  SIDE_COLOURS,
+  assetUrl,
+  tileImage,
+} from "../assets.ts";
 import { outward } from "../layout.ts";
 import type { Scene, SceneRenderer, Segment, TileSprite } from "../scene.ts";
 
@@ -71,41 +79,68 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
       if (key !== cellKey) {
         cellKey = key;
         const cells = pooled(cellLayer, board.width * board.height, () => layer(cellLayer, "cell"));
-        cells.forEach((cell, i) => placeCellBox(cell, board.x + (i % board.width), board.y + Math.floor(i / board.width), unit));
+        cells.forEach((cell, i) =>
+          placeCellBox(
+            cell,
+            board.x + (i % board.width),
+            board.y + Math.floor(i / board.width),
+            unit,
+          ),
+        );
       }
 
       const edgeThickness = Math.max(3, 0.12 * unit);
-      pooled(edgeLayer, scene.edges.length, () => document.createElement("div")).forEach((el, i) => {
-        const edge = scene.edges[i];
-        const step = outward(edge.side);
-        const [dx, dy] = [step.x * EDGE_OFFSET, step.y * EDGE_OFFSET];
-        placeSegment(el, { x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy }, unit, edgeThickness);
-        el.style.background = SIDE_COLOURS[edge.side];
-      });
+      pooled(edgeLayer, scene.edges.length, () => document.createElement("div")).forEach(
+        (el, i) => {
+          const edge = scene.edges[i];
+          const step = outward(edge.side);
+          const [dx, dy] = [step.x * EDGE_OFFSET, step.y * EDGE_OFFSET];
+          placeSegment(
+            el,
+            { x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy },
+            unit,
+            edgeThickness,
+          );
+          el.style.background = SIDE_COLOURS[edge.side];
+        },
+      );
 
-      pooled(incomingLayer, scene.incoming.length, tileElement).forEach((img, i) => placeSprite(img, scene.incoming[i], unit));
-      pooled(tileLayer, scene.tiles.length, tileElement).forEach((img, i) => placeSprite(img, scene.tiles[i], unit));
+      pooled(incomingLayer, scene.incoming.length, tileElement).forEach((img, i) =>
+        placeSprite(img, scene.incoming[i], unit),
+      );
+      pooled(tileLayer, scene.tiles.length, tileElement).forEach((img, i) =>
+        placeSprite(img, scene.tiles[i], unit),
+      );
 
       const borderThickness = Math.max(2, 0.07 * unit);
-      pooled(borderLayer, scene.borders.length, () => document.createElement("div")).forEach((el, i) => placeSegment(el, scene.borders[i], unit, borderThickness));
+      pooled(borderLayer, scene.borders.length, () => document.createElement("div")).forEach(
+        (el, i) => placeSegment(el, scene.borders[i], unit, borderThickness),
+      );
 
-      const marks = [scene.cursor && { at: scene.cursor, className: "mark cursor" }, scene.selected && { at: scene.selected, className: "mark selected" }].filter((m) => m !== null);
+      const marks = [
+        scene.cursor && { at: scene.cursor, className: "mark cursor" },
+        scene.selected && { at: scene.selected, className: "mark selected" },
+      ].filter((m) => m !== null);
       pooled(markLayer, marks.length, () => document.createElement("div")).forEach((el, i) => {
         placeCellBox(el, marks[i].at.x - 0.5, marks[i].at.y - 0.5, unit);
         el.className = marks[i].className;
       });
 
-      pooled(burstLayer, scene.bursts.length, () => document.createElement("div")).forEach((el, i) => {
-        const burst = scene.bursts[i];
-        const size = 2 * burst.radius * unit;
-        el.style.cssText = `width:${size}px;height:${size}px;opacity:${burst.alpha};border:${Math.max(2, 0.08 * unit)}px solid ${BURST_COLOUR};background:${BURST_FILL};transform:translate(${burst.x * unit - size / 2}px,${burst.y * unit - size / 2}px)`;
-      });
+      pooled(burstLayer, scene.bursts.length, () => document.createElement("div")).forEach(
+        (el, i) => {
+          const burst = scene.bursts[i];
+          const size = 2 * burst.radius * unit;
+          el.style.cssText = `width:${size}px;height:${size}px;opacity:${burst.alpha};border:${Math.max(2, 0.08 * unit)}px solid ${BURST_COLOUR};background:${BURST_FILL};transform:translate(${burst.x * unit - size / 2}px,${burst.y * unit - size / 2}px)`;
+        },
+      );
 
-      pooled(popupLayer, scene.popups.length, () => document.createElement("div")).forEach((el, i) => {
-        const popup = scene.popups[i];
-        el.textContent = popup.text;
-        el.style.cssText = `font-size:${0.5 * unit}px;opacity:${popup.alpha};transform:translate(-50%,-50%) translate(${popup.x * unit}px,${popup.y * unit}px);color:${GLOW_COLOUR}`;
-      });
+      pooled(popupLayer, scene.popups.length, () => document.createElement("div")).forEach(
+        (el, i) => {
+          const popup = scene.popups[i];
+          el.textContent = popup.text;
+          el.style.cssText = `font-size:${0.5 * unit}px;opacity:${popup.alpha};transform:translate(-50%,-50%) translate(${popup.x * unit}px,${popup.y * unit}px);color:${GLOW_COLOUR}`;
+        },
+      );
       borderLayer.style.setProperty("--border-colour", BORDER_COLOUR);
     },
   };

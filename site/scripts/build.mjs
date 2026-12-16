@@ -7,7 +7,14 @@ import { collectFeatures, featureStats, featuresPage } from "./lib/features.mjs"
 import { collectGames, gamePage, gamesIndexPage, publishGames } from "./lib/games.mjs";
 import { badge, page } from "./lib/layout.mjs";
 import {
-  collectRustApi, collectTypeScriptApi, languagesIndexPage, parityMatrix, readCargo, readTypeScriptReadme, rustPage, typescriptPage,
+  collectRustApi,
+  collectTypeScriptApi,
+  languagesIndexPage,
+  parityMatrix,
+  readCargo,
+  readTypeScriptReadme,
+  rustPage,
+  typescriptPage,
 } from "./lib/languages.mjs";
 import { distDir, esc, siteRoot, url, write } from "./lib/util.mjs";
 
@@ -31,7 +38,10 @@ const docs = collectDocs();
 const emit = (path, spec) => write(path, page(spec));
 emit("features/index.html", featuresPage(features));
 emit("languages/index.html", languagesIndexPage({ tsModules, rustModules, parity }));
-emit("languages/typescript/index.html", typescriptPage({ modules: tsModules, readme: readTypeScriptReadme() }));
+emit(
+  "languages/typescript/index.html",
+  typescriptPage({ modules: tsModules, readme: readTypeScriptReadme() }),
+);
 emit("languages/rust/index.html", rustPage({ modules: rustModules, cargo: readCargo() }));
 emit("games/index.html", gamesIndexPage(games));
 for (const game of games) emit(`games/${game.id}/index.html`, gamePage(game));
@@ -42,14 +52,30 @@ for (const doc of docs) emit(`docs/${doc.id}/index.html`, docPage(doc));
 const tsCount = tsModules.reduce((n, m) => n + m.items.length, 0);
 const rustCount = rustModules.reduce((n, m) => n + m.items.length, 0);
 const sections = [
-  ["features/", "Features", `${stats.scenarios} cucumber scenarios across ${stats.features} features, run live at build time.`, badge(`${stats.passed} passing`, "success")],
-  ["languages/", "Languages", "TypeScript and Rust APIs with a parity matrix of shared primitives.", badge(`${tsCount} TS exports`, "accent") + badge(`${rustCount} Rust items`, "accent")],
-  ["games/", "Games", "2048 and Snake: one logic layer per language, many renderers.", badge(`${games.length} games`)],
+  [
+    "features/",
+    "Features",
+    `${stats.scenarios} cucumber scenarios across ${stats.features} features, run live at build time.`,
+    badge(`${stats.passed} passing`, "success"),
+  ],
+  [
+    "languages/",
+    "Languages",
+    "TypeScript and Rust APIs with a parity matrix of shared primitives.",
+    badge(`${tsCount} TS exports`, "accent") + badge(`${rustCount} Rust items`, "accent"),
+  ],
+  [
+    "games/",
+    "Games",
+    "2048 and Snake: one logic layer per language, many renderers.",
+    badge(`${games.length} games`),
+  ],
   ["docs/", "Docs", "The repository's Markdown, rendered.", badge(`${docs.length} documents`)],
 ];
 emit("index.html", {
   title: "hyway",
-  description: "An intentionally dependency-free monorepo of common functionality: features, games and languages.",
+  description:
+    "An intentionally dependency-free monorepo of common functionality: features, games and languages.",
   body: `
 <section class="hero" aria-labelledby="hero-title">
   <p class="eyebrow" style="color:rgb(255 255 255 / .8)">Dependency-free monorepo</p>
@@ -68,6 +94,12 @@ emit("index.html", {
 ${sections.map(([href, title, text, meta]) => `  <li><a class="card" href="${url(href)}"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="card__meta">${meta}</div></a></li>`).join("\n")}
 </ul>`,
 });
-write("404.html", page({ title: "Not found", body: `<h1>Page not found</h1><p><a href="${url()}">Back to the home page</a></p>` }));
+write(
+  "404.html",
+  page({
+    title: "Not found",
+    body: `<h1>Page not found</h1><p><a href="${url()}">Back to the home page</a></p>`,
+  }),
+);
 
 console.log(`Site built: ${distDir}`);

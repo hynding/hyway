@@ -22,7 +22,11 @@ function isOnBoard(point: GridPoint, snapshot: Snapshot): boolean {
 }
 
 /** Wires input, the settings form, the animation loop, HUD and overlay to an engine and renderer. */
-export function startGame(engine: Engine, renderer: SceneRenderer, initial: { settings: Settings; problem: string | null }): void {
+export function startGame(
+  engine: Engine,
+  renderer: SceneRenderer,
+  initial: { settings: Settings; problem: string | null },
+): void {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const stage = $("stage");
   const overlay = $("overlay");
@@ -118,7 +122,16 @@ export function startGame(engine: Engine, renderer: SceneRenderer, initial: { se
   fitStage();
   const frame = (nowMs: number) => {
     animation = advanced(animation, nowMs);
-    renderer.render(buildScene({ snapshot, animation, nowMs, selected, cursor, showIncoming: settings.showIncoming }));
+    renderer.render(
+      buildScene({
+        snapshot,
+        animation,
+        nowMs,
+        selected,
+        cursor,
+        showIncoming: settings.showIncoming,
+      }),
+    );
     updateHud();
     requestAnimationFrame(frame);
   };

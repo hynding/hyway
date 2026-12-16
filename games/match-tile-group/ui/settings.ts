@@ -75,7 +75,8 @@ export function settingsFromQuery(search: string): { settings: Settings; problem
 /** The page's query string for these settings, keeping its other parameters (such as the engine). */
 export function settingsQuery(settings: Settings, search: string): string {
   const params = new URLSearchParams(search);
-  for (const [key, value] of new URLSearchParams(optionsQuery(settings.options))) params.set(key, value);
+  for (const [key, value] of new URLSearchParams(optionsQuery(settings.options)))
+    params.set(key, value);
   params.set("incoming", settings.showIncoming ? "1" : "0");
   return `?${params.toString().replaceAll("%2C", ",")}`;
 }

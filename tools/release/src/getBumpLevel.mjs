@@ -6,5 +6,9 @@ const LEVEL_ORDER = [null, "patch", "minor", "major"];
 export function getBumpLevel(messages) {
   return messages
     .map(getCommitBumpLevel)
-    .reduce((highest, level) => (LEVEL_ORDER.indexOf(level) > LEVEL_ORDER.indexOf(highest) ? level : highest), null);
+    .reduce(
+      (highest, level) =>
+        LEVEL_ORDER.indexOf(level) > LEVEL_ORDER.indexOf(highest) ? level : highest,
+      null,
+    );
 }

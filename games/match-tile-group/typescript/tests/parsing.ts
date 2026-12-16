@@ -70,7 +70,9 @@ function parseOption(name: string, value: string): Options {
 
 /** Reads a two-column table of canonical option names and values. */
 export function parseOptions(table: DataTable): Options {
-  return table.raw().reduce<Options>((options, [name, value]) => ({ ...options, ...parseOption(name, value) }), {});
+  return table
+    .raw()
+    .reduce<Options>((options, [name, value]) => ({ ...options, ...parseOption(name, value) }), {});
 }
 
 /**
@@ -83,7 +85,10 @@ export function scriptedRandom(letters: string, tileKinds: number): Rng {
   return () => values[next++ % values.length];
 }
 
-const OVER_REASONS: Record<OverReason, string> = { outOfMoves: "out of moves", noMatches: "no matches" };
+const OVER_REASONS: Record<OverReason, string> = {
+  outOfMoves: "out of moves",
+  noMatches: "no matches",
+};
 
 export function formatOverReason(reason: OverReason | null): string {
   return reason === null ? "none" : OVER_REASONS[reason];

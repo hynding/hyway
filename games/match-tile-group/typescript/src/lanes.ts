@@ -22,14 +22,22 @@ export function cellSide(point: GridPoint, shape: BoardShape): Side {
   let nearest: Side | null = null;
   for (const side of SIDES) {
     if (!shape.sides.includes(side)) continue;
-    if (nearest === null || distanceToSide(point, side, shape) < distanceToSide(point, nearest, shape)) nearest = side;
+    if (
+      nearest === null ||
+      distanceToSide(point, side, shape) < distanceToSide(point, nearest, shape)
+    )
+      nearest = side;
   }
   if (nearest === null) throw new RangeError("sides must name at least one side");
   return nearest;
 }
 
 /** The cell `index` steps in from a side's edge along a line; negative indices are outside the board. */
-export function lanePoint(lane: Pick<Lane, "side" | "line">, index: number, shape: Pick<BoardShape, "width" | "height">): GridPoint {
+export function lanePoint(
+  lane: Pick<Lane, "side" | "line">,
+  index: number,
+  shape: Pick<BoardShape, "width" | "height">,
+): GridPoint {
   const { side, line } = lane;
   switch (side) {
     case "top":

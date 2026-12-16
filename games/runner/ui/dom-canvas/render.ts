@@ -50,7 +50,17 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
       if (!img) continue;
       const frameWidth = img.naturalWidth / sheet.frameCount;
       const { frame, left, top, width, height } = placement;
-      ctx.drawImage(img, frame * frameWidth, 0, frameWidth, img.naturalHeight, left, top, width, height);
+      ctx.drawImage(
+        img,
+        frame * frameWidth,
+        0,
+        frameWidth,
+        img.naturalHeight,
+        left,
+        top,
+        width,
+        height,
+      );
     }
   };
 

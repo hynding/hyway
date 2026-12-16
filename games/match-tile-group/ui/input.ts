@@ -30,7 +30,10 @@ function isNeighbour(a: GridPoint, b: GridPoint): boolean {
  * What a tap on a cell does with the current selection: selects it, clears the selection when it is
  * tapped again, or asks to swap when it is the selection's neighbour.
  */
-export function tapped(selected: GridPoint | null, cell: GridPoint): { selected: GridPoint | null; swap: [GridPoint, GridPoint] | null } {
+export function tapped(
+  selected: GridPoint | null,
+  cell: GridPoint,
+): { selected: GridPoint | null; swap: [GridPoint, GridPoint] | null } {
   if (selected && isSame(selected, cell)) return { selected: null, swap: null };
   if (selected && isNeighbour(selected, cell)) return { selected: null, swap: [selected, cell] };
   return { selected: cell, swap: null };
@@ -49,7 +52,11 @@ export interface PointerHandlers {
 }
 
 /** Turns taps and drags on the stage into cells (in board coordinates) and swipe directions. */
-export function bindPointerInput(stage: HTMLElement, view: () => ViewSize, handlers: PointerHandlers): void {
+export function bindPointerInput(
+  stage: HTMLElement,
+  view: () => ViewSize,
+  handlers: PointerHandlers,
+): void {
   let start: { x: number; y: number; cell: GridPoint } | null = null;
   const toView = (e: PointerEvent) => {
     const rect = stage.getBoundingClientRect();

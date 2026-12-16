@@ -39,7 +39,11 @@ function packedLane(tiles: (Tile | null)[], lane: Lane, width: number): Drop[] {
  * Packs each lane's tiles away from its side's edge and fills the gap from the edge: the lane's incoming
  * tile goes deepest, and a fresh random tile queues behind each one that enters.
  */
-export function refilled(settling: Settling, options: Required<Options>, random: Rng): Settling & { drops: Drop[] } {
+export function refilled(
+  settling: Settling,
+  options: Required<Options>,
+  random: Rng,
+): Settling & { drops: Drop[] } {
   const { width } = settling.board;
   const tiles = [...settling.board.tiles];
   const incoming = [...settling.incoming];

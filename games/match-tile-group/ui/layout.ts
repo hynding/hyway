@@ -42,12 +42,20 @@ export function outward(side: Side): GridPoint {
 }
 
 /** Where a lane's next tile waits: the cell just outside the board, beyond the lane's edge. */
-export function incomingCell(side: Side, line: number, size: { width: number; height: number }): GridPoint {
+export function incomingCell(
+  side: Side,
+  line: number,
+  size: { width: number; height: number },
+): GridPoint {
   return lanePoint({ side, line }, -1, size);
 }
 
 /** How far a cell is from its side's edge (0 at the edge). */
-export function depthFromEdge(point: GridPoint, side: Side, size: { width: number; height: number }): number {
+export function depthFromEdge(
+  point: GridPoint,
+  side: Side,
+  size: { width: number; height: number },
+): number {
   switch (side) {
     case "top":
       return point.y;

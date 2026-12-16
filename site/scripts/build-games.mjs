@@ -16,7 +16,8 @@ const WASM_TARGET = "wasm32-unknown-unknown";
 const library = join(repoRoot, "languages/typescript");
 const games = join(repoRoot, "games");
 
-const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: "inherit", shell: IS_WINDOWS });
+const run = (cmd, args, cwd) =>
+  execFileSync(cmd, args, { cwd, stdio: "inherit", shell: IS_WINDOWS });
 
 /** A command's stdout, or null when it is missing or fails. */
 function output(cmd, args) {
@@ -34,7 +35,8 @@ function lockedWasmBindgenVersion() {
 function wasmBlocker() {
   if (output("cargo", ["--version"]) === null) return "cargo is not installed";
   const targets = output("rustup", ["target", "list", "--installed"]);
-  if (targets !== null && !targets.includes(WASM_TARGET)) return `run: rustup target add ${WASM_TARGET}`;
+  if (targets !== null && !targets.includes(WASM_TARGET))
+    return `run: rustup target add ${WASM_TARGET}`;
   const wanted = lockedWasmBindgenVersion();
   const installed = output("wasm-bindgen", ["--version"])?.match(/\d+\.\d+\.\d+/)?.[0];
   if (!installed) return `run: cargo install wasm-bindgen-cli --version ${wanted} --locked`;
@@ -50,7 +52,10 @@ run(NPX, ["tsc", "-b", "tsconfig.esm.json", "--force"], library);
 run(NPM, ["install"], games);
 
 const blocker = wasmBlocker();
-if (blocker) console.warn(`\nSkipping the Rust (wasm) engines: ${blocker}\nBuilding the TypeScript engines only.\n`);
+if (blocker)
+  console.warn(
+    `\nSkipping the Rust (wasm) engines: ${blocker}\nBuilding the TypeScript engines only.\n`,
+  );
 const scripts = Object.keys(JSON.parse(readFileSync(join(games, "package.json"), "utf8")).scripts);
 for (const script of scripts.filter((name) => name.startsWith(BUILD_UI_PREFIX))) {
   run(NPM, ["run", script, ...(blocker ? ["--", "--skip-wasm"] : [])], games);

@@ -38,9 +38,11 @@ export function createDomRenderer(root: HTMLElement): BoardRenderer {
 
   return {
     render(snapshot: Snapshot) {
-      if (snapshot.width !== width || snapshot.height !== height) buildCells(snapshot.width, snapshot.height);
+      if (snapshot.width !== width || snapshot.height !== height)
+        buildCells(snapshot.width, snapshot.height);
       const items: HTMLElement[] = [];
-      if (snapshot.food) items.push(sprite(assetUrl(ASSETS.food), "cell", snapshot.food.x, snapshot.food.y));
+      if (snapshot.food)
+        items.push(sprite(assetUrl(ASSETS.food), "cell", snapshot.food.x, snapshot.food.y));
       snapshot.snake.forEach((p, i) => {
         const head = i === 0;
         const el = sprite(assetUrl(head ? ASSETS.head : ASSETS.body), "cell", p.x, p.y);

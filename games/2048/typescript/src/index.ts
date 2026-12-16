@@ -117,7 +117,10 @@ export function fromGrid(grid: number[][], score = 0, options: Options = {}): Ga
 
 export function emptyCells(state: GameState): Position[] {
   const n = state.size;
-  return getUnoccupiedIndices(n * n, state.tiles.map((t) => t.row * n + t.col)).map((i) => ({
+  return getUnoccupiedIndices(
+    n * n,
+    state.tiles.map((t) => t.row * n + t.col),
+  ).map((i) => ({
     row: Math.floor(i / n),
     col: i % n,
   }));
@@ -143,10 +146,14 @@ export function slide(state: GameState, direction: Direction): MoveResult {
   // Maps (line, position along line) to board coordinates, leading edge first.
   const coord = (line: number, pos: number): Position => {
     switch (direction) {
-      case "left": return { row: line, col: pos };
-      case "right": return { row: line, col: n - 1 - pos };
-      case "up": return { row: pos, col: line };
-      case "down": return { row: n - 1 - pos, col: line };
+      case "left":
+        return { row: line, col: pos };
+      case "right":
+        return { row: line, col: n - 1 - pos };
+      case "up":
+        return { row: pos, col: line };
+      case "down":
+        return { row: n - 1 - pos, col: line };
     }
   };
   const byCell = new Map<number, Tile>(state.tiles.map((t) => [t.row * n + t.col, t]));
@@ -175,7 +182,13 @@ export function slide(state: GameState, direction: Direction): MoveResult {
         scoreGained += tile.value;
         events.push({ type: "move", id: a.id, from: { row: a.row, col: a.col }, to: dest });
         events.push({ type: "move", id: b.id, from: { row: b.row, col: b.col }, to: dest });
-        events.push({ type: "merge", ids: [a.id, b.id], into: tile.id, at: dest, value: tile.value });
+        events.push({
+          type: "merge",
+          ids: [a.id, b.id],
+          into: tile.id,
+          at: dest,
+          value: tile.value,
+        });
         moved = true;
       } else {
         tiles.push({ ...a, row: dest.row, col: dest.col });
@@ -197,7 +210,12 @@ export function slide(state: GameState, direction: Direction): MoveResult {
 }
 
 /** Full turn: slide, spawn a tile if anything changed, then update status. */
-export function move(state: GameState, direction: Direction, rng: Rng = Math.random, options: Options = {}): MoveResult {
+export function move(
+  state: GameState,
+  direction: Direction,
+  rng: Rng = Math.random,
+  options: Options = {},
+): MoveResult {
   if (state.status === "lost" || (state.status === "won" && !state.keepPlaying)) {
     return { state, moved: false, scoreGained: 0, events: [] };
   }

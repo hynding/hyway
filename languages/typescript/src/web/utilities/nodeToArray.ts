@@ -28,10 +28,10 @@ export const nodeToArray = (node: string | Node): NodeChild => {
           acc[attr.name] = attr.value;
           return acc;
         }, {} as NodeAttributes),
-        ...Array.from(element.childNodes, nodeToArray)
+        ...Array.from(element.childNodes, nodeToArray),
       ];
     default:
       // Comments, processing instructions, etc. have no template representation
       return null;
   }
-}
+};

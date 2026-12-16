@@ -1,0 +1,11 @@
+# Generated or vendored output; formatted by the tools that write it, if at all.
+**/dist/
+**/target/
+**/ui/wasm/
+**/package-lock.json
+**/Cargo.lock
+site/public/
+examples/
+# Markdown and feature files keep hand-wrapped tables and prose.
+**/*.md
+**/*.feature

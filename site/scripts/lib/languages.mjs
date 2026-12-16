@@ -4,7 +4,19 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { badge, breadcrumbs, pageHeader } from "./layout.mjs";
 import { renderMarkdown } from "./markdown.mjs";
-import { esc, read, repoRel, repoRoot, siteRoot, slug, sourceUrl, treeUrl, url, walk, words } from "./util.mjs";
+import {
+  esc,
+  read,
+  repoRel,
+  repoRoot,
+  siteRoot,
+  slug,
+  sourceUrl,
+  treeUrl,
+  url,
+  walk,
+  words,
+} from "./util.mjs";
 
 const TS_SRC = join(repoRoot, "languages/typescript/src");
 const RUST_SRC = join(repoRoot, "languages/rust/core/src");
@@ -24,7 +36,17 @@ function typedocModel() {
   const entries = ["core", "web", "node"].map((m) => join(TS_SRC, m, "index.ts"));
   execFileSync(
     join(siteRoot, "node_modules/.bin/typedoc"),
-    ["--tsconfig", join(siteRoot, "typedoc.tsconfig.json"), "--entryPoints", ...entries, "--json", out, "--skipErrorChecking", "--logLevel", "Error"],
+    [
+      "--tsconfig",
+      join(siteRoot, "typedoc.tsconfig.json"),
+      "--entryPoints",
+      ...entries,
+      "--json",
+      out,
+      "--skipErrorChecking",
+      "--logLevel",
+      "Error",
+    ],
     { cwd: siteRoot, stdio: "pipe" },
   );
   return JSON.parse(readFileSync(out, "utf8"));
@@ -33,28 +55,50 @@ function typedocModel() {
 function typeToString(t) {
   if (!t) return "unknown";
   switch (t.type) {
-    case "intrinsic": return t.name;
-    case "literal": return JSON.stringify(t.value);
-    case "reference": return t.name + (t.typeArguments?.length ? `<${t.typeArguments.map(typeToString).join(", ")}>` : "");
-    case "array": return `${typeToString(t.elementType)}[]`;
-    case "union": return t.types.map(typeToString).join(" | ");
-    case "intersection": return t.types.map(typeToString).join(" & ");
-    case "tuple": return `[${(t.elements ?? []).map(typeToString).join(", ")}]`;
-    case "typeOperator": return `${t.operator} ${typeToString(t.target)}`;
-    case "indexedAccess": return `${typeToString(t.objectType)}[${typeToString(t.indexType)}]`;
-    case "query": return `typeof ${typeToString(t.queryType)}`;
+    case "intrinsic":
+      return t.name;
+    case "literal":
+      return JSON.stringify(t.value);
+    case "reference":
+      return (
+        t.name +
+        (t.typeArguments?.length ? `<${t.typeArguments.map(typeToString).join(", ")}>` : "")
+      );
+    case "array":
+      return `${typeToString(t.elementType)}[]`;
+    case "union":
+      return t.types.map(typeToString).join(" | ");
+    case "intersection":
+      return t.types.map(typeToString).join(" & ");
+    case "tuple":
+      return `[${(t.elements ?? []).map(typeToString).join(", ")}]`;
+    case "typeOperator":
+      return `${t.operator} ${typeToString(t.target)}`;
+    case "indexedAccess":
+      return `${typeToString(t.objectType)}[${typeToString(t.indexType)}]`;
+    case "query":
+      return `typeof ${typeToString(t.queryType)}`;
     case "reflection": {
       const sig = t.declaration?.signatures?.[0];
-      if (sig) return `(${(sig.parameters ?? []).map(paramToString).join(", ")}) => ${typeToString(sig.type)}`;
-      const props = (t.declaration?.children ?? []).map((c) => `${c.name}${c.flags?.isOptional ? "?" : ""}: ${typeToString(c.type)}`);
+      if (sig)
+        return `(${(sig.parameters ?? []).map(paramToString).join(", ")}) => ${typeToString(sig.type)}`;
+      const props = (t.declaration?.children ?? []).map(
+        (c) => `${c.name}${c.flags?.isOptional ? "?" : ""}: ${typeToString(c.type)}`,
+      );
       return props.length ? `{ ${props.join("; ")} }` : "object";
     }
-    default: return "…";
+    default:
+      return "…";
   }
 }
 
-const paramToString = (p) => `${p.flags?.isRest ? "..." : ""}${p.name}${p.flags?.isOptional ? "?" : ""}: ${typeToString(p.type)}`;
-const commentText = (c) => (c?.summary ?? []).map((p) => p.text).join("").trim();
+const paramToString = (p) =>
+  `${p.flags?.isRest ? "..." : ""}${p.name}${p.flags?.isOptional ? "?" : ""}: ${typeToString(p.type)}`;
+const commentText = (c) =>
+  (c?.summary ?? [])
+    .map((p) => p.text)
+    .join("")
+    .trim();
 
 function describe(decl, moduleName) {
   const source = decl.sources?.[0];
@@ -74,17 +118,27 @@ function describe(decl, moduleName) {
   };
   if (decl.kind === 64 && sig) {
     item.signature = `${decl.name}(${(sig.parameters ?? []).map(paramToString).join(", ")}): ${typeToString(sig.type)}`;
-    item.params = (sig.parameters ?? []).map((p) => ({ name: p.name, type: typeToString(p.type), doc: commentText(p.comment), optional: Boolean(p.flags?.isOptional) }));
+    item.params = (sig.parameters ?? []).map((p) => ({
+      name: p.name,
+      type: typeToString(p.type),
+      doc: commentText(p.comment),
+      optional: Boolean(p.flags?.isOptional),
+    }));
   } else if (decl.kind === 128 || decl.kind === 256) {
     const ctor = decl.children?.find((c) => c.kind === 512)?.signatures?.[0];
-    item.signature = decl.kind === 128 ? `class ${decl.name}${ctor ? `(${(ctor.parameters ?? []).map(paramToString).join(", ")})` : ""}` : `interface ${decl.name}`;
+    item.signature =
+      decl.kind === 128
+        ? `class ${decl.name}${ctor ? `(${(ctor.parameters ?? []).map(paramToString).join(", ")})` : ""}`
+        : `interface ${decl.name}`;
     item.members = (decl.children ?? [])
       .filter((c) => c.kind !== 512 && !c.flags?.isPrivate && !c.flags?.isProtected)
       .map((c) => {
         const s = c.signatures?.[0];
         return {
           name: c.name,
-          text: s ? `${c.name}(${(s.parameters ?? []).map(paramToString).join(", ")}): ${typeToString(s.type)}` : `${c.name}${c.flags?.isOptional ? "?" : ""}: ${typeToString(c.type)}`,
+          text: s
+            ? `${c.name}(${(s.parameters ?? []).map(paramToString).join(", ")}): ${typeToString(s.type)}`
+            : `${c.name}${c.flags?.isOptional ? "?" : ""}: ${typeToString(c.type)}`,
           doc: commentText(c.comment) || commentText(s?.comment),
         };
       });
@@ -103,30 +157,47 @@ export function collectTypeScriptApi() {
   const modules = model.children.map((m) => ({
     name: m.name,
     importPath: m.name === "core" ? "hyway/core" : `hyway/${m.name}`,
-    items: (m.children ?? []).map((c) => describe(c, m.name)).sort((a, b) => a.name.localeCompare(b.name)),
+    items: (m.children ?? [])
+      .map((c) => describe(c, m.name))
+      .sort((a, b) => a.name.localeCompare(b.name)),
   }));
   return modules;
 }
 
 /** Public items of the Rust core crate, read from the source (`pub fn|struct|enum|trait|type`). */
 export function collectRustApi() {
-  const files = walk(RUST_SRC, (f) => f.endsWith(".rs") && !f.endsWith("mod.rs") && !f.endsWith("lib.rs"));
-  return files.map((file) => {
-    const text = read(file);
-    const rel = repoRel(file);
-    const modulePath = rel.replace(/^languages\/rust\/core\/src\//, "").replace(/\.rs$/, "").replace(/\//g, "::");
-    const items = [];
-    const lines = text.split("\n");
-    lines.forEach((line, i) => {
-      const m = line.match(/^pub\s+(fn|struct|enum|trait|type|const)\s+(\w+)(.*)$/);
-      if (!m) return;
-      const docs = [];
-      for (let j = i - 1; j >= 0 && /^\s*(\/\/\/|#\[)/.test(lines[j]); j--) if (lines[j].trim().startsWith("///")) docs.unshift(lines[j].replace(/^\s*\/\/\/ ?/, ""));
-      let sig = `${m[1]} ${m[2]}${m[3]}`.replace(/\s*\{.*$/, "").trim();
-      items.push({ kind: m[1], name: m[2], signature: sig, summary: docs.join(" ").trim(), line: i + 1 });
-    });
-    return { modulePath, file: rel, name: basename(file, ".rs"), items };
-  }).filter((m) => m.items.length);
+  const files = walk(
+    RUST_SRC,
+    (f) => f.endsWith(".rs") && !f.endsWith("mod.rs") && !f.endsWith("lib.rs"),
+  );
+  return files
+    .map((file) => {
+      const text = read(file);
+      const rel = repoRel(file);
+      const modulePath = rel
+        .replace(/^languages\/rust\/core\/src\//, "")
+        .replace(/\.rs$/, "")
+        .replace(/\//g, "::");
+      const items = [];
+      const lines = text.split("\n");
+      lines.forEach((line, i) => {
+        const m = line.match(/^pub\s+(fn|struct|enum|trait|type|const)\s+(\w+)(.*)$/);
+        if (!m) return;
+        const docs = [];
+        for (let j = i - 1; j >= 0 && /^\s*(\/\/\/|#\[)/.test(lines[j]); j--)
+          if (lines[j].trim().startsWith("///")) docs.unshift(lines[j].replace(/^\s*\/\/\/ ?/, ""));
+        let sig = `${m[1]} ${m[2]}${m[3]}`.replace(/\s*\{.*$/, "").trim();
+        items.push({
+          kind: m[1],
+          name: m[2],
+          signature: sig,
+          summary: docs.join(" ").trim(),
+          line: i + 1,
+        });
+      });
+      return { modulePath, file: rel, name: basename(file, ".rs"), items };
+    })
+    .filter((m) => m.items.length);
 }
 
 const normalise = (name) =>
@@ -139,20 +210,26 @@ const normalise = (name) =>
 /** Cross-language parity: match TypeScript exports with Rust items by normalised word set. */
 export function parityMatrix(tsModules, rustModules) {
   const rows = new Map();
-  const touch = (key, label) => rows.get(key) ?? rows.set(key, { label, ts: null, rust: null }).get(key);
+  const touch = (key, label) =>
+    rows.get(key) ?? rows.set(key, { label, ts: null, rust: null }).get(key);
   for (const item of tsModules.find((m) => m.name === "core")?.items ?? []) {
     if (!["function", "class", "type", "interface"].includes(item.kindLabel)) continue;
     const row = touch(normalise(item.name), item.name);
     row.ts = item.name;
   }
   for (const mod of rustModules) {
-    for (const item of mod.items.filter((i) => ["fn", "struct", "enum", "trait"].includes(i.kind))) {
+    for (const item of mod.items.filter((i) =>
+      ["fn", "struct", "enum", "trait"].includes(i.kind),
+    )) {
       const row = touch(normalise(item.name), item.name);
       row.rust = `${mod.modulePath}::${item.name}`;
       if (!row.ts) row.label = item.name;
     }
   }
-  return [...rows.values()].sort((a, b) => Number(!!b.ts && !!b.rust) - Number(!!a.ts && !!a.rust) || a.label.localeCompare(b.label));
+  return [...rows.values()].sort(
+    (a, b) =>
+      Number(!!b.ts && !!b.rust) - Number(!!a.ts && !!a.rust) || a.label.localeCompare(b.label),
+  );
 }
 
 const itemHtml = (item) => `
@@ -190,15 +267,30 @@ ${pageHeader({ eyebrow: "Languages", title: "One toolkit, two languages", lead: 
 ${parity.map((r) => `    <tr><th scope="row">${esc(r.label)}</th><td>${r.ts ? `<span class="yes" title="${esc(r.ts)}">✓</span>` : '<span class="no">–</span>'}</td><td>${r.rust ? `<span class="yes" title="${esc(r.rust)}">✓</span>` : '<span class="no">–</span>'}</td></tr>`).join("\n")}
   </tbody>
 </table></div>`;
-  return { title: "Languages", description: "TypeScript and Rust implementations in hyway.", active: "languages", body };
+  return {
+    title: "Languages",
+    description: "TypeScript and Rust implementations in hyway.",
+    active: "languages",
+    body,
+  };
 }
 
-const toc = (groups) => `<aside class="toc" aria-label="On this page">${groups
-  .map((g) => `<h2>${esc(g.title)}</h2><ul>${g.links.map((l) => `<li><a href="#${l.id}">${esc(l.label)}</a></li>`).join("")}</ul>`)
-  .join("")}</aside>`;
+const toc = (groups) =>
+  `<aside class="toc" aria-label="On this page">${groups
+    .map(
+      (g) =>
+        `<h2>${esc(g.title)}</h2><ul>${g.links.map((l) => `<li><a href="#${l.id}">${esc(l.label)}</a></li>`).join("")}</ul>`,
+    )
+    .join("")}</aside>`;
 
 export function typescriptPage({ modules, readme }) {
-  const groups = [{ title: "Guide", links: [{ id: "guide", label: "Install & usage" }] }, ...modules.map((m) => ({ title: m.importPath, links: m.items.map((i) => ({ id: slug(m.name + "-" + i.name), label: i.name })) }))];
+  const groups = [
+    { title: "Guide", links: [{ id: "guide", label: "Install & usage" }] },
+    ...modules.map((m) => ({
+      title: m.importPath,
+      links: m.items.map((i) => ({ id: slug(m.name + "-" + i.name), label: i.name })),
+    })),
+  ];
   const body = `
 ${breadcrumbs([{ label: "Languages", href: url("languages/") }, { label: "TypeScript" }])}
 ${pageHeader({ eyebrow: "Language", title: "TypeScript", lead: "API reference generated with TypeDoc from <code>languages/typescript/src</code>.", actions: `<a class="button" href="https://www.npmjs.com/package/hyway">npm</a><a class="button button--ghost" href="${treeUrl("languages/typescript")}">Source</a>` })}
@@ -209,15 +301,24 @@ ${pageHeader({ eyebrow: "Language", title: "TypeScript", lead: "API reference ge
     ${modules.map((m) => `<section aria-labelledby="mod-${m.name}"><h2 id="mod-${m.name}"><code>${esc(m.importPath)}</code></h2>${m.items.map(itemHtml).join("")}</section>`).join("\n")}
   </div>
 </div>`;
-  return { title: "TypeScript", description: "TypeScript API reference for hyway.", active: "languages", body };
+  return {
+    title: "TypeScript",
+    description: "TypeScript API reference for hyway.",
+    active: "languages",
+    body,
+  };
 }
 
 export function rustPage({ modules, cargo }) {
-  const groups = modules.map((m) => ({ title: m.modulePath.split("::").slice(0, -1).join("::"), links: [{ id: slug(m.modulePath), label: m.name }] }));
+  const groups = modules.map((m) => ({
+    title: m.modulePath.split("::").slice(0, -1).join("::"),
+    links: [{ id: slug(m.modulePath), label: m.name }],
+  }));
   const merged = [];
   for (const g of groups) {
     const existing = merged.find((x) => x.title === g.title);
-    if (existing) existing.links.push(...g.links); else merged.push(g);
+    if (existing) existing.links.push(...g.links);
+    else merged.push(g);
   }
   const body = `
 ${breadcrumbs([{ label: "Languages", href: url("languages/") }, { label: "Rust" }])}
@@ -227,9 +328,13 @@ ${pageHeader({ eyebrow: "Language", title: "Rust", lead: `<code>${esc(cargo.name
   <div>
     ${modules
       .map(
-        (m) => `<section id="${slug(m.modulePath)}" aria-labelledby="${slug(m.modulePath)}-h"><h2 id="${slug(m.modulePath)}-h"><code>${esc(m.modulePath)}</code></h2>${m.items
-          .map((i) => `<article class="api-item"><h3>${esc(i.name)} ${badge(i.kind, "accent")}<a class="src" href="${sourceUrl(m.file, i.line)}">source</a></h3>${i.summary ? `<p>${esc(i.summary)}</p>` : ""}<pre class="signature"><code>pub ${esc(i.signature)}</code></pre></article>`)
-          .join("")}</section>`,
+        (m) =>
+          `<section id="${slug(m.modulePath)}" aria-labelledby="${slug(m.modulePath)}-h"><h2 id="${slug(m.modulePath)}-h"><code>${esc(m.modulePath)}</code></h2>${m.items
+            .map(
+              (i) =>
+                `<article class="api-item"><h3>${esc(i.name)} ${badge(i.kind, "accent")}<a class="src" href="${sourceUrl(m.file, i.line)}">source</a></h3>${i.summary ? `<p>${esc(i.summary)}</p>` : ""}<pre class="signature"><code>pub ${esc(i.signature)}</code></pre></article>`,
+            )
+            .join("")}</section>`,
       )
       .join("\n")}
   </div>
@@ -238,7 +343,10 @@ ${pageHeader({ eyebrow: "Language", title: "Rust", lead: `<code>${esc(cargo.name
 }
 
 export function readTypeScriptReadme() {
-  return renderMarkdown(read(join(repoRoot, "languages/typescript/README.md")).replace(/^# .*\n/, ""), "languages/typescript");
+  return renderMarkdown(
+    read(join(repoRoot, "languages/typescript/README.md")).replace(/^# .*\n/, ""),
+    "languages/typescript",
+  );
 }
 
 export function readCargo() {

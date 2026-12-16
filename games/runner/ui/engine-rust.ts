@@ -1,5 +1,14 @@
 import { PROJECTILE_HEIGHT, PROJECTILE_WIDTH } from "../typescript/src/constants.ts";
-import type { Attack, Engine, GameStatus, Movement, ObstacleKind, ObstacleView, ProjectileView, Snapshot } from "./engine.ts";
+import type {
+  Attack,
+  Engine,
+  GameStatus,
+  Movement,
+  ObstacleKind,
+  ObstacleView,
+  ProjectileView,
+  Snapshot,
+} from "./engine.ts";
 
 /** Shape of the wasm-bindgen `RunnerGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
@@ -31,8 +40,20 @@ const PROJECTILE_STRIDE = 3;
 function obstacleViews(flat: Int32Array, kinds: readonly ObstacleKind[]): ObstacleView[] {
   const views: ObstacleView[] = [];
   for (let i = 0; i < flat.length; i += OBSTACLE_STRIDE) {
-    const [id, kind, x, altitude, width, height, defeated, ticks] = flat.subarray(i, i + OBSTACLE_STRIDE);
-    views.push({ id, kind: kinds[kind], x, altitude, width, height, defeated: defeated === 1, ticks });
+    const [id, kind, x, altitude, width, height, defeated, ticks] = flat.subarray(
+      i,
+      i + OBSTACLE_STRIDE,
+    );
+    views.push({
+      id,
+      kind: kinds[kind],
+      x,
+      altitude,
+      width,
+      height,
+      defeated: defeated === 1,
+      ticks,
+    });
   }
   return views;
 }
@@ -59,7 +80,16 @@ export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[])
         speed: game.speed(),
         level: game.level(),
         score: game.score(),
-        player: { x, altitude, width, height, movement: game.movement() as Movement, movementTicks, attack: game.attack() as Attack, attackTicks },
+        player: {
+          x,
+          altitude,
+          width,
+          height,
+          movement: game.movement() as Movement,
+          movementTicks,
+          attack: game.attack() as Attack,
+          attackTicks,
+        },
         obstacles: obstacleViews(game.obstacles(), kinds),
         projectiles: projectileViews(game.projectiles()),
       };

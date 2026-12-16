@@ -1,3 +1,1 @@
-export class Renderer {
-  
-}
+export class Renderer {}

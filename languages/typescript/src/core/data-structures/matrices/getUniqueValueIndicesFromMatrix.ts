@@ -14,5 +14,5 @@ export const getUniqueValueIndicesFromMatrix = <T>(matrix: T[][]): number[][] =>
       indices.push(positions[0]);
     }
   });
-  return indices
+  return indices;
 };

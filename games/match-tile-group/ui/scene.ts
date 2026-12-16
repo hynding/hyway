@@ -4,7 +4,16 @@ import { clamp01, easeFallAndBounce, easeInOutSine, easeInQuad, easeOutQuad } fr
 import type { GridPoint, Side, Snapshot, Tile } from "./engine.ts";
 import { cellCentre, depthFromEdge, incomingCell, outward, viewSize } from "./layout.ts";
 import type { ViewPoint, ViewSize } from "./layout.ts";
-import { CLEAR_MS, dropDistance, dropDuration, DEAL_FALL_MS, EXPLODE_MS, explodeDelay, SEIZE_SPREAD_MS, SEIZE_TILE_MS } from "./timeline.ts";
+import {
+  CLEAR_MS,
+  dropDistance,
+  dropDuration,
+  DEAL_FALL_MS,
+  EXPLODE_MS,
+  explodeDelay,
+  SEIZE_SPREAD_MS,
+  SEIZE_TILE_MS,
+} from "./timeline.ts";
 import type { Phase } from "./timeline.ts";
 
 /** One tile to draw, centred at `x`, `y` in view units. */
@@ -114,7 +123,16 @@ function seizedTilt(point: GridPoint): number {
 
 function restingSprite(tile: Tile, point: GridPoint): TileSprite {
   const centre = cellCentre(point);
-  return { tile, x: centre.x, y: centre.y, scale: TILE_SCALE, alpha: 1, rotation: 0, grey: 0, glow: 0 };
+  return {
+    tile,
+    x: centre.x,
+    y: centre.y,
+    scale: TILE_SCALE,
+    alpha: 1,
+    rotation: 0,
+    grey: 0,
+    glow: 0,
+  };
 }
 
 function idleSprite(tile: Tile, point: GridPoint, nowMs: number): TileSprite {
@@ -124,7 +142,8 @@ function idleSprite(tile: Tile, point: GridPoint, nowMs: number): TileSprite {
 }
 
 function seizedSprite(tile: Tile, point: GridPoint, amount: number, nowMs: number): TileSprite {
-  const shaking = amount > 0 && amount < 1 ? SEIZE_SHAKE * (1 - amount) * Math.sin(nowMs * SEIZE_SHAKE_RATE) : 0;
+  const shaking =
+    amount > 0 && amount < 1 ? SEIZE_SHAKE * (1 - amount) * Math.sin(nowMs * SEIZE_SHAKE_RATE) : 0;
   const sprite = restingSprite(tile, point);
   return {
     ...sprite,
@@ -156,7 +175,12 @@ function sideOf(snapshot: Snapshot, point: GridPoint): Side {
 }
 
 /** A tile falling in from its side at the start, or hidden until its turn. */
-function dealtSprite(input: SceneInput, phase: Extract<Phase, { kind: "deal" }>, tile: Tile, point: GridPoint): TileSprite | null {
+function dealtSprite(
+  input: SceneInput,
+  phase: Extract<Phase, { kind: "deal" }>,
+  tile: Tile,
+  point: GridPoint,
+): TileSprite | null {
   const { snapshot } = input;
   const i = point.y * snapshot.width + point.x;
   const elapsedMs = phaseClock(input.animation, input.nowMs).elapsedMs;
@@ -205,11 +229,22 @@ function clearingSprite(tile: Tile, point: GridPoint, progress: number): TileSpr
     return { ...sprite, scale: TILE_SCALE * (1 + (CLEAR_SWELL_SCALE - 1) * swell), glow: swell };
   }
   const fade = (progress - CLEAR_SWELL_END) / (1 - CLEAR_SWELL_END);
-  return { ...sprite, scale: TILE_SCALE * CLEAR_SWELL_SCALE * (1 - fade), alpha: 1 - fade, rotation: CLEAR_SPIN * fade, glow: 1 - fade };
+  return {
+    ...sprite,
+    scale: TILE_SCALE * CLEAR_SWELL_SCALE * (1 - fade),
+    alpha: 1 - fade,
+    rotation: CLEAR_SPIN * fade,
+    glow: 1 - fade,
+  };
 }
 
 /** The sprite for the tile at `point` during the running phase, or null to leave it out. */
-function phaseSprite(input: SceneInput, phase: Phase, tile: Tile, point: GridPoint): TileSprite | null {
+function phaseSprite(
+  input: SceneInput,
+  phase: Phase,
+  tile: Tile,
+  point: GridPoint,
+): TileSprite | null {
   const { progress, elapsedMs } = phaseClock(input.animation, input.nowMs);
   switch (phase.kind) {
     case "deal":
@@ -218,13 +253,22 @@ function phaseSprite(input: SceneInput, phase: Phase, tile: Tile, point: GridPoi
     case "reject": {
       const other = isSame(point, phase.a) ? phase.b : isSame(point, phase.b) ? phase.a : null;
       if (!other) break;
-      const t = phase.kind === "swap" ? easeInOutSine(progress) : REJECT_NUDGE * Math.sin(Math.PI * progress);
+      const t =
+        phase.kind === "swap"
+          ? easeInOutSine(progress)
+          : REJECT_NUDGE * Math.sin(Math.PI * progress);
       return { ...restingSprite(tile, point), ...lerp(cellCentre(point), cellCentre(other), t) };
     }
     case "clear": {
       const explosion = phase.exploded.find((e) => isSame(e.cell, point));
-      if (explosion) return explodingSprite(tile, point, clamp01((elapsedMs - explodeDelay(explosion.ring)) / EXPLODE_MS));
-      if (phase.cells.some((cell) => isSame(cell, point))) return clearingSprite(tile, point, clamp01(elapsedMs / CLEAR_MS));
+      if (explosion)
+        return explodingSprite(
+          tile,
+          point,
+          clamp01((elapsedMs - explodeDelay(explosion.ring)) / EXPLODE_MS),
+        );
+      if (phase.cells.some((cell) => isSame(cell, point)))
+        return clearingSprite(tile, point, clamp01(elapsedMs / CLEAR_MS));
       break;
     }
     case "drop":
@@ -232,9 +276,16 @@ function phaseSprite(input: SceneInput, phase: Phase, tile: Tile, point: GridPoi
       if (phase.drops.some((drop) => !drop.isNew && isSame(drop.from, point))) return null;
       break;
     case "seize":
-      return seizedSprite(tile, point, seizeAmount(input.animation.board, point, elapsedMs), input.nowMs);
+      return seizedSprite(
+        tile,
+        point,
+        seizeAmount(input.animation.board, point, elapsedMs),
+        input.nowMs,
+      );
   }
-  return input.animation.isFrozen ? seizedSprite(tile, point, 1, input.nowMs) : idleSprite(tile, point, input.nowMs);
+  return input.animation.isFrozen
+    ? seizedSprite(tile, point, 1, input.nowMs)
+    : idleSprite(tile, point, input.nowMs);
 }
 
 function droppingSprites(input: SceneInput, phase: Extract<Phase, { kind: "drop" }>): TileSprite[] {
@@ -252,7 +303,11 @@ function tileSprites(input: SceneInput): TileSprite[] {
   board.cells.forEach((tile, i) => {
     if (tile === null) return;
     const point = pointOf(board, i);
-    const sprite = current ? phaseSprite(input, current.phase, tile, point) : input.animation.isFrozen ? seizedSprite(tile, point, 1, input.nowMs) : idleSprite(tile, point, input.nowMs);
+    const sprite = current
+      ? phaseSprite(input, current.phase, tile, point)
+      : input.animation.isFrozen
+        ? seizedSprite(tile, point, 1, input.nowMs)
+        : idleSprite(tile, point, input.nowMs);
     if (sprite) sprites.push(sprite);
   });
   if (current?.phase.kind === "drop") sprites.push(...droppingSprites(input, current.phase));
@@ -267,13 +322,23 @@ function incomingSprites(input: SceneInput): TileSprite[] {
   const { progress } = phaseClock(animation, input.nowMs);
   // While tiles drop in, each lane that took a tile shows its new next tile fading in.
   const tiles = phase?.kind === "drop" ? phase.incoming : animation.incoming;
-  const enteredFrom = phase?.kind === "drop" ? phase.drops.filter((drop) => drop.isNew).map((drop) => drop.from) : [];
+  const enteredFrom =
+    phase?.kind === "drop" ? phase.drops.filter((drop) => drop.isNew).map((drop) => drop.from) : [];
   return input.snapshot.incoming.map(({ side, line }, i) => {
     const cell = incomingCell(side, line, input.snapshot);
     const isFadingIn = phase?.kind === "deal" || enteredFrom.some((from) => isSame(from, cell));
     const centre = cellCentre(cell);
     const alpha = INCOMING_ALPHA * (isFadingIn ? progress : 1);
-    return { tile: tiles[i], x: centre.x, y: centre.y, scale: INCOMING_SCALE, alpha, rotation: 0, grey: animation.isFrozen ? 1 : 0, glow: 0 };
+    return {
+      tile: tiles[i],
+      x: centre.x,
+      y: centre.y,
+      scale: INCOMING_SCALE,
+      alpha,
+      rotation: 0,
+      grey: animation.isFrozen ? 1 : 0,
+      glow: 0,
+    };
   });
 }
 
@@ -289,8 +354,10 @@ function regionBorders(snapshot: Snapshot): Segment[] {
     for (let x = 0; x < snapshot.width; x++) {
       const corner = cellCentre({ x: x - 0.5, y: y - 0.5 });
       const side = sideOf(snapshot, { x, y });
-      if (x + 1 < snapshot.width && sideOf(snapshot, { x: x + 1, y }) !== side) segments.push({ x1: corner.x + 1, y1: corner.y, x2: corner.x + 1, y2: corner.y + 1 });
-      if (y + 1 < snapshot.height && sideOf(snapshot, { x, y: y + 1 }) !== side) segments.push({ x1: corner.x, y1: corner.y + 1, x2: corner.x + 1, y2: corner.y + 1 });
+      if (x + 1 < snapshot.width && sideOf(snapshot, { x: x + 1, y }) !== side)
+        segments.push({ x1: corner.x + 1, y1: corner.y, x2: corner.x + 1, y2: corner.y + 1 });
+      if (y + 1 < snapshot.height && sideOf(snapshot, { x, y: y + 1 }) !== side)
+        segments.push({ x1: corner.x, y1: corner.y + 1, x2: corner.x + 1, y2: corner.y + 1 });
     }
   }
   return segments;
@@ -308,7 +375,13 @@ function laneEdges(snapshot: Snapshot): (Segment & { side: Side })[] {
     const step = outward(side);
     const mid = { x: c.x + step.x * half, y: c.y + step.y * half };
     const along = { x: Math.abs(step.y) * half, y: Math.abs(step.x) * half };
-    edges.push({ side, x1: mid.x - along.x, y1: mid.y - along.y, x2: mid.x + along.x, y2: mid.y + along.y });
+    edges.push({
+      side,
+      x1: mid.x - along.x,
+      y1: mid.y - along.y,
+      x2: mid.x + along.x,
+      y2: mid.y + along.y,
+    });
   });
   return edges;
 }

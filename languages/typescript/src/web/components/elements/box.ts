@@ -1,14 +1,14 @@
+import { component } from "../component.js";
 
-import { component } from '../component.js'
-
-export const registerBoxComponent = (localName = 'hyway-box') => component({
+export const registerBoxComponent = (localName = "hyway-box") =>
+  component({
     name: localName,
     props: {
-        tag: 'div'
+      tag: "div",
     },
     template: `
         <div part="box">
             <slot></slot>
         </div>
-    `
-})
+    `,
+  });

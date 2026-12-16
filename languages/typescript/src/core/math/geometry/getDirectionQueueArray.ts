@@ -1,5 +1,5 @@
-import type { Direction } from './Direction.js'
-import { isDirectionQueueable } from './isDirectionQueueable.js'
+import type { Direction } from "./Direction.js";
+import { isDirectionQueueable } from "./isDirectionQueueable.js";
 
 /**
  * @deprecated Use `isDirectionQueueable` and append `next` yourself.
@@ -10,4 +10,5 @@ export const getDirectionQueueArray = (
   current: Direction,
   next: Direction,
   limit: number,
-): readonly Direction[] => (isDirectionQueueable(queue, current, next, limit) ? [...queue, next] : queue)
+): readonly Direction[] =>
+  isDirectionQueueable(queue, current, next, limit) ? [...queue, next] : queue;

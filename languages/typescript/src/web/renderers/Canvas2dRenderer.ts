@@ -1,5 +1,5 @@
-import { Canvas } from '@/web/dom-helpers/index.js';
-import { Circle, Polygon } from '../../core/index.js';
+import { Canvas } from "@/web/dom-helpers/index.js";
+import { Circle, Polygon } from "../../core/index.js";
 
 export type Canvas2dRendererOptions = {
   selector?: string;
@@ -8,15 +8,15 @@ export type Canvas2dRendererOptions = {
   graphics?: Array<Circle | Polygon>;
   animate?: boolean;
   step?: (deltaTime?: number) => void;
-}
+};
 
 const defaultOptions: Canvas2dRendererOptions = {
-  selector: 'canvas',
+  selector: "canvas",
   element: null as HTMLCanvasElement | null,
   stretchToFit: true,
   graphics: [],
   animate: false,
-}
+};
 
 export class Canvas2dRenderer {
   public canvas: HTMLCanvasElement;
@@ -26,20 +26,23 @@ export class Canvas2dRenderer {
   public animate: boolean = false;
 
   constructor(config: Canvas2dRendererOptions = defaultOptions) {
-    const { selector, element, stretchToFit, graphics, animate, step } = { ...defaultOptions, ...config };
-    this.canvas = element 
-      ? element 
-      : selector 
-      ? document.querySelector(selector) as HTMLCanvasElement 
-      : document.createElement('canvas');
-    this.context = this.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const { selector, element, stretchToFit, graphics, animate, step } = {
+      ...defaultOptions,
+      ...config,
+    };
+    this.canvas = element
+      ? element
+      : selector
+        ? (document.querySelector(selector) as HTMLCanvasElement)
+        : document.createElement("canvas");
+    this.context = this.canvas.getContext("2d") as CanvasRenderingContext2D;
     this.graphics = graphics || [];
     this.animate = animate!;
     this.step = step;
 
     if (stretchToFit) {
       this.resizeCanvas();
-      window.addEventListener('resize', () => this.resizeCanvas());
+      window.addEventListener("resize", () => this.resizeCanvas());
     }
 
     this.startAnimation();
@@ -50,7 +53,7 @@ export class Canvas2dRenderer {
   }
 
   public addGraphics(graphics: Array<Circle | Polygon>) {
-    graphics.forEach(graphic => this.addGraphic(graphic));
+    graphics.forEach((graphic) => this.addGraphic(graphic));
   }
 
   private resizeCanvas() {
@@ -65,7 +68,7 @@ export class Canvas2dRenderer {
 
   public draw() {
     this.clear();
-    this.graphics.forEach(graphic => {
+    this.graphics.forEach((graphic) => {
       if (graphic instanceof Circle) {
         this.drawCircle(graphic.x, graphic.y, graphic.radius, graphic.styles);
       } else if (graphic instanceof Polygon) {
@@ -100,7 +103,14 @@ export class Canvas2dRenderer {
     }
   }
 
-  public drawLine(x1: number, y1: number, x2: number, y2: number, color: string, lineWidth: number = 1) {
+  public drawLine(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: string,
+    lineWidth: number = 1,
+  ) {
     this.context.strokeStyle = color;
     this.context.lineWidth = lineWidth;
     this.context.beginPath();
@@ -115,7 +125,13 @@ export class Canvas2dRenderer {
     this.context.stroke(path);
   }
 
-  public drawText(text: string, x: number, y: number, fontSize: string = '16px', color: string = 'black') {
+  public drawText(
+    text: string,
+    x: number,
+    y: number,
+    fontSize: string = "16px",
+    color: string = "black",
+  ) {
     this.context.font = `${fontSize} sans-serif`;
     this.context.fillStyle = color;
     this.context.fillText(text, x, y);

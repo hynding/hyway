@@ -45,7 +45,8 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): BoardRenderer {
       s.x += (s.tx - s.x) * 0.4;
       s.y += (s.ty - s.y) * 0.4;
       s.scale += (1 - s.scale) * 0.35;
-      const settled = Math.abs(s.tx - s.x) < 0.5 && Math.abs(s.ty - s.y) < 0.5 && 1 - s.scale < 0.01;
+      const settled =
+        Math.abs(s.tx - s.x) < 0.5 && Math.abs(s.ty - s.y) < 0.5 && 1 - s.scale < 0.01;
       if (settled) {
         s.x = s.tx;
         s.y = s.ty;

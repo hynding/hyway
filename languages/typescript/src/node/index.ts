@@ -1,1 +1,1 @@
-export * from './generateIndexFiles.js'
+export * from "./generateIndexFiles.js";

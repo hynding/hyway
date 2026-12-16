@@ -1,4 +1,4 @@
-import { getOppositeDirection, type Direction } from './Direction.js'
+import { getOppositeDirection, type Direction } from "./Direction.js";
 
 /**
  * Whether `next` may be buffered behind the pending turns in `queue`. Repeats and
@@ -11,6 +11,6 @@ export const isDirectionQueueable = (
   next: Direction,
   limit: number,
 ): boolean => {
-  const last = queue.length ? queue[queue.length - 1] : current
-  return next !== last && next !== getOppositeDirection(last) && queue.length < limit
-}
+  const last = queue.length ? queue[queue.length - 1] : current;
+  return next !== last && next !== getOppositeDirection(last) && queue.length < limit;
+};

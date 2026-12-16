@@ -22,7 +22,15 @@ export function collectDocs() {
     return {
       ...d,
       title: heading ?? meta.name ?? d.id,
-      summary: meta.description ?? body.replace(/^#.*$/gm, "").trim().split(/\n\s*\n/)[0]?.replace(/[`*_>]/g, "").slice(0, 200) ?? "",
+      summary:
+        meta.description ??
+        body
+          .replace(/^#.*$/gm, "")
+          .trim()
+          .split(/\n\s*\n/)[0]
+          ?.replace(/[`*_>]/g, "")
+          .slice(0, 200) ??
+        "",
       html: renderMarkdown(body, dirname(d.file) === "." ? "" : dirname(d.file)),
     };
   });
@@ -34,10 +42,14 @@ export function docsIndexPage(docs) {
 ${pageHeader({ eyebrow: "Docs", title: "Documentation", lead: "Rendered straight from the Markdown files in the repository." })}
 ${groups
   .map(
-    (g) => `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${esc(g)}</h2><ul class="grid">${docs
-      .filter((d) => d.group === g)
-      .map((d) => `<li><a class="card" href="${url(`docs/${d.id}/`)}"><h3>${esc(d.title)}</h3><p>${esc(d.summary)}</p><div class="card__meta">${badge(d.file)}</div></a></li>`)
-      .join("")}</ul></section>`,
+    (g) =>
+      `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${esc(g)}</h2><ul class="grid">${docs
+        .filter((d) => d.group === g)
+        .map(
+          (d) =>
+            `<li><a class="card" href="${url(`docs/${d.id}/`)}"><h3>${esc(d.title)}</h3><p>${esc(d.summary)}</p><div class="card__meta">${badge(d.file)}</div></a></li>`,
+        )
+        .join("")}</ul></section>`,
   )
   .join("")}`;
   return { title: "Docs", description: "Documentation for hyway.", active: "docs", body };

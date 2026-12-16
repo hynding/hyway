@@ -28,7 +28,8 @@ export function boardOf(snapshot: Snapshot): VisualBoard {
   return { width: snapshot.width, height: snapshot.height, cells: [...snapshot.tiles] };
 }
 
-const index = (board: VisualBoard, point: { x: number; y: number }) => point.y * board.width + point.x;
+const index = (board: VisualBoard, point: { x: number; y: number }) =>
+  point.y * board.width + point.x;
 
 /** The board once a phase has finished. */
 export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
@@ -53,7 +54,14 @@ export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
 
 /** A fresh game: the deal animation runs first. */
 export function startedAnimation(snapshot: Snapshot, deal: Phase, nowMs: number): Animation {
-  return { board: boardOf(snapshot), queue: [], current: { phase: deal, startMs: nowMs }, score: snapshot.score, incoming: snapshot.incoming.map((lane) => lane.tile), isFrozen: false };
+  return {
+    board: boardOf(snapshot),
+    queue: [],
+    current: { phase: deal, startMs: nowMs },
+    score: snapshot.score,
+    incoming: snapshot.incoming.map((lane) => lane.tile),
+    isFrozen: false,
+  };
 }
 
 export function isAnimating(animation: Animation): boolean {
@@ -87,12 +95,19 @@ export function advanced(animation: Animation, nowMs: number): Animation {
     }
     const [phase, ...rest] = next.queue;
     if (!phase) return next;
-    next = { ...next, queue: rest, current: { phase, startMs: Math.max(startMs, nowMs - phase.duration) } };
+    next = {
+      ...next,
+      queue: rest,
+      current: { phase, startMs: Math.max(startMs, nowMs - phase.duration) },
+    };
   }
 }
 
 /** Progress of the running phase in [0, 1], and the milliseconds since it started. */
-export function phaseClock(animation: Animation, nowMs: number): { progress: number; elapsedMs: number } {
+export function phaseClock(
+  animation: Animation,
+  nowMs: number,
+): { progress: number; elapsedMs: number } {
   if (!animation.current) return { progress: 1, elapsedMs: 0 };
   const elapsedMs = Math.max(0, nowMs - animation.current.startMs);
   const duration = animation.current.phase.duration;

@@ -1,10 +1,46 @@
 import { getRandomItem, isRectOverlapping } from "hyway/core";
-import { DISTANCE_PER_POINT, PLAYER_WIDTH, PLAYER_X, POINTS_PER_DEFEAT, PROJECTILE_HEIGHT, PROJECTILE_SPEED, PROJECTILE_WIDTH, VIEW_WIDTH } from "./constants.ts";
-import { isObstacleDefeatableBy, isObstacleGone, movedObstacle, obstacleRect, obstacleStartX } from "./obstacles.ts";
+import {
+  DISTANCE_PER_POINT,
+  PLAYER_WIDTH,
+  PLAYER_X,
+  POINTS_PER_DEFEAT,
+  PROJECTILE_HEIGHT,
+  PROJECTILE_SPEED,
+  PROJECTILE_WIDTH,
+  VIEW_WIDTH,
+} from "./constants.ts";
+import {
+  isObstacleDefeatableBy,
+  isObstacleGone,
+  movedObstacle,
+  obstacleRect,
+  obstacleStartX,
+} from "./obstacles.ts";
 import { resolveOptions } from "./options.ts";
-import { attacked, fastFallen, isAirborne, jumped, kickRect, muzzleAltitude, NEW_PLAYER, playerRect, slid, steppedPlayer } from "./player.ts";
+import {
+  attacked,
+  fastFallen,
+  isAirborne,
+  jumped,
+  kickRect,
+  muzzleAltitude,
+  NEW_PLAYER,
+  playerRect,
+  slid,
+  steppedPlayer,
+} from "./player.ts";
 import { spawnGap, speed, waveSize } from "./progression.ts";
-import type { Action, GameEvent, GameState, Obstacle, Options, Player, Projectile, Rng, TickResult } from "./types.ts";
+import type {
+  Action,
+  GameEvent,
+  GameState,
+  Obstacle,
+  Options,
+  Player,
+  Projectile,
+  Rng,
+  TickResult,
+} from "./types.ts";
 import { WAVE_PATTERNS, waveLength } from "./waves.ts";
 
 const NO_EVENTS: TickResult["events"] = [];
@@ -39,15 +75,28 @@ export function togglePause(state: GameState): GameState {
   return state;
 }
 
-function withPlayer(state: GameState, player: Player | null, events: GameEvent[]): TickResult | null {
+function withPlayer(
+  state: GameState,
+  player: Player | null,
+  events: GameEvent[],
+): TickResult | null {
   return player ? { state: { ...state, player }, events } : null;
 }
 
 function shot(state: GameState, player: Player | null): TickResult | null {
   if (!player) return null;
-  const projectile: Projectile = { id: state.nextId, x: PLAYER_X + PLAYER_WIDTH, altitude: muzzleAltitude(player) };
+  const projectile: Projectile = {
+    id: state.nextId,
+    x: PLAYER_X + PLAYER_WIDTH,
+    altitude: muzzleAltitude(player),
+  };
   return {
-    state: { ...state, player, projectiles: [...state.projectiles, projectile], nextId: state.nextId + 1 },
+    state: {
+      ...state,
+      player,
+      projectiles: [...state.projectiles, projectile],
+      nextId: state.nextId + 1,
+    },
     events: [{ type: "shoot", projectileId: projectile.id }],
   };
 }
@@ -84,7 +133,10 @@ export function act(state: GameState, action: Action): TickResult {
   if (started.status !== "playing") return { state, events: NO_EVENTS };
   const result = performed(started, action);
   if (result) return result;
-  const falling = action === "slide" && isAirborne(started.player) ? { ...started, player: fastFallen(started.player) } : started;
+  const falling =
+    action === "slide" && isAirborne(started.player)
+      ? { ...started, player: fastFallen(started.player) }
+      : started;
   return { state: buffered(falling, action), events: NO_EVENTS };
 }
 
@@ -97,7 +149,10 @@ function runBufferedActions(state: GameState): TickResult {
       next = result.state;
       events.push(...result.events);
     } else if (entry.ticksLeft > 1) {
-      next = { ...next, bufferedActions: [...next.bufferedActions, { ...entry, ticksLeft: entry.ticksLeft - 1 }] };
+      next = {
+        ...next,
+        bufferedActions: [...next.bufferedActions, { ...entry, ticksLeft: entry.ticksLeft - 1 }],
+      };
     }
   }
   return { state: next, events };
@@ -109,7 +164,10 @@ function scrolled(state: GameState): GameState {
     ...state,
     distance: state.distance + pace,
     obstacles: state.obstacles.map((obstacle) => movedObstacle(obstacle, pace)),
-    projectiles: state.projectiles.map((projectile) => ({ ...projectile, x: projectile.x + PROJECTILE_SPEED })),
+    projectiles: state.projectiles.map((projectile) => ({
+      ...projectile,
+      x: projectile.x + PROJECTILE_SPEED,
+    })),
   };
 }
 
@@ -118,7 +176,12 @@ function defeatedObstacle(obstacle: Obstacle): Obstacle {
 }
 
 function projectileRect(projectile: Projectile) {
-  return { x: projectile.x, y: projectile.altitude, width: PROJECTILE_WIDTH, height: PROJECTILE_HEIGHT };
+  return {
+    x: projectile.x,
+    y: projectile.altitude,
+    width: PROJECTILE_WIDTH,
+    height: PROJECTILE_HEIGHT,
+  };
 }
 
 /** Each shot removes the first drone it touches, and itself. */
@@ -128,16 +191,23 @@ function resolveShots(state: GameState): TickResult {
   const events: GameEvent[] = [];
   for (const projectile of state.projectiles) {
     const target = obstacles.find(
-      (obstacle) => isObstacleDefeatableBy(obstacle, "shoot") && isRectOverlapping(projectileRect(projectile), obstacleRect(obstacle)),
+      (obstacle) =>
+        isObstacleDefeatableBy(obstacle, "shoot") &&
+        isRectOverlapping(projectileRect(projectile), obstacleRect(obstacle)),
     );
     if (!target) {
       projectiles.push(projectile);
       continue;
     }
-    obstacles = obstacles.map((obstacle) => (obstacle === target ? defeatedObstacle(obstacle) : obstacle));
+    obstacles = obstacles.map((obstacle) =>
+      obstacle === target ? defeatedObstacle(obstacle) : obstacle,
+    );
     events.push({ type: "defeat", obstacleId: target.id, kind: target.kind });
   }
-  return { state: { ...state, obstacles, projectiles, defeated: state.defeated + events.length }, events };
+  return {
+    state: { ...state, obstacles, projectiles, defeated: state.defeated + events.length },
+    events,
+  };
 }
 
 /** A kick removes every chaser within reach behind the player. */
@@ -146,7 +216,11 @@ function resolveKicks(state: GameState): TickResult {
   const reach = kickRect(state.player);
   const events: GameEvent[] = [];
   const obstacles = state.obstacles.map((obstacle) => {
-    if (!isObstacleDefeatableBy(obstacle, "kick") || !isRectOverlapping(reach, obstacleRect(obstacle))) return obstacle;
+    if (
+      !isObstacleDefeatableBy(obstacle, "kick") ||
+      !isRectOverlapping(reach, obstacleRect(obstacle))
+    )
+      return obstacle;
     events.push({ type: "defeat", obstacleId: obstacle.id, kind: obstacle.kind });
     return defeatedObstacle(obstacle);
   });
@@ -155,7 +229,11 @@ function resolveKicks(state: GameState): TickResult {
 
 function collidedObstacle(state: GameState): Obstacle | null {
   const body = playerRect(state.player);
-  return state.obstacles.find((obstacle) => !obstacle.defeated && isRectOverlapping(body, obstacleRect(obstacle))) ?? null;
+  return (
+    state.obstacles.find(
+      (obstacle) => !obstacle.defeated && isRectOverlapping(body, obstacleRect(obstacle)),
+    ) ?? null
+  );
 }
 
 function pruned(state: GameState): GameState {
@@ -188,12 +266,19 @@ function spawnedWave(state: GameState, random: Rng): TickResult {
       nextId: state.nextId + obstacles.length,
       nextWaveDistance: state.distance + waveLength(wave) + spawnGap(state),
     },
-    events: obstacles.map((obstacle) => ({ type: "spawn", obstacleId: obstacle.id, kind: obstacle.kind })),
+    events: obstacles.map((obstacle) => ({
+      type: "spawn",
+      obstacleId: obstacle.id,
+      kind: obstacle.kind,
+    })),
   };
 }
 
 function scored(state: GameState): GameState {
-  return { ...state, score: Math.floor(state.distance / DISTANCE_PER_POINT) + state.defeated * POINTS_PER_DEFEAT };
+  return {
+    ...state,
+    score: Math.floor(state.distance / DISTANCE_PER_POINT) + state.defeated * POINTS_PER_DEFEAT,
+  };
 }
 
 /**
@@ -201,7 +286,8 @@ function scored(state: GameState): GameState {
  * a death animation; in any other status but "playing" it does nothing.
  */
 export function tick(state: GameState, random: Rng = Math.random): TickResult {
-  if (state.status === "lost") return { state: { ...state, deathTicks: state.deathTicks + 1 }, events: NO_EVENTS };
+  if (state.status === "lost")
+    return { state: { ...state, deathTicks: state.deathTicks + 1 }, events: NO_EVENTS };
   if (state.status !== "playing") return { state, events: NO_EVENTS };
   const actions = runBufferedActions(state);
   const stepped = steppedPlayer(actions.state.player);

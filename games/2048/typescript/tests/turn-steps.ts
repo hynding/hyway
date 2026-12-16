@@ -17,7 +17,10 @@ When("I start a new game with seed {int}", function (this: Game2048World, seed: 
 });
 
 When("I start two new games with seed {int}", function (this: Game2048World, seed: number) {
-  this.comparedStates = [newGame(getSeededRandom(seed), this.options).state, newGame(getSeededRandom(seed), this.options).state];
+  this.comparedStates = [
+    newGame(getSeededRandom(seed), this.options).state,
+    newGame(getSeededRandom(seed), this.options).state,
+  ];
 });
 
 When("I slide {string}", function (this: Game2048World, direction: Direction) {
@@ -25,10 +28,13 @@ When("I slide {string}", function (this: Game2048World, direction: Direction) {
   this.state = this.lastResult.state;
 });
 
-When("I move {string} with seed {int}", function (this: Game2048World, direction: Direction, seed: number) {
-  this.lastResult = move(this.game, direction, getSeededRandom(seed), this.options);
-  this.state = this.lastResult.state;
-});
+When(
+  "I move {string} with seed {int}",
+  function (this: Game2048World, direction: Direction, seed: number) {
+    this.lastResult = move(this.game, direction, getSeededRandom(seed), this.options);
+    this.state = this.lastResult.state;
+  },
+);
 
 Then("nothing should have moved", function (this: Game2048World) {
   assert.equal(this.result.moved, false);
@@ -47,5 +53,8 @@ Then("the events should be {string}", function (this: Game2048World, names: stri
 });
 
 Then("the events should include {string}", function (this: Game2048World, name: string) {
-  assert.ok(this.events.some((event) => eventName(event) === name), `no "${name}" event`);
+  assert.ok(
+    this.events.some((event) => eventName(event) === name),
+    `no "${name}" event`,
+  );
 });

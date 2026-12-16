@@ -5,7 +5,8 @@ import path from "node:path";
 const MESSAGE_ID = "fileName";
 
 function getFirstExportedName(node) {
-  if (node.declaration?.type === "VariableDeclaration") return node.declaration.declarations[0]?.id.name ?? null;
+  if (node.declaration?.type === "VariableDeclaration")
+    return node.declaration.declarations[0]?.id.name ?? null;
   if (node.declaration?.id) return node.declaration.id.name;
   return node.specifiers?.[0]?.exported.name ?? null;
 }
@@ -16,7 +17,8 @@ export const fileNameMatchesExport = {
     docs: { description: "Name a file after the one item it exports." },
     schema: [],
     messages: {
-      [MESSAGE_ID]: "Name this file '{{expected}}' after its export '{{name}}', or move the export to a file of that name.",
+      [MESSAGE_ID]:
+        "Name this file '{{expected}}' after its export '{{name}}', or move the export to a file of that name.",
     },
   },
   create(context) {

@@ -6,4 +6,7 @@ import { createCanvasRenderer } from "./render.ts";
 
 await init();
 const game = new SnakeGame((Date.now() >>> 0) ^ 0x9e3779b9, 20, 20, false);
-startGame(createRustEngine(game), createCanvasRenderer(document.getElementById("board") as HTMLCanvasElement));
+startGame(
+  createRustEngine(game),
+  createCanvasRenderer(document.getElementById("board") as HTMLCanvasElement),
+);

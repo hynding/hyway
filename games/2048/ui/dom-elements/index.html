@@ -16,7 +16,9 @@
         </div>
         <button id="restart" aria-label="Restart"><img id="restart-icon" alt="" /></button>
       </header>
-      <p class="engine"><a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a></p>
+      <p class="engine">
+        <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
+      </p>
       <div class="stage">
         <div id="board" class="board"></div>
         <div id="overlay" class="overlay" hidden>
@@ -27,7 +29,8 @@
       </div>
     </main>
     <script type="module">
-      const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      const engine =
+        new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
       import(`../dist/dom-elements/${engine}.js`);
     </script>
   </body>

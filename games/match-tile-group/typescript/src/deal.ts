@@ -17,7 +17,10 @@ const UPWARD: GridPoint = { x: 0, y: -1 };
 
 /** The `count` cells next to `point`, stepping away from it by `step`; some may be off the board. */
 function cellsBefore(point: GridPoint, step: GridPoint, count: number): GridPoint[] {
-  return Array.from({ length: count }, (_, i) => ({ x: point.x + step.x * (i + 1), y: point.y + step.y * (i + 1) }));
+  return Array.from({ length: count }, (_, i) => ({
+    x: point.x + step.x * (i + 1),
+    y: point.y + step.y * (i + 1),
+  }));
 }
 
 /** The tile that fills every one of the cells, or null if they differ or leave the board. */
@@ -57,7 +60,8 @@ function dealtTiles(options: Required<Options>, random: Rng): Tile[] {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const tile = getRandomItem(safeTiles(board, { x, y }, options), random);
-      if (tile === null) throw new Error("at least three tile kinds leave a safe tile for every cell");
+      if (tile === null)
+        throw new Error("at least three tile kinds leave a safe tile for every cell");
       tiles.push(tile);
     }
   }
@@ -69,7 +73,8 @@ export function deal(options: Required<Options>, random: Rng): Deal {
   let tiles: Tile[] = [];
   for (let attempt = 0; attempt < MAX_DEAL_ATTEMPTS; attempt++) {
     tiles = dealtTiles(options, random);
-    if (hasMatchingSwap({ width: options.width, height: options.height, tiles }, options)) return { tiles, isPlayable: true };
+    if (hasMatchingSwap({ width: options.width, height: options.height, tiles }, options))
+      return { tiles, isPlayable: true };
   }
   return { tiles, isPlayable: false };
 }

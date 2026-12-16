@@ -1,24 +1,28 @@
-import { Renderer } from './Renderer.js';
+import { Renderer } from "./Renderer.js";
 
 export type NodeAttributes = Record<string, unknown>;
 // Falsy values are skipped so children can be rendered conditionally: `isOpen && ['span', 'open']`
 export type NodeChild = NodeTemplate | NodeChild[] | string | number | boolean | null | undefined;
-export type NodeTemplate = [tagName: string, attributesOrChild?: NodeAttributes | NodeChild, ...children: NodeChild[]];
+export type NodeTemplate = [
+  tagName: string,
+  attributesOrChild?: NodeAttributes | NodeChild,
+  ...children: NodeChild[],
+];
 
 type RenderedElement = HTMLElement | SVGElement;
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
 const ATTRIBUTE_ALIASES: Record<string, string> = {
-  className: 'class',
-  htmlFor: 'for',
+  className: "class",
+  htmlFor: "for",
 };
 
 const isTemplate = (value: unknown): value is NodeTemplate =>
-  Array.isArray(value) && typeof value[0] === 'string';
+  Array.isArray(value) && typeof value[0] === "string";
 
 const isAttributes = (value: unknown): value is NodeAttributes =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 // Renders JsonML-style templates, e.g. ['ul', { className: 'list' }, ['li', 'one'], ['li', 'two']]
 export class NodeRenderer extends Renderer {
@@ -26,7 +30,7 @@ export class NodeRenderer extends Renderer {
   render(nodes: NodeChild[]): DocumentFragment;
   render(nodes: NodeTemplate | NodeChild[]): RenderedElement | DocumentFragment {
     if (!Array.isArray(nodes)) {
-      throw new Error('NodeRenderer.render expects a node template or an array of nodes');
+      throw new Error("NodeRenderer.render expects a node template or an array of nodes");
     }
     if (isTemplate(nodes)) {
       return this.renderElement(nodes);
@@ -44,23 +48,28 @@ export class NodeRenderer extends Renderer {
       children.unshift(attributesOrChild as NodeChild);
     }
 
-    const namespace = typeof attributes?.xmlns === 'string'
-      ? attributes.xmlns
-      : tagName === 'svg' ? SVG_NAMESPACE : parentNamespace;
+    const namespace =
+      typeof attributes?.xmlns === "string"
+        ? attributes.xmlns
+        : tagName === "svg"
+          ? SVG_NAMESPACE
+          : parentNamespace;
     const element = namespace
-      ? document.createElementNS(namespace, tagName) as RenderedElement
+      ? (document.createElementNS(namespace, tagName) as RenderedElement)
       : document.createElement(tagName);
 
     if (attributes) {
       this.applyAttributes(element, attributes);
     }
-    element.append(...this.renderChildren(children, tagName === 'foreignObject' ? undefined : namespace));
+    element.append(
+      ...this.renderChildren(children, tagName === "foreignObject" ? undefined : namespace),
+    );
     return element;
   }
 
   private renderChildren(children: NodeChild[], namespace?: string): (Node | string)[] {
-    return children.flatMap(child => {
-      if (child === null || child === undefined || typeof child === 'boolean') {
+    return children.flatMap((child) => {
+      if (child === null || child === undefined || typeof child === "boolean") {
         return [];
       }
       if (isTemplate(child)) {
@@ -78,22 +87,22 @@ export class NodeRenderer extends Renderer {
       if (value === null || value === undefined || value === false) {
         return;
       }
-      if (key === 'data' && isAttributes(value)) {
+      if (key === "data" && isAttributes(value)) {
         Object.entries(value).forEach(([dataKey, dataValue]) => {
           element.dataset[dataKey] = String(dataValue);
         });
         return;
       }
-      if (key === 'style' && isAttributes(value)) {
+      if (key === "style" && isAttributes(value)) {
         Object.assign(element.style, value);
         return;
       }
-      if (key.startsWith('on') && typeof value === 'function') {
+      if (key.startsWith("on") && typeof value === "function") {
         element.addEventListener(key.slice(2).toLowerCase(), value as EventListener);
         return;
       }
       const name = ATTRIBUTE_ALIASES[key] ?? key;
-      element.setAttribute(name, value === true ? '' : String(value));
+      element.setAttribute(name, value === true ? "" : String(value));
     });
   }
 }

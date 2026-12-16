@@ -1,4 +1,15 @@
-import { BOARD_COLOUR, BORDER_COLOUR, BORDER_SHADOW, BURST_COLOUR, BURST_FILL, CELL_COLOUR, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
+import {
+  BOARD_COLOUR,
+  BORDER_COLOUR,
+  BORDER_SHADOW,
+  BURST_COLOUR,
+  BURST_FILL,
+  CELL_COLOUR,
+  GLOW_COLOUR,
+  SIDE_COLOURS,
+  assetUrl,
+  tileImage,
+} from "../assets.ts";
 import type { SceneRenderer } from "../scene.ts";
 import { outward } from "../layout.ts";
 import type { Scene, Segment, TileSprite } from "../scene.ts";
@@ -49,13 +60,25 @@ function drawBoard(ctx: CanvasRenderingContext2D, scene: Scene): void {
   const { board } = scene;
   ctx.fillStyle = BOARD_COLOUR;
   ctx.beginPath();
-  ctx.roundRect(board.x - EDGE_OFFSET, board.y - EDGE_OFFSET, board.width + 2 * EDGE_OFFSET, board.height + 2 * EDGE_OFFSET, CELL_RADIUS * 2);
+  ctx.roundRect(
+    board.x - EDGE_OFFSET,
+    board.y - EDGE_OFFSET,
+    board.width + 2 * EDGE_OFFSET,
+    board.height + 2 * EDGE_OFFSET,
+    CELL_RADIUS * 2,
+  );
   ctx.fill();
   ctx.fillStyle = CELL_COLOUR;
   ctx.beginPath();
   for (let y = 0; y < board.height; y++) {
     for (let x = 0; x < board.width; x++) {
-      ctx.roundRect(board.x + x + CELL_INSET, board.y + y + CELL_INSET, 1 - 2 * CELL_INSET, 1 - 2 * CELL_INSET, CELL_RADIUS);
+      ctx.roundRect(
+        board.x + x + CELL_INSET,
+        board.y + y + CELL_INSET,
+        1 - 2 * CELL_INSET,
+        1 - 2 * CELL_INSET,
+        CELL_RADIUS,
+      );
     }
   }
   ctx.fill();
@@ -69,7 +92,9 @@ function drawEdges(ctx: CanvasRenderingContext2D, scene: Scene): void {
     const step = outward(edge.side);
     const [dx, dy] = [step.x * EDGE_OFFSET, step.y * EDGE_OFFSET];
     ctx.strokeStyle = SIDE_COLOURS[edge.side];
-    strokeSegments(ctx, [{ x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy }]);
+    strokeSegments(ctx, [
+      { x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy },
+    ]);
   }
 }
 
@@ -95,19 +120,31 @@ function drawSprite(ctx: CanvasRenderingContext2D, sprite: TileSprite): void {
     ctx.shadowColor = GLOW_COLOUR;
     ctx.shadowBlur = GLOW_BLUR * sprite.glow * ctx.getTransform().a;
   }
-  if (sprite.grey > 0) ctx.filter = `grayscale(${sprite.grey}) brightness(${1 - 0.35 * sprite.grey})`;
+  if (sprite.grey > 0)
+    ctx.filter = `grayscale(${sprite.grey}) brightness(${1 - 0.35 * sprite.grey})`;
   ctx.drawImage(img, -sprite.scale / 2, -sprite.scale / 2, sprite.scale, sprite.scale);
   ctx.restore();
 }
 
-function drawMark(ctx: CanvasRenderingContext2D, centre: { x: number; y: number } | null, colour: string, dash: number[]): void {
+function drawMark(
+  ctx: CanvasRenderingContext2D,
+  centre: { x: number; y: number } | null,
+  colour: string,
+  dash: number[],
+): void {
   if (!centre) return;
   ctx.save();
   ctx.strokeStyle = colour;
   ctx.lineWidth = MARK_WIDTH;
   ctx.setLineDash(dash);
   ctx.beginPath();
-  ctx.roundRect(centre.x - 0.5 + CELL_INSET, centre.y - 0.5 + CELL_INSET, 1 - 2 * CELL_INSET, 1 - 2 * CELL_INSET, CELL_RADIUS);
+  ctx.roundRect(
+    centre.x - 0.5 + CELL_INSET,
+    centre.y - 0.5 + CELL_INSET,
+    1 - 2 * CELL_INSET,
+    1 - 2 * CELL_INSET,
+    CELL_RADIUS,
+  );
   ctx.stroke();
   ctx.restore();
 }

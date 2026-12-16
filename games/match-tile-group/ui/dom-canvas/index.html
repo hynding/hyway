@@ -25,12 +25,16 @@
             <button id="overlay-button" type="button">Play again</button>
           </div>
         </div>
-        <p class="hint">Swap neighbouring tiles to line up a group: drag a tile, tap two tiles, or use the arrow keys and Space.</p>
+        <p class="hint">
+          Swap neighbouring tiles to line up a group: drag a tile, tap two tiles, or use the arrow
+          keys and Space.
+        </p>
       </section>
       <form id="settings" class="settings" aria-label="Settings"></form>
     </main>
     <script type="module">
-      const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      const engine =
+        new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
       import(`../dist/dom-canvas/${engine}.js`);
     </script>
   </body>

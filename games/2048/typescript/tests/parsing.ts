@@ -10,7 +10,9 @@ export function parseBoard(table: DataTable): number[][] {
 
 /** Writes a board in the same notation, so failures read like the scenario. */
 export function formatBoard(grid: number[][]): string {
-  return grid.map((row) => row.map((value) => (value === 0 ? EMPTY_CELL : String(value))).join(" ")).join("\n");
+  return grid
+    .map((row) => row.map((value) => (value === 0 ? EMPTY_CELL : String(value))).join(" "))
+    .join("\n");
 }
 
 const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {

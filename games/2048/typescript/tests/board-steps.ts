@@ -17,10 +17,13 @@ Then("the board should have {int} tile(s)", function (this: Game2048World, count
   assert.equal(this.game.tiles.length, count);
 });
 
-Then("the board should have between {int} and {int} tiles", function (this: Game2048World, min: number, max: number) {
-  const count = this.game.tiles.length;
-  assert.ok(count >= min && count <= max, `expected ${min}..${max} tiles, got ${count}`);
-});
+Then(
+  "the board should have between {int} and {int} tiles",
+  function (this: Game2048World, min: number, max: number) {
+    const count = this.game.tiles.length;
+    assert.ok(count >= min && count <= max, `expected ${min}..${max} tiles, got ${count}`);
+  },
+);
 
 Then("both boards should be the same", function (this: Game2048World) {
   const [first, second] = this.comparedStates.map((state) => formatBoard(toGrid(state)));

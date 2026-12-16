@@ -27,7 +27,11 @@ function toSnapshot(game: RustGame): Snapshot {
     tileKinds: game.tile_kinds(),
     tiles: [...game.tiles()],
     cellSides: game.cell_sides().split(",") as Side[],
-    incoming: [...game.incoming()].map((tile, i) => ({ side: laneSides[i], line: laneLines[i], tile })),
+    incoming: [...game.incoming()].map((tile, i) => ({
+      side: laneSides[i],
+      line: laneLines[i],
+      tile,
+    })),
     score: game.score(),
     movesLeft: game.moves_left() ?? null,
     status: game.status() as GameStatus,
@@ -36,7 +40,10 @@ function toSnapshot(game: RustGame): Snapshot {
 }
 
 /** `toQuery` writes options as the query string the wasm game reads. */
-export function createRustEngine(game: RustGame, toQuery: (options: Parameters<Engine["restart"]>[0]) => string): Engine {
+export function createRustEngine(
+  game: RustGame,
+  toQuery: (options: Parameters<Engine["restart"]>[0]) => string,
+): Engine {
   let snapshot = toSnapshot(game);
   return {
     snapshot: () => snapshot,

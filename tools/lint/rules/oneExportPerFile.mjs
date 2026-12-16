@@ -24,7 +24,10 @@ function isOverloadSignature(node) {
 export const oneExportPerFile = {
   meta: {
     type: "suggestion",
-    docs: { description: "Allow one exported item per file (overloads and deprecated aliases count once)." },
+    docs: {
+      description:
+        "Allow one exported item per file (overloads and deprecated aliases count once).",
+    },
     schema: [],
     messages: {
       [MESSAGE_ID]:

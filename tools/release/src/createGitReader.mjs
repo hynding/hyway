@@ -17,8 +17,18 @@ export function createGitReader(cwd) {
 
     /** Full messages of the non-merge commits after tag that touch any of paths. */
     getCommitMessagesSince(tag, paths) {
-      const log = git(["log", "--no-merges", `--format=%B${GIT_COMMIT_SEPARATOR}`, `${tag}..HEAD`, "--", ...paths]);
-      return log.split(COMMIT_SEPARATOR).map((message) => message.trim()).filter(Boolean);
+      const log = git([
+        "log",
+        "--no-merges",
+        `--format=%B${GIT_COMMIT_SEPARATOR}`,
+        `${tag}..HEAD`,
+        "--",
+        ...paths,
+      ]);
+      return log
+        .split(COMMIT_SEPARATOR)
+        .map((message) => message.trim())
+        .filter(Boolean);
     },
 
     /** Repo-relative paths of tracked files with the given file name. */

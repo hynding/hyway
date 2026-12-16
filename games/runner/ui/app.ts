@@ -19,7 +19,11 @@ const ACTION_BY_DIRECTION: Record<"up" | "down" | "left" | "right", Action> = {
 };
 
 const OVERLAYS = {
-  ready: { icon: ICONS.play, text: "Press an arrow key to run", hint: "Arrow keys, WASD or swipes · Space pauses" },
+  ready: {
+    icon: ICONS.play,
+    text: "Press an arrow key to run",
+    hint: "Arrow keys, WASD or swipes · Space pauses",
+  },
   paused: { icon: ICONS.pause, text: "Paused", hint: "Space to resume" },
   lost: { icon: ICONS.skull, text: "Game over", hint: "Enter to run again" },
 } as const;
@@ -37,7 +41,11 @@ const DEATH_SCREEN_HOLD_TICKS = 30;
 /** Which overlay to show: none while playing or while the death animation is still running. */
 function overlayFor(snapshot: Snapshot): (typeof OVERLAYS)[keyof typeof OVERLAYS] | null {
   if (snapshot.status === "playing") return null;
-  if (snapshot.status === "lost" && snapshot.deathTicks < deathAnimationTicks(snapshot) + DEATH_SCREEN_HOLD_TICKS) return null;
+  if (
+    snapshot.status === "lost" &&
+    snapshot.deathTicks < deathAnimationTicks(snapshot) + DEATH_SCREEN_HOLD_TICKS
+  )
+    return null;
   return OVERLAYS[snapshot.status];
 }
 
@@ -59,7 +67,9 @@ export function startGame(engine: Engine, renderer: SceneRenderer): void {
     if (!info) return;
     guide.hidden = snapshot.status !== "ready";
     $<HTMLImageElement>("overlay-icon").src = assetUrl(info.icon);
-    $("overlay-text").textContent = snapshot.deathCause ? `${info.text}: ${DEATH_MESSAGES[snapshot.deathCause].toLowerCase()}` : info.text;
+    $("overlay-text").textContent = snapshot.deathCause
+      ? `${info.text}: ${DEATH_MESSAGES[snapshot.deathCause].toLowerCase()}`
+      : info.text;
     $("overlay-hint").textContent = info.hint;
   };
 
@@ -79,7 +89,12 @@ export function startGame(engine: Engine, renderer: SceneRenderer): void {
   let carriedMs = 0;
   let last = performance.now();
   const frame = (now: number) => {
-    const clock = getFixedSteps({ carriedMs, elapsedMs: now - last, stepMs: TICK_MS, maxSteps: MAX_TICKS_PER_FRAME });
+    const clock = getFixedSteps({
+      carriedMs,
+      elapsedMs: now - last,
+      stepMs: TICK_MS,
+      maxSteps: MAX_TICKS_PER_FRAME,
+    });
     carriedMs = clock.carriedMs;
     last = now;
     for (let i = 0; i < clock.steps; i++) engine.tick();

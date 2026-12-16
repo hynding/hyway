@@ -7,7 +7,14 @@ export type Phase =
   | { kind: "deal"; duration: number; delays: number[] }
   | { kind: "swap"; duration: number; a: GridPoint; b: GridPoint }
   | { kind: "reject"; duration: number; a: GridPoint; b: GridPoint }
-  | { kind: "clear"; duration: number; cells: GridPoint[]; exploded: Explosion[]; chain: number; points: number }
+  | {
+      kind: "clear";
+      duration: number;
+      cells: GridPoint[];
+      exploded: Explosion[];
+      chain: number;
+      points: number;
+    }
   | { kind: "drop"; duration: number; drops: Drop[]; incoming: Tile[] }
   | { kind: "seize"; duration: number };
 
@@ -68,7 +75,9 @@ export function dealPhase(snapshot: Snapshot): Phase {
     const point = { x: i % snapshot.width, y: Math.floor(i / snapshot.width) };
     const line = laneLine(point, side);
     const length = lengths.get(`${side}:${line}`) ?? 1;
-    return (length - 1 - depthFromEdge(point, side, snapshot)) * DEAL_DEPTH_MS + line * DEAL_LINE_MS;
+    return (
+      (length - 1 - depthFromEdge(point, side, snapshot)) * DEAL_DEPTH_MS + line * DEAL_LINE_MS
+    );
   });
   return { kind: "deal", duration: Math.max(0, ...delays) + DEAL_FALL_MS, delays };
 }

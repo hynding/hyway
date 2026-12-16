@@ -1,4 +1,4 @@
-import type { MergedLineEntry } from './MergedLineEntry.js'
+import type { MergedLineEntry } from "./MergedLineEntry.js";
 
 /**
  * Packs a line toward its start, merging each adjacent mergeable pair at most once
@@ -10,22 +10,22 @@ export const getMergedLine = <T>(
   canMerge: (a: T, b: T) => boolean,
   merge: (a: T, b: T) => T,
 ): MergedLineEntry<T>[] => {
-  const items: { value: T, index: number }[] = []
+  const items: { value: T; index: number }[] = [];
   line.forEach((value, index) => {
     if (value !== null && value !== undefined) {
-      items.push({ value, index })
+      items.push({ value, index });
     }
-  })
-  const result: MergedLineEntry<T>[] = []
+  });
+  const result: MergedLineEntry<T>[] = [];
   for (let i = 0; i < items.length; i++) {
-    const a = items[i]
-    const b = items[i + 1]
+    const a = items[i];
+    const b = items[i + 1];
     if (b && canMerge(a.value, b.value)) {
-      result.push({ value: merge(a.value, b.value), sources: [a.index, b.index] })
-      i++
+      result.push({ value: merge(a.value, b.value), sources: [a.index, b.index] });
+      i++;
     } else {
-      result.push({ value: a.value, sources: [a.index] })
+      result.push({ value: a.value, sources: [a.index] });
     }
   }
-  return result
-}
+  return result;
+};

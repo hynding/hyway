@@ -1,4 +1,10 @@
-import { newGame, setDirection, tick, tickIntervalMs, togglePause } from "../typescript/src/index.ts";
+import {
+  newGame,
+  setDirection,
+  tick,
+  tickIntervalMs,
+  togglePause,
+} from "../typescript/src/index.ts";
 import type { GameState } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 

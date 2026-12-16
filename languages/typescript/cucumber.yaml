@@ -7,4 +7,3 @@ default:
     - tsx/cjs
   require:
     - "tests/**/*.ts"
-  

@@ -37,7 +37,8 @@ function placeSpriteElement(element: HTMLElement, { sheet, placement }: SceneSpr
   element.style.height = percentOfHeight(height);
   element.style.backgroundImage = `url("${assetUrl(sheet.image)}")`;
   element.style.backgroundSize = `${sheet.frameCount * 100}% 100%`;
-  element.style.backgroundPositionX = sheet.frameCount > 1 ? `${(frame / (sheet.frameCount - 1)) * 100}%` : "0";
+  element.style.backgroundPositionX =
+    sheet.frameCount > 1 ? `${(frame / (sheet.frameCount - 1)) * 100}%` : "0";
 }
 
 /** Renders with absolutely positioned elements: background strips for parallax, sprite-sheet backgrounds for entities. */

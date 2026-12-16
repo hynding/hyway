@@ -3,8 +3,8 @@
 // export { elementFactory } from './elementFactory.js'
 
 // export { Canvas } from './canvas/Canvas.js'
-export * from './abbreviations.js'
-export * from './buildElement.js'
-export * from './elementFactory.js'
+export * from "./abbreviations.js";
+export * from "./buildElement.js";
+export * from "./elementFactory.js";
 
-export * from './canvas/Canvas.js'
+export * from "./canvas/Canvas.js";

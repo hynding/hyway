@@ -4,4 +4,8 @@ import { settingsFromQuery } from "../settings.ts";
 import { createCanvasRenderer } from "./render.ts";
 
 const initial = settingsFromQuery(location.search);
-startGame(createTypeScriptEngine(initial.settings.options), createCanvasRenderer(document.getElementById("board") as HTMLCanvasElement), initial);
+startGame(
+  createTypeScriptEngine(initial.settings.options),
+  createCanvasRenderer(document.getElementById("board") as HTMLCanvasElement),
+  initial,
+);

@@ -27,7 +27,11 @@ export const noBooleanParameters = {
     function checkParameters(node) {
       for (const parameter of node.params) {
         if (!isBooleanTyped(parameter)) continue;
-        context.report({ node: parameter, messageId: MESSAGE_ID, data: { name: getParameterName(parameter) ?? "parameter" } });
+        context.report({
+          node: parameter,
+          messageId: MESSAGE_ID,
+          data: { name: getParameterName(parameter) ?? "parameter" },
+        });
       }
     }
     return {

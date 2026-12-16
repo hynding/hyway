@@ -1,4 +1,11 @@
-import { MAX_BOARD_LENGTH, MAX_MATCH_SIZE, MAX_TILE_KINDS, MIN_BOARD_LENGTH, MIN_MATCH_SIZE, MIN_TILE_KINDS } from "./constants.ts";
+import {
+  MAX_BOARD_LENGTH,
+  MAX_MATCH_SIZE,
+  MAX_TILE_KINDS,
+  MIN_BOARD_LENGTH,
+  MIN_MATCH_SIZE,
+  MIN_TILE_KINDS,
+} from "./constants.ts";
 import type { Options } from "./types.ts";
 
 export const DEFAULT_OPTIONS: Required<Options> = {
@@ -34,13 +41,15 @@ export function resolveOptions(options: Options): Required<Options> {
   if (!isBetween(o.matchSize, MIN_MATCH_SIZE, MAX_MATCH_SIZE)) {
     throw new RangeError(`match size must be between ${MIN_MATCH_SIZE} and ${MAX_MATCH_SIZE}`);
   }
-  if (o.matchSize > Math.max(o.width, o.height)) throw new RangeError("match size must fit on the board");
+  if (o.matchSize > Math.max(o.width, o.height))
+    throw new RangeError("match size must fit on the board");
   if (!isBetween(o.tileKinds, MIN_TILE_KINDS, MAX_TILE_KINDS)) {
     throw new RangeError(`tile kinds must be between ${MIN_TILE_KINDS} and ${MAX_TILE_KINDS}`);
   }
   if (o.sides.length === 0) throw new RangeError("sides must name at least one side");
   if (new Set(o.sides).size !== o.sides.length) throw new RangeError("sides must not repeat");
-  if (o.moveLimit !== null && o.moveLimit < 1) throw new RangeError("move limit must be at least 1");
+  if (o.moveLimit !== null && o.moveLimit < 1)
+    throw new RangeError("move limit must be at least 1");
   if (o.explodingBoxes && !o.boxMatches) throw new RangeError("exploding boxes need box matches");
   if (!isBetween(o.blastRadius, 1, maxBlastRadius(o.width, o.height))) {
     throw new RangeError("blast radius must be between 1 and half the longest side");

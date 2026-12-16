@@ -29,7 +29,10 @@ const cleanCodeRules = {
   "@typescript-eslint/max-params": ["error", { max: MAX_PARAMETERS }],
   complexity: ["error", MAX_COMPLEXITY],
   "max-depth": ["error", MAX_DEPTH],
-  "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }],
+  "max-lines-per-function": [
+    "error",
+    { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true },
+  ],
   "max-lines": ["error", { max: MAX_FILE_LINES, skipBlankLines: true, skipComments: true }],
   "max-nested-callbacks": ["error", MAX_NESTED_CALLBACKS],
   "no-else-return": ["error", { allowElseIf: false }],
@@ -73,23 +76,50 @@ const typeRules = {
 const namingRules = {
   "@typescript-eslint/naming-convention": [
     "error",
-    { selector: "default", format: ["camelCase"], leadingUnderscore: "forbid", trailingUnderscore: "forbid" },
+    {
+      selector: "default",
+      format: ["camelCase"],
+      leadingUnderscore: "forbid",
+      trailingUnderscore: "forbid",
+    },
     { selector: "import", format: ["camelCase", "PascalCase"] },
     { selector: "typeLike", format: ["PascalCase"] },
     { selector: "enumMember", format: ["PascalCase"] },
-    { selector: "variable", modifiers: ["const", "global"], format: ["camelCase", "UPPER_CASE", "PascalCase"] },
+    {
+      selector: "variable",
+      modifiers: ["const", "global"],
+      format: ["camelCase", "UPPER_CASE", "PascalCase"],
+    },
     { selector: "variable", types: ["boolean"], format: ["PascalCase"], prefix: BOOLEAN_PREFIXES },
-    { selector: ["objectLiteralProperty", "typeProperty"], format: null, modifiers: ["requiresQuotes"] },
-    { selector: ["objectLiteralProperty", "typeProperty", "classProperty"], format: ["camelCase", "UPPER_CASE"] },
-    { selector: "parameter", modifiers: ["unused"], format: ["camelCase"], leadingUnderscore: "allow" },
+    {
+      selector: ["objectLiteralProperty", "typeProperty"],
+      format: null,
+      modifiers: ["requiresQuotes"],
+    },
+    {
+      selector: ["objectLiteralProperty", "typeProperty", "classProperty"],
+      format: ["camelCase", "UPPER_CASE"],
+    },
+    {
+      selector: "parameter",
+      modifiers: ["unused"],
+      format: ["camelCase"],
+      leadingUnderscore: "allow",
+    },
   ],
 };
 
 const importRules = {
   "no-restricted-syntax": [
     "error",
-    { selector: "ExportDefaultDeclaration", message: "Use a named export so the import name matches the file name." },
-    { selector: "TSEnumDeclaration", message: "Use a string-literal union; enums emit runtime code and break erasable syntax." },
+    {
+      selector: "ExportDefaultDeclaration",
+      message: "Use a named export so the import name matches the file name.",
+    },
+    {
+      selector: "TSEnumDeclaration",
+      message: "Use a string-literal union; enums emit runtime code and break erasable syntax.",
+    },
   ],
   "no-duplicate-imports": "off",
   "@typescript-eslint/no-require-imports": "error",
@@ -101,7 +131,10 @@ const pureLogicImportRules = {
     "error",
     {
       patterns: [
-        { regex: "(^|/)(web|node)(/|$)", message: "Pure logic must not depend on web/ or node/ helpers." },
+        {
+          regex: "(^|/)(web|node)(/|$)",
+          message: "Pure logic must not depend on web/ or node/ helpers.",
+        },
         { regex: "(^|/)ui(/|$)", message: "Pure logic must not depend on UI code." },
         { regex: "^node:", message: "Pure logic must not do I/O; inject it from the caller." },
         { regex: "^hyway/core/", message: "Import from 'hyway/core', not a deep path." },
@@ -128,14 +161,19 @@ export default defineConfig(
   },
   {
     files: TYPESCRIPT_FILES,
-    extends: [js.configs.recommended, tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+    ],
     languageOptions: {
       parserOptions: {
         // The Rust UI entry points import wasm-bindgen output that only exists after a build,
         // so the UI tsconfigs leave them out; lint them in a default project instead.
         projectService: {
           allowDefaultProject: RUST_UI_FILES,
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: MAX_DEFAULT_PROJECT_FILES,
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING:
+            MAX_DEFAULT_PROJECT_FILES,
         },
         tsconfigRootDir: import.meta.dirname,
       },
