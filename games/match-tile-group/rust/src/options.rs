@@ -58,6 +58,12 @@ impl Options {
     /// # Panics
     /// With the same messages as the TypeScript `RangeError`s, e.g. "width must be between 3 and 16".
     pub fn validate(&self) {
+        self.validate_board();
+        self.validate_rules();
+    }
+
+    /// Checks the board's size, tiles and sides, in the same order as the TypeScript checks.
+    fn validate_board(&self) {
         assert!(
             is_between(self.width, MIN_BOARD_LENGTH, MAX_BOARD_LENGTH),
             "width must be between {MIN_BOARD_LENGTH} and {MAX_BOARD_LENGTH}"
@@ -85,6 +91,10 @@ impl Options {
             .enumerate()
             .any(|(i, side)| self.sides[..i].contains(side));
         assert!(!repeats, "sides must not repeat");
+    }
+
+    /// Checks the move limit and the box rules.
+    fn validate_rules(&self) {
         assert!(self.move_limit != Some(0), "move limit must be at least 1");
         assert!(
             !self.exploding_boxes || self.box_matches,

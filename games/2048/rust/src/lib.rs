@@ -256,18 +256,17 @@ impl GameState {
             },
             0,
         );
-        for (r, row) in grid.iter().enumerate() {
-            for (c, &value) in row.iter().enumerate() {
-                if value > 0 {
-                    let id = state.next_id;
-                    state.next_id += 1;
-                    state.tiles.push(Tile {
-                        id,
-                        value,
-                        pos: Position { row: r, col: c },
-                    });
-                }
-            }
+        let filled = grid.iter().enumerate().flat_map(|(row, values)| {
+            values
+                .iter()
+                .enumerate()
+                .filter(|(_, &value)| value > 0)
+                .map(move |(col, &value)| (Position { row, col }, value))
+        });
+        for (pos, value) in filled {
+            let id = state.next_id;
+            state.next_id += 1;
+            state.tiles.push(Tile { id, value, pos });
         }
         state.update_status();
         state

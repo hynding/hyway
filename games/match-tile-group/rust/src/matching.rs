@@ -100,20 +100,21 @@ fn box_mask(board: &Board, match_size: usize) -> Vec<bool> {
     let fitting = box_shapes(match_size)
         .into_iter()
         .filter(|shape| shape.width <= board.width && shape.height <= board.height);
-    for shape in fitting {
-        for y in 0..=(board.height - shape.height) as i32 {
-            for x in 0..=(board.width - shape.width) as i32 {
-                let cells = box_cells(GridPoint { x, y }, shape);
-                if !is_filled_box(board, &cells) {
-                    continue;
-                }
-                for &cell in &cells {
-                    matched[index(board, cell)] = true;
-                }
-            }
+    let boxes = fitting
+        .flat_map(|shape| box_corners(board, shape).map(move |corner| box_cells(corner, shape)));
+    for cells in boxes.filter(|cells| is_filled_box(board, cells)) {
+        for &cell in &cells {
+            matched[index(board, cell)] = true;
         }
     }
     matched
+}
+
+/// Every top-left corner where a box of `shape` fits on the board, row by row.
+fn box_corners(board: &Board, shape: BoxShape) -> impl Iterator<Item = GridPoint> {
+    let last_x = (board.width - shape.width) as i32;
+    let last_y = (board.height - shape.height) as i32;
+    (0..=last_y).flat_map(move |y| (0..=last_x).map(move |x| GridPoint { x, y }))
 }
 
 fn cells_of(mask: &[bool], width: usize) -> Vec<GridPoint> {

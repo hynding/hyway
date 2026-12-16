@@ -133,9 +133,9 @@ Tools check the rules above wherever they can, and CI fails on any error or warn
 | Language | Lint | Types | Format |
 | --- | --- | --- | --- |
 | TypeScript | ESLint (`eslint.config.mjs`): typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, clean-code limits, naming convention, layer-import rules, and `tools/lint` rules | `tsconfig.strict.json`, extended by every tsconfig | Prettier (`.prettierrc.json`) |
-| Rust | Clippy `all` + `pedantic` and selected restriction lints (`[lints]` in `languages/rust/core/Cargo.toml` and `[workspace.lints]` in `games/Cargo.toml`), thresholds in `clippy.toml` | rustc, `missing_docs` on the library | rustfmt (`rustfmt.toml`) |
+| Rust | Clippy `all` + `pedantic`, `cognitive_complexity`, `excessive_nesting` and selected restriction lints (`[lints]` in `languages/rust/core/Cargo.toml` and `[workspace.lints]` in `games/Cargo.toml`), thresholds in `clippy.toml` | rustc, `missing_docs` on the library | rustfmt (`rustfmt.toml`) |
 
-- **Exceptions are local and explained.** Rust: `#[expect(lint, reason = "...")]` on the item, never `#[allow]` (Clippy rejects it); an `expect` that stops firing is itself an error. TypeScript: change a threshold in `eslint.config.mjs` for everyone, or add `// eslint-disable-next-line rule -- reason`; unused disables are errors.
+- **Exceptions are local and explained.** Rust: `#[expect(lint, reason = "...")]` on the item, never `#[allow]` (Clippy rejects it); an `expect` that stops firing is itself an error. TypeScript: change a threshold in `eslint.config.mjs` for everyone, or disable one rule on one line with `// eslint-disable-next-line rule -- reason`. ESLint rejects a disable with no reason, with no rule named, or that is no longer needed.
 - **Baseline.** Violations that predate a rule are listed in `eslint-suppressions.json`. The file may only shrink: fix a suppressed violation, then run `npx eslint --prune-suppressions .`. Never add to it by hand or with `--suppress-all`/`--suppress-rule` for new code.
 - typescript-eslint supports TypeScript below 6.1, so the root `package.json` pins TypeScript 6 for linting; packages still build with their own TypeScript.
 

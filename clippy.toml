@@ -7,7 +7,11 @@ too-many-arguments-threshold = 3
 max-fn-params-bools = 0
 # Small functions.
 too-many-lines-threshold = 40
+# Enabled in [lints]: cognitive_complexity is a nursery lint and excessive_nesting a restriction lint.
 cognitive-complexity-threshold = 10
+# Clippy counts the function body (and an impl block) as a level, so 4 is ESLint's max-depth 3
+# for a free function; a method in an impl gets one level less.
+excessive-nesting-threshold = 4
 # Booleans in a struct usually hide a state enum.
 max-struct-bools = 2
 # Tests may unwrap: a panic there is the failure report.

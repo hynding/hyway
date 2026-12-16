@@ -1,6 +1,8 @@
-// Strict lint rules for every TypeScript package. Each rule maps to a principle in AGENTS.md;
-// tune a threshold here, never with inline disables (see "Linting" in AGENTS.md).
+// Strict lint rules for every TypeScript package. Each rule maps to a principle in AGENTS.md.
+// Tune a threshold here for everyone; an inline disable is for one line, names its rule and
+// gives a reason after "--" (see "Linting" in AGENTS.md).
 import js from "@eslint/js";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 import { hywayPlugin } from "./tools/lint/plugin.mjs";
@@ -23,6 +25,16 @@ const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts"];
 const INDEX_FILES = ["**/index.ts"];
 const RUST_UI_FILES = ["games/*/ui/*/rust.ts", "games/*/ui/rust-engine.ts"];
 const MAX_DEFAULT_PROJECT_FILES = 16;
+
+/** An inline disable names its rules, covers as little as possible and says why. */
+const disableCommentRules = {
+  "@eslint-community/eslint-comments/require-description": ["error", { ignore: [] }],
+  "@eslint-community/eslint-comments/no-unlimited-disable": "error",
+  "@eslint-community/eslint-comments/disable-enable-pair": "error",
+  "@eslint-community/eslint-comments/no-aggregating-enable": "error",
+  "@eslint-community/eslint-comments/no-duplicate-disable": "error",
+  "@eslint-community/eslint-comments/no-unused-enable": "error",
+};
 
 const cleanCodeRules = {
   "max-params": "off",
@@ -179,8 +191,14 @@ export default defineConfig(
       },
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },
-    plugins: { hyway: hywayPlugin },
-    rules: { ...cleanCodeRules, ...typeRules, ...namingRules, ...importRules },
+    plugins: { hyway: hywayPlugin, "@eslint-community/eslint-comments": eslintComments },
+    rules: {
+      ...cleanCodeRules,
+      ...typeRules,
+      ...namingRules,
+      ...importRules,
+      ...disableCommentRules,
+    },
   },
   {
     files: LIBRARY_SOURCE_FILES,

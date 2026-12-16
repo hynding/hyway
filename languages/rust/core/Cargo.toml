@@ -17,6 +17,9 @@ pedantic = { level = "deny", priority = -1 }
 # Exceptions use #[expect(lint, reason = "...")], which fails once the exception is no longer needed.
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
+# Clean-code limits from the nursery and restriction groups; thresholds in /clippy.toml.
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
 dbg_macro = "deny"
 print_stderr = "deny"
 print_stdout = "deny"
