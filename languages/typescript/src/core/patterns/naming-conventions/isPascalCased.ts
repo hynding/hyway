@@ -1,4 +1,4 @@
-export const isPascalCased = (value: string) => {
+export const isPascalCased = (value: string): boolean => {
   if (typeof value !== "string") {
     return false;
   }

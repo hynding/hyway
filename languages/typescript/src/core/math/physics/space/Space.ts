@@ -8,8 +8,6 @@ export class Space {
   public lengthUnit = "m";
   public massUnit = "kg";
 
-  constructor() {}
-
   // /**
   //  * @param def World definition or gravity vector.
   //  */

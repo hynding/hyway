@@ -1,9 +1,4 @@
 {
-  "languages/typescript/src/core/animation/getAnimationFrame.ts": {
-    "@typescript-eslint/naming-convention": {
-      "count": 1
-    }
-  },
   "languages/typescript/src/core/constants/measurements/length/index.ts": {
     "@typescript-eslint/naming-convention": {
       "count": 4
@@ -61,17 +56,6 @@
       "count": 1
     }
   },
-  "languages/typescript/src/core/data-structures/arrays/getGroupConsolidatedCollectionArray.ts": {
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-console": {
-      "count": 9
-    }
-  },
   "languages/typescript/src/core/data-structures/arrays/getMergedLineArray.ts": {
     "hyway/one-export-per-file": {
       "count": 1
@@ -83,12 +67,6 @@
     }
   },
   "languages/typescript/src/core/data-structures/graphs/DirectAcyclicGraph.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 4
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
@@ -115,28 +93,11 @@
     }
   },
   "languages/typescript/src/core/data-structures/trees/getStringTreeFromArray.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 4
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 2
     }
   },
-  "languages/typescript/src/core/data-types/integers/getMaxFloatPrecisionInteger.ts": {
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    }
-  },
   "languages/typescript/src/core/math/geometry/Coordinate.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
     "complexity": {
       "count": 1
     },
@@ -149,90 +110,8 @@
       "count": 3
     }
   },
-  "languages/typescript/src/core/math/geometry/Shape.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/math/geometry/getDirectionQueueArray.ts": {
-    "@typescript-eslint/max-params": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/math/geometry/isDirectionQueueable.ts": {
-    "@typescript-eslint/max-params": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/math/physics/space/Space.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
-    "@typescript-eslint/no-useless-constructor": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/math/physics/space/Spacetime.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
-    "@typescript-eslint/no-useless-constructor": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/math/ramp/getRampedNumber.ts": {
-    "@typescript-eslint/max-params": {
-      "count": 1
-    }
-  },
   "languages/typescript/src/core/patterns/naming-conventions/NamingConvention.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 2
-    },
     "@typescript-eslint/no-extraneous-class": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/isCamelCased.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/isHyphenated.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/isPascalCased.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/isUpperCased.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/toCamelCase.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/toHyphenated.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/toPascalCase.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    }
-  },
-  "languages/typescript/src/core/patterns/naming-conventions/toUpperCase.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
       "count": 1
     }
   },

@@ -10,5 +10,6 @@ export const getDirectionQueueArray = (
   current: Direction,
   next: Direction,
   limit: number,
+  // eslint-disable-next-line @typescript-eslint/max-params -- deprecated alias that keeps isDirectionQueueable's parameters until it is removed
 ): readonly Direction[] =>
   isDirectionQueueable(queue, current, next, limit) ? [...queue, next] : queue;

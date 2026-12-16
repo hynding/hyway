@@ -11,9 +11,9 @@ export class Coordinate {
       this.y = y;
       this.z = z;
     } else if (Array.isArray(xOrObject)) {
-      this.x = xOrObject?.[0] ?? 0;
-      this.y = xOrObject?.[1] ?? y;
-      this.z = xOrObject?.[2] ?? z;
+      this.x = xOrObject[0] ?? 0;
+      this.y = xOrObject[1] ?? y;
+      this.z = xOrObject[2] ?? z;
     } else if (typeof xOrObject === "object") {
       this.x = xOrObject.x ?? 0;
       this.y = xOrObject.y ?? y;

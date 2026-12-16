@@ -16,7 +16,7 @@ export class DirectAcyclicGraph<
   private getNodeId(dagNode: DagNode): string {
     return String(dagNode[this.nodeIdKey]);
   }
-  addEdge(id: string, dagNode: DagNode) {
+  addEdge(id: string, dagNode: DagNode): void {
     const dagNodeId = this.getNodeId(dagNode);
     if (this.adjacencyMap.get(id)?.some((n) => this.getNodeId(n) === dagNodeId) === true) {
       throw new Error("Adding this edge will create a cycle");
@@ -31,11 +31,11 @@ export class DirectAcyclicGraph<
     dagNode: DagNode,
     visited: Record<string, boolean | undefined> = {},
     stack: DagNode[] = [],
-  ) {
+  ): void {
     const id = this.getNodeId(dagNode);
     visited[id] = true;
     if (this.adjacencyMap.has(id)) {
-      for (const n of this.adjacencyMap.get(id)!) {
+      for (const n of this.adjacencyMap.get(id) ?? []) {
         if (!visited[id]) {
           this.topologicalSortUtil(n, visited, stack);
         }
@@ -43,7 +43,7 @@ export class DirectAcyclicGraph<
     }
     stack.push(dagNode);
   }
-  topologicalSort() {
+  topologicalSort(): DagNode[] {
     const visited = {} as Record<string, boolean>;
     const stack: DagNode[] = [];
     this.nodes.forEach((dagNode) => {
@@ -55,7 +55,7 @@ export class DirectAcyclicGraph<
     return stack;
   }
 
-  print() {
+  print(): void {
     for (const [key, value] of this.adjacencyMap) {
       console.log(key, "->", value);
     }

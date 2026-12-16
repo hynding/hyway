@@ -1,4 +1,4 @@
-export const toPascalCase = (name: string) => {
+export const toPascalCase = (name: string): string => {
   if (typeof name !== "string") {
     throw new TypeError("Expected a string");
   }

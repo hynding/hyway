@@ -1,115 +1,80 @@
+/** One pass over the arrays of one length. */
+interface LengthPass<T> {
+  collection: T[][];
+  sameLength: readonly T[][];
+  length: number;
+}
+
+/** True when two arrays hold the same items, in any order. */
+const isSameSet = <T>(a: readonly T[], b: readonly T[]): boolean =>
+  a.every((item) => b.includes(item)) && b.every((item) => a.includes(item));
+
+/** `array` without any item of `removed`. */
+const without = <T>(array: readonly T[], removed: readonly T[]): T[] =>
+  array.filter((item) => !removed.includes(item));
+
+/** Removes a single-item array's item from every other array. */
+const removeSingle = <T>(collection: T[][], single: readonly T[]): void => {
+  collection.forEach((array, index) => {
+    if (array.length > 1 || array[0] !== single[0]) collection[index] = without(array, single);
+  });
+};
+
+/** Removes `current`'s items from every array except `current` and `kept`. */
+const removeFromOthers = <T>(collection: T[][], current: T[], kept: readonly T[][]): void => {
+  collection.forEach((array, index) => {
+    if (array !== current && !kept.includes(array)) collection[index] = without(array, current);
+  });
+};
+
+/** Claims `current`'s items when as many arrays as it has items share them. */
+const consolidateArray = <T>(pass: LengthPass<T>, current: T[], position: number): void => {
+  const { collection, sameLength, length } = pass;
+  const duplicates = sameLength.filter((array, j) => j !== position && isSameSet(array, current));
+  if (current.length < 2) {
+    removeSingle(collection, current);
+    return;
+  }
+  if (duplicates.length > length - 1) {
+    throw new Error(`Too many duplicates found for length ${length}: ${duplicates.length}`);
+  }
+  if (duplicates.length === length - 1) {
+    removeFromOthers(collection, current, duplicates);
+    return;
+  }
+  const subSets = collection.filter(
+    (array) =>
+      array.length < length && array.length > 1 && array.every((item) => current.includes(item)),
+  );
+  const covering = [...subSets, ...duplicates];
+  if (covering.length !== current.length - 1) return;
+  if (current.every((item) => covering.flat().includes(item))) {
+    removeFromOthers(collection, current, covering);
+  }
+};
+
+const toHash = (collection: readonly (readonly unknown[])[]): string =>
+  collection.map((array) => array.join(",")).join("|");
+
+/**
+ * Narrows groups of candidate values: when a set of N values is shared by N groups, no other group
+ * can hold them. Repeats until nothing changes.
+ */
 export const getGroupConsolidatedCollectionArray = <T>(collectionArray: T[][]): T[][] => {
-  const clonedCollection: T[][] = collectionArray.map((arr) => [...arr]);
-  const lengths = clonedCollection.map((arr) => arr.length);
-  const minLength = Math.min(...lengths);
+  const collection = collectionArray.map((array) => [...array]);
+  const lengths = collection.map((array) => array.length);
   const maxLength = Math.max(...lengths);
-
-  for (let length = minLength; length <= maxLength; length++) {
-    // First, we want to be sure any value(s) for a given length does not clash with sets of the same length
-    const arraysWithinLength = clonedCollection.filter((arr) => arr.length === length);
-    // console.log("arraysWithinLength", length, arraysWithinLength);
-    arraysWithinLength.forEach((currentArray, i) => {
-      // Check if currentArray has duplicates in the same length
-      const duplicates = arraysWithinLength.filter(
-        (arr, j) =>
-          j !== i &&
-          arr.length === length &&
-          arr.every((item) => currentArray.includes(item)) &&
-          currentArray.every((item) => arr.includes(item)),
-      );
-      // console.log('duplicates', duplicates);
-
-      if (currentArray.length < 2) {
-        // console.log('currentArray too small', currentArray, duplicates);
-        clonedCollection.forEach((arr, k) => {
-          if (arr.length > 1 || arr[0] !== currentArray[0]) {
-            // console.log('!!!!single', currentArray, arr)
-            clonedCollection[k] = arr.filter((item) => !currentArray.includes(item));
-          }
-        });
-        return;
-      }
-
-      // There shouldn't be more duplicates than the current length
-      if (duplicates.length > length - 1) {
-        // console.log('duplicates', duplicates);
-        throw new Error(`Too many duplicates found for length ${length}: ${duplicates.length}`);
-      } else if (duplicates.length === length - 1) {
-        console.log("inner duplicates", duplicates, length);
-        // Remove items from all other arrays that are in the current pair
-        clonedCollection.forEach((arr, k) => {
-          if (arr !== currentArray && !duplicates.includes(arr)) {
-            // console.log('executing for dups', currentArray, duplicates, arr)
-            clonedCollection[k] = arr.filter((item) => !currentArray.includes(item));
-          }
-        });
-      } else {
-        // Check if the smaller currentArray is a subset of any other array of the current length
-        const duplicates = arraysWithinLength.filter(
-          (arr, j) =>
-            j !== i &&
-            arr.every((item) => currentArray.includes(item)) &&
-            currentArray.every((item) => arr.includes(item)),
-        );
-
-        const subSets = clonedCollection.filter(
-          (arr) =>
-            arr.length < length &&
-            arr.length > 1 &&
-            arr.every((item) => currentArray.includes(item)),
-        );
-
-        if (subSets.length) {
-          console.log("currentArray", currentArray);
-          console.log("duplicates", duplicates);
-          console.log("subSets", subSets);
-          console.log(
-            "subSets all?",
-            currentArray.every((item) => subSets.flat().includes(item)),
-          );
-          console.log(
-            "subSets all 2?",
-            currentArray.every((item) => [...subSets, ...duplicates].flat().includes(item)),
-          );
-        }
-        if (duplicates.length + subSets.length !== currentArray.length - 1) {
-          return;
-        }
-
-        if (currentArray.every((item) => [...subSets, ...duplicates].flat().includes(item))) {
-          // if (currentArray.every(item => subSets.flat().includes(item))) {
-          // Remove items from all other arrays that are in the current subset
-          clonedCollection.forEach((arr, k) => {
-            if (arr !== currentArray && !subSets.includes(arr) && !duplicates.includes(arr)) {
-              console.log(
-                "executing for",
-                arr,
-                currentArray,
-                arr.filter((item) => !currentArray.includes(item)),
-              );
-              clonedCollection[k] = arr.filter((item) => !currentArray.includes(item));
-            }
-          });
-        }
-      }
+  for (let length = Math.min(...lengths); length <= maxLength; length++) {
+    const pass = { collection, sameLength: collection.filter((a) => a.length === length), length };
+    pass.sameLength.forEach((current, position) => {
+      consolidateArray(pass, current, position);
     });
   }
-
-  const originalHash = collectionArray.map((arr) => arr.join(",")).join("|");
-  const newHash = clonedCollection.map((arr) => arr.join(",")).join("|");
-
-  if (originalHash !== newHash) {
-    // console.log('rerunning', clonedCollection)
-    try {
-      return getGroupConsolidatedCollectionArray(clonedCollection);
-    } catch (error) {
-      console.error("Error during rerun:", error);
-    }
-  } else {
-    // console.log('no rerun')
+  if (toHash(collectionArray) === toHash(collection)) return collection;
+  try {
+    return getGroupConsolidatedCollectionArray(collection);
+  } catch {
+    // A later pass that finds too many duplicates keeps this pass's result, as it always has.
+    return collection;
   }
-
-  console.log("clonedCollection", clonedCollection);
-
-  return clonedCollection;
 };

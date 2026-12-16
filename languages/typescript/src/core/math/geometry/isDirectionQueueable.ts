@@ -11,6 +11,7 @@ export const isDirectionQueueable = (
   current: Direction,
   next: Direction,
   limit: number,
+  // eslint-disable-next-line @typescript-eslint/max-params -- shares its signature with is_direction_queueable in hyway-core; an options object is a breaking change in both languages
 ): boolean => {
   const last = queue.length > 0 ? getRequiredItem(queue, queue.length - 1) : current;
   return next !== last && next !== getOppositeDirection(last) && queue.length < limit;

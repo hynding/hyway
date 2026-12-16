@@ -1,4 +1,4 @@
-export const isCamelCased = (value: string) => {
+export const isCamelCased = (value: string): boolean => {
   if (typeof value !== "string") {
     return false;
   }

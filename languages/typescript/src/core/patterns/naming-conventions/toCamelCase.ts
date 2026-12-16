@@ -1,4 +1,4 @@
-export const toCamelCase = (name: string) => {
+export const toCamelCase = (name: string): string => {
   if (typeof name !== "string") {
     throw new TypeError("Expected a string");
   }

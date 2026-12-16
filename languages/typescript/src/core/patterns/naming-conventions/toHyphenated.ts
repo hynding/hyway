@@ -3,7 +3,7 @@ import { isHyphenated } from "./isHyphenated.js";
 import { isPascalCased } from "./isPascalCased.js";
 import { isUpperCased } from "./isUpperCased.js";
 
-export const toHyphenated = (name: string) => {
+export const toHyphenated = (name: string): string => {
   if (typeof name !== "string") {
     throw new TypeError("Expected a string");
   }

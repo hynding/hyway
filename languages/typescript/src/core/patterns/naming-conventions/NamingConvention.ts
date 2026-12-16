@@ -5,10 +5,10 @@ import { isPascalCased } from "./isPascalCased.js";
 import { toPascalCase } from "./toPascalCase.js";
 
 export class NamingConvention {
-  static isPascalCase(value: string) {
+  static isPascalCase(value: string): boolean {
     return isPascalCased(value);
   }
-  static toPascalCase(name: string) {
+  static toPascalCase(name: string): string {
     return toPascalCase(name);
   }
 }

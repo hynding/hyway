@@ -1,4 +1,4 @@
-export const toUpperCase = (name: string) => {
+export const toUpperCase = (name: string): string => {
   if (typeof name !== "string") {
     throw new TypeError("Expected a string");
   }

@@ -1,4 +1,4 @@
-export const isUpperCased = (value: string) => {
+export const isUpperCased = (value: string): boolean => {
   if (typeof value !== "string") {
     return false;
   }

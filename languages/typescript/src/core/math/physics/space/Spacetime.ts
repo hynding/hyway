@@ -9,6 +9,4 @@ export class Spacetime {
   public timeUnit = "s";
   public massUnit = "kg";
   public time = 0;
-
-  constructor() {}
 }

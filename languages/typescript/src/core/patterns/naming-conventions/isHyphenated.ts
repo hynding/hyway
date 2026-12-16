@@ -1,4 +1,4 @@
-export const isHyphenated = (value: string) => {
+export const isHyphenated = (value: string): boolean => {
   if (typeof value !== "string") {
     return false;
   }

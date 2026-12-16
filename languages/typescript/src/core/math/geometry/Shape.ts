@@ -9,7 +9,7 @@ export class Shape<S = CanvasRenderingContext2D> {
     public styles: S,
   ) {
     if (!(origin instanceof Coordinate)) {
-      this.origin = new Coordinate(origin || [0, 0]);
+      this.origin = new Coordinate(origin);
     } else {
       this.origin = origin;
     }
