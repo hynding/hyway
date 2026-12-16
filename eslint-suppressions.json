@@ -1,0 +1,1405 @@
+{
+  "games/2048/typescript/src/index.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/2048/typescript/tests/board-steps.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 3
+    }
+  },
+  "games/2048/typescript/tests/parsing.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "games/2048/typescript/tests/world.ts": {
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/app.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/assets.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 10
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/dom-canvas/render.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/dom-canvas/rust.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/dom-elements/render.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/dom-elements/rust.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/dom-elements/typescript.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/2048/ui/engine-rust.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/typescript/src/game.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/typescript/src/lanes.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/typescript/src/matching.ts": {
+    "max-depth": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/typescript/src/options.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 8
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/typescript/tests/game-steps.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/typescript/tests/parsing.ts": {
+    "@typescript-eslint/no-misused-spread": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/typescript/tests/swap-steps.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 2
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "hyway/no-boolean-parameters": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/typescript/tests/world.ts": {
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/animator.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/app.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 3
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/assets.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/dom-canvas/render.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 3
+    }
+  },
+  "games/match-tile-group/ui/dom-elements/render.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 2
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 8
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 37
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/ui/dom-elements/rust.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/dom-elements/typescript.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/engine-rust.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 6
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/input.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/ui/layout.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/ui/rust-engine.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/ui/scene.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 3
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 9
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 3
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "games/match-tile-group/ui/settings-form.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/settings.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    }
+  },
+  "games/match-tile-group/ui/timeline.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    }
+  },
+  "games/runner/typescript/src/game.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/runner/typescript/src/options.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    }
+  },
+  "games/runner/typescript/tests/parsing.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "games/runner/typescript/tests/world.ts": {
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/app.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/dom-canvas/render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/dom-elements/render.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 7
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 7
+    }
+  },
+  "games/runner/ui/dom-elements/rust.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/dom-elements/typescript.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/engine-rust.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 3
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/engine-typescript.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/runner/ui/guide.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 4
+    }
+  },
+  "games/runner/ui/rust-engine.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "games/runner/ui/scene.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 3
+    }
+  },
+  "games/runner/ui/sprites.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 35
+    }
+  },
+  "games/snake/typescript/src/index.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-optional-chain": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    }
+  },
+  "games/snake/typescript/tests/parsing.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    }
+  },
+  "games/snake/typescript/tests/world.ts": {
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/app.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/dom-canvas/render.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/no-confusing-void-expression": {
+      "count": 1
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/dom-canvas/rust.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 3
+    }
+  },
+  "games/snake/ui/dom-elements/render.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/dom-elements/rust.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/dom-elements/typescript.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/engine-rust.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 3
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "games/snake/ui/engine-typescript.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "hyway/no-boolean-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/animation/getAnimationFrame.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/constants/measurements/length/index.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/constants/units/length.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/constants/units/mass.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/constants/units/time.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getAdjacentMathendArray.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "hyway/no-boolean-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getEqualRuns.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getGroupConsolidatedCollectionArray.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-console": {
+      "count": 9
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getMergedLine.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getMergedLineArray.ts": {
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getRandomIndexFromArray.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/graphs/DirectAcyclicGraph.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 5
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/grids/getSteppedPoint.ts": {
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/matrices/getExclusiveValueSetIndicesFromMatrix.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/matrices/getUniqueValueIndicesFromMatrix.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/trees/getStringTreeFromArray.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 4
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/data-types/floats/getProductFloat.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/data-types/floats/getSumFloat.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-types/integers/getMaxFloatPrecisionInteger.ts": {
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-types/integers/getRandomInteger.ts": {
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/math/geometry/Coordinate.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/geometry/Direction.ts": {
+    "hyway/one-export-per-file": {
+      "count": 3
+    }
+  },
+  "languages/typescript/src/core/math/geometry/Shape.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/geometry/getDirectionQueueArray.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/geometry/isDirectionQueueable.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/physics/Matter.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/math/physics/PhysicalObject.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/math/physics/space/Space.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/physics/space/Spacetime.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/ramp/getRampedNumber.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/random/getSeededRandom.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 6
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/NamingConvention.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 2
+    },
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/isCamelCased.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/isHyphenated.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/isPascalCased.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/isUpperCased.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/toCamelCase.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/toHyphenated.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/toPascalCase.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/toUpperCase.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/serialization/yaml/YamlSerializer.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/node/generateIndexFiles.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 20
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 20
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 2
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 3
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/components/component.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 1
+    },
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-confusing-void-expression": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    },
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 17
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 8
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 3
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 8
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-nested-callbacks": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 8
+    },
+    "no-warning-comments": {
+      "count": 3
+    }
+  },
+  "languages/typescript/src/web/components/directives/iterate.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 4
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    }
+  },
+  "languages/typescript/src/web/components/elements/box.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/components/elements/list.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-plus-operands": {
+      "count": 3
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/components/register.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 3
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 3
+    }
+  },
+  "languages/typescript/src/web/components/registry.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 10
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    },
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 3
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/dom-helpers/abbreviations.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/web/dom-helpers/buildElement.ts": {
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/web/dom-helpers/canvas/Canvas.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 2
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 20
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 9
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 33
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-case-declarations": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/dom-helpers/elementFactory.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 4
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/no-boolean-parameters": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/input/bindDirectionInput.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 4
+    },
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/renderers/Canvas2dRenderer.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 9
+    },
+    "@typescript-eslint/max-params": {
+      "count": 4
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 2
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 5
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/renderers/DOMRenderer.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 7
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/renderers/NodeRenderer.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 4
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/renderers/Renderer.ts": {
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/utilities/nodeToArray.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-nullish-coalescing": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    },
+    "no-case-declarations": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/web/utilities/stringToDocument.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    }
+  },
+  "languages/typescript/tests/animation-steps.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    }
+  },
+  "languages/typescript/tests/browser-steps.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 9
+    }
+  },
+  "languages/typescript/tests/dag-steps.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    }
+  },
+  "languages/typescript/tests/game-steps.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 2
+    },
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 2
+    }
+  },
+  "languages/typescript/tests/mocking-steps.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 6
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/tests/step-definitions.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 14
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 10
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 20
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 25
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 7
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 2
+    },
+    "no-console": {
+      "count": 2
+    }
+  },
+  "site/scripts/lib/languages.mjs": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  }
+}

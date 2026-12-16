@@ -4,6 +4,8 @@
 **/ui/wasm/
 **/package-lock.json
 **/Cargo.lock
+# Written by `eslint --suppress-all` / `--prune-suppressions`.
+eslint-suppressions.json
 site/public/
 examples/
 # Markdown and feature files keep hand-wrapped tables and prose.
