@@ -1,4 +1,4 @@
-export const stringToDocument = (htmlString: string) => {
+export const stringToDocument = (htmlString: string): Document => {
   if (typeof htmlString !== "string") {
     throw new Error("Input must be a string");
   }

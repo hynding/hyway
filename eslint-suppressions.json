@@ -304,7 +304,7 @@
   },
   "languages/typescript/src/web/dom-helpers/abbreviations.ts": {
     "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-parameters": {
       "count": 1
@@ -314,11 +314,6 @@
     },
     "hyway/one-export-per-file": {
       "count": 2
-    }
-  },
-  "languages/typescript/src/web/dom-helpers/buildElement.ts": {
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
     }
   },
   "languages/typescript/src/web/dom-helpers/canvas/Canvas.ts": {
@@ -351,34 +346,16 @@
     }
   },
   "languages/typescript/src/web/dom-helpers/elementFactory.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 4
-    },
     "hyway/no-boolean-parameters": {
       "count": 1
     },
     "hyway/one-export-per-file": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "languages/typescript/src/web/input/bindDirectionInput.ts": {
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "languages/typescript/src/web/renderers/Canvas2dRenderer.ts": {
@@ -408,40 +385,16 @@
     }
   },
   "languages/typescript/src/web/renderers/DOMRenderer.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 7
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
       "count": 1
     }
   },
   "languages/typescript/src/web/renderers/NodeRenderer.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
-      "count": 1
-    },
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 1
-    },
-    "complexity": {
       "count": 1
     },
     "hyway/one-export-per-file": {
       "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "languages/typescript/src/web/renderers/Renderer.ts": {
@@ -453,21 +406,7 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 1
-    },
-    "@typescript-eslint/strict-boolean-expressions": {
-      "count": 2
-    },
     "hyway/one-export-per-file": {
-      "count": 1
-    },
-    "no-case-declarations": {
-      "count": 2
-    }
-  },
-  "languages/typescript/src/web/utilities/stringToDocument.ts": {
-    "@typescript-eslint/explicit-module-boundary-types": {
       "count": 1
     }
   },

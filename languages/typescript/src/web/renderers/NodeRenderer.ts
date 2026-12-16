@@ -48,15 +48,11 @@ export class NodeRenderer extends Renderer {
       children.unshift(attributesOrChild as NodeChild);
     }
 
-    const namespace =
-      typeof attributes?.xmlns === "string"
-        ? attributes.xmlns
-        : tagName === "svg"
-          ? SVG_NAMESPACE
-          : parentNamespace;
-    const element = namespace
-      ? (document.createElementNS(namespace, tagName) as RenderedElement)
-      : document.createElement(tagName);
+    const namespace = getNamespace(tagName, attributes, parentNamespace);
+    const element =
+      namespace === undefined || namespace === ""
+        ? document.createElement(tagName)
+        : (document.createElementNS(namespace, tagName) as RenderedElement);
 
     if (attributes) {
       this.applyAttributes(element, attributes);
@@ -82,29 +78,46 @@ export class NodeRenderer extends Renderer {
     });
   }
 
-  private applyAttributes(element: RenderedElement, attributes: NodeAttributes) {
+  private applyAttributes(element: RenderedElement, attributes: NodeAttributes): void {
     Object.entries(attributes).forEach(([key, value]) => {
-      if (value === null || value === undefined || value === false) {
-        return;
-      }
-      if (key === "data" && isAttributes(value)) {
-        Object.entries(value).forEach(([dataKey, dataValue]) => {
-          element.dataset[dataKey] = String(dataValue);
-        });
-        return;
-      }
-      if (key === "style" && isAttributes(value)) {
-        Object.assign(element.style, value);
-        return;
-      }
-      if (key.startsWith("on") && typeof value === "function") {
-        element.addEventListener(key.slice(2).toLowerCase(), value as EventListener);
-        return;
-      }
-      const name = ATTRIBUTE_ALIASES[key] ?? key;
-      element.setAttribute(name, value === true ? "" : String(value));
+      applyAttribute(element, key, value);
     });
   }
 }
 
-export const nodeRenderer = () => new NodeRenderer();
+/** The namespace an element is created in: its own `xmlns`, SVG for `<svg>`, else its parent's. */
+const getNamespace = (
+  tagName: string,
+  attributes: NodeAttributes | undefined,
+  parentNamespace: string | undefined,
+): string | undefined => {
+  if (typeof attributes?.xmlns === "string") return attributes.xmlns;
+  return tagName === "svg" ? SVG_NAMESPACE : parentNamespace;
+};
+
+/** Whether an attribute value means "leave the attribute out". */
+const isAbsent = (value: unknown): boolean =>
+  value === null || value === undefined || value === false;
+
+/** Sets one template attribute: data and style objects, `on*` listeners, or a plain attribute. */
+const applyAttribute = (element: RenderedElement, key: string, value: unknown): void => {
+  if (isAbsent(value)) return;
+  if (key === "data" && isAttributes(value)) {
+    Object.entries(value).forEach(([dataKey, dataValue]) => {
+      element.dataset[dataKey] = String(dataValue);
+    });
+    return;
+  }
+  if (key === "style" && isAttributes(value)) {
+    Object.assign(element.style, value);
+    return;
+  }
+  if (key.startsWith("on") && typeof value === "function") {
+    element.addEventListener(key.slice(2).toLowerCase(), value as EventListener);
+    return;
+  }
+  const name = ATTRIBUTE_ALIASES[key] ?? key;
+  element.setAttribute(name, value === true ? "" : String(value));
+};
+
+export const nodeRenderer = (): NodeRenderer => new NodeRenderer();

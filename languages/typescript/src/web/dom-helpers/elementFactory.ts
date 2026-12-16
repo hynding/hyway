@@ -1,4 +1,3 @@
-import { qs } from "./abbreviations.js";
 import { buildElement } from "./buildElement.js";
 
 export interface ElementFactoryType {
@@ -17,18 +16,24 @@ export const elementFactory = (
   reference: string | HTMLElement,
   isNew = true,
 ): ElementFactoryType => {
-  if (!reference) {
+  if (reference === "") {
     throw new Error("elementFactory requires a reference to an element");
   }
-  const lookup = typeof reference === "string" ? qs<HTMLElement>(reference) : reference;
-  if (!isNew && !lookup) {
-    const selector = typeof reference === "string" ? reference : reference.tagName;
+  const lookup =
+    typeof reference === "string" ? document.querySelector<HTMLElement>(reference) : reference;
+  if (lookup !== null) {
+    return wrapElement(isNew ? (lookup.cloneNode(true) as HTMLElement) : lookup);
+  }
+  // Only a selector can miss; an element reference is always its own match.
+  const selector = reference as string;
+  if (!isNew) {
     throw new Error(`elementFactory could not find element with selector ${selector}`);
   }
-  const element =
-    isNew && lookup
-      ? (lookup.cloneNode(true) as HTMLElement)
-      : lookup || buildElement(reference as string);
+  return wrapElement(buildElement(selector));
+};
+
+/** A chainable wrapper around `element`. */
+const wrapElement = (element: HTMLElement): ElementFactoryType => {
   const factory: ElementFactoryType = {
     clear: () => {
       element.innerHTML = "";

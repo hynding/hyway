@@ -6,42 +6,43 @@ export class DOMRenderer extends Renderer {
   nodeArray: NodeChild = [];
   content: Element;
 
-  static getTemplate(content: string) {
+  static getTemplate(content: string): HTMLTemplateElement | null {
     return new DOMParser().parseFromString(content, "text/html").querySelector("template");
   }
   constructor(content: Element | string) {
     super();
     this.content =
       typeof content === "string"
-        ? DOMRenderer.getTemplate(content) || document.createElement("div")
+        ? (DOMRenderer.getTemplate(content) ?? document.createElement("div"))
         : content;
   }
 
-  attribute(name: string) {
+  attribute(name: string): string | null {
     return this.content.getAttribute(name);
   }
 
-  get children() {
+  get children(): NodeListOf<ChildNode> {
     return this.content.childNodes;
   }
 
-  get type() {
+  get type(): number {
     return this.content.nodeType;
   }
 
-  clone() {
+  clone(): Node | undefined {
     if (this.content.nodeType === Node.ELEMENT_NODE) {
       return this.content.cloneNode(true);
     }
-    if (this.content.nodeType === Node.TEXT_NODE && this.content.textContent) {
-      return document.createTextNode(this.content.textContent);
+    const text = this.content.textContent;
+    if (this.content.nodeType === Node.TEXT_NODE && text !== "") {
+      return document.createTextNode(text);
     }
     return undefined;
   }
 
-  virtualize() {
+  virtualize(): void {
     this.nodeArray = nodeToArray(this.content);
   }
 }
 
-export const renderer = (content: Element | string) => new DOMRenderer(content);
+export const renderer = (content: Element | string): DOMRenderer => new DOMRenderer(content);
