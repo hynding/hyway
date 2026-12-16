@@ -218,12 +218,12 @@ Feature: Canvas
                 | stretchToFit | no     |
                 | animate      | no     |
             And the renderer draws
-                | shape     | arguments              |
-                | rectangle | [1, 2, 3, 4, "red"]    |
-                | line      | [0, 0, 5, 5, "blue"]   |
-                | line      | [0, 0, 5, 5, "blue", 3] |
-                | text      | ["Hi", 1, 2]           |
-                | text      | ["Yo", 1, 2, "9px", "red"] |
+                | shape     | arguments                                                         |
+                | rectangle | [{ "x": 1, "y": 2, "width": 3, "height": 4 }, "red"]              |
+                | line      | [{ "x": 0, "y": 0 }, { "x": 5, "y": 5 }, { "color": "blue" }]     |
+                | line      | [{ "x": 0, "y": 0 }, { "x": 5, "y": 5 }, { "color": "blue", "lineWidth": 3 }] |
+                | text      | ["Hi", { "x": 1, "y": 2 }]                                        |
+                | text      | ["Yo", { "x": 1, "y": 2 }, { "fontSize": "9px", "color": "red" }] |
             Then the canvas should have drawn
             """
             fillStyle = red

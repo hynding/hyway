@@ -1,11 +1,11 @@
-import type { componentConfig } from "../componentConfig.js";
+import type { ComponentConfig } from "../ComponentConfig.js";
 import type { ComponentState } from "../ComponentState.js";
 import { bindDirectives } from "./bindDirectives.js";
 import { ComponentView } from "./ComponentView.js";
 import { createComponentState } from "./createComponentState.js";
 
 /** Every value the config gives the state, later groups winning on a shared key. */
-const getInitialValues = (config: componentConfig): ComponentState => ({
+const getInitialValues = (config: ComponentConfig): ComponentState => ({
   ...config.props,
   ...config.data,
   ...config.computed,
@@ -14,7 +14,7 @@ const getInitialValues = (config: componentConfig): ComponentState => ({
 
 /** A custom element class that renders `template` and binds its directives to the config's state. */
 export const createComponentElement = (
-  config: componentConfig,
+  config: ComponentConfig,
   template: HTMLTemplateElement,
 ): CustomElementConstructor => {
   const computedKeys = Object.keys(config.computed ?? {});

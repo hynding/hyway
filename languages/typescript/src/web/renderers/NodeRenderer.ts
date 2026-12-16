@@ -1,13 +1,6 @@
-import { Renderer } from "./Renderer.js";
-
-export type NodeAttributes = Record<string, unknown>;
-// Falsy values are skipped so children can be rendered conditionally: `isOpen && ['span', 'open']`
-export type NodeChild = NodeTemplate | NodeChild[] | string | number | boolean | null | undefined;
-export type NodeTemplate = [
-  tagName: string,
-  attributesOrChild?: NodeAttributes | NodeChild,
-  ...children: NodeChild[],
-];
+import type { NodeAttributes } from "./NodeAttributes.js";
+import type { NodeChild } from "./NodeChild.js";
+import type { NodeTemplate } from "./NodeTemplate.js";
 
 type RenderedElement = HTMLElement | SVGElement;
 
@@ -25,8 +18,8 @@ const isAttributes = (value: unknown): value is NodeAttributes =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 // Renders JsonML-style templates, e.g. ['ul', { className: 'list' }, ['li', 'one'], ['li', 'two']]
-export class NodeRenderer extends Renderer {
-  render<T extends RenderedElement = HTMLElement>(template: NodeTemplate): T;
+export class NodeRenderer {
+  render(template: NodeTemplate): RenderedElement;
   render(nodes: NodeChild[]): DocumentFragment;
   render(nodes: NodeTemplate | NodeChild[]): RenderedElement | DocumentFragment {
     if (!Array.isArray(nodes)) {
@@ -119,5 +112,3 @@ const applyAttribute = (element: RenderedElement, key: string, value: unknown): 
   const name = ATTRIBUTE_ALIASES[key] ?? key;
   element.setAttribute(name, value === true ? "" : String(value));
 };
-
-export const nodeRenderer = (): NodeRenderer => new NodeRenderer();

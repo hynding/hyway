@@ -1,7 +1,6 @@
 import { stringToDocument } from "./stringToDocument.js";
-import type { NodeAttributes, NodeChild, NodeTemplate } from "../renderers/NodeRenderer.js";
-
-export type NodeArray = NodeTemplate;
+import type { NodeAttributes } from "../renderers/NodeAttributes.js";
+import type { NodeChild } from "../renderers/NodeChild.js";
 
 // Create a tree structure similar to React's element structure; the inverse of NodeRenderer.render
 // Node types are checked via nodeType rather than instanceof so nodes from other realms (iframes, jsdom) work

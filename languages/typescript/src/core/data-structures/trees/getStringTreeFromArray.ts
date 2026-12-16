@@ -1,14 +1,6 @@
 import { getStringSplitArray } from "../arrays/getStringSplitArray.js";
-
-export interface StringTree {
-  [key: string]: StringTree | boolean | number | string;
-}
-
-export interface StringTreeFromArrayOptions {
-  maxKeyLength?: number;
-  getEndKey?: (wordArray: string[]) => number | string;
-  getEndValue?: (wordArray?: string[]) => boolean | number | string;
-}
+import type { StringTree } from "./StringTree.js";
+import type { StringTreeFromArrayOptions } from "./StringTreeFromArrayOptions.js";
 
 const defaultOptions = {
   maxKeyLength: 1,
@@ -16,6 +8,7 @@ const defaultOptions = {
   getEndValue: () => 1,
 };
 
+/** A tree of `array`'s words, split into keys of `maxKeyLength` characters. */
 export const getStringTreeFromArray = (
   array: string[],
   options: StringTreeFromArrayOptions = defaultOptions,

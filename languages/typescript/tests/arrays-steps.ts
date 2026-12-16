@@ -3,8 +3,48 @@ import { Given, Then, When } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
 import { getAdjacentMathendArray } from "@/core/data-structures/arrays/getAdjacentMathendArray";
 import { getGroupConsolidatedCollectionArray } from "@/core/data-structures/arrays/getGroupConsolidatedCollectionArray";
+import { getRandomIndex } from "@/core/data-structures/arrays/getRandomIndex";
+import { getRandomIndexOf } from "@/core/data-structures/arrays/getRandomIndexOf";
 import { getRequiredItem } from "@/core/data-structures/arrays/getRequiredItem";
 import type { LibraryWorld } from "./world";
+
+/** Items written as a comma-separated list; an empty string is no items. */
+const parseItems = (text: string): string[] => (text === "" ? [] : text.split(","));
+
+/** Numbers written as a comma-separated list. */
+const parseNumbers = (text: string): number[] => parseItems(text).map(Number);
+
+/** An index as steps write it, with "none" for no index. */
+const formatIndex = (index: number | null): string => (index === null ? "none" : String(index));
+
+When(
+  "I request the default adjacent mathends of {string}",
+  function (this: LibraryWorld, values: string) {
+    this.results = getAdjacentMathendArray(parseNumbers(values));
+  },
+);
+
+Then("the mathends should be {string}", function (this: LibraryWorld, result: string) {
+  assert.deepStrictEqual(this.results, parseNumbers(result));
+});
+
+When(
+  "I pick a random index of {string} with a fixed random of {float}",
+  function (this: LibraryWorld, items: string, fixed: number) {
+    this.text = formatIndex(getRandomIndex(parseItems(items), () => fixed));
+  },
+);
+
+When(
+  "I pick a random index of {string} in {string} with a fixed random of {float}",
+  function (this: LibraryWorld, value: string, items: string, fixed: number) {
+    this.text = formatIndex(getRandomIndexOf(parseItems(items), value, () => fixed));
+  },
+);
+
+Then("the random index should be {string}", function (this: LibraryWorld, index: string) {
+  assert.strictEqual(this.text, index);
+});
 
 /** Reads the first row of a table as numbers. */
 const parseNumberRow = (table: DataTable): number[] =>
@@ -41,14 +81,12 @@ Given(
 );
 
 When("I request the adjacent mathends to the {word}", function (this: LibraryWorld, side: string) {
-  const isFromEnd = side === "right";
-  this.results = getAdjacentMathendArray(
-    this.numbers,
-    isFromEnd,
-    this.mathendEquation,
-    this.emptyValue,
-    this.matchCount,
-  );
+  this.results = getAdjacentMathendArray(this.numbers, {
+    side: side === "right" ? "end" : "start",
+    equation: this.mathendEquation,
+    emptyValue: this.emptyValue,
+    matchCount: this.matchCount,
+  });
 });
 
 Then("I should get the following array", function (this: LibraryWorld, table: DataTable) {

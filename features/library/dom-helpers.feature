@@ -1,15 +1,48 @@
 @typescript
 Feature: DOM Helpers
 
-    Scenario: Using the Element Factory
-        Given the following HTML
-        """
-        <!DOCTYPE html>
-            <html>
-                <head></head>
-                <body></body>
-            </html>
-        """
+    Rule: Element factories wrap new or existing elements in a chainable API
+
+        Background:
+            Given the following HTML
+            """
+            <!DOCTYPE html>
+            <html><body><main id="app"><p class="note">Hi</p></main></body></html>
+            """
+
+        Scenario: A factory for a selector that matches nothing builds the element
+            When I make an element factory for "section#intro.card.wide"
+            And I set its "title" attribute to "Intro", toggle its "open" class and add a factory for "span"
+            Then the factory's element should be '<section id="intro" class="card wide open" title="Intro"><span class=""></span></section>'
+
+        Scenario: A factory for a selector that matches copies the element
+            When I make an element factory for ".note"
+            And I clear it
+            Then the factory's element should be '<p class="note"></p>'
+            And the page should still read 'Hi' in ".note"
+
+        Scenario: A factory for an existing element changes the element in the page
+            When I make an existing element factory for ".note"
+            And I clear it
+            Then the page should still read '' in ".note"
+
+        Scenario: A factory listens for events on its element
+            When I make an existing element factory for "#app"
+            And it listens for "click" events
+            And the "#app" element is clicked
+            Then the factory should have heard 1 "click" event
+
+        Scenario Outline: A factory needs something to wrap
+            When I make <kind> factory for "<selector>"
+            Then it should fail with the message: <message>
+
+            Examples:
+                | kind                | selector | message                                                      |
+                | an element          |          | elementFactory requires a reference to an element            |
+                | an existing element | #missing | elementFactory could not find element with selector #missing |
+
+        Scenario: The abbreviations find and create elements
+            Then qs, qsa and ce should find ".note", count 1 "p" and create a "div"
 
     Rule: A required element is found by id and checked for its type
 

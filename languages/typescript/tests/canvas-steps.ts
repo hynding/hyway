@@ -2,6 +2,7 @@ import assert from "assert";
 import { Given, Then, When, type DataTable } from "@cucumber/cucumber";
 import { Circle } from "@/core/math/geometry/shapes/Circle";
 import { Polygon } from "@/core/math/geometry/shapes/Polygon";
+import type { ShapeStyles } from "@/core/math/geometry/shapes/ShapeStyles";
 import { Canvas } from "@/web/dom-helpers/canvas/Canvas";
 import type { CanvasAsset } from "@/web/dom-helpers/canvas/CanvasAsset";
 import { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
@@ -127,7 +128,7 @@ Given(
 Given(
   "the renderer draws a circle at {int},{int} with radius {int} and the styles",
   function (this: LibraryWorld, x: number, y: number, radius: number, table: DataTable) {
-    const styles = table.rowsHash() as unknown as CanvasRenderingContext2D;
+    const styles: ShapeStyles = table.rowsHash();
     this.graphics.push(new Circle({ x, y }, radius, styles));
   },
 );

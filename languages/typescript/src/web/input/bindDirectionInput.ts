@@ -1,16 +1,10 @@
-export type SwipeDirection = "up" | "down" | "left" | "right";
-
-export interface DirectionInputOptions {
-  /** Minimum finger travel in px before a touch counts as a swipe. */
-  swipeThreshold?: number;
-  /** Extra keys by `KeyboardEvent.key`, e.g. `{ i: 'up' }`. */
-  keys?: Record<string, SwipeDirection>;
-}
+import type { Direction } from "../../core/math/geometry/Direction.js";
+import type { DirectionInputOptions } from "./DirectionInputOptions.js";
 
 /** A touch must travel at least this many pixels to count as a swipe. */
 const DEFAULT_SWIPE_THRESHOLD = 24;
 
-const DEFAULT_KEYS: Record<string, SwipeDirection> = {
+const DEFAULT_KEYS: Record<string, Direction> = {
   ArrowUp: "up",
   ArrowDown: "down",
   ArrowLeft: "left",
@@ -22,7 +16,7 @@ const DEFAULT_KEYS: Record<string, SwipeDirection> = {
 };
 
 /** The direction of a swipe: along whichever axis it travelled further. */
-const getSwipeDirection = (dx: number, dy: number): SwipeDirection => {
+const getDirection = (dx: number, dy: number): Direction => {
   if (Math.abs(dx) > Math.abs(dy)) {
     return dx > 0 ? "right" : "left";
   }
@@ -31,10 +25,7 @@ const getSwipeDirection = (dx: number, dy: number): SwipeDirection => {
 
 /** A keydown listener that reports mapped keys pressed without a modifier. */
 const createKeyHandler =
-  (
-    keys: Partial<Record<string, SwipeDirection>>,
-    onDirection: (direction: SwipeDirection) => void,
-  ) =>
+  (keys: Partial<Record<string, Direction>>, onDirection: (direction: Direction) => void) =>
   (event: Event): void => {
     const keyboardEvent = event as KeyboardEvent;
     const direction = keys[keyboardEvent.key];
@@ -56,7 +47,7 @@ const createKeyHandler =
  */
 export const bindDirectionInput = (
   target: HTMLElement | Window,
-  onDirection: (direction: SwipeDirection) => void,
+  onDirection: (direction: Direction) => void,
   options: DirectionInputOptions = {},
 ): (() => void) => {
   const onKeyDown = createKeyHandler({ ...DEFAULT_KEYS, ...options.keys }, onDirection);
@@ -81,7 +72,7 @@ export const bindDirectionInput = (
     if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) {
       return;
     }
-    onDirection(getSwipeDirection(dx, dy));
+    onDirection(getDirection(dx, dy));
   };
 
   target.addEventListener("keydown", onKeyDown);

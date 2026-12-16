@@ -136,7 +136,7 @@ Tools check the rules above wherever they can, and CI fails on any error or warn
 | Rust | Clippy `all` + `pedantic`, `cognitive_complexity`, `excessive_nesting` and selected restriction lints (`[lints]` in `languages/rust/core/Cargo.toml` and `[workspace.lints]` in `games/Cargo.toml`), thresholds in `clippy.toml` | rustc, `missing_docs` on the library | rustfmt (`rustfmt.toml`) |
 
 - **Exceptions are local and explained.** Rust: `#[expect(lint, reason = "...")]` on the item, never `#[allow]` (Clippy rejects it); an `expect` that stops firing is itself an error. TypeScript: change a threshold in `eslint.config.mjs` for everyone, or disable one rule on one line with `// eslint-disable-next-line rule -- reason`. ESLint rejects a disable with no reason, with no rule named, or that is no longer needed.
-- **Baseline.** Violations that predate a rule are listed in `eslint-suppressions.json`. The file may only shrink: fix a suppressed violation, then run `npx eslint --prune-suppressions .`. Never add to it by hand or with `--suppress-all`/`--suppress-rule` for new code.
+- **No baseline.** `eslint-suppressions.json` has been empty since hyway 2.0 and stays empty: fix a violation instead of suppressing it. Never add to it by hand or with `--suppress-all`/`--suppress-rule`.
 - **TypeScript versions.** Every package (library, games, game UIs) builds and type-checks with TypeScript 7. typescript-eslint supports only TypeScript below 6.1, so the root `package.json` pins TypeScript 6 for ESLint's type-aware rules alone. Drop the pin once a stable typescript-eslint release supports TypeScript 7 ([typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)).
 
 ## Coverage

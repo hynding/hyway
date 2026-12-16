@@ -1,5 +1,6 @@
 import { getRequiredItem } from "../../core/data-structures/arrays/getRequiredItem.js";
-import { Registry } from "./registry.js";
+import { registerTemplate } from "./registerTemplate.js";
+import { setLocalName } from "./setLocalName.js";
 
 /** A template file's name without its folders and extension: `components/card.html` is `card`. */
 const getFileStem = (path: string): string =>
@@ -34,9 +35,9 @@ export const register = async (path: string, localName?: string): Promise<void> 
   const content = file.content.querySelector("template") ?? file;
   const name = getFirstId([file.id, content.id], getFileStem(path));
   if (localName !== undefined && localName !== "") {
-    Registry.useLocalName(localName, name);
+    setLocalName(localName, name);
   }
-  Registry.add(name, content);
+  registerTemplate(name, content);
   const script = file.content.querySelector("script");
   if (script !== null) {
     runScript(script);

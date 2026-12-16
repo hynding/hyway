@@ -1,5 +1,6 @@
 import { getRequiredItem } from "../../data-structures/arrays/getRequiredItem.js";
-import { getOppositeDirection, type Direction } from "./Direction.js";
+import type { Direction } from "./Direction.js";
+import { getOppositeDirection } from "./getOppositeDirection.js";
 
 /**
  * Whether `next` may be buffered behind the pending turns in `queue`. Repeats and

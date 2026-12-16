@@ -25,11 +25,22 @@ Given("the test nodes", function (this: LibraryWorld) {
 });
 
 Then(
-  "adding the edge from {string} to {string} again should fail with {string}",
+  "adding the edge from {string} to {string} should fail with {string}",
   function (this: LibraryWorld, from: string, to: string, message: string) {
     const graph = getPresent(this.graph, "the graph");
     assert.throws(() => {
       graph.addEdge(from, graphNode(to));
-    }, new Error(message));
+    }, new RangeError(message));
   },
 );
+
+Then("the topological order should be {string}", function (this: LibraryWorld, order: string) {
+  const graph = getPresent(this.graph, "the graph");
+  assert.strictEqual(
+    graph
+      .topologicalSort()
+      .map((node) => node.id)
+      .join(", "),
+    order,
+  );
+});

@@ -1,7 +1,9 @@
 import assert from "assert";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { JSDOM } from "jsdom";
-import { NodeRenderer, type NodeChild, type NodeTemplate } from "@/web/renderers/NodeRenderer";
+import type { NodeChild } from "@/web/renderers/NodeChild";
+import { NodeRenderer } from "@/web/renderers/NodeRenderer";
+import type { NodeTemplate } from "@/web/renderers/NodeTemplate";
 import { nodeToArray } from "@/web/utilities/nodeToArray";
 import { getPresent, type LibraryWorld } from "./world";
 
