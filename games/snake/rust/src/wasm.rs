@@ -66,7 +66,7 @@ impl Game {
     /// `[x, y]`, or empty when there is no food (board full).
     #[must_use]
     pub fn food(&self) -> Vec<i32> {
-        self.state.food.map(|p| vec![p.x, p.y]).unwrap_or_default()
+        self.state.food.map_or_else(Vec::new, |p| vec![p.x, p.y])
     }
 
     /// `"up"`, `"down"`, `"left"` or `"right"`: the direction of the last step.
