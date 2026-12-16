@@ -5,13 +5,21 @@ import {
   GLOW_COLOUR,
   SIDE_COLOURS,
   assetUrl,
+  greyFilter,
   tileImage,
 } from "../assets.ts";
-import { outward } from "../layout.ts";
+import { HALF_CELL, outward } from "../layout.ts";
 import type { Scene, SceneRenderer, Segment, TileSprite } from "../scene.ts";
 
 const EDGE_OFFSET = 0.12;
 const GLOW_BLUR = 0.4;
+/** Line widths in cells, with a floor in pixels so they stay visible on small boards. */
+const EDGE_WIDTH = 0.12;
+const MIN_EDGE_PX = 3;
+const BORDER_WIDTH = 0.07;
+const BURST_WIDTH = 0.08;
+const MIN_LINE_PX = 2;
+const POPUP_FONT = 0.5;
 
 /** Keeps `count` children of one kind in a layer, adding or removing elements as the count changes. */
 function pooled<T extends HTMLElement>(layer: HTMLElement, count: number, create: () => T): T[] {
@@ -40,7 +48,7 @@ function placeSprite(img: HTMLImageElement, sprite: TileSprite, unit: number): v
   if (img.src !== src) img.src = src;
   const size = sprite.scale * unit;
   const filters = [
-    sprite.grey > 0 ? `grayscale(${sprite.grey}) brightness(${1 - 0.35 * sprite.grey})` : "",
+    sprite.grey > 0 ? greyFilter(sprite.grey) : "",
     sprite.glow > 0 ? `drop-shadow(0 0 ${GLOW_BLUR * sprite.glow * unit}px ${GLOW_COLOUR})` : "",
   ].join(" ");
   img.style.cssText = `width:${size}px;height:${size}px;opacity:${sprite.alpha};filter:${filters.trim() || "none"};transform:translate(${sprite.x * unit - size / 2}px,${sprite.y * unit - size / 2}px) rotate(${sprite.rotation}rad)`;
@@ -89,7 +97,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
         });
       }
 
-      const edgeThickness = Math.max(3, 0.12 * unit);
+      const edgeThickness = Math.max(MIN_EDGE_PX, EDGE_WIDTH * unit);
       pooled(edgeLayer, scene.edges.length, () => document.createElement("div")).forEach(
         (el, i) => {
           const edge = scene.edges[i];
@@ -112,7 +120,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
         placeSprite(img, scene.tiles[i], unit);
       });
 
-      const borderThickness = Math.max(2, 0.07 * unit);
+      const borderThickness = Math.max(MIN_LINE_PX, BORDER_WIDTH * unit);
       pooled(borderLayer, scene.borders.length, () => document.createElement("div")).forEach(
         (el, i) => {
           placeSegment(el, scene.borders[i], unit, borderThickness);
@@ -124,7 +132,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
         scene.selected && { at: scene.selected, className: "mark selected" },
       ].filter((m) => m !== null);
       pooled(markLayer, marks.length, () => document.createElement("div")).forEach((el, i) => {
-        placeCellBox(el, marks[i].at.x - 0.5, marks[i].at.y - 0.5, unit);
+        placeCellBox(el, marks[i].at.x - HALF_CELL, marks[i].at.y - HALF_CELL, unit);
         el.className = marks[i].className;
       });
 
@@ -132,7 +140,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
         (el, i) => {
           const burst = scene.bursts[i];
           const size = 2 * burst.radius * unit;
-          el.style.cssText = `width:${size}px;height:${size}px;opacity:${burst.alpha};border:${Math.max(2, 0.08 * unit)}px solid ${BURST_COLOUR};background:${BURST_FILL};transform:translate(${burst.x * unit - size / 2}px,${burst.y * unit - size / 2}px)`;
+          el.style.cssText = `width:${size}px;height:${size}px;opacity:${burst.alpha};border:${Math.max(MIN_LINE_PX, BURST_WIDTH * unit)}px solid ${BURST_COLOUR};background:${BURST_FILL};transform:translate(${burst.x * unit - size / 2}px,${burst.y * unit - size / 2}px)`;
         },
       );
 
@@ -140,7 +148,7 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
         (el, i) => {
           const popup = scene.popups[i];
           el.textContent = popup.text;
-          el.style.cssText = `font-size:${0.5 * unit}px;opacity:${popup.alpha};transform:translate(-50%,-50%) translate(${popup.x * unit}px,${popup.y * unit}px);color:${GLOW_COLOUR}`;
+          el.style.cssText = `font-size:${POPUP_FONT * unit}px;opacity:${popup.alpha};transform:translate(-50%,-50%) translate(${popup.x * unit}px,${popup.y * unit}px);color:${GLOW_COLOUR}`;
         },
       );
       borderLayer.style.setProperty("--border-colour", BORDER_COLOUR);

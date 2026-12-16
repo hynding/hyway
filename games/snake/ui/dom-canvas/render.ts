@@ -2,6 +2,8 @@ import { ASSETS, HEAD_ROTATION, assetUrl, cellAsset } from "../assets.ts";
 import type { BoardRenderer, Snapshot } from "../engine.ts";
 
 const CELL_PX = 32;
+const HALF_CELL = 0.5;
+const DEGREES_PER_HALF_TURN = 180;
 
 const images = new Map<string, HTMLImageElement>();
 function load(url: string): HTMLImageElement {
@@ -26,8 +28,8 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): BoardRenderer {
       return;
     }
     ctx.save();
-    ctx.translate((x + 0.5) * CELL_PX, (y + 0.5) * CELL_PX);
-    ctx.rotate((degrees * Math.PI) / 180);
+    ctx.translate((x + HALF_CELL) * CELL_PX, (y + HALF_CELL) * CELL_PX);
+    ctx.rotate((degrees * Math.PI) / DEGREES_PER_HALF_TURN);
     ctx.drawImage(img, -CELL_PX / 2, -CELL_PX / 2, CELL_PX, CELL_PX);
     ctx.restore();
   };

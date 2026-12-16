@@ -6,9 +6,14 @@ import {
   togglePause,
 } from "../typescript/src/index.ts";
 import type { GameState } from "../typescript/src/index.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH } from "./constants.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
-export function createTypeScriptEngine(width = 20, height = 20, wrap = false): Engine {
+export function createTypeScriptEngine(
+  width = BOARD_WIDTH,
+  height = BOARD_HEIGHT,
+  wrap = false,
+): Engine {
   const create = () => newGame(Math.random, { width, height, wrap }).state;
   let state: GameState = create();
   return {

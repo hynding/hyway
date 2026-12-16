@@ -69,6 +69,10 @@ export interface MoveResult {
   events: GameEvent[];
 }
 
+/** A spawned tile is usually a 2; with probability `fourChance` it is a 4. */
+const COMMON_SPAWN_VALUE = 2;
+const RARE_SPAWN_VALUE = 4;
+
 const DEFAULTS = { size: 4, target: 2048, fourChance: 0.1, startTiles: 2, extraStartTiles: 0 };
 
 export function newGame(rng: Rng = Math.random, options: Options = {}, best = 0): MoveResult {
@@ -130,7 +134,9 @@ export function spawnTile(state: GameState, rng: Rng, options: Options = {}): Mo
   const cells = emptyCells(state);
   if (cells.length === 0) return { state, moved: false, scoreGained: 0, events: [] };
   const at = getRandomItem(cells, rng)!;
-  const value = getRandomBoolean(options.fourChance ?? DEFAULTS.fourChance, rng) ? 4 : 2;
+  const value = getRandomBoolean(options.fourChance ?? DEFAULTS.fourChance, rng)
+    ? RARE_SPAWN_VALUE
+    : COMMON_SPAWN_VALUE;
   const tile: Tile = { id: state.nextId, value, row: at.row, col: at.col };
   return {
     state: { ...state, tiles: [...state.tiles, tile], nextId: state.nextId + 1 },

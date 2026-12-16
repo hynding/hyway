@@ -22,7 +22,8 @@ export const elementFactory = (
   }
   const lookup = typeof reference === "string" ? qs<HTMLElement>(reference) : reference;
   if (!isNew && !lookup) {
-    throw new Error(`elementFactory could not find element with selector ${reference}`);
+    const selector = typeof reference === "string" ? reference : reference.tagName;
+    throw new Error(`elementFactory could not find element with selector ${selector}`);
   }
   const element =
     isNew && lookup

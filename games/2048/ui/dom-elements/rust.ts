@@ -5,5 +5,5 @@ import { createRustEngine } from "../engine-rust.ts";
 import { createDomRenderer } from "./render.ts";
 
 await init();
-const game = new Game2048((Date.now() >>> 0) ^ 0x9e3779b9, 0);
+const game = new Game2048(Date.now() >>> 0, 0);
 startGame(createRustEngine(game), createDomRenderer(document.getElementById("board")!));

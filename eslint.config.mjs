@@ -21,7 +21,8 @@ const LIBRARY_SOURCE_FILES = ["languages/typescript/src/**/*.ts"];
 const LIBRARY_CORE_FILES = ["languages/typescript/src/core/**/*.ts"];
 const GAME_LOGIC_FILES = ["games/*/typescript/src/**/*.ts"];
 const TEST_FILES = ["**/tests/**/*.ts"];
-const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts"];
+/** Constants modules and data tables (sprite sheets list frame numbers), where every number is named by its key. */
+const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts", "games/*/ui/sprites.ts"];
 const INDEX_FILES = ["**/index.ts"];
 const RUST_UI_FILES = ["games/*/ui/*/rust.ts", "games/*/ui/rust-engine.ts"];
 const MAX_DEFAULT_PROJECT_FILES = 16;
@@ -73,6 +74,8 @@ const cleanCodeRules = {
 };
 
 const typeRules = {
+  // Numbers read the same in a template as in String(n); objects, nullish and booleans still need a decision.
+  "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
   "@typescript-eslint/explicit-module-boundary-types": "error",
   "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
   "@typescript-eslint/consistent-type-exports": "error",

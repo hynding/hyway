@@ -8,7 +8,7 @@ import type { Settings } from "./settings.ts";
 /** Loads the WebAssembly game and wraps it as an Engine. */
 export async function loadRustEngine(settings: Settings): Promise<Engine> {
   await init();
-  const seed = (Date.now() >>> 0) ^ 0x9e3779b9;
+  const seed = Date.now() >>> 0;
   const game = new MatchTileGroupGame(seed, optionsQuery(settings.options));
   return createRustEngine(game, optionsQuery);
 }

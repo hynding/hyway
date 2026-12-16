@@ -25,3 +25,10 @@ export const CELL_COLOUR = "#232c45";
 export const GLOW_COLOUR = "#fff6c2";
 export const BURST_COLOUR = "#ff8a2a";
 export const BURST_FILL = "rgba(255, 214, 102, 0.35)";
+
+/** How much a fully grey tile is darkened, from 0 (not at all) to 1 (black). */
+const GREY_DIMMING = 0.35;
+
+/** CSS filter for a tile that is `grey` (0 to 1) of the way to a dimmed greyscale. */
+export const greyFilter = (grey: number): string =>
+  `grayscale(${grey}) brightness(${1 - GREY_DIMMING * grey})`;

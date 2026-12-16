@@ -6,9 +6,6 @@
     "@typescript-eslint/naming-convention": {
       "count": 1
     },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
@@ -20,11 +17,6 @@
     },
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "games/2048/typescript/tests/board-steps.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
     }
   },
   "games/2048/typescript/tests/parsing.ts": {
@@ -48,20 +40,9 @@
       "count": 1
     }
   },
-  "games/2048/ui/assets.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 10
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    }
-  },
   "games/2048/ui/dom-canvas/render.ts": {
     "@typescript-eslint/naming-convention": {
       "count": 2
-    },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 7
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -73,20 +54,12 @@
       "count": 1
     }
   },
-  "games/2048/ui/dom-canvas/rust.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    }
-  },
   "games/2048/ui/dom-elements/render.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
   "games/2048/ui/dom-elements/rust.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -99,9 +72,6 @@
   "games/2048/ui/engine-rust.ts": {
     "@typescript-eslint/naming-convention": {
       "count": 1
-    },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
     }
   },
   "games/match-tile-group/typescript/src/game.ts": {
@@ -120,9 +90,6 @@
     }
   },
   "games/match-tile-group/typescript/src/options.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 8
-    },
     "complexity": {
       "count": 1
     }
@@ -136,9 +103,6 @@
     "@typescript-eslint/no-misused-spread": {
       "count": 1
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "complexity": {
       "count": 1
     }
@@ -148,9 +112,6 @@
       "count": 2
     },
     "@typescript-eslint/naming-convention": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
       "count": 1
     },
     "@typescript-eslint/strict-boolean-expressions": {
@@ -186,9 +147,6 @@
     "@typescript-eslint/no-unnecessary-type-parameters": {
       "count": 1
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
     },
@@ -196,37 +154,20 @@
       "count": 1
     }
   },
-  "games/match-tile-group/ui/assets.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    }
-  },
   "games/match-tile-group/ui/dom-canvas/render.ts": {
     "@typescript-eslint/max-params": {
       "count": 1
     },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
     }
   },
   "games/match-tile-group/ui/dom-elements/render.ts": {
     "@typescript-eslint/max-params": {
       "count": 2
     },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 8
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 37
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
@@ -264,15 +205,7 @@
       "count": 2
     }
   },
-  "games/match-tile-group/ui/layout.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    }
-  },
   "games/match-tile-group/ui/rust-engine.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
     },
@@ -285,12 +218,6 @@
   },
   "games/match-tile-group/ui/scene.ts": {
     "@typescript-eslint/max-params": {
-      "count": 3
-    },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 9
-    },
-    "@typescript-eslint/restrict-template-expressions": {
       "count": 3
     },
     "@typescript-eslint/strict-boolean-expressions": {
@@ -319,9 +246,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 2
     },
@@ -334,18 +258,8 @@
       "count": 1
     }
   },
-  "games/match-tile-group/ui/timeline.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    }
-  },
   "games/runner/typescript/src/game.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "games/runner/typescript/src/options.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
       "count": 1
     }
   },
@@ -363,9 +277,6 @@
     }
   },
   "games/runner/ui/app.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-parameters": {
       "count": 1
     },
@@ -379,14 +290,6 @@
   "games/runner/ui/dom-canvas/render.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    }
-  },
-  "games/runner/ui/dom-elements/render.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 7
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 7
     }
   },
   "games/runner/ui/dom-elements/rust.ts": {
@@ -415,18 +318,7 @@
       "count": 1
     }
   },
-  "games/runner/ui/guide.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 4
-    }
-  },
   "games/runner/ui/rust-engine.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
     },
@@ -444,16 +336,8 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 3
-    }
-  },
-  "games/runner/ui/sprites.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 35
     }
   },
   "games/snake/typescript/src/index.ts": {
@@ -480,9 +364,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 2
     }
@@ -507,19 +388,11 @@
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
     },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
     "@typescript-eslint/no-unused-expressions": {
       "count": 1
-    }
-  },
-  "games/snake/ui/dom-canvas/rust.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 3
     }
   },
   "games/snake/ui/dom-elements/render.ts": {
@@ -529,17 +402,11 @@
     "@typescript-eslint/naming-convention": {
       "count": 1
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
-    },
     "max-lines-per-function": {
       "count": 1
     }
   },
   "games/snake/ui/dom-elements/rust.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -628,9 +495,6 @@
     }
   },
   "languages/typescript/src/core/data-structures/arrays/getGroupConsolidatedCollectionArray.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
     },
@@ -668,9 +532,6 @@
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
@@ -714,24 +575,9 @@
       "count": 2
     }
   },
-  "languages/typescript/src/core/data-types/floats/getProductFloat.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    }
-  },
-  "languages/typescript/src/core/data-types/floats/getSumFloat.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    }
-  },
   "languages/typescript/src/core/data-types/integers/getMaxFloatPrecisionInteger.ts": {
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 1
-    }
-  },
-  "languages/typescript/src/core/data-types/integers/getRandomInteger.ts": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
     }
   },
   "languages/typescript/src/core/math/geometry/Coordinate.ts": {
@@ -771,16 +617,6 @@
       "count": 1
     }
   },
-  "languages/typescript/src/core/math/physics/Matter.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    }
-  },
-  "languages/typescript/src/core/math/physics/PhysicalObject.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    }
-  },
   "languages/typescript/src/core/math/physics/space/Space.ts": {
     "@typescript-eslint/no-empty-function": {
       "count": 1
@@ -800,11 +636,6 @@
   "languages/typescript/src/core/math/ramp/getRampedNumber.ts": {
     "@typescript-eslint/max-params": {
       "count": 1
-    }
-  },
-  "languages/typescript/src/core/math/random/getSeededRandom.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 6
     }
   },
   "languages/typescript/src/core/patterns/naming-conventions/NamingConvention.ts": {
@@ -897,9 +728,6 @@
     "@typescript-eslint/prefer-nullish-coalescing": {
       "count": 2
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 3
     },
@@ -958,9 +786,6 @@
     },
     "@typescript-eslint/prefer-nullish-coalescing": {
       "count": 8
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 8
@@ -1074,9 +899,6 @@
     "@typescript-eslint/no-unsafe-return": {
       "count": 3
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "hyway/file-name-matches-export": {
       "count": 1
     }
@@ -1119,9 +941,6 @@
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 33
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 2
     },
@@ -1133,14 +952,8 @@
     }
   },
   "languages/typescript/src/web/dom-helpers/elementFactory.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
     },
     "@typescript-eslint/strict-boolean-expressions": {
       "count": 4
@@ -1158,9 +971,6 @@
   "languages/typescript/src/web/input/bindDirectionInput.ts": {
     "@typescript-eslint/naming-convention": {
       "count": 4
-    },
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -1316,9 +1126,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 3
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
     }
   },
   "languages/typescript/tests/mocking-steps.ts": {

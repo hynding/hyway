@@ -13,13 +13,17 @@ export interface RustGame {
   keep_playing(): void;
 }
 
+/** Each tile is `id, value, row, col` in `RustGame.tiles()`. */
+const TILE_FIELD_COUNT = 4;
+
 export function createRustEngine(game: RustGame): Engine {
   return {
     snapshot(): Snapshot {
       const flat = game.tiles();
       const tiles = [];
-      for (let i = 0; i < flat.length; i += 4) {
-        tiles.push({ id: flat[i], value: flat[i + 1], row: flat[i + 2], col: flat[i + 3] });
+      for (let i = 0; i < flat.length; i += TILE_FIELD_COUNT) {
+        const [id = 0, value = 0, row = 0, col = 0] = flat.subarray(i, i + TILE_FIELD_COUNT);
+        tiles.push({ id, value, row, col });
       }
       return {
         size: game.size(),

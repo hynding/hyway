@@ -1,7 +1,11 @@
 /** Pages sit one level below `ui/` (e.g. `ui/dom-elements/index.html`), so `../svg/` reaches the shared assets. */
 const SVG_DIR = new URL("../svg/", document.baseURI);
 
-const TILE_VALUES = new Set([2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]);
+/** Tiles 2 (2^1) through 2048 (2^11) have their own art; bigger tiles share `tile-super.svg`. */
+const HIGHEST_DRAWN_POWER = 11;
+const TILE_VALUES = new Set(
+  Array.from({ length: HIGHEST_DRAWN_POWER }, (_, index) => 2 ** (index + 1)),
+);
 
 export const assetUrl = (name: string): string => new URL(name, SVG_DIR).href;
 

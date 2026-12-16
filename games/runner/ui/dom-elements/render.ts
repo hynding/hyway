@@ -5,9 +5,10 @@ import { PARALLAX_LAYERS, layerOffset } from "../parallax.ts";
 import type { ParallaxLayer } from "../parallax.ts";
 import { sceneSprites } from "../scene.ts";
 import type { SceneSprite } from "../scene.ts";
+import { toPercent } from "../toPercent.ts";
 
-const percentOfWidth = (units: number) => `${(units / VIEW_WIDTH) * 100}%`;
-const percentOfHeight = (units: number) => `${(units / VIEW_HEIGHT) * 100}%`;
+const percentOfWidth = (units: number) => toPercent(units / VIEW_WIDTH);
+const percentOfHeight = (units: number) => toPercent(units / VIEW_HEIGHT);
 
 /**
  * A layer is a clipped band holding a strip one tile wider than the view; sliding the strip by
@@ -21,9 +22,9 @@ function createLayer(board: HTMLElement, layer: ParallaxLayer): HTMLElement {
   const strip = document.createElement("div");
   const stripWidth = VIEW_WIDTH + layer.tileWidth;
   strip.className = "layer-strip";
-  strip.style.width = `${(stripWidth / VIEW_WIDTH) * 100}%`;
+  strip.style.width = percentOfWidth(stripWidth);
   strip.style.backgroundImage = `url("${assetUrl(layer.image)}")`;
-  strip.style.backgroundSize = `${(layer.tileWidth / stripWidth) * 100}% 100%`;
+  strip.style.backgroundSize = `${toPercent(layer.tileWidth / stripWidth)} 100%`;
   band.append(strip);
   board.append(band);
   return strip;
@@ -36,9 +37,9 @@ function placeSpriteElement(element: HTMLElement, { sheet, placement }: SceneSpr
   element.style.width = percentOfWidth(width);
   element.style.height = percentOfHeight(height);
   element.style.backgroundImage = `url("${assetUrl(sheet.image)}")`;
-  element.style.backgroundSize = `${sheet.frameCount * 100}% 100%`;
+  element.style.backgroundSize = `${toPercent(sheet.frameCount)} 100%`;
   element.style.backgroundPositionX =
-    sheet.frameCount > 1 ? `${(frame / (sheet.frameCount - 1)) * 100}%` : "0";
+    sheet.frameCount > 1 ? toPercent(frame / (sheet.frameCount - 1)) : "0";
 }
 
 /** Renders with absolutely positioned elements: background strips for parallax, sprite-sheet backgrounds for entities. */
@@ -52,7 +53,7 @@ export function createElementRenderer(board: HTMLElement): SceneRenderer {
   return {
     render(snapshot) {
       for (const { layer, strip } of strips) {
-        strip.style.transform = `translateX(${(layerOffset(layer, snapshot.distance) / (VIEW_WIDTH + layer.tileWidth)) * 100}%)`;
+        strip.style.transform = `translateX(${toPercent(layerOffset(layer, snapshot.distance) / (VIEW_WIDTH + layer.tileWidth))})`;
       }
       const sprites = sceneSprites(snapshot);
       const keys = new Set(sprites.map((sprite) => sprite.key));

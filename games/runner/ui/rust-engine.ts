@@ -9,7 +9,7 @@ import { createRustEngine } from "./engine-rust.ts";
 export async function loadRustEngine(): Promise<Engine> {
   await init();
   const caps = capsFromQuery(location.search);
-  const seed = (Date.now() >>> 0) ^ 0x9e3779b9;
+  const seed = Date.now() >>> 0;
   const game = new RunnerGame(
     seed,
     caps.maxSpeed ?? DEFAULT_OPTIONS.maxSpeed,

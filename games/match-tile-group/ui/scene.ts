@@ -2,7 +2,14 @@ import type { Animation, VisualBoard } from "./animator.ts";
 import { phaseClock } from "./animator.ts";
 import { clamp01, easeFallAndBounce, easeInOutSine, easeInQuad, easeOutQuad } from "./easing.ts";
 import type { GridPoint, Side, Snapshot, Tile } from "./engine.ts";
-import { cellCentre, depthFromEdge, incomingCell, outward, viewSize } from "./layout.ts";
+import {
+  cellCentre,
+  cellCorner,
+  depthFromEdge,
+  incomingCell,
+  outward,
+  viewSize,
+} from "./layout.ts";
 import type { ViewPoint, ViewSize } from "./layout.ts";
 import {
   CLEAR_MS,
@@ -111,14 +118,26 @@ function pointOf(board: VisualBoard, i: number): GridPoint {
   return { x: i % board.width, y: Math.floor(i / board.width) };
 }
 
+/** Idle phases scatter cells over this many steps; prime strides keep neighbours out of step. */
+const IDLE_PHASE_STEPS = 17;
+const IDLE_STRIDE_X = 7;
+const IDLE_STRIDE_Y = 13;
+/** Seized tiles tilt by one of five steps from -1 to 1. */
+const TILT_STEPS = 5;
+const TILT_STRIDE_X = 5;
+const TILT_STRIDE_Y = 3;
+const MIDDLE_TILT_STEP = 2;
+
 /** A per-cell offset in [0, 1), so neighbouring idle tiles don't pulse in step. */
 function idlePhase(point: GridPoint): number {
-  return ((point.x * 7 + point.y * 13) % 17) / 17;
+  const step = (point.x * IDLE_STRIDE_X + point.y * IDLE_STRIDE_Y) % IDLE_PHASE_STEPS;
+  return step / IDLE_PHASE_STEPS;
 }
 
 /** A small fixed tilt per cell, for seized tiles. */
 function seizedTilt(point: GridPoint): number {
-  return (((point.x * 5 + point.y * 3) % 5) - 2) / 2;
+  const step = (point.x * TILT_STRIDE_X + point.y * TILT_STRIDE_Y) % TILT_STEPS;
+  return (step - MIDDLE_TILT_STEP) / MIDDLE_TILT_STEP;
 }
 
 function restingSprite(tile: Tile, point: GridPoint): TileSprite {
@@ -354,7 +373,7 @@ function regionBorders(snapshot: Snapshot): Segment[] {
   const segments: Segment[] = [];
   for (let y = 0; y < snapshot.height; y++) {
     for (let x = 0; x < snapshot.width; x++) {
-      const corner = cellCentre({ x: x - 0.5, y: y - 0.5 });
+      const corner = cellCorner({ x, y });
       const side = sideOf(snapshot, { x, y });
       if (x + 1 < snapshot.width && sideOf(snapshot, { x: x + 1, y }) !== side) {
         segments.push({ x1: corner.x + 1, y1: corner.y, x2: corner.x + 1, y2: corner.y + 1 });
@@ -405,7 +424,7 @@ function clearPopups(input: SceneInput): Popup[] {
 /** Everything a renderer draws for one frame, in view units. Pure: the same input gives the same scene. */
 export function buildScene(input: SceneInput): Scene {
   const { snapshot } = input;
-  const origin = cellCentre({ x: -0.5, y: -0.5 });
+  const origin = cellCorner({ x: 0, y: 0 });
   return {
     size: viewSize(snapshot.width, snapshot.height),
     board: { x: origin.x, y: origin.y, width: snapshot.width, height: snapshot.height },

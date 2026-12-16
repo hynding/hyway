@@ -8,10 +8,11 @@ import {
   GLOW_COLOUR,
   SIDE_COLOURS,
   assetUrl,
+  greyFilter,
   tileImage,
 } from "../assets.ts";
 import type { SceneRenderer } from "../scene.ts";
-import { outward } from "../layout.ts";
+import { HALF_CELL, outward } from "../layout.ts";
 import type { Scene, Segment, TileSprite } from "../scene.ts";
 
 const CELL_INSET = 0.04;
@@ -23,6 +24,10 @@ const MARK_WIDTH = 0.06;
 const GLOW_BLUR = 0.5;
 const POPUP_FONT = 0.5;
 const BURST_WIDTH = 0.08;
+/** Dash and gap lengths of the cursor's outline, in cells. */
+const CURSOR_DASH_LENGTH = 0.12;
+const CURSOR_GAP_LENGTH = 0.08;
+const CURSOR_DASH = [CURSOR_DASH_LENGTH, CURSOR_GAP_LENGTH];
 
 const images = new Map<string, HTMLImageElement>();
 /** Loads once; returns null until the image can be drawn (the next frame will try again). */
@@ -121,7 +126,7 @@ function drawSprite(ctx: CanvasRenderingContext2D, sprite: TileSprite): void {
     ctx.shadowBlur = GLOW_BLUR * sprite.glow * ctx.getTransform().a;
   }
   if (sprite.grey > 0) {
-    ctx.filter = `grayscale(${sprite.grey}) brightness(${1 - 0.35 * sprite.grey})`;
+    ctx.filter = greyFilter(sprite.grey);
   }
   ctx.drawImage(img, -sprite.scale / 2, -sprite.scale / 2, sprite.scale, sprite.scale);
   ctx.restore();
@@ -140,8 +145,8 @@ function drawMark(
   ctx.setLineDash(dash);
   ctx.beginPath();
   ctx.roundRect(
-    centre.x - 0.5 + CELL_INSET,
-    centre.y - 0.5 + CELL_INSET,
+    centre.x - HALF_CELL + CELL_INSET,
+    centre.y - HALF_CELL + CELL_INSET,
     1 - 2 * CELL_INSET,
     1 - 2 * CELL_INSET,
     CELL_RADIUS,
@@ -199,7 +204,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
       });
       drawBursts(ctx, scene);
       drawBorders(ctx, scene.borders);
-      drawMark(ctx, scene.cursor, BORDER_COLOUR, [0.12, 0.08]);
+      drawMark(ctx, scene.cursor, BORDER_COLOUR, CURSOR_DASH);
       drawMark(ctx, scene.selected, GLOW_COLOUR, []);
       drawPopups(ctx, scene);
     },

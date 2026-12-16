@@ -7,6 +7,9 @@ export interface DirectionInputOptions {
   keys?: Record<string, SwipeDirection>;
 }
 
+/** A touch must travel at least this many pixels to count as a swipe. */
+const DEFAULT_SWIPE_THRESHOLD = 24;
+
 const DEFAULT_KEYS: Record<string, SwipeDirection> = {
   ArrowUp: "up",
   ArrowDown: "down",
@@ -28,7 +31,7 @@ export const bindDirectionInput = (
   options: DirectionInputOptions = {},
 ): (() => void) => {
   const keys = { ...DEFAULT_KEYS, ...options.keys };
-  const threshold = options.swipeThreshold ?? 24;
+  const threshold = options.swipeThreshold ?? DEFAULT_SWIPE_THRESHOLD;
   let start: { x: number; y: number } | null = null;
 
   const onKeyDown = (event: Event) => {

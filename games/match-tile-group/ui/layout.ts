@@ -19,9 +19,18 @@ export function viewSize(width: number, height: number): ViewSize {
   return { columns: width + 2 * MARGIN_CELLS, rows: height + 2 * MARGIN_CELLS };
 }
 
+/** Half a cell, in view units: the distance from a cell's centre to its edges. */
+export const HALF_CELL = 0.5;
+
+/** The top-left corner of a cell (which may be outside the board) in view units. */
+export function cellCorner(point: ViewPoint): ViewPoint {
+  return { x: point.x + MARGIN_CELLS, y: point.y + MARGIN_CELLS };
+}
+
 /** The centre of a cell (which may be outside the board) in view units. */
 export function cellCentre(point: ViewPoint): ViewPoint {
-  return { x: point.x + MARGIN_CELLS + 0.5, y: point.y + MARGIN_CELLS + 0.5 };
+  const corner = cellCorner(point);
+  return { x: corner.x + HALF_CELL, y: corner.y + HALF_CELL };
 }
 
 /** The cell under a point in view units; it may be outside the board. */

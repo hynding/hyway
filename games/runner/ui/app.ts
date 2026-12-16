@@ -6,7 +6,8 @@ import type { Action, Engine, ObstacleKind, SceneRenderer, Snapshot } from "./en
 import { renderGuide } from "./guide.ts";
 import { deathAnimationTicks } from "./scene.ts";
 
-const TICK_MS = 1000 / TICKS_PER_SECOND;
+const MS_PER_SECOND = 1000;
+const TICK_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 /** Catch up at most this many ticks per frame; a longer stall (a background tab) is skipped, not replayed. */
 const MAX_TICKS_PER_FRAME = 5;
 
