@@ -6,7 +6,7 @@ import { getJsonFromYaml } from '@/core/data-formats/yaml/getJsonFromYaml'
 import { getParsedYaml } from '@/core/data-formats/yaml/getParsedYaml'
 import { getYamlFromJson } from '@/core/data-formats/yaml/getYamlFromJson'
 import { getYamlText } from '@/core/data-formats/yaml/getYamlText'
-import { parseJsonOptions, parseNumber, parseYamlOptions } from './parsing'
+import { getFrozen, parseJsonOptions, parseNumber, parseShape, parseYamlOptions } from './parsing'
 import { attempt, getError, getState, getValue } from './world'
 
 Given('the options', (table: DataTable) => {
@@ -19,6 +19,14 @@ When(/^I parse the yaml (.+)$/, (yaml: string) => {
 
 When('I parse the yaml:', (yaml: string) => {
   attempt(() => getParsedYaml(yaml))
+})
+
+When('I read {string} from the yaml:', (description: string, yaml: string) => {
+  attempt(() => getParsedYaml(yaml, parseShape(description)))
+})
+
+When('I write the frozen json as yaml:', (json: string) => {
+  attempt(() => getYamlText(getFrozen(JSON.parse(json) as JsonValue), parseYamlOptions(getState().options)))
 })
 
 When(/^I write the json (.+) as yaml$/, (json: string) => {

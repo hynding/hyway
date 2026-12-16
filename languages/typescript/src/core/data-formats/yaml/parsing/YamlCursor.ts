@@ -5,6 +5,9 @@ import { ANY_INDENT, BYTE_ORDER_MARK, END } from './constants.js'
 /** Whether comments are skipped too: they may sit between nodes but not inside multi-line scalars. */
 type Comments = 'skip-comments' | 'keep-comments'
 
+/** A cursor's place in the text, saved by `save` for `restore`. */
+export type CursorState = Pick<YamlCursor, 'position' | 'line' | 'lineStart' | 'lineIndent' | 'firstTabInLine'>
+
 /** Reads YAML text one character at a time and tracks the line and indentation it is on. */
 export class YamlCursor {
   readonly input: string
@@ -40,6 +43,21 @@ export class YamlCursor {
 
   isAtEnd(): boolean {
     return this.peek() === END
+  }
+
+  /** Where the cursor is, to come back to after a lookahead. */
+  save(): CursorState {
+    const { position, line, lineStart, lineIndent, firstTabInLine } = this
+    return { position, line, lineStart, lineIndent, firstTabInLine }
+  }
+
+  restore(state: CursorState): void {
+    Object.assign(this, state)
+  }
+
+  /** Fails when the current line was indented with a tab. */
+  failOnTabIndent(): void {
+    if (this.firstTabInLine !== -1) this.failAt(this.firstTabInLine, 'tab characters must not be used in indentation')
   }
 
   /** Consumes one line break (LF, CR or CRLF). */

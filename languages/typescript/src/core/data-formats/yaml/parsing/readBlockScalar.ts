@@ -15,12 +15,13 @@ interface BlockHeader {
 export function readBlockScalar(cursor: YamlCursor, nodeIndent: number): string | null {
   const indicator = cursor.peek()
   if (indicator !== '|' && indicator !== '>') return null
-  const header = readHeader(cursor, nodeIndent, indicator === '>')
+  const header = readHeader(cursor, nodeIndent)
   return readContent(cursor, nodeIndent, header)
 }
 
-function readHeader(cursor: YamlCursor, nodeIndent: number, isFolded: boolean): BlockHeader {
-  const header: BlockHeader = { isFolded, chomping: 'clip', textIndent: null }
+// Reads from the `|` or `>` indicator to the end of the header line.
+function readHeader(cursor: YamlCursor, nodeIndent: number): BlockHeader {
+  const header: BlockHeader = { isFolded: cursor.peek() === '>', chomping: 'clip', textIndent: null }
   let ch = cursor.advance()
   while (ch !== END) {
     if (ch === '+' || ch === '-') {

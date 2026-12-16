@@ -1,2 +1,5 @@
+export * from './JsonArray.js'
+export * from './JsonObject.js'
 export * from './JsonOptions.js'
 export * from './JsonValue.js'
+export * from './ReadonlyJsonValue.js'

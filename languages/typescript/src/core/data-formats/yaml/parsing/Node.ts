@@ -1,8 +1,9 @@
-import type { NodeKind } from './NodeKind.js'
+import type { JsonValue } from '../../json/JsonValue.js'
 
-/** A node's value with what it was read as; `source` is a scalar's text before its type was resolved. */
-export interface Node {
-  kind: NodeKind
-  value: unknown
-  source: string
-}
+/**
+ * A composed node, told apart by `kind`. Only scalars, and `empty` nodes (properties with no
+ * content), carry `source`: the text before its type was resolved, which an explicit tag reads.
+ */
+export type Node =
+  | { kind: 'scalar' | 'empty', value: JsonValue, source: string }
+  | { kind: 'sequence' | 'mapping' | 'alias', value: JsonValue }

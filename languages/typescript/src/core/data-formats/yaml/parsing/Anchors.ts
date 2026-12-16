@@ -1,3 +1,5 @@
+import type { JsonValue } from '../../json/JsonValue.js'
+
 /**
  * Most values and string characters that aliases may expand to in one document, so a small
  * document of nested aliases ("billion laughs") fails instead of exhausting memory once the
@@ -7,32 +9,36 @@ const MAX_ALIAS_EXPANSION = 1_000_000
 
 /** Where a checkpoint was taken. */
 export interface Checkpoint {
-  journalLength: number
-  expansion: number
+  readonly journalLength: number
+  readonly expansion: number
 }
+
+/** An anchor set during a lookahead, with the value it replaced when there was one. */
+type JournalEntry = { name: string, replaced: JsonValue } | { name: string }
 
 /**
  * The anchored values of one document. A checkpoint lets a lookahead that fails undo the
  * anchors and alias expansions it read, without copying every anchor.
  */
 export class Anchors {
-  private readonly values = new Map<string, unknown>()
-  /** Each anchor set since the oldest open checkpoint, with whether it was set before and its old value. */
-  private readonly journal: { name: string, hadValue: boolean, replaced: unknown }[] = []
+  private readonly values = new Map<string, JsonValue>()
+  /** Each anchor set since the oldest open checkpoint. */
+  private readonly journal: JournalEntry[] = []
   private openCheckpoints = 0
   private expansion = 0
 
-  set(name: string, value: unknown): void {
+  set(name: string, value: JsonValue): void {
     if (this.openCheckpoints > 0) {
-      this.journal.push({ name, hadValue: this.values.has(name), replaced: this.values.get(name) })
+      const replaced = this.values.get(name)
+      this.journal.push(replaced === undefined ? { name } : { name, replaced })
     }
     this.values.set(name, value)
   }
 
   /** The value anchored as `name`, or the message that says why there is none. */
-  expand(name: string): { value: unknown } | { error: string } {
-    if (!this.values.has(name)) return { error: `unidentified alias "${name}"` }
+  expand(name: string): { value: JsonValue } | { error: string } {
     const value = this.values.get(name)
+    if (value === undefined) return { error: `unidentified alias "${name}"` }
     this.expansion += getExpansionSize(value, MAX_ALIAS_EXPANSION - this.expansion)
     if (this.expansion > MAX_ALIAS_EXPANSION) {
       return { error: `aliases expand beyond ${MAX_ALIAS_EXPANSION} values and characters` }
@@ -52,9 +58,9 @@ export class Anchors {
 
   /** Undoes the anchors and expansions read since `checkpoint`. */
   rollBack(checkpoint: Checkpoint): void {
-    for (const { name, hadValue, replaced } of this.journal.splice(checkpoint.journalLength).reverse()) {
-      if (hadValue) this.values.set(name, replaced)
-      else this.values.delete(name)
+    for (const entry of this.journal.splice(checkpoint.journalLength).reverse()) {
+      if ('replaced' in entry) this.values.set(entry.name, entry.replaced)
+      else this.values.delete(entry.name)
     }
     this.expansion = checkpoint.expansion
     this.closeCheckpoint()
@@ -68,11 +74,11 @@ export class Anchors {
 
 // One per value plus the length of every string and key, counted only until it passes `limit`.
 // Aliased values are shared, so the count walks what a copy would hold.
-function getExpansionSize(value: unknown, limit: number): number {
+function getExpansionSize(value: JsonValue, limit: number): number {
   let size = 0
-  const pending = [value]
+  const pending: JsonValue[] = [value]
   while (pending.length > 0 && size <= limit) {
-    const next = pending.pop()
+    const next = pending.pop() ?? null
     size += 1
     if (typeof next === 'string') {
       size += next.length

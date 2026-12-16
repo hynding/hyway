@@ -7,5 +7,7 @@ import type { YamlOptions } from './YamlOptions.js'
  * Throws a SyntaxError for invalid JSON and a RangeError for an invalid option.
  */
 export const getYamlFromJson = (json: string, options: YamlOptions = {}): string => {
-  return getYamlText(JSON.parse(json) as JsonValue, options)
+  // JSON.parse is typed `any`, but text it accepts always gives a JSON value.
+  const value: JsonValue = JSON.parse(json)
+  return getYamlText(value, options)
 }

@@ -1,5 +1,36 @@
 import type { JsonOptions } from '@/core/data-formats/json/JsonOptions'
+import type { JsonValue } from '@/core/data-formats/json/JsonValue'
+import type { ReadonlyJsonValue } from '@/core/data-formats/json/ReadonlyJsonValue'
 import type { YamlOptions } from '@/core/data-formats/yaml/YamlOptions'
+
+/** A guard for one document shape: what the type guard scenarios expect. */
+type ShapeGuard = (value: unknown) => value is unknown
+
+// An interface, as callers write them: it has no index signature, so it is not a JsonValue.
+interface Named {
+  name: string
+}
+
+const isNameList = (value: unknown): value is Named[] => Array.isArray(value) && value.every(isNamed)
+
+function isNamed(value: unknown): value is Named {
+  return typeof value === 'object' && value !== null && 'name' in value && typeof value.name === 'string'
+}
+
+const SHAPES: Readonly<Record<string, ShapeGuard>> = { 'a list of names': isNameList }
+
+/** The type guard for a shape's canonical description, such as "a list of names". */
+export function parseShape(description: string): ShapeGuard {
+  const guard = SHAPES[description]
+  if (guard === undefined) throw new Error(`unknown shape "${description}"`)
+  return guard
+}
+
+/** `value` with every array and object in it frozen, typed as only read. */
+export function getFrozen(value: JsonValue): ReadonlyJsonValue {
+  if (typeof value === 'object' && value !== null) Object.values(value).forEach(getFrozen)
+  return Object.freeze(value)
+}
 
 const NUMBERS: Readonly<Record<string, number>> = { infinity: Infinity, '-infinity': -Infinity, nan: NaN }
 
