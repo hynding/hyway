@@ -4,11 +4,11 @@ export interface StringTree {
   [key: string]: StringTree | boolean | number | string;
 }
 
-export type StringTreeFromArrayOptions = {
+export interface StringTreeFromArrayOptions {
   maxKeyLength?: number;
   getEndKey?: (wordArray: string[]) => number | string;
   getEndValue?: (wordArray?: string[]) => boolean | number | string;
-};
+}
 
 const defaultOptions = {
   maxKeyLength: 1,
@@ -24,7 +24,7 @@ export const getStringTreeFromArray = (
   const maxKeyLength = options.maxKeyLength || defaultOptions.maxKeyLength;
   const getEndKey = options.getEndKey || defaultOptions.getEndKey;
   const getEndValue = options.getEndValue || defaultOptions.getEndValue;
-  let wordCharacterMap: StringTree = {};
+  const wordCharacterMap: StringTree = {};
   array.forEach((word) => {
     let currentMap: StringTree = wordCharacterMap;
     getStringSplitArray(word, maxKeyLength).forEach((splitString, index, splitArray) => {

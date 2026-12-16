@@ -1,8 +1,8 @@
 export class Polygon {
   constructor(
     public vertices: { x: number; y: number }[],
-    public color: string = "black",
-    public name: string = "Polygon",
+    public color = "black",
+    public name = "Polygon",
   ) {}
 
   getArea(): number {

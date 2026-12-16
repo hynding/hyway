@@ -261,14 +261,16 @@ function phaseSprite(
     }
     case "clear": {
       const explosion = phase.exploded.find((e) => isSame(e.cell, point));
-      if (explosion)
+      if (explosion) {
         return explodingSprite(
           tile,
           point,
           clamp01((elapsedMs - explodeDelay(explosion.ring)) / EXPLODE_MS),
         );
-      if (phase.cells.some((cell) => isSame(cell, point)))
+      }
+      if (phase.cells.some((cell) => isSame(cell, point))) {
         return clearingSprite(tile, point, clamp01(elapsedMs / CLEAR_MS));
+      }
       break;
     }
     case "drop":
@@ -354,10 +356,12 @@ function regionBorders(snapshot: Snapshot): Segment[] {
     for (let x = 0; x < snapshot.width; x++) {
       const corner = cellCentre({ x: x - 0.5, y: y - 0.5 });
       const side = sideOf(snapshot, { x, y });
-      if (x + 1 < snapshot.width && sideOf(snapshot, { x: x + 1, y }) !== side)
+      if (x + 1 < snapshot.width && sideOf(snapshot, { x: x + 1, y }) !== side) {
         segments.push({ x1: corner.x + 1, y1: corner.y, x2: corner.x + 1, y2: corner.y + 1 });
-      if (y + 1 < snapshot.height && sideOf(snapshot, { x, y: y + 1 }) !== side)
+      }
+      if (y + 1 < snapshot.height && sideOf(snapshot, { x, y: y + 1 }) !== side) {
         segments.push({ x1: corner.x, y1: corner.y + 1, x2: corner.x + 1, y2: corner.y + 1 });
+      }
     }
   }
   return segments;

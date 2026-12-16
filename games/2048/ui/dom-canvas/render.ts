@@ -27,7 +27,9 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): BoardRenderer {
     let img = images.get(url);
     if (!img) {
       img = new Image();
-      img.onload = () => schedule();
+      img.onload = () => {
+        schedule();
+      };
       img.src = url;
       images.set(url, img);
     }

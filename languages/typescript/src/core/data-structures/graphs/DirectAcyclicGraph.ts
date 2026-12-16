@@ -4,8 +4,8 @@ export class DirectAcyclicGraph<
   DagNode,
   DagNodeIdKey extends keyof DagNode,
 > extends Graph<DagNode> {
-  private adjacencyMap: Map<string, DagNode[]>;
-  private nodeIdKey: DagNodeIdKey;
+  private readonly adjacencyMap: Map<string, DagNode[]>;
+  private readonly nodeIdKey: DagNodeIdKey;
 
   constructor(rootNode: DagNode, nodeIdKey: DagNodeIdKey) {
     super([rootNode]);
@@ -35,7 +35,7 @@ export class DirectAcyclicGraph<
     const id = `${dagNode[this.nodeIdKey]}`;
     visited[id] = true;
     if (this.adjacencyMap.has(id)) {
-      for (const n of this.adjacencyMap.get(id) as DagNode[]) {
+      for (const n of this.adjacencyMap.get(id)!) {
         if (!visited[id]) {
           this.topologicalSortUtil(n, visited, stack);
         }

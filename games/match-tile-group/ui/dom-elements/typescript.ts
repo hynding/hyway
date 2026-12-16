@@ -6,6 +6,6 @@ import { createElementsRenderer } from "./render.ts";
 const initial = settingsFromQuery(location.search);
 startGame(
   createTypeScriptEngine(initial.settings.options),
-  createElementsRenderer(document.getElementById("board") as HTMLElement),
+  createElementsRenderer(document.getElementById("board")!),
   initial,
 );

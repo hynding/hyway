@@ -24,10 +24,10 @@ export const nodeToArray = (node: string | Node): NodeChild => {
       return [
         // localName keeps SVG casing (e.g. foreignObject) where tagName would be uppercased for HTML
         element.localName,
-        Array.from(element.attributes).reduce((acc, attr) => {
+        Array.from(element.attributes).reduce<NodeAttributes>((acc, attr) => {
           acc[attr.name] = attr.value;
           return acc;
-        }, {} as NodeAttributes),
+        }, {}),
         ...Array.from(element.childNodes, nodeToArray),
       ];
     default:

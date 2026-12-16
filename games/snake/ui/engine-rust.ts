@@ -37,8 +37,14 @@ export function createRustEngine(game: RustGame): Engine {
       };
     },
     setDirection: (direction) => game.set_direction(direction),
-    togglePause: () => game.toggle_pause(),
-    tick: () => game.tick(),
-    restart: () => game.restart(),
+    togglePause: () => {
+      game.toggle_pause();
+    },
+    tick: () => {
+      game.tick();
+    },
+    restart: () => {
+      game.restart();
+    },
   };
 }

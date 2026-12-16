@@ -1,4 +1,4 @@
-export const getStringSplitArray = (string: string, maxLength: number = 1): string[] => {
+export const getStringSplitArray = (string: string, maxLength = 1): string[] => {
   if (maxLength === 1) {
     return string.split("");
   }

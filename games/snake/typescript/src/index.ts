@@ -125,8 +125,9 @@ export function togglePause(state: GameState): GameState {
  */
 export function setDirection(state: GameState, dir: Direction): GameState {
   if (state.status !== "ready" && state.status !== "playing") return state;
-  if (!isDirectionQueueable(state.inputQueue, state.direction, dir, state.options.inputBuffer))
+  if (!isDirectionQueueable(state.inputQueue, state.direction, dir, state.options.inputBuffer)) {
     return state;
+  }
   return { ...state, inputQueue: [...state.inputQueue, dir], status: "playing" };
 }
 

@@ -120,8 +120,9 @@ function drawSprite(ctx: CanvasRenderingContext2D, sprite: TileSprite): void {
     ctx.shadowColor = GLOW_COLOUR;
     ctx.shadowBlur = GLOW_BLUR * sprite.glow * ctx.getTransform().a;
   }
-  if (sprite.grey > 0)
+  if (sprite.grey > 0) {
     ctx.filter = `grayscale(${sprite.grey}) brightness(${1 - 0.35 * sprite.grey})`;
+  }
   ctx.drawImage(img, -sprite.scale / 2, -sprite.scale / 2, sprite.scale, sprite.scale);
   ctx.restore();
 }
@@ -190,8 +191,12 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
       ctx.setTransform(unit, 0, 0, unit, 0, 0);
       drawBoard(ctx, scene);
       drawEdges(ctx, scene);
-      scene.incoming.forEach((sprite) => drawSprite(ctx, sprite));
-      scene.tiles.forEach((sprite) => drawSprite(ctx, sprite));
+      scene.incoming.forEach((sprite) => {
+        drawSprite(ctx, sprite);
+      });
+      scene.tiles.forEach((sprite) => {
+        drawSprite(ctx, sprite);
+      });
       drawBursts(ctx, scene);
       drawBorders(ctx, scene.borders);
       drawMark(ctx, scene.cursor, BORDER_COLOUR, [0.12, 0.08]);

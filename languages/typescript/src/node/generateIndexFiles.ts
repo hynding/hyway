@@ -20,7 +20,7 @@ type GenerateIndexFilesOptionsMode =
 type GenerateIndexFilesOptionsReplaceRule =
   undefined | "timestamp" | ((filename: string) => string);
 
-export type GenerateIndexFilesOptions = {
+export interface GenerateIndexFilesOptions {
   mode?: GenerateIndexFilesOptionsMode;
   includeFileExtensionInExportPath?: boolean;
   includeChildExports?: boolean; // whether to include exports from child directories
@@ -30,7 +30,7 @@ export type GenerateIndexFilesOptions = {
   depth?: number;
   replaceRule?: GenerateIndexFilesOptionsReplaceRule;
   exportExtension?: string; // extension to use for the generated index file
-};
+}
 
 export const getDefaultGenerateIndexFilesOptions = (): GenerateIndexFilesOptions => ({
   mode: "append",

@@ -1,4 +1,3 @@
-
 export const toCamelCase = (name: string) => {
   if (typeof name !== "string") {
     throw new TypeError("Expected a string");

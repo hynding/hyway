@@ -51,14 +51,26 @@ export function startGame(engine: Engine, renderer: BoardRenderer): void {
     schedule();
   };
 
-  bindDirectionInput(window, (direction) => act(() => void engine.setDirection(direction)));
+  bindDirectionInput(window, (direction) => {
+    act(() => void engine.setDirection(direction));
+  });
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space") {
       e.preventDefault();
-      act(() => engine.togglePause());
+      act(() => {
+        engine.togglePause();
+      });
     }
   });
-  $("pause").addEventListener("click", () => act(() => engine.togglePause()));
-  $("restart").addEventListener("click", () => act(() => engine.restart()));
+  $("pause").addEventListener("click", () => {
+    act(() => {
+      engine.togglePause();
+    });
+  });
+  $("restart").addEventListener("click", () => {
+    act(() => {
+      engine.restart();
+    });
+  });
   draw();
 }

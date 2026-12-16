@@ -95,8 +95,14 @@ export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[])
       };
     },
     act: (action) => void game.act(action),
-    togglePause: () => game.toggle_pause(),
-    tick: () => game.tick(),
-    restart: () => game.restart(),
+    togglePause: () => {
+      game.toggle_pause();
+    },
+    tick: () => {
+      game.tick();
+    },
+    restart: () => {
+      game.restart();
+    },
   };
 }

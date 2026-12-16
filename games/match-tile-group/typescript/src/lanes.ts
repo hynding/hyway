@@ -25,8 +25,9 @@ export function cellSide(point: GridPoint, shape: BoardShape): Side {
     if (
       nearest === null ||
       distanceToSide(point, side, shape) < distanceToSide(point, nearest, shape)
-    )
+    ) {
       nearest = side;
+    }
   }
   if (nearest === null) throw new RangeError("sides must name at least one side");
   return nearest;

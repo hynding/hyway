@@ -104,11 +104,11 @@ export function toGrid(state: GameState): number[][] {
 export function fromGrid(grid: number[][], score = 0, options: Options = {}): GameState {
   const tiles: Tile[] = [];
   let nextId = 1;
-  grid.forEach((row, r) =>
+  grid.forEach((row, r) => {
     row.forEach((value, c) => {
       if (value > 0) tiles.push({ id: nextId++, value, row: r, col: c });
-    }),
-  );
+    });
+  });
   return updateStatus(
     { size: grid.length, tiles, score, best: score, status: "playing", keepPlaying: false, nextId },
     options,

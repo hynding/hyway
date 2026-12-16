@@ -1,11 +1,11 @@
 export type CoordinateObject = [number?, number?, number?] | { x?: number; y?: number; z?: number };
 
 export class Coordinate {
-  public x: number = 0;
-  public y: number = 0;
-  public z: number = 0;
+  public x = 0;
+  public y = 0;
+  public z = 0;
 
-  constructor(xOrObject: number | CoordinateObject = 0, y: number = 0, z: number = 0) {
+  constructor(xOrObject: number | CoordinateObject = 0, y = 0, z = 0) {
     if (typeof xOrObject === "number") {
       this.x = xOrObject;
       this.y = y;

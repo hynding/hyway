@@ -101,8 +101,12 @@ export function startGame(
       selected = null;
     },
   });
-  $("restart").addEventListener("click", () => newGame(settings));
-  $("overlay-button").addEventListener("click", () => newGame(settings));
+  $("restart").addEventListener("click", () => {
+    newGame(settings);
+  });
+  $("overlay-button").addEventListener("click", () => {
+    newGame(settings);
+  });
   bindSettingsForm($<HTMLFormElement>("settings"), settings, initial.problem, (next) => {
     history.replaceState(null, "", settingsQuery(next, location.search));
     newGame(next);

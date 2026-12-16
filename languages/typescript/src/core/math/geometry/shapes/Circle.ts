@@ -1,4 +1,4 @@
-import { Coordinate, type CoordinateObject } from "../Coordinate.js";
+import type { Coordinate, CoordinateObject } from "../Coordinate.js";
 import { Shape } from "../Shape.js";
 
 export class Circle extends Shape {

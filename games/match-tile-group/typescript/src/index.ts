@@ -6,7 +6,7 @@
  */
 
 export * from "./constants.ts";
-export * from "./types.ts";
+export type * from "./types.ts";
 export { canSwap, cellSide, fromGrid, lanes, matchedCells, newGame, swap, toGrid } from "./game.ts";
 export { lanePoint } from "./lanes.ts";
 export { boxSize } from "./matching.ts";

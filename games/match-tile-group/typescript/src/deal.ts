@@ -60,8 +60,9 @@ function dealtTiles(options: Required<Options>, random: Rng): Tile[] {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const tile = getRandomItem(safeTiles(board, { x, y }, options), random);
-      if (tile === null)
+      if (tile === null) {
         throw new Error("at least three tile kinds leave a safe tile for every cell");
+      }
       tiles.push(tile);
     }
   }
@@ -73,8 +74,9 @@ export function deal(options: Required<Options>, random: Rng): Deal {
   let tiles: Tile[] = [];
   for (let attempt = 0; attempt < MAX_DEAL_ATTEMPTS; attempt++) {
     tiles = dealtTiles(options, random);
-    if (hasMatchingSwap({ width: options.width, height: options.height, tiles }, options))
+    if (hasMatchingSwap({ width: options.width, height: options.height, tiles }, options)) {
       return { tiles, isPlayable: true };
+    }
   }
   return { tiles, isPlayable: false };
 }

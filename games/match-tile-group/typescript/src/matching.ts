@@ -80,8 +80,9 @@ function boxMask(board: Board, matchSize: number): Mask {
     for (let y = 0; y + shape.height <= board.height; y++) {
       for (let x = 0; x + shape.width <= board.width; x++) {
         const cells = boxCells({ x, y }, shape);
-        if (isFilledBox(board, cells))
+        if (isFilledBox(board, cells)) {
           for (const cell of cells) matched[cell.y * board.width + cell.x] = true;
+        }
       }
     }
   }
@@ -123,8 +124,9 @@ export function findClearing(board: Board, rules: MatchRules): Clearing {
   const { lines, boxes } = matchMasks(board, rules);
   const matched = lines.map((isLine, i) => isLine || boxes[i]);
   const boxCellList = cellsOf(boxes, board.width);
-  if (!rules.explodingBoxes || boxCellList.length === 0)
+  if (!rules.explodingBoxes || boxCellList.length === 0) {
     return { cells: cellsOf(matched, board.width), exploded: [] };
+  }
   const exploded: Explosion[] = [];
   const cleared = [...matched];
   cellsOf(
@@ -153,10 +155,12 @@ export function hasMatchingSwap(board: Board, rules: MatchRules): boolean {
   for (let y = 0; y < board.height; y++) {
     for (let x = 0; x < board.width; x++) {
       const a = { x, y };
-      if (x + 1 < board.width && isSwapMatching(board, { a, b: { x: x + 1, y } }, rules))
+      if (x + 1 < board.width && isSwapMatching(board, { a, b: { x: x + 1, y } }, rules)) {
         return true;
-      if (y + 1 < board.height && isSwapMatching(board, { a, b: { x, y: y + 1 } }, rules))
+      }
+      if (y + 1 < board.height && isSwapMatching(board, { a, b: { x, y: y + 1 } }, rules)) {
         return true;
+      }
     }
   }
   return false;

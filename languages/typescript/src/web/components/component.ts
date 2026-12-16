@@ -2,7 +2,7 @@ import { Registry } from "./registry.js";
 import { iterate } from "./directives/iterate.js";
 import { renderer } from "../renderers/DOMRenderer.js";
 
-export type componentConfig = {
+export interface componentConfig {
   name: string;
   shadow?: boolean;
   template?: string;
@@ -13,7 +13,7 @@ export type componentConfig = {
   mounted?: () => void;
   events?: Record<string, Function>;
   [key: string]: any;
-};
+}
 export const component = (config: componentConfig) => {
   // TODO: Abstract this so there is no DOM dependency
   const template = config.template
@@ -37,9 +37,9 @@ export const component = (config: componentConfig) => {
     methods = config.methods || {};
     mounted = config.mounted?.bind(this.data) ?? (() => {});
     events: [Element, string, Function][] = [];
-    conditionals: Array<{ el: Element; data: any; parent: ParentNode; index: number }> = [];
-    displays: Array<{ el: HTMLElement; data: any }> = [];
-    iterations: Array<{ content: Element; id: string; data: string; children: Node[] }> = [];
+    conditionals: { el: Element; data: any; parent: ParentNode; index: number }[] = [];
+    displays: { el: HTMLElement; data: any }[] = [];
+    iterations: { content: Element; id: string; data: string; children: Node[] }[] = [];
     dataIterator = iterate(renderer, ({ content, id, data, children }: any) => {
       this.iterations.push({ content, id, data, children });
     });
@@ -77,7 +77,9 @@ export const component = (config: componentConfig) => {
             });
           };
           // to run at the end after all bindings are set
-          callbacks.push(() => renderBindings(value));
+          callbacks.push(() => {
+            renderBindings(value);
+          });
           Object.defineProperty(this.state, key, {
             // value,
             get: () => {

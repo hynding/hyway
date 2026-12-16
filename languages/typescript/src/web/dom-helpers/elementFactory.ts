@@ -1,7 +1,7 @@
 import { qs } from "./abbreviations.js";
 import { buildElement } from "./buildElement.js";
 
-export type ElementFactoryType = {
+export interface ElementFactoryType {
   clear: () => ElementFactoryType;
   add: (...elements: ElementFactoryType[]) => ElementFactoryType;
   attr: (name: string, value: string) => ElementFactoryType;
@@ -11,7 +11,7 @@ export type ElementFactoryType = {
     callback: (element: ElementFactoryType, event: Event) => void,
   ) => ElementFactoryType;
   get: () => HTMLElement;
-};
+}
 
 export const elementFactory = (
   reference: string | HTMLElement,

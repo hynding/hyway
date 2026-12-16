@@ -66,8 +66,9 @@ export function attacked(player: Player, attack: Exclude<Attack, "none">): Playe
 function stepAttack(player: Player): Player {
   if (player.attack === "none") return player;
   const attackTicks = player.attackTicks + 1;
-  if (attackTicks >= ATTACK_TICKS[player.attack])
+  if (attackTicks >= ATTACK_TICKS[player.attack]) {
     return { ...player, attack: "none", attackTicks: 0 };
+  }
   return { ...player, attackTicks };
 }
 

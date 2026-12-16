@@ -79,14 +79,14 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
       if (key !== cellKey) {
         cellKey = key;
         const cells = pooled(cellLayer, board.width * board.height, () => layer(cellLayer, "cell"));
-        cells.forEach((cell, i) =>
+        cells.forEach((cell, i) => {
           placeCellBox(
             cell,
             board.x + (i % board.width),
             board.y + Math.floor(i / board.width),
             unit,
-          ),
-        );
+          );
+        });
       }
 
       const edgeThickness = Math.max(3, 0.12 * unit);
@@ -105,16 +105,18 @@ export function createElementsRenderer(root: HTMLElement): SceneRenderer {
         },
       );
 
-      pooled(incomingLayer, scene.incoming.length, tileElement).forEach((img, i) =>
-        placeSprite(img, scene.incoming[i], unit),
-      );
-      pooled(tileLayer, scene.tiles.length, tileElement).forEach((img, i) =>
-        placeSprite(img, scene.tiles[i], unit),
-      );
+      pooled(incomingLayer, scene.incoming.length, tileElement).forEach((img, i) => {
+        placeSprite(img, scene.incoming[i], unit);
+      });
+      pooled(tileLayer, scene.tiles.length, tileElement).forEach((img, i) => {
+        placeSprite(img, scene.tiles[i], unit);
+      });
 
       const borderThickness = Math.max(2, 0.07 * unit);
       pooled(borderLayer, scene.borders.length, () => document.createElement("div")).forEach(
-        (el, i) => placeSegment(el, scene.borders[i], unit, borderThickness),
+        (el, i) => {
+          placeSegment(el, scene.borders[i], unit, borderThickness);
+        },
       );
 
       const marks = [

@@ -1,7 +1,10 @@
 import { Given, Then, world } from "@cucumber/cucumber";
 import { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
 
-type TestNode = { id: string; value: string };
+interface TestNode {
+  id: string;
+  value: string;
+}
 const testNode = (id: string, value: string): TestNode => {
   return { id, value };
 };

@@ -44,8 +44,9 @@ function overlayFor(snapshot: Snapshot): (typeof OVERLAYS)[keyof typeof OVERLAYS
   if (
     snapshot.status === "lost" &&
     snapshot.deathTicks < deathAnimationTicks(snapshot) + DEATH_SCREEN_HOLD_TICKS
-  )
+  ) {
     return null;
+  }
   return OVERLAYS[snapshot.status];
 }
 
@@ -73,8 +74,12 @@ export function startGame(engine: Engine, renderer: SceneRenderer): void {
     $("overlay-hint").textContent = info.hint;
   };
 
-  const restart = () => engine.restart();
-  bindDirectionInput(window, (direction) => engine.act(ACTION_BY_DIRECTION[direction]));
+  const restart = () => {
+    engine.restart();
+  };
+  bindDirectionInput(window, (direction) => {
+    engine.act(ACTION_BY_DIRECTION[direction]);
+  });
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space" || e.code === "KeyP") {
       e.preventDefault();
@@ -83,7 +88,9 @@ export function startGame(engine: Engine, renderer: SceneRenderer): void {
       restart();
     }
   });
-  $("pause").addEventListener("click", () => engine.togglePause());
+  $("pause").addEventListener("click", () => {
+    engine.togglePause();
+  });
   $("restart").addEventListener("click", restart);
 
   let carriedMs = 0;

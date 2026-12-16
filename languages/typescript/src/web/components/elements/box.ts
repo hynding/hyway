@@ -1,6 +1,6 @@
 import { component } from "../component.js";
 
-export const registerBoxComponent = (localName = "hyway-box") =>
+export const registerBoxComponent = (localName = "hyway-box") => {
   component({
     name: localName,
     props: {
@@ -12,3 +12,4 @@ export const registerBoxComponent = (localName = "hyway-box") =>
         </div>
     `,
   });
+};

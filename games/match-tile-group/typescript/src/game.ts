@@ -54,8 +54,9 @@ export function fromGrid(
   random: Rng = Math.random,
 ): GameState {
   const resolved = resolveOptions({ ...options, width: grid[0]?.length ?? 0, height: grid.length });
-  if (grid.some((row) => row.length !== resolved.width))
+  if (grid.some((row) => row.length !== resolved.width)) {
     throw new RangeError("every row must have the same width");
+  }
   return playingState(grid.flat(), resolved, random);
 }
 

@@ -1,6 +1,6 @@
 export const getRandomInteger = (
-  minOrMax: number = 0,
-  maxOrMin: number = 0,
+  minOrMax = 0,
+  maxOrMin = 0,
   random: () => number = Math.random,
 ): number => {
   const min = Math.min(maxOrMin, minOrMax);

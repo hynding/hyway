@@ -71,15 +71,17 @@ function boxLabelText(matchSize: number): string {
 /** Keeps the box controls in step: the box label follows the match size, and each box option only shows when it applies. */
 function refreshBoxControls(controls: Controls): void {
   const matchSize = Number(controls.numbers.matchSize.value);
-  if (matchSize >= MIN_MATCH_SIZE && matchSize <= MAX_MATCH_SIZE)
+  if (matchSize >= MIN_MATCH_SIZE && matchSize <= MAX_MATCH_SIZE) {
     controls.boxLabel.textContent = boxLabelText(matchSize);
+  }
   const maxRadius = Math.max(
     1,
     maxBlastRadius(Number(controls.numbers.width.value), Number(controls.numbers.height.value)),
   );
   controls.blastRadius.max = String(maxRadius);
-  if (Number(controls.blastRadius.value) > maxRadius)
+  if (Number(controls.blastRadius.value) > maxRadius) {
     controls.blastRadius.value = String(maxRadius);
+  }
   const explodingRow = controls.explodingBoxes.closest("label")!;
   const radiusRow = controls.blastRadius.closest("label")!;
   explodingRow.hidden = !controls.boxMatches.checked;
@@ -113,7 +115,7 @@ function buildControls(form: HTMLFormElement): Controls {
   const problem = element("p", {
     className: "problem",
     role: "alert",
-  } as Partial<HTMLParagraphElement>);
+  });
   noLimit.addEventListener("change", () => (moveLimit.disabled = noLimit.checked));
   const boxMatches = element("input", { type: "checkbox", name: "boxMatches" });
   const boxLabel = element("span");
@@ -165,7 +167,9 @@ function buildControls(form: HTMLFormElement): Controls {
     blastRadius,
     problem,
   };
-  form.addEventListener("input", () => refreshBoxControls(controls));
+  form.addEventListener("input", () => {
+    refreshBoxControls(controls);
+  });
   return controls;
 }
 

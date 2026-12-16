@@ -20,8 +20,9 @@ export function resolveOptions(options: Options): Required<Options> {
   if (o.baseSpeed < 1) throw new RangeError("base speed must be at least 1");
   if (o.maxSpeed < o.baseSpeed) throw new RangeError("max speed must be at least the base speed");
   if (o.levelDistance < 1) throw new RangeError("level distance must be at least 1");
-  if (o.minSpawnGap > o.baseSpawnGap)
+  if (o.minSpawnGap > o.baseSpawnGap) {
     throw new RangeError("min spawn gap must be at most the base spawn gap");
+  }
   if (o.maxWaveSize < 1 || o.maxWaveSize > LARGEST_WAVE_SIZE) {
     throw new RangeError(`max wave size must be between 1 and ${LARGEST_WAVE_SIZE}`);
   }

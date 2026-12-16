@@ -42,11 +42,11 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): BoardRenderer {
       for (let x = 0; x < s.width; x++) sprite(cellAsset(x, y), x, y);
     }
     if (s.food) sprite(assetUrl(ASSETS.food), s.food.x, s.food.y);
-    s.snake.forEach((p, i) =>
+    s.snake.forEach((p, i) => {
       i === 0
         ? sprite(assetUrl(ASSETS.head), p.x, p.y, HEAD_ROTATION[s.direction])
-        : sprite(assetUrl(ASSETS.body), p.x, p.y),
-    );
+        : sprite(assetUrl(ASSETS.body), p.x, p.y);
+    });
   }
 
   return { render: draw };

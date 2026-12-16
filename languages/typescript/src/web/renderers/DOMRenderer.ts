@@ -32,7 +32,8 @@ export class DOMRenderer extends Renderer {
   clone() {
     if (this.content.nodeType === Node.ELEMENT_NODE) {
       return this.content.cloneNode(true);
-    } else if (this.content.nodeType === Node.TEXT_NODE && this.content.textContent) {
+    }
+    if (this.content.nodeType === Node.TEXT_NODE && this.content.textContent) {
       return document.createTextNode(this.content.textContent);
     }
     return undefined;

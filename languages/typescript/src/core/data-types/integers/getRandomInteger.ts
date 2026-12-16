@@ -1,4 +1,4 @@
-export const getRandomInteger = (max: number, min: number = 0): number => {
+export const getRandomInteger = (max: number, min = 0): number => {
   if (max < min) {
     throw new Error(`Max value (${max}) must be greater than min value (${min})`);
   }

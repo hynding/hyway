@@ -1,5 +1,5 @@
 export const getRandomBoolean = (
-  probability: number = 0.5,
+  probability = 0.5,
   random: () => number = Math.random,
 ): boolean => {
   if (probability < 0 || probability > 1) {

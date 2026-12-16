@@ -1,6 +1,6 @@
 import { component } from "../component.js";
 
-export const registerListComponent = (localName = "hyway-list") =>
+export const registerListComponent = (localName = "hyway-list") => {
   component({
     name: localName,
     props: {
@@ -44,3 +44,4 @@ export const registerListComponent = (localName = "hyway-list") =>
         </ul>
     `,
   });
+};

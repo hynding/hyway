@@ -30,7 +30,11 @@ export function createRustEngine(game: RustGame): Engine {
       };
     },
     move: (direction) => game.move(direction),
-    restart: () => game.restart(),
-    keepPlaying: () => game.keep_playing(),
+    restart: () => {
+      game.restart();
+    },
+    keepPlaying: () => {
+      game.keep_playing();
+    },
   };
 }

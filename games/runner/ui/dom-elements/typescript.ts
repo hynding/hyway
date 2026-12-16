@@ -4,4 +4,4 @@ import { createTypeScriptEngine } from "../engine-typescript.ts";
 import { createElementRenderer } from "./render.ts";
 
 const engine = createTypeScriptEngine(capsFromQuery(location.search));
-startGame(engine, createElementRenderer(document.getElementById("board") as HTMLElement));
+startGame(engine, createElementRenderer(document.getElementById("board")!));

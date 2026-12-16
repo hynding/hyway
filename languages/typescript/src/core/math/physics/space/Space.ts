@@ -1,12 +1,12 @@
 //https://en.wikipedia.org/wiki/Spacetime
-import { PhysicalObject } from "../PhysicalObject.js";
+import type { PhysicalObject } from "../PhysicalObject.js";
 import { Coordinate } from "@/core/math/geometry/Coordinate.js";
 
 export class Space {
   public origin: Coordinate = new Coordinate({ x: 0, y: 0, z: 0 });
   public bodies: PhysicalObject[] = [];
-  public lengthUnit: string = "m";
-  public massUnit: string = "kg";
+  public lengthUnit = "m";
+  public massUnit = "kg";
 
   constructor() {}
 

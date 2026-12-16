@@ -2,6 +2,7 @@
   "all": true,
   "src": ["src"],
   "include": ["src/**/*.ts"],
+  "exclude": ["src/types.ts"],
   "reporter": ["text-summary", "lcov"],
   "check-coverage": true,
   "lines": 95,

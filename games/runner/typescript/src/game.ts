@@ -219,8 +219,9 @@ function resolveKicks(state: GameState): TickResult {
     if (
       !isObstacleDefeatableBy(obstacle, "kick") ||
       !isRectOverlapping(reach, obstacleRect(obstacle))
-    )
+    ) {
       return obstacle;
+    }
     events.push({ type: "defeat", obstacleId: obstacle.id, kind: obstacle.kind });
     return defeatedObstacle(obstacle);
   });
@@ -286,8 +287,9 @@ function scored(state: GameState): GameState {
  * a death animation; in any other status but "playing" it does nothing.
  */
 export function tick(state: GameState, random: Rng = Math.random): TickResult {
-  if (state.status === "lost")
+  if (state.status === "lost") {
     return { state: { ...state, deathTicks: state.deathTicks + 1 }, events: NO_EVENTS };
+  }
   if (state.status !== "playing") return { state, events: NO_EVENTS };
   const actions = runBufferedActions(state);
   const stepped = steppedPlayer(actions.state.player);
