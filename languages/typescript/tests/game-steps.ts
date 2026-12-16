@@ -3,6 +3,8 @@ import { Given, When, Then, world } from "@cucumber/cucumber";
 import { getEqualRuns } from "@/core/data-structures/arrays/getEqualRuns";
 import { getMergedLine } from "@/core/data-structures/arrays/getMergedLine";
 import { getRandomItem } from "@/core/data-structures/arrays/getRandomItem";
+import { getRequiredItem } from "@/core/data-structures/arrays/getRequiredItem";
+import { getRequiredItems } from "@/core/data-structures/arrays/getRequiredItems";
 import { getUnoccupiedIndices } from "@/core/data-structures/arrays/getUnoccupiedIndices";
 import { getWrappedPoint } from "@/core/data-structures/grids/getWrappedPoint";
 import type { Direction } from "@/core/math/geometry/Direction";
@@ -83,6 +85,46 @@ When(
   },
 );
 
+When("I get the required item at {float} of {string}", (index: number, items: string) => {
+  world.text = getRequiredItem(items.split(","), index);
+});
+
+Then("the required item should be {string}", (expected: string) => {
+  assert.strictEqual(world.text, expected);
+});
+
+Then(
+  "getting the required item at {float} of {string} should fail with {string}",
+  (index: number, items: string, message: string) => {
+    assert.throws(() => getRequiredItem(items.split(","), index), { name: "RangeError", message });
+  },
+);
+
+/** The items that "Given the items" set for this scenario. */
+const scenarioItems = (): string[] => (world as unknown as { items: string[] }).items;
+
+Given("the items {string}", (items: string) => {
+  world.items = items.split(",");
+});
+
+When("I get {float} required items from {float}", (count: number, start: number) => {
+  world.text = getRequiredItems(scenarioItems(), start, count).join(",");
+});
+
+Then("the required items should be {string}", (expected: string) => {
+  assert.strictEqual(world.text, expected);
+});
+
+Then(
+  "getting {float} required items from {float} should fail with {string}",
+  (count: number, start: number, message: string) => {
+    assert.throws(() => getRequiredItems(scenarioItems(), start, count), {
+      name: "RangeError",
+      message,
+    });
+  },
+);
+
 Then("the random item should be {string}", (expected: string) => {
   assert.strictEqual(world.text, expected);
 });
@@ -118,7 +160,7 @@ Then(
 
 /** Reads a rect written as "x,y,width,height". */
 const parseRect = (text: string): Rect => {
-  const [x, y, width, height] = text.split(",").map(Number);
+  const [x = NaN, y = NaN, width = NaN, height = NaN] = text.split(",").map(Number);
   return { x, y, width, height };
 };
 
