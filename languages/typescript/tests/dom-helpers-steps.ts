@@ -1,28 +1,30 @@
 import assert from "assert";
-import { Given, Then, When, world } from "@cucumber/cucumber";
+import { Given, Then, When } from "@cucumber/cucumber";
 import type { JSDOM } from "jsdom";
 import { getCanvasContext } from "@/web/dom-helpers/getCanvasContext";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
+import { getPresent, type LibraryWorld } from "./world";
 
 /** The window that "Given the following HTML" built for this scenario. */
-const scenarioWindow = (): JSDOM["window"] => (world as unknown as { dom: JSDOM }).dom.window;
+const scenarioWindow = (world: LibraryWorld): JSDOM["window"] =>
+  getPresent(world.dom, "the HTML").window;
 
 /** Canonical element type words in steps, mapped to the DOM classes of the scenario's window. */
-const elementType = (name: string): abstract new () => Element => {
+const elementType = (world: LibraryWorld, name: string): abstract new () => Element => {
   const types: Partial<Record<string, abstract new () => Element>> = {
-    canvas: scenarioWindow().HTMLCanvasElement,
-    paragraph: scenarioWindow().HTMLParagraphElement,
+    canvas: scenarioWindow(world).HTMLCanvasElement,
+    paragraph: scenarioWindow(world).HTMLParagraphElement,
   };
   const type = types[name];
   if (type === undefined) throw new Error(`unknown element type "${name}"`);
   return type;
 };
 
-const canvasById = (id: string): HTMLCanvasElement =>
-  getRequiredElement(id, scenarioWindow().HTMLCanvasElement, document);
+const canvasById = (world: LibraryWorld, id: string): HTMLCanvasElement =>
+  getRequiredElement(id, scenarioWindow(world).HTMLCanvasElement, document);
 
 /** Runs `action`, keeping its result or the error it throws. */
-const attempt = (action: () => unknown): void => {
+const attempt = (world: LibraryWorld, action: () => unknown): void => {
   world.result = undefined;
   world.error = undefined;
   try {
@@ -32,35 +34,38 @@ const attempt = (action: () => unknown): void => {
   }
 };
 
-Given("the {string} canvas can draw in 2D", (id: string) => {
-  const context = { canvas: canvasById(id) };
-  world.context = context;
-  canvasById(id).getContext = (() => context) as unknown as HTMLCanvasElement["getContext"];
+Given("the {string} canvas can draw in 2D", function (this: LibraryWorld, id: string) {
+  const context = { canvas: canvasById(this, id) };
+  this.context = context;
+  canvasById(this, id).getContext = (() => context) as unknown as HTMLCanvasElement["getContext"];
 });
 
-Given("the {string} canvas cannot draw in 2D", (id: string) => {
-  canvasById(id).getContext = () => null;
+Given("the {string} canvas cannot draw in 2D", function (this: LibraryWorld, id: string) {
+  canvasById(this, id).getContext = () => null;
 });
 
-When("I get the required {string} element as a {string}", (id: string, type: string) => {
-  attempt(() => getRequiredElement(id, elementType(type), document));
+When(
+  "I get the required {string} element as a {string}",
+  function (this: LibraryWorld, id: string, type: string) {
+    attempt(this, () => getRequiredElement(id, elementType(this, type), document));
+  },
+);
+
+When("I get the 2D context of the {string} canvas", function (this: LibraryWorld, id: string) {
+  attempt(this, () => getCanvasContext(canvasById(this, id)));
 });
 
-When("I get the 2D context of the {string} canvas", (id: string) => {
-  attempt(() => getCanvasContext(canvasById(id)));
+Then("I should get the element with the id {string}", function (this: LibraryWorld, id: string) {
+  assert.strictEqual(this.error, undefined);
+  assert.strictEqual(this.result, document.getElementById(id));
 });
 
-Then("I should get the element with the id {string}", (id: string) => {
-  assert.strictEqual(world.error, undefined);
-  assert.strictEqual(world.result, document.getElementById(id));
+Then("I should get that canvas's 2D context", function (this: LibraryWorld) {
+  assert.strictEqual(this.error, undefined);
+  assert.strictEqual(this.result, this.context);
 });
 
-Then("I should get that canvas's 2D context", () => {
-  assert.strictEqual(world.error, undefined);
-  assert.strictEqual(world.result, world.context);
-});
-
-Then("it should fail with the message: {}", (message: string) => {
-  assert.ok(world.error instanceof TypeError, "expected a TypeError");
-  assert.strictEqual(world.error.message, message);
+Then("it should fail with the message: {}", function (this: LibraryWorld, message: string) {
+  assert.ok(this.error instanceof TypeError, "expected a TypeError");
+  assert.strictEqual(this.error.message, message);
 });

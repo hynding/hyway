@@ -243,6 +243,8 @@ export default defineConfig(
       "@typescript-eslint/no-magic-numbers": "off",
       "max-lines-per-function": "off",
       "max-nested-callbacks": "off",
+      // A step definition takes `this` plus one argument per value its step text captures.
+      "@typescript-eslint/max-params": "off",
     },
   },
 );

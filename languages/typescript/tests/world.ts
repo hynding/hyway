@@ -1,0 +1,56 @@
+import { setWorldConstructor, World } from "@cucumber/cucumber";
+import type { JSDOM } from "jsdom";
+import type { Animation } from "@/core/animation/Animation";
+import type { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
+import type { Direction } from "@/core/math/geometry/Direction";
+import type { NodeChild } from "@/web/renderers/NodeRenderer";
+
+/** A float table row: the values to combine and the expected answer. */
+export interface ValueRow {
+  values: number[];
+  answer: number;
+}
+
+/** A node in the graph scenarios. */
+export interface GraphNode {
+  id: string;
+  value: string;
+}
+
+/** Scenario state for the library suite. Steps keep what they produce here and nothing else. */
+export class LibraryWorld extends World {
+  /** Text a When step produced, for a Then step to compare. */
+  text = "";
+  valueRows: ValueRow[] = [];
+  results: number[] = [];
+  numbers: number[] = [];
+  mathendEquation: (value: number) => number = (value) => value;
+  emptyValue = 0;
+  matchCount = 0;
+  groups: unknown[][] = [];
+  matrix: string[][] = [];
+  indices: number[][] = [];
+  line: (number | null)[] = [];
+  randoms: (() => number)[] = [];
+  direction: Direction = "up";
+  queue: Direction[] = [];
+  items: string[] = [];
+  animation: Animation | undefined;
+  fixedSteps: { steps: number; carriedMs: number } | undefined;
+  graph: DirectAcyclicGraph<GraphNode, "id"> | undefined;
+  dom: JSDOM | undefined;
+  template: NodeChild[] | undefined;
+  container: Element | undefined;
+  /** What an attempted action returned, or the error it threw. */
+  result: unknown;
+  error: unknown;
+  context: unknown;
+}
+
+setWorldConstructor(LibraryWorld);
+
+/** `value`, or a TypeError saying that `what` is missing from the scenario. */
+export const getPresent = <T>(value: T | undefined, what: string): T => {
+  if (value === undefined) throw new TypeError(`${what} is missing`);
+  return value;
+};

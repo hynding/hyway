@@ -41,7 +41,6 @@ Then("the exploded tiles should be {string}", function (this: MatchTileGroupWorl
 
 Then(
   "the incoming tiles from the {string} after drop {int} should be {string}",
-  // eslint-disable-next-line @typescript-eslint/max-params -- cucumber passes `this` and one argument per captured value
   function (this: MatchTileGroupWorld, side: string, drop: number, letters: string) {
     const dropEvents = this.events.flatMap((event) => (event.type === "drop" ? [event] : []));
     assert.ok(drop >= 1 && drop <= dropEvents.length, `there is no drop ${drop}`);
