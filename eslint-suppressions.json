@@ -403,15 +403,7 @@
     }
   },
   "languages/typescript/src/web/utilities/nodeToArray.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "hyway/one-export-per-file": {
-      "count": 1
-    }
-  },
-  "site/scripts/lib/languages.mjs": {
-    "no-unused-vars": {
       "count": 1
     }
   }

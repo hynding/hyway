@@ -241,7 +241,7 @@ const itemHtml = (item) => `
   ${item.members.length ? `<details><summary>${item.members.length} member${item.members.length === 1 ? "" : "s"}</summary><table class="params"><tbody>${item.members.map((m) => `<tr><td><code>${esc(m.text)}</code></td><td>${esc(m.doc)}</td></tr>`).join("")}</tbody></table></details>` : ""}
 </article>`;
 
-export function languagesIndexPage({ tsModules, rustModules, parity, tsFeatureCount }) {
+export function languagesIndexPage({ tsModules, rustModules, parity }) {
   const tsCount = tsModules.reduce((n, m) => n + m.items.length, 0);
   const rustCount = rustModules.reduce((n, m) => n + m.items.length, 0);
   const shared = parity.filter((r) => r.ts && r.rust).length;

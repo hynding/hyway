@@ -14,7 +14,7 @@ export const nodeToArray = (node: string | Node): NodeChild => {
   switch (node.nodeType) {
     case Node.DOCUMENT_NODE: {
       // The DOM types say every document has a body, but an XML document's is null.
-      const body: HTMLElement | null = (node as Document).body;
+      const body = (node as Document).body as HTMLElement | null;
       return body === null ? null : nodeToArray(body);
     }
     case Node.DOCUMENT_FRAGMENT_NODE:
