@@ -1,4 +1,5 @@
 import { getFixedSteps } from "hyway/core";
+import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { TICKS_PER_SECOND } from "../typescript/src/constants.ts";
 import { ICONS, assetUrl } from "./assets.ts";
@@ -51,30 +52,28 @@ function overlayFor(snapshot: Snapshot): (typeof OVERLAYS)[keyof typeof OVERLAYS
   return OVERLAYS[snapshot.status];
 }
 
-/** Wires input, the fixed-step loop, HUD and overlay to an engine and renderer. Both UIs and both engines use this. */
-export function startGame(engine: Engine, renderer: SceneRenderer): void {
-  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const overlay = $("overlay");
-  const pauseIcon = $<HTMLImageElement>("pause-icon");
-  const guide = $("overlay-guide");
-  $<HTMLImageElement>("restart-icon").src = assetUrl(ICONS.restart);
-  renderGuide(guide);
+const element = (id: string) => getRequiredElement(id, HTMLElement);
+const image = (id: string) => getRequiredElement(id, HTMLImageElement);
 
-  const updateHud = (snapshot: Snapshot) => {
-    $("score").textContent = String(snapshot.score);
-    $("level").textContent = String(snapshot.level + 1);
-    pauseIcon.src = assetUrl(snapshot.status === "paused" ? ICONS.play : ICONS.pause);
-    const info = overlayFor(snapshot);
-    overlay.hidden = !info;
-    if (!info) return;
-    guide.hidden = snapshot.status !== "ready";
-    $<HTMLImageElement>("overlay-icon").src = assetUrl(info.icon);
-    $("overlay-text").textContent = snapshot.deathCause
-      ? `${info.text}: ${DEATH_MESSAGES[snapshot.deathCause].toLowerCase()}`
-      : info.text;
-    $("overlay-hint").textContent = info.hint;
-  };
+/** Shows score, level, the pause button's icon and, when one applies, the overlay. */
+function updateHud(snapshot: Snapshot): void {
+  element("score").textContent = String(snapshot.score);
+  element("level").textContent = String(snapshot.level + 1);
+  image("pause-icon").src = assetUrl(snapshot.status === "paused" ? ICONS.play : ICONS.pause);
+  const info = overlayFor(snapshot);
+  element("overlay").hidden = info === null;
+  if (info === null) return;
+  element("overlay-guide").hidden = snapshot.status !== "ready";
+  image("overlay-icon").src = assetUrl(info.icon);
+  element("overlay-text").textContent =
+    snapshot.deathCause === null
+      ? info.text
+      : `${info.text}: ${DEATH_MESSAGES[snapshot.deathCause].toLowerCase()}`;
+  element("overlay-hint").textContent = info.hint;
+}
 
+/** Directions act, Space or P pauses, Enter restarts after a loss; the buttons pause and restart. */
+function bindControls(engine: Engine): void {
   const restart = () => {
     engine.restart();
   };
@@ -89,10 +88,17 @@ export function startGame(engine: Engine, renderer: SceneRenderer): void {
       restart();
     }
   });
-  $("pause").addEventListener("click", () => {
+  element("pause").addEventListener("click", () => {
     engine.togglePause();
   });
-  $("restart").addEventListener("click", restart);
+  element("restart").addEventListener("click", restart);
+}
+
+/** Wires input, the fixed-step loop, HUD and overlay to an engine and renderer. Both UIs and both engines use this. */
+export function startGame(engine: Engine, renderer: SceneRenderer): void {
+  image("restart-icon").src = assetUrl(ICONS.restart);
+  renderGuide(element("overlay-guide"));
+  bindControls(engine);
 
   let carriedMs = 0;
   let last = performance.now();

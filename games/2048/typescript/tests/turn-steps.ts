@@ -31,7 +31,7 @@ When("I slide {string}", function (this: Game2048World, direction: Direction) {
 When(
   "I move {string} with seed {int}",
   function (this: Game2048World, direction: Direction, seed: number) {
-    this.lastResult = move(this.game, direction, getSeededRandom(seed), this.options);
+    this.lastResult = move(this.game, direction, getSeededRandom(seed));
     this.state = this.lastResult.state;
   },
 );

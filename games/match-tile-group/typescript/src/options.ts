@@ -31,7 +31,14 @@ function isBetween(value: number, min: number, max: number): boolean {
 
 /** Fills in defaults and rejects options the game can't run with. */
 export function resolveOptions(options: Options): Required<Options> {
-  const o = { ...DEFAULT_OPTIONS, ...options };
+  const resolved = { ...DEFAULT_OPTIONS, ...options };
+  validateBoard(resolved);
+  validateRules(resolved);
+  return resolved;
+}
+
+/** Checks the board's size, tiles and sides, in the same order as the Rust checks. */
+function validateBoard(o: Required<Options>): void {
   if (!isBetween(o.width, MIN_BOARD_LENGTH, MAX_BOARD_LENGTH)) {
     throw new RangeError(`width must be between ${MIN_BOARD_LENGTH} and ${MAX_BOARD_LENGTH}`);
   }
@@ -49,6 +56,10 @@ export function resolveOptions(options: Options): Required<Options> {
   }
   if (o.sides.length === 0) throw new RangeError("sides must name at least one side");
   if (new Set(o.sides).size !== o.sides.length) throw new RangeError("sides must not repeat");
+}
+
+/** Checks the move limit and box rules. */
+function validateRules(o: Required<Options>): void {
   if (o.moveLimit !== null && o.moveLimit < 1) {
     throw new RangeError("move limit must be at least 1");
   }
@@ -56,5 +67,4 @@ export function resolveOptions(options: Options): Required<Options> {
   if (!isBetween(o.blastRadius, 1, maxBlastRadius(o.width, o.height))) {
     throw new RangeError("blast radius must be between 1 and half the longest side");
   }
-  return o;
 }

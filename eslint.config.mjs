@@ -25,6 +25,7 @@ const TEST_FILES = ["**/tests/**/*.ts"];
 const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts", "games/*/ui/sprites.ts"];
 const INDEX_FILES = ["**/index.ts"];
 const RUST_UI_FILES = ["games/*/ui/*/rust.ts", "games/*/ui/rust-engine.ts"];
+const RUST_ENGINE_FILES = ["games/*/ui/engine-rust.ts"];
 const MAX_DEFAULT_PROJECT_FILES = 16;
 
 /** An inline disable names its rules, covers as little as possible and says why. */
@@ -88,7 +89,8 @@ const typeRules = {
   ],
 };
 
-const namingRules = {
+/** Naming conventions; `extraOptions` are appended for files that mirror another language's names. */
+const getNamingRules = (extraOptions = []) => ({
   "@typescript-eslint/naming-convention": [
     "error",
     {
@@ -107,13 +109,19 @@ const namingRules = {
     },
     { selector: "variable", types: ["boolean"], format: ["PascalCase"], prefix: BOOLEAN_PREFIXES },
     {
-      selector: ["objectLiteralProperty", "typeProperty"],
+      // Quoted keys are outside names: step text ("four chance"), CSS properties, HTTP headers.
+      selector: ["objectLiteralProperty", "objectLiteralMethod", "typeProperty"],
       format: null,
       modifiers: ["requiresQuotes"],
     },
     {
-      selector: ["objectLiteralProperty", "typeProperty", "classProperty"],
+      selector: ["typeProperty", "classProperty"],
       format: ["camelCase", "UPPER_CASE"],
+    },
+    {
+      // Object keys may also be outside names in PascalCase, such as KeyboardEvent codes (ArrowUp).
+      selector: "objectLiteralProperty",
+      format: ["camelCase", "UPPER_CASE", "PascalCase"],
     },
     {
       selector: "parameter",
@@ -121,8 +129,11 @@ const namingRules = {
       format: ["camelCase"],
       leadingUnderscore: "allow",
     },
+    ...extraOptions,
   ],
-};
+});
+
+const namingRules = getNamingRules();
 
 const importRules = {
   "no-restricted-syntax": [
@@ -210,6 +221,22 @@ export default defineConfig(
   },
   { files: [...LIBRARY_CORE_FILES, ...GAME_LOGIC_FILES], rules: pureLogicImportRules },
   { files: CONSTANT_FILES, rules: { "@typescript-eslint/no-magic-numbers": "off" } },
+  {
+    // A Rust engine adapter describes the wasm-bindgen class, whose methods keep Rust's snake_case names.
+    files: RUST_ENGINE_FILES,
+    rules: getNamingRules([{ selector: "typeMethod", format: ["camelCase", "snake_case"] }]),
+  },
+  {
+    // wasm-bindgen output is untracked for some games, so its imports are untyped until built.
+    // The adapter's RustGame interface types the game as soon as it crosses into engine-rust.ts.
+    files: RUST_UI_FILES,
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+    },
+  },
   {
     files: TEST_FILES,
     rules: {

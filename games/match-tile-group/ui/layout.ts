@@ -1,5 +1,5 @@
 import { lanePoint } from "../typescript/src/lanes.ts";
-import type { GridPoint, Side } from "./engine.ts";
+import type { GridPoint, Side, Snapshot } from "./engine.ts";
 
 /** Cells of space around the board, where each side's next tiles wait. */
 export const MARGIN_CELLS = 1;
@@ -75,6 +75,15 @@ export function depthFromEdge(
     case "right":
       return size.width - 1 - point.x;
   }
+}
+
+export function isSamePoint(a: GridPoint, b: GridPoint): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+/** The side that refills a cell. */
+export function sideOf(snapshot: Snapshot, point: GridPoint): Side {
+  return snapshot.cellSides[point.y * snapshot.width + point.x];
 }
 
 /** The column or row of a cell's lane. */

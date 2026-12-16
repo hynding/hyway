@@ -1,3 +1,4 @@
+import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../../typescript/src/constants.ts";
 import { assetUrl } from "../assets.ts";
 import type { SceneRenderer, Snapshot } from "../engine.ts";
@@ -31,7 +32,7 @@ function fitToDisplay(canvas: HTMLCanvasElement): number {
 
 /** Draws the parallax layers and every sprite with drawImage, in world units scaled to the canvas. */
 export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
-  const ctx = canvas.getContext("2d")!;
+  const ctx = getCanvasContext(canvas);
 
   const drawLayers = (distance: number) => {
     for (const layer of PARALLAX_LAYERS) {

@@ -14,7 +14,7 @@ export interface SpriteSheet {
   drawWidth: number;
   drawHeight: number;
   /** Named animations; see `scene.ts` for the names each entity asks for, most specific first. */
-  animations: Record<string, Animation>;
+  animations: Partial<Record<string, Animation>>;
 }
 
 const still = (frame: number): Animation => ({ frames: [frame], ticksPerFrame: 1, loop: false });

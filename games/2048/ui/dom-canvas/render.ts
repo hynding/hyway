@@ -1,3 +1,4 @@
+import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { ASSETS, assetUrl, tileAsset } from "../assets.ts";
 import type { BoardRenderer, Snapshot } from "../engine.ts";
 
@@ -20,94 +21,113 @@ const SETTLED_PIXELS = 0.5;
 const SETTLED_SCALE = 0.01;
 /** Gap around each cell, as a share of the cell's size. */
 const CELL_PADDING = 0.06;
+/** A new tile pops in from this scale. */
+const SPAWN_SCALE = 0.4;
+
+/** Moves a sprite one frame toward its target; returns whether it has arrived. */
+function easeSprite(sprite: Sprite): boolean {
+  sprite.x += (sprite.tx - sprite.x) * MOVE_EASING;
+  sprite.y += (sprite.ty - sprite.y) * MOVE_EASING;
+  sprite.scale += (1 - sprite.scale) * SCALE_EASING;
+  const isSettled =
+    Math.abs(sprite.tx - sprite.x) < SETTLED_PIXELS &&
+    Math.abs(sprite.ty - sprite.y) < SETTLED_PIXELS &&
+    1 - sprite.scale < SETTLED_SCALE;
+  if (!isSettled) return false;
+  sprite.x = sprite.tx;
+  sprite.y = sprite.ty;
+  sprite.scale = 1;
+  return true;
+}
+
+/** Points each tile's sprite at its cell, adding sprites for new tiles and dropping gone ones. */
+function updateSprites(sprites: Map<number, Sprite>, snapshot: Snapshot): void {
+  const cell = PIXELS / snapshot.size;
+  const live = new Set(snapshot.tiles.map((t) => t.id));
+  for (const id of sprites.keys()) if (!live.has(id)) sprites.delete(id);
+  for (const t of snapshot.tiles) {
+    const tx = t.col * cell;
+    const ty = t.row * cell;
+    const sprite = sprites.get(t.id);
+    if (sprite === undefined) {
+      sprites.set(t.id, { value: t.value, x: tx, y: ty, tx, ty, scale: SPAWN_SCALE });
+      continue;
+    }
+    sprite.tx = tx;
+    sprite.ty = ty;
+    sprite.value = t.value;
+  }
+}
+
+/** What a frame draws: the board's size in cells, its tile sprites, and a loader for their images. */
+interface Frame {
+  size: number;
+  sprites: Map<number, Sprite>;
+  image: (url: string) => HTMLImageElement;
+}
+
+function drawFrame(ctx: CanvasRenderingContext2D, { size, sprites, image }: Frame): void {
+  const cell = PIXELS / size;
+  const pad = cell * CELL_PADDING;
+  const inner = cell - pad * 2;
+  ctx.fillStyle = BOARD_COLOR;
+  ctx.fillRect(0, 0, PIXELS, PIXELS);
+  const cellImg = image(assetUrl(ASSETS.cell));
+  for (let i = 0; i < size * size; i++) {
+    const [row, col] = [Math.floor(i / size), i % size];
+    ctx.drawImage(cellImg, col * cell + pad, row * cell + pad, inner, inner);
+  }
+  for (const s of sprites.values()) {
+    const w = inner * s.scale;
+    const offset = (cell - w) / 2;
+    ctx.drawImage(image(tileAsset(s.value)), s.x + offset, s.y + offset, w, w);
+  }
+}
+
+/** Loads each image once; `onLoad` runs whenever one finishes loading. */
+function createImageCache(onLoad: () => void): (url: string) => HTMLImageElement {
+  const images = new Map<string, HTMLImageElement>();
+  return (url) => {
+    const cached = images.get(url);
+    if (cached !== undefined) return cached;
+    const img = new Image();
+    img.onload = onLoad;
+    img.src = url;
+    images.set(url, img);
+    return img;
+  };
+}
 
 /** Draws the board on a <canvas>, easing sprites toward their cell each frame. */
 export function createCanvasRenderer(canvas: HTMLCanvasElement): BoardRenderer {
   canvas.width = PIXELS;
   canvas.height = PIXELS;
-  const ctx = canvas.getContext("2d")!;
-  const images = new Map<string, HTMLImageElement>();
-  const sprites = new Map<number, Sprite>();
-  let size = 4;
-  let frame = 0;
-
-  const image = (url: string) => {
-    let img = images.get(url);
-    if (!img) {
-      img = new Image();
-      img.onload = () => {
-        schedule();
-      };
-      img.src = url;
-      images.set(url, img);
-    }
-    return img;
+  const ctx = getCanvasContext(canvas);
+  const frame: Frame = {
+    size: 0,
+    sprites: new Map(),
+    image: createImageCache(() => {
+      schedule();
+    }),
   };
+  let request: number | null = null;
 
   const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(step);
+    request ??= requestAnimationFrame(step);
   };
 
   const step = () => {
-    frame = 0;
-    let moving = false;
-    for (const s of sprites.values()) {
-      s.x += (s.tx - s.x) * MOVE_EASING;
-      s.y += (s.ty - s.y) * MOVE_EASING;
-      s.scale += (1 - s.scale) * SCALE_EASING;
-      const settled =
-        Math.abs(s.tx - s.x) < SETTLED_PIXELS &&
-        Math.abs(s.ty - s.y) < SETTLED_PIXELS &&
-        1 - s.scale < SETTLED_SCALE;
-      if (settled) {
-        s.x = s.tx;
-        s.y = s.ty;
-        s.scale = 1;
-      } else {
-        moving = true;
-      }
-    }
-    draw();
-    if (moving) schedule();
-  };
-
-  const draw = () => {
-    const cell = PIXELS / size;
-    const pad = cell * CELL_PADDING;
-    ctx.fillStyle = BOARD_COLOR;
-    ctx.fillRect(0, 0, PIXELS, PIXELS);
-    const cellImg = image(assetUrl(ASSETS.cell));
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        ctx.drawImage(cellImg, c * cell + pad, r * cell + pad, cell - pad * 2, cell - pad * 2);
-      }
-    }
-    for (const s of sprites.values()) {
-      const w = (cell - pad * 2) * s.scale;
-      const offset = (cell - w) / 2;
-      ctx.drawImage(image(tileAsset(s.value)), s.x + offset, s.y + offset, w, w);
-    }
+    request = null;
+    const isMoving = [...frame.sprites.values()].map(easeSprite).includes(false);
+    drawFrame(ctx, frame);
+    if (isMoving) schedule();
   };
 
   return {
     render(snapshot: Snapshot) {
-      size = snapshot.size;
-      const cell = PIXELS / size;
-      const live = new Set(snapshot.tiles.map((t) => t.id));
-      for (const id of sprites.keys()) if (!live.has(id)) sprites.delete(id);
-      for (const t of snapshot.tiles) {
-        const tx = t.col * cell;
-        const ty = t.row * cell;
-        const s = sprites.get(t.id);
-        if (s) {
-          s.tx = tx;
-          s.ty = ty;
-          s.value = t.value;
-        } else {
-          sprites.set(t.id, { value: t.value, x: tx, y: ty, tx, ty, scale: 0.4 });
-        }
-      }
-      draw();
+      frame.size = snapshot.size;
+      updateSprites(frame.sprites, snapshot);
+      drawFrame(ctx, frame);
       schedule();
     },
   };

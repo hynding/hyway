@@ -31,6 +31,17 @@ export function boardOf(snapshot: Snapshot): VisualBoard {
 const index = (board: VisualBoard, point: { x: number; y: number }) =>
   point.y * board.width + point.x;
 
+/** Moves each dropped tile into `cells`, which start as the board's cells before the drop. */
+function landDrops(
+  board: VisualBoard,
+  cells: VisualBoard["cells"],
+  phase: Extract<Phase, { kind: "drop" }>,
+): void {
+  // Lift every moving tile first: a cell can be both left and landed on in one drop.
+  for (const drop of phase.drops) if (!drop.isNew) cells[index(board, drop.from)] = null;
+  for (const drop of phase.drops) cells[index(board, drop.to)] = drop.tile;
+}
+
 /** The board once a phase has finished. */
 export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
   const cells = [...board.cells];
@@ -44,9 +55,12 @@ export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
       for (const cell of phase.cells) cells[index(board, cell)] = null;
       break;
     case "drop":
-      // Lift every moving tile first: a cell can be both left and landed on in one drop.
-      for (const drop of phase.drops) if (!drop.isNew) cells[index(board, drop.from)] = null;
-      for (const drop of phase.drops) cells[index(board, drop.to)] = drop.tile;
+      landDrops(board, cells, phase);
+      break;
+    case "deal":
+    case "reject":
+    case "seize":
+      // These animate tiles in place; the board's cells stay as they are.
       break;
   }
   return { ...board, cells };
@@ -93,8 +107,8 @@ export function advanced(animation: Animation, nowMs: number): Animation {
       next = { ...finished(next, next.current.phase), current: null };
       startMs = endMs;
     }
+    if (next.queue.length === 0) return next;
     const [phase, ...rest] = next.queue;
-    if (!phase) return next;
     next = {
       ...next,
       queue: rest,

@@ -74,7 +74,7 @@ export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[])
       const [x, altitude, width, height, movementTicks, attackTicks] = game.player();
       return {
         status: game.status() as GameStatus,
-        deathCause: (game.death_cause() || null) as ObstacleKind | null,
+        deathCause: game.death_cause() === "" ? null : (game.death_cause() as ObstacleKind),
         deathTicks: game.death_ticks(),
         distance: game.distance(),
         speed: game.speed(),

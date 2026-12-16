@@ -43,16 +43,18 @@ export function playerCues(
 /** The death animation for what hit the player (`hit-hurdle`, ...), falling back to a plain `hit`. */
 function deathCues(snapshot: Pick<Snapshot, "deathCause" | "deathTicks">): AnimationCue[] {
   const hit = { name: "hit", ticks: snapshot.deathTicks };
-  return snapshot.deathCause
-    ? [{ name: `hit-${snapshot.deathCause}`, ticks: snapshot.deathTicks }, hit]
-    : [hit];
+  return snapshot.deathCause === null
+    ? [hit]
+    : [{ name: `hit-${snapshot.deathCause}`, ticks: snapshot.deathTicks }, hit];
 }
 
 /** Ticks the death animation plays before its last frame holds; 0 for a still frame. */
 export function deathAnimationTicks(snapshot: Pick<Snapshot, "deathCause" | "deathTicks">): number {
-  const cue = deathCues(snapshot).find((candidate) => PLAYER_SHEET.animations[candidate.name]);
-  const animation = cue && PLAYER_SHEET.animations[cue.name];
-  return animation ? animation.frames.length * animation.ticksPerFrame : 0;
+  for (const cue of deathCues(snapshot)) {
+    const animation = PLAYER_SHEET.animations[cue.name];
+    if (animation !== undefined) return animation.frames.length * animation.ticksPerFrame;
+  }
+  return 0;
 }
 
 export function obstacleCues(obstacle: ObstacleView): AnimationCue[] {
@@ -64,7 +66,7 @@ export function obstacleCues(obstacle: ObstacleView): AnimationCue[] {
 export function spriteFrame(sheet: SpriteSheet, cues: readonly AnimationCue[]): number {
   for (const cue of cues) {
     const animation = sheet.animations[cue.name];
-    if (animation) return getAnimationFrame(animation, cue.ticks);
+    if (animation !== undefined) return getAnimationFrame(animation, cue.ticks);
   }
   throw new Error(
     `${sheet.image} has none of the animations ${cues.map((cue) => cue.name).join(", ")}`,

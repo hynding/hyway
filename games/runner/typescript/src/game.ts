@@ -252,7 +252,8 @@ function spawnedWave(state: GameState, random: Rng): TickResult {
   const wave = getRandomItem(
     WAVE_PATTERNS.filter((pattern) => pattern.length <= size),
     random,
-  )!;
+  );
+  if (wave === null) throw new RangeError(`No wave pattern has at most ${size} obstacles`);
   const obstacles: Obstacle[] = wave.map((entry, i) => ({
     id: state.nextId + i,
     kind: entry.kind,

@@ -2,7 +2,7 @@ import type { DataTable } from "@cucumber/cucumber";
 import type { Direction } from "hyway/core";
 import type { DeathReason, GameEvent, Options, Point } from "../src/index.ts";
 
-const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {
+const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>>> = {
   width: (value) => ({ width: Number(value) }),
   height: (value) => ({ height: Number(value) }),
   wrap: (value) => ({ wrap: value === "true" }),
@@ -15,7 +15,7 @@ const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {
 export function parseOptions(table: DataTable): Options {
   return table.raw().reduce<Options>((options, [name, value]) => {
     const parse = OPTION_PARSERS[name];
-    if (!parse) throw new Error(`unknown snake option "${name}"`);
+    if (parse === undefined) throw new Error(`unknown snake option "${name}"`);
     return { ...options, ...parse(value) };
   }, {});
 }
@@ -54,5 +54,5 @@ const DEATH_REASON_NAMES: Record<DeathReason, string> = { wall: "wall", self: "s
 
 /** Canonical death reason used in scenarios. */
 export function deathReasonName(reason: DeathReason | null): string {
-  return reason ? DEATH_REASON_NAMES[reason] : "none";
+  return reason === null ? "none" : DEATH_REASON_NAMES[reason];
 }

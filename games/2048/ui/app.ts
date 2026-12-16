@@ -1,32 +1,35 @@
+import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { ASSETS, assetUrl } from "./assets.ts";
 import type { BoardRenderer, Engine } from "./engine.ts";
 
+const element = (id: string) => getRequiredElement(id, HTMLElement);
+const image = (id: string) => getRequiredElement(id, HTMLImageElement);
+
 /** Wires input, HUD and overlay to an engine and renderer. Both UIs and both engines use this. */
 export function startGame(engine: Engine, renderer: BoardRenderer): void {
-  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const overlay = $("overlay");
-  const overlayIcon = $<HTMLImageElement>("overlay-icon");
-  const keepPlaying = $("keep-playing");
-  $<HTMLImageElement>("restart-icon").src = assetUrl(ASSETS.restart);
+  const overlay = element("overlay");
+  const overlayIcon = image("overlay-icon");
+  const keepPlaying = element("keep-playing");
+  image("restart-icon").src = assetUrl(ASSETS.restart);
 
   const draw = () => {
     const snapshot = engine.snapshot();
     renderer.render(snapshot);
-    $("score").textContent = String(snapshot.score);
-    $("best").textContent = String(snapshot.best);
+    element("score").textContent = String(snapshot.score);
+    element("best").textContent = String(snapshot.best);
     overlay.hidden = snapshot.status === "playing";
     keepPlaying.hidden = snapshot.status !== "won";
     if (snapshot.status !== "playing") {
       overlayIcon.src = assetUrl(snapshot.status === "won" ? ASSETS.trophy : ASSETS.skull);
-      $("overlay-text").textContent = snapshot.status === "won" ? "You win!" : "Game over";
+      element("overlay-text").textContent = snapshot.status === "won" ? "You win!" : "Game over";
     }
   };
 
   bindDirectionInput(window, (direction) => {
     if (engine.move(direction)) draw();
   });
-  $("restart").addEventListener("click", () => {
+  element("restart").addEventListener("click", () => {
     engine.restart();
     draw();
   });

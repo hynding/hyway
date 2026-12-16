@@ -1,3 +1,4 @@
+import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import {
   BOARD_COLOUR,
   BORDER_COLOUR,
@@ -11,9 +12,9 @@ import {
   greyFilter,
   tileImage,
 } from "../assets.ts";
-import type { SceneRenderer } from "../scene.ts";
+import type { SceneRenderer } from "../scene-types.ts";
 import { HALF_CELL, outward } from "../layout.ts";
-import type { Scene, Segment, TileSprite } from "../scene.ts";
+import type { Scene, Segment, TileSprite } from "../scene-types.ts";
 
 const CELL_INSET = 0.04;
 const CELL_RADIUS = 0.14;
@@ -132,17 +133,25 @@ function drawSprite(ctx: CanvasRenderingContext2D, sprite: TileSprite): void {
   ctx.restore();
 }
 
+/** How a cell mark is outlined. */
+interface MarkStyle {
+  colour: string;
+  dash: number[];
+}
+
+const CURSOR_MARK: MarkStyle = { colour: BORDER_COLOUR, dash: CURSOR_DASH };
+const SELECTED_MARK: MarkStyle = { colour: GLOW_COLOUR, dash: [] };
+
 function drawMark(
   ctx: CanvasRenderingContext2D,
   centre: { x: number; y: number } | null,
-  colour: string,
-  dash: number[],
+  style: MarkStyle,
 ): void {
   if (!centre) return;
   ctx.save();
-  ctx.strokeStyle = colour;
+  ctx.strokeStyle = style.colour;
   ctx.lineWidth = MARK_WIDTH;
-  ctx.setLineDash(dash);
+  ctx.setLineDash(style.dash);
   ctx.beginPath();
   ctx.roundRect(
     centre.x - HALF_CELL + CELL_INSET,
@@ -187,7 +196,7 @@ function drawPopups(ctx: CanvasRenderingContext2D, scene: Scene): void {
 
 /** Draws each scene on a canvas in view units (one unit per cell), scaled to the canvas size. */
 export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
-  const ctx = canvas.getContext("2d")!;
+  const ctx = getCanvasContext(canvas);
   return {
     render(scene) {
       const unit = fitToDisplay(canvas, scene);
@@ -204,8 +213,8 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
       });
       drawBursts(ctx, scene);
       drawBorders(ctx, scene.borders);
-      drawMark(ctx, scene.cursor, BORDER_COLOUR, CURSOR_DASH);
-      drawMark(ctx, scene.selected, GLOW_COLOUR, []);
+      drawMark(ctx, scene.cursor, CURSOR_MARK);
+      drawMark(ctx, scene.selected, SELECTED_MARK);
       drawPopups(ctx, scene);
     },
   };

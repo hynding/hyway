@@ -36,7 +36,7 @@ Then("the moves left should be {string}", function (this: MatchTileGroupWorld, m
 
 Then(
   "the box for a match size of {int} should be {int} by {int}",
-  function (this: MatchTileGroupWorld, matchSize: number, short: number, long: number) {
+  (matchSize: number, short: number, long: number) => {
     assert.deepEqual(boxSize(matchSize), { short, long });
   },
 );

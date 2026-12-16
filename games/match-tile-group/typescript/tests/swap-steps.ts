@@ -19,9 +19,12 @@ When(
   },
 );
 
+/** Canonical swap outcomes, by the type of the first event a swap returns. */
+const SWAP_OUTCOMES: Partial<Record<string, string>> = { swap: "accepted", reject: "rejected" };
+
 Then("the swap should be {string}", function (this: MatchTileGroupWorld, outcome: string) {
-  const first = this.events[0]?.type;
-  assert.equal(first === "swap" ? "accepted" : first === "reject" ? "rejected" : "none", outcome);
+  const first = this.events.length > 0 ? SWAP_OUTCOMES[this.events[0].type] : undefined;
+  assert.equal(first ?? "none", outcome);
 });
 
 Then("the events should be {string}", function (this: MatchTileGroupWorld, types: string) {
@@ -37,10 +40,11 @@ Then("the exploded tiles should be {string}", function (this: MatchTileGroupWorl
 
 Then(
   "the incoming tiles from the {string} after drop {int} should be {string}",
+  // eslint-disable-next-line @typescript-eslint/max-params -- cucumber passes `this` and one argument per captured value
   function (this: MatchTileGroupWorld, side: string, drop: number, letters: string) {
     const dropEvents = this.events.flatMap((event) => (event.type === "drop" ? [event] : []));
-    const incoming = dropEvents[drop - 1]?.incoming;
-    assert.ok(incoming, `there is no drop ${drop}`);
+    assert.ok(drop >= 1 && drop <= dropEvents.length, `there is no drop ${drop}`);
+    const incoming = dropEvents[drop - 1].incoming;
     const fromSide = lanes(this.game)
       .map((lane, i) => ({ lane, tile: incoming[i] }))
       .filter(({ lane }) => lane.side === parseSide(side))
@@ -57,27 +61,33 @@ function isSamePoint(a: GridPoint, b: GridPoint): boolean {
   return a.x === b.x && a.y === b.y;
 }
 
-function assertDrop(world: MatchTileGroupWorld, from: string, to: string, isNew: boolean): void {
-  const wanted = { from: parsePoint(from), to: parsePoint(to) };
-  const found = drops(world).some(
+/** A drop a scenario expects, with its points as written in the step. */
+interface ExpectedDrop {
+  from: string;
+  to: string;
+  isNew: boolean;
+}
+
+function assertDrop(world: MatchTileGroupWorld, expected: ExpectedDrop): void {
+  const [from, to] = [parsePoint(expected.from), parsePoint(expected.to)];
+  const isFound = drops(world).some(
     (drop) =>
-      drop.isNew === isNew &&
-      isSamePoint(drop.from, wanted.from) &&
-      isSamePoint(drop.to, wanted.to),
+      drop.isNew === expected.isNew && isSamePoint(drop.from, from) && isSamePoint(drop.to, to),
   );
-  assert.ok(found, `no ${isNew ? "new " : ""}tile dropped from ${from} to ${to}`);
+  const kind = expected.isNew ? "new " : "";
+  assert.ok(isFound, `no ${kind}tile dropped from ${expected.from} to ${expected.to}`);
 }
 
 Then(
   /^a new tile should drop from (-?\d+,-?\d+) to (-?\d+,-?\d+)$/,
   function (this: MatchTileGroupWorld, from: string, to: string) {
-    assertDrop(this, from, to, true);
+    assertDrop(this, { from, to, isNew: true });
   },
 );
 
 Then(
   /^a tile should drop from (-?\d+,-?\d+) to (-?\d+,-?\d+)$/,
   function (this: MatchTileGroupWorld, from: string, to: string) {
-    assertDrop(this, from, to, false);
+    assertDrop(this, { from, to, isNew: false });
   },
 );

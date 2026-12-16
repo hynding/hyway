@@ -35,7 +35,7 @@ function toSnapshot(game: RustGame): Snapshot {
     score: game.score(),
     movesLeft: game.moves_left() ?? null,
     status: game.status() as GameStatus,
-    overReason: (game.over_reason() || null) as OverReason | null,
+    overReason: game.over_reason() === "" ? null : (game.over_reason() as OverReason),
   };
 }
 

@@ -43,29 +43,22 @@ export function formatPoints(points: readonly GridPoint[]): string {
   return points.map(({ x, y }) => `${x},${y}`).join(" ");
 }
 
+const OPTION_PARSERS: Partial<Record<string, (value: string) => Options>> = {
+  width: (value) => ({ width: Number(value) }),
+  height: (value) => ({ height: Number(value) }),
+  "match size": (value) => ({ matchSize: Number(value) }),
+  "tile kinds": (value) => ({ tileKinds: Number(value) }),
+  sides: (value) => ({ sides: value.split(",").map(parseSide) }),
+  "move limit": (value) => ({ moveLimit: value === "none" ? null : Number(value) }),
+  "box matches": (value) => ({ boxMatches: parseSwitch(value) }),
+  "exploding boxes": (value) => ({ explodingBoxes: parseSwitch(value) }),
+  "blast radius": (value) => ({ blastRadius: Number(value) }),
+};
+
 function parseOption(name: string, value: string): Options {
-  switch (name) {
-    case "width":
-      return { width: Number(value) };
-    case "height":
-      return { height: Number(value) };
-    case "match size":
-      return { matchSize: Number(value) };
-    case "tile kinds":
-      return { tileKinds: Number(value) };
-    case "sides":
-      return { sides: value.split(",").map(parseSide) };
-    case "move limit":
-      return { moveLimit: value === "none" ? null : Number(value) };
-    case "box matches":
-      return { boxMatches: parseSwitch(value) };
-    case "exploding boxes":
-      return { explodingBoxes: parseSwitch(value) };
-    case "blast radius":
-      return { blastRadius: Number(value) };
-    default:
-      throw new Error(`unknown match tile group option "${name}"`);
-  }
+  const parse = OPTION_PARSERS[name];
+  if (parse === undefined) throw new Error(`unknown match tile group option "${name}"`);
+  return parse(value);
 }
 
 /** Reads a two-column table of canonical option names and values. */
@@ -80,7 +73,9 @@ export function parseOptions(table: DataTable): Options {
  * the middle of its kind's share of [0, 1).
  */
 export function scriptedRandom(letters: string, tileKinds: number): Rng {
-  const values = [...letters].map((letter) => (parseTile(letter) + 0.5) / tileKinds);
+  const values = Array.from(letters, (letter) => letter).map(
+    (letter) => (parseTile(letter) + 0.5) / tileKinds,
+  );
   let next = 0;
   return () => values[next++ % values.length];
 }

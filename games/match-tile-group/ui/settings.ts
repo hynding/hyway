@@ -6,10 +6,16 @@ import type { Options, Side } from "./engine.ts";
 export interface Settings {
   options: Required<Options>;
   /** Show each side's next tiles just outside the board. */
-  showIncoming: boolean;
+  shouldShowIncoming: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { options: DEFAULT_OPTIONS, showIncoming: true };
+/** Settings read from a page's query string, with the problem that made them fall back to defaults. */
+export interface LoadedSettings {
+  settings: Settings;
+  problem: string | null;
+}
+
+export const DEFAULT_SETTINGS: Settings = { options: DEFAULT_OPTIONS, shouldShowIncoming: true };
 
 const NO_LIMIT = "none";
 const OPTION_KEYS = ["width", "height", "matchSize", "tileKinds", "blastRadius"] as const;
@@ -63,13 +69,13 @@ export function optionsProblem(options: Options): string | null {
  * Reads settings from a page's query string. Invalid options give the defaults plus the problem,
  * which the settings form shows.
  */
-export function settingsFromQuery(search: string): { settings: Settings; problem: string | null } {
+export function settingsFromQuery(search: string): LoadedSettings {
   const params = new URLSearchParams(search);
   const options = parseOptions(params);
-  const showIncoming = params.get("incoming") !== "0";
+  const shouldShowIncoming = params.get("incoming") !== "0";
   const problem = optionsProblem(options);
-  if (problem !== null) return { settings: { ...DEFAULT_SETTINGS, showIncoming }, problem };
-  return { settings: { options: resolveOptions(options), showIncoming }, problem: null };
+  if (problem !== null) return { settings: { ...DEFAULT_SETTINGS, shouldShowIncoming }, problem };
+  return { settings: { options: resolveOptions(options), shouldShowIncoming }, problem: null };
 }
 
 /** The page's query string for these settings, keeping its other parameters (such as the engine). */
@@ -78,6 +84,6 @@ export function settingsQuery(settings: Settings, search: string): string {
   for (const [key, value] of new URLSearchParams(optionsQuery(settings.options))) {
     params.set(key, value);
   }
-  params.set("incoming", settings.showIncoming ? "1" : "0");
+  params.set("incoming", settings.shouldShowIncoming ? "1" : "0");
   return `?${params.toString().replaceAll("%2C", ",")}`;
 }

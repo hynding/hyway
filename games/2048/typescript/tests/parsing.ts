@@ -15,7 +15,7 @@ export function formatBoard(grid: number[][]): string {
     .join("\n");
 }
 
-const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {
+const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>>> = {
   size: (value) => ({ size: Number(value) }),
   target: (value) => ({ target: Number(value) }),
   "four chance": (value) => ({ fourChance: Number(value) }),
@@ -28,7 +28,7 @@ const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {
 export function parseOptions(table: DataTable): Options {
   return table.raw().reduce<Options>((options, [name, value]) => {
     const parse = OPTION_PARSERS[name];
-    if (!parse) throw new Error(`unknown 2048 option "${name}"`);
+    if (parse === undefined) throw new Error(`unknown 2048 option "${name}"`);
     return { ...options, ...parse(value) };
   }, {});
 }

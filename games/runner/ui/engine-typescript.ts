@@ -9,12 +9,34 @@ import {
   togglePause,
 } from "../typescript/src/index.ts";
 import { PROJECTILE_HEIGHT, PROJECTILE_WIDTH } from "../typescript/src/constants.ts";
-import type { GameState } from "../typescript/src/index.ts";
-import type { Caps, Engine, Snapshot } from "./engine.ts";
+import type { Rect } from "hyway/core";
+import type { GameState, Obstacle, Player } from "../typescript/src/index.ts";
+import type { Box, Caps, Engine, ObstacleView, PlayerView, Snapshot } from "./engine.ts";
+
+const toBox = (rect: Rect): Box => ({
+  x: rect.x,
+  altitude: rect.y,
+  width: rect.width,
+  height: rect.height,
+});
+
+const toPlayerView = (player: Player): PlayerView => ({
+  ...toBox(playerRect(player)),
+  movement: player.movement,
+  movementTicks: player.movementTicks,
+  attack: player.attack,
+  attackTicks: player.attackTicks,
+});
+
+const toObstacleView = (obstacle: Obstacle): ObstacleView => ({
+  ...toBox(obstacleRect(obstacle)),
+  id: obstacle.id,
+  kind: obstacle.kind,
+  defeated: obstacle.defeated,
+  ticks: obstacle.ticks,
+});
 
 function toSnapshot(state: GameState): Snapshot {
-  const body = playerRect(state.player);
-  const { movement, movementTicks, attack, attackTicks } = state.player;
   return {
     status: state.status,
     deathCause: state.deathCause,
@@ -23,30 +45,8 @@ function toSnapshot(state: GameState): Snapshot {
     speed: speed(state),
     level: level(state),
     score: state.score,
-    player: {
-      x: body.x,
-      altitude: body.y,
-      width: body.width,
-      height: body.height,
-      movement,
-      movementTicks,
-      attack,
-      attackTicks,
-    },
-    obstacles: state.obstacles.map((obstacle) => {
-      const box = obstacleRect(obstacle);
-      const { id, kind, defeated, ticks } = obstacle;
-      return {
-        id,
-        kind,
-        defeated,
-        ticks,
-        x: box.x,
-        altitude: box.y,
-        width: box.width,
-        height: box.height,
-      };
-    }),
+    player: toPlayerView(state.player),
+    obstacles: state.obstacles.map(toObstacleView),
     projectiles: state.projectiles.map(({ id, x, altitude }) => ({
       id,
       x,

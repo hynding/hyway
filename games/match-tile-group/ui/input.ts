@@ -72,7 +72,7 @@ export function bindPointerInput(
     if (!start) return;
     const at = toView(e);
     const direction = swipeDirection(at.x - start.x, at.y - start.y);
-    if (!direction) return;
+    if (direction === null) return;
     handlers.swipe(start.cell, direction);
     start = null;
   });
@@ -85,7 +85,7 @@ export function bindPointerInput(
   });
 }
 
-const KEY_DIRECTIONS: Record<string, Direction> = {
+const KEY_DIRECTIONS: Partial<Record<string, Direction>> = {
   ArrowUp: "up",
   ArrowDown: "down",
   ArrowLeft: "left",
@@ -107,7 +107,7 @@ export function bindKeyInput(target: Window, handlers: KeyHandlers): void {
   target.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLElement && e.target.closest("form, input, button, select")) return;
     const direction = KEY_DIRECTIONS[e.code];
-    if (direction) handlers.move(direction);
+    if (direction !== undefined) handlers.move(direction);
     else if (e.code === "Space" || e.code === "Enter") handlers.press();
     else if (e.code === "Escape") handlers.cancel();
     else return;

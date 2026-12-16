@@ -74,18 +74,23 @@ function isFilledBox(board: Board, cells: readonly GridPoint[]): boolean {
   );
 }
 
-function boxMask(board: Board, matchSize: number): Mask {
-  const matched: Mask = new Array<boolean>(board.tiles.length).fill(false);
-  for (const shape of boxShapes(matchSize)) {
-    for (let y = 0; y + shape.height <= board.height; y++) {
-      for (let x = 0; x + shape.width <= board.width; x++) {
-        const cells = boxCells({ x, y }, shape);
-        if (isFilledBox(board, cells)) {
-          for (const cell of cells) matched[cell.y * board.width + cell.x] = true;
-        }
-      }
+/** Every placement of a box on the board, as its cells. */
+function boxPlacements(board: Board, shape: { width: number; height: number }): GridPoint[][] {
+  const placements: GridPoint[][] = [];
+  for (let y = 0; y + shape.height <= board.height; y++) {
+    for (let x = 0; x + shape.width <= board.width; x++) {
+      placements.push(boxCells({ x, y }, shape));
     }
   }
+  return placements;
+}
+
+function boxMask(board: Board, matchSize: number): Mask {
+  const matched: Mask = new Array<boolean>(board.tiles.length).fill(false);
+  const filledBoxes = boxShapes(matchSize)
+    .flatMap((shape) => boxPlacements(board, shape))
+    .filter((cells) => isFilledBox(board, cells));
+  for (const cell of filledBoxes.flat()) matched[cell.y * board.width + cell.x] = true;
   return matched;
 }
 

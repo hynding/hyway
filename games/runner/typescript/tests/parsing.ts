@@ -1,7 +1,7 @@
 import type { DataTable } from "@cucumber/cucumber";
 import type { Action, GameEvent, ObstacleKind, Options } from "../src/index.ts";
 
-const OPTION_NAMES: Record<string, keyof Options> = {
+const OPTION_NAMES: Partial<Record<string, keyof Options>> = {
   "base speed": "baseSpeed",
   "max speed": "maxSpeed",
   "speed step": "speedStep",
@@ -18,7 +18,7 @@ const OPTION_NAMES: Record<string, keyof Options> = {
 export function parseOptions(table: DataTable): Options {
   return table.raw().reduce<Options>((options, [name, value]) => {
     const key = OPTION_NAMES[name];
-    if (!key) throw new Error(`unknown runner option "${name}"`);
+    if (key === undefined) throw new Error(`unknown runner option "${name}"`);
     return { ...options, [key]: Number(value) };
   }, {});
 }

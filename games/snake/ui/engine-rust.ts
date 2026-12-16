@@ -29,7 +29,7 @@ export function createRustEngine(game: RustGame): Engine {
         width: game.width(),
         height: game.height(),
         snake,
-        food: food.length ? { x: food[0], y: food[1] } : null,
+        food: food.length > 0 ? { x: food[0], y: food[1] } : null,
         direction: game.direction() as Direction,
         score: game.score(),
         status: game.status() as Status,

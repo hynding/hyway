@@ -138,6 +138,7 @@ function overReason(state: GameState): OverReason | null {
  * clears any chains that follow, then counts as a move. Any other swap (or one after the game is over)
  * is rejected and changes nothing.
  */
+// eslint-disable-next-line @typescript-eslint/max-params -- `state` stands in for Rust's `&mut self`; same parameters as GameState::swap
 export function swap(
   state: GameState,
   from: GridPoint,
