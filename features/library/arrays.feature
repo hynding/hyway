@@ -75,6 +75,25 @@ Feature: Arrays
             | of "b" in  | b,a,b,c | 0      | 0     |
             | of "d" in  | b,a,b,c | 0.5    | none  |
 
+    Scenario Outline: flattening an array goes as deep as the depth, or all the way when it is negative
+        When I flatten '<array>' to depth <depth>
+        Then the array should be '<result>'
+
+        Examples:
+            | array           | depth | result          |
+            | [1,[2,[3,[4]]]] | 0     | [1,2,[3,[4]]]   |
+            | [1,[2,[3,[4]]]] | 1     | [1,2,3,[4]]     |
+            | [1,[2,[3,[4]]]] | -1    | [1,2,3,4]       |
+
+    Scenario Outline: splitting text makes pieces of at most the given length
+        When I split the text "<text>" into pieces of <length>
+        Then the array should be '<result>'
+
+        Examples:
+            | text  | length | result             |
+            | abc   | 1      | ["a","b","c"]      |
+            | abcde | 2      | ["ab","cd","e"]    |
+
     # Scenario: reducing unique grouped sets A
     #     Given the following set of arrays
     #         | ["B", "G"] | ["A", "B"] | ["B", "C"] | ["A", "D"] | ["A", "B", "C"] | ["E", "F"] | ["A", "B", "C", "D", "E", "F", "G", "H"] | ["E", "F"] |

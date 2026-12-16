@@ -2,6 +2,8 @@ import assert from "assert";
 import { Given, Then, When } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
 import { getAdjacentMathendArray } from "@/core/data-structures/arrays/getAdjacentMathendArray";
+import { getFlattenedArray } from "@/core/data-structures/arrays/getFlattenedArray";
+import { getStringSplitArray } from "@/core/data-structures/arrays/getStringSplitArray";
 import { getGroupConsolidatedCollectionArray } from "@/core/data-structures/arrays/getGroupConsolidatedCollectionArray";
 import { getRandomIndex } from "@/core/data-structures/arrays/getRandomIndex";
 import { getRandomIndexOf } from "@/core/data-structures/arrays/getRandomIndexOf";
@@ -44,6 +46,24 @@ When(
 
 Then("the random index should be {string}", function (this: LibraryWorld, index: string) {
   assert.strictEqual(this.text, index);
+});
+
+When(
+  "I flatten {string} to depth {int}",
+  function (this: LibraryWorld, array: string, depth: number) {
+    this.text = JSON.stringify(getFlattenedArray(parseJsonArray(array), depth));
+  },
+);
+
+When(
+  "I split the text {string} into pieces of {int}",
+  function (this: LibraryWorld, text: string, length: number) {
+    this.text = JSON.stringify(getStringSplitArray(text, length));
+  },
+);
+
+Then("the array should be {string}", function (this: LibraryWorld, array: string) {
+  assert.strictEqual(this.text, array);
 });
 
 /** Reads the first row of a table as numbers. */
