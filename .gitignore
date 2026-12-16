@@ -20,3 +20,7 @@ Thumbs.db
 
 # Dependencies installed anywhere in the tree
 node_modules/
+
+# Coverage reports (c8, cargo llvm-cov)
+coverage/
+lcov.info

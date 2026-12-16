@@ -9,7 +9,7 @@
     "pretest": "npm run build:hyway && npm run typecheck:tests",
     "build:hyway": "cd ../../../languages/typescript && npx tsc -b tsconfig.esm.json --force",
     "typecheck:tests": "tsc -p tests --noEmit",
-    "test": "cucumber-js"
+    "test": "c8 cucumber-js"
   },
   "dependencies": {
     "hyway": "file:../../../languages/typescript"
