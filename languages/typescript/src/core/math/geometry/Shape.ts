@@ -1,6 +1,7 @@
-import { Coordinate, type CoordinateObject } from "./Coordinate.js";
+import { Coordinate } from "./Coordinate.js";
+import type { CoordinateObject } from "./CoordinateObject.js";
 
-export class Shape<S = CanvasRenderingContext2D> {
+export class Shape<S = Record<string, unknown>> {
   public origin!: Coordinate;
 
   constructor(

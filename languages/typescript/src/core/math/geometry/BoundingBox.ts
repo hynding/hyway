@@ -1,4 +1,4 @@
-import { Coordinate } from "./Coordinate";
+import { Coordinate } from "./Coordinate.js";
 
 export class BoundingBox {
   public min: Coordinate = new Coordinate();

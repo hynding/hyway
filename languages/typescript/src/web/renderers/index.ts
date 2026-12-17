@@ -1,5 +1,10 @@
 export * from "./Canvas2dRenderer.js";
 export type * from "./Canvas2dRendererOptions.js";
+export type * from "./CanvasPoint.js";
+export type * from "./CanvasStroke.js";
+export type * from "./CanvasTextStyle.js";
 export * from "./DOMRenderer.js";
+export type * from "./NodeAttributes.js";
+export type * from "./NodeChild.js";
 export * from "./NodeRenderer.js";
-export * from "./Renderer.js";
+export type * from "./NodeTemplate.js";

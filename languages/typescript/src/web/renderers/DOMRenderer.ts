@@ -1,8 +1,8 @@
 import { nodeToArray } from "../utilities/nodeToArray.js";
-import type { NodeChild } from "./NodeRenderer.js";
-import { Renderer } from "./Renderer.js";
+import type { NodeChild } from "./NodeChild.js";
 
-export class DOMRenderer extends Renderer {
+/** Reads an element, or the template parsed from HTML, for directives and node templates. */
+export class DOMRenderer {
   nodeArray: NodeChild = [];
   content: Element;
 
@@ -10,7 +10,6 @@ export class DOMRenderer extends Renderer {
     return new DOMParser().parseFromString(content, "text/html").querySelector("template");
   }
   constructor(content: Element | string) {
-    super();
     this.content =
       typeof content === "string"
         ? (DOMRenderer.getTemplate(content) ?? document.createElement("div"))
@@ -44,5 +43,3 @@ export class DOMRenderer extends Renderer {
     this.nodeArray = nodeToArray(this.content);
   }
 }
-
-export const renderer = (content: Element | string): DOMRenderer => new DOMRenderer(content);

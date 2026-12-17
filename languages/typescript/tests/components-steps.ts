@@ -1,19 +1,18 @@
 import assert from "assert";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { component } from "@/web/components/component";
-import type { componentConfig } from "@/web/components/componentConfig";
+import type { ComponentConfig } from "@/web/components/ComponentConfig";
 import type { ComponentState } from "@/web/components/ComponentState";
 import { iterate } from "@/web/components/directives/iterate";
-import { registerBoxComponent } from "@/web/components/elements/box";
-import { registerListComponent } from "@/web/components/elements/list";
+import { registerBoxComponent } from "@/web/components/elements/registerBoxComponent";
+import { registerListComponent } from "@/web/components/elements/registerListComponent";
 import { register } from "@/web/components/register";
-import { renderer } from "@/web/renderers/DOMRenderer";
 import { getPresent, type LibraryWorld } from "./world";
 
 const NOT_FOUND = 404;
 
 /** The scenario's components, by canonical name. */
-const COMPONENTS: Partial<Record<string, componentConfig>> = {
+const COMPONENTS: Partial<Record<string, ComponentConfig>> = {
   profile: {
     name: "test-profile",
     data: {
@@ -205,7 +204,7 @@ When("I read the iteration of the {string} element", function (this: LibraryWorl
   this.error = undefined;
   const element = getPresent(document.getElementById(id) ?? undefined, `the "${id}" element`);
   try {
-    iterate(renderer, (iteration) => {
+    iterate((iteration) => {
       this.iteration = iteration;
     })(element);
   } catch (error) {

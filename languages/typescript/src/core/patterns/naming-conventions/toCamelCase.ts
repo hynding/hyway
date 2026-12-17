@@ -1,10 +1,7 @@
-export const toCamelCase = (name: string): string => {
-  if (typeof name !== "string") {
-    throw new TypeError("Expected a string");
-  }
+import { toPascalCase } from "./toPascalCase.js";
 
-  return name
-    .split(/[\s_-]+/) // Split by spaces, underscores, or hyphens
-    .map((word) => word.charAt(0).toLowerCase() + word.slice(1).toLowerCase()) // Capitalize first letter and lowercase the rest
-    .join(""); // Join the words without any separator
+/** `name`'s words, split at spaces, underscores and hyphens, joined in camelCase. */
+export const toCamelCase = (name: string): string => {
+  const pascalCased = toPascalCase(name);
+  return pascalCased.charAt(0).toLowerCase() + pascalCased.slice(1);
 };

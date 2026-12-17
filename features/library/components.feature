@@ -186,7 +186,7 @@ Feature: Components
             """
             When I register the template file "panel.html"
             And I register the template file "panel.html"
-            Then it should fail with Error: Template with name panel already exists
+            Then it should fail with RangeError: Template with name panel already exists
 
         Scenario: A local name can be given to a template once
             Given the file "chip.html" reads:
@@ -195,7 +195,7 @@ Feature: Components
             """
             When I register the template file "chip.html" as "first-chip"
             And I register the template file "chip.html" as "second-chip"
-            Then it should fail with Error: Custom template with name chip already exists
+            Then it should fail with RangeError: Custom template with name chip already exists
 
         Scenario: A component with no template and nothing registered fails
             When I define the "nowhere" component from its registered template

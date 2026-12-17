@@ -1,4 +1,4 @@
-import type { GridPoint } from "./getSteppedPoint.js";
+import type { GridPoint } from "./GridPoint.js";
 
 /** Wraps a point around the grid edges (torus). */
 export const getWrappedPoint = (point: GridPoint, width: number, height: number): GridPoint => ({

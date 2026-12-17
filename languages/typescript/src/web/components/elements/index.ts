@@ -1,2 +1,2 @@
-export * from "./box.js";
-export * from "./list.js";
+export * from "./registerBoxComponent.js";
+export * from "./registerListComponent.js";

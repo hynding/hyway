@@ -2,13 +2,15 @@ import { setWorldConstructor, World } from "@cucumber/cucumber";
 import type { JSDOM } from "jsdom";
 import type { Animation } from "@/core/animation/Animation";
 import type { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
+import type { Coordinate } from "@/core/math/geometry/Coordinate";
 import type { Direction } from "@/core/math/geometry/Direction";
 import type { Circle } from "@/core/math/geometry/shapes/Circle";
 import type { Polygon } from "@/core/math/geometry/shapes/Polygon";
 import type { Canvas } from "@/web/dom-helpers/canvas/Canvas";
+import type { ElementFactoryType } from "@/web/dom-helpers/ElementFactoryType";
 import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
 import type { Iteration } from "@/web/components/directives/Iteration";
-import type { NodeChild } from "@/web/renderers/NodeRenderer";
+import type { NodeChild } from "@/web/renderers/NodeChild";
 
 /** A float table row: the values to combine and the expected answer. */
 export interface ValueRow {
@@ -60,6 +62,12 @@ export class LibraryWorld extends World {
   canvas: Canvas | undefined;
   renderer: Canvas2dRenderer | undefined;
   graphics: (Circle | Polygon)[] = [];
+  coordinate: Coordinate | undefined;
+  factory: ElementFactoryType | undefined;
+  /** The event types a factory's listener heard, in order. */
+  heard: string[] = [];
+  /** The folder a node scenario writes files in. */
+  folder: string | undefined;
   /** What an attempted action returned, or the error it threw. */
   result: unknown;
   error: unknown;

@@ -1,6 +1,9 @@
-import { Circle, Polygon } from "../../core/index.js";
+import { Circle, Polygon, type Rect } from "../../core/index.js";
 import { getCanvasContext } from "../dom-helpers/getCanvasContext.js";
 import type { Canvas2dRendererOptions } from "./Canvas2dRendererOptions.js";
+import type { CanvasPoint } from "./CanvasPoint.js";
+import type { CanvasStroke } from "./CanvasStroke.js";
+import type { CanvasTextStyle } from "./CanvasTextStyle.js";
 
 const FULL_TURN = Math.PI * 2;
 
@@ -88,49 +91,44 @@ export class Canvas2dRenderer {
     this.clear();
     this.graphics.forEach((graphic) => {
       if (graphic instanceof Circle) {
-        this.drawCircle(graphic.x, graphic.y, graphic.radius, graphic.styles);
+        this.drawCircle(graphic);
       } else if (graphic instanceof Polygon) {
         this.drawPath(getPolygonPath(graphic), graphic.color);
       }
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/max-params -- published signature; takes a Rect in 2.0
-  public drawRectangle(x: number, y: number, width: number, height: number, color: string): void {
+  /** Fills `rectangle` with `color`. */
+  public drawRectangle(rectangle: Rect, color: string): void {
     this.context.fillStyle = color;
-    this.context.fillRect(x, y, width, height);
+    this.context.fillRect(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
   }
 
-  /** Applies `styles`, then fills the circle when they set a fill and outlines it when they set a stroke or line width. */
-  // eslint-disable-next-line @typescript-eslint/max-params -- published signature; takes a Circle in 2.0
-  public drawCircle(x: number, y: number, radius: number, styles: CanvasRenderingContext2D): void {
-    // Callers pass only the styles they set, whatever the type says.
-    const setStyles: Partial<CanvasRenderingContext2D> = styles;
-    Object.assign(this.context, setStyles);
+  /** Applies the circle's styles, then fills it when they set a fill and outlines it when they set a stroke or line width. */
+  public drawCircle(circle: Circle): void {
+    const { styles } = circle;
+    Object.assign(this.context, styles);
     this.context.beginPath();
-    this.context.arc(x, y, radius, 0, FULL_TURN);
-    if (setStyles.fillStyle !== undefined) {
+    this.context.arc(circle.x, circle.y, circle.radius, 0, FULL_TURN);
+    if (styles.fillStyle !== undefined) {
       this.context.fill();
     }
-    if (setStyles.strokeStyle !== undefined || setStyles.lineWidth !== undefined) {
+    if (styles.strokeStyle !== undefined || styles.lineWidth !== undefined) {
       this.context.stroke();
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/max-params -- published signature; takes two points in 2.0
+  /** Draws a straight line from `from` to `to`, `lineWidth` 1 unless the stroke says otherwise. */
   public drawLine(
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    color: string,
-    lineWidth = 1,
+    from: CanvasPoint,
+    to: CanvasPoint,
+    { color, lineWidth = 1 }: CanvasStroke,
   ): void {
     this.context.strokeStyle = color;
     this.context.lineWidth = lineWidth;
     this.context.beginPath();
-    this.context.moveTo(x1, y1);
-    this.context.lineTo(x2, y2);
+    this.context.moveTo(from.x, from.y);
+    this.context.lineTo(to.x, to.y);
     this.context.stroke();
   }
 
@@ -140,11 +138,15 @@ export class Canvas2dRenderer {
     this.context.stroke(path);
   }
 
-  // eslint-disable-next-line @typescript-eslint/max-params -- published signature; takes an options object in 2.0
-  public drawText(text: string, x: number, y: number, fontSize = "16px", color = "black"): void {
+  /** Writes `text` at `position` in a sans-serif font, 16px and black unless `style` says otherwise. */
+  public drawText(
+    text: string,
+    position: CanvasPoint,
+    { fontSize = "16px", color = "black" }: CanvasTextStyle = {},
+  ): void {
     this.context.font = `${fontSize} sans-serif`;
     this.context.fillStyle = color;
-    this.context.fillText(text, x, y);
+    this.context.fillText(text, position.x, position.y);
   }
 
   /** Steps and draws on the next animation frame, and on every frame after while `animate` is on. */

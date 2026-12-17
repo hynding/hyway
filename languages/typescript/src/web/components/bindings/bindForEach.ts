@@ -1,4 +1,3 @@
-import { renderer } from "../../renderers/DOMRenderer.js";
 import type { ComponentState } from "../ComponentState.js";
 import type { Iteration } from "../directives/Iteration.js";
 import { iterate } from "../directives/iterate.js";
@@ -43,7 +42,7 @@ const renderIteration = ({ content, id, children }: Iteration, items: unknown): 
 
 /** Repeats the children of each `data-for-each="<item> in <list>"` element for every item in the list. */
 export const bindForEach = (root: ParentNode, state: ComponentState, view: ComponentView): void => {
-  const collect = iterate(renderer, (iteration) => {
+  const collect = iterate((iteration) => {
     view.watch(iteration.data, () => {
       renderIteration(iteration, state[iteration.data]);
     });
