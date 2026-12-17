@@ -27,7 +27,10 @@ export const NEW_PLAYER: Player = {
   attackTicks: 0,
 };
 
-const ATTACK_TICKS: Record<Exclude<Attack, "none">, number> = { shooting: SHOOT_TICKS, kicking: KICK_TICKS };
+const ATTACK_TICKS: Record<Exclude<Attack, "none">, number> = {
+  shooting: SHOOT_TICKS,
+  kicking: KICK_TICKS,
+};
 
 export function isAirborne(player: Player): boolean {
   return player.altitude > 0 || player.velocity > 0;
@@ -63,17 +66,25 @@ export function attacked(player: Player, attack: Exclude<Attack, "none">): Playe
 function stepAttack(player: Player): Player {
   if (player.attack === "none") return player;
   const attackTicks = player.attackTicks + 1;
-  if (attackTicks >= ATTACK_TICKS[player.attack]) return { ...player, attack: "none", attackTicks: 0 };
+  if (attackTicks >= ATTACK_TICKS[player.attack]) {
+    return { ...player, attack: "none", attackTicks: 0 };
+  }
   return { ...player, attackTicks };
 }
 
 function stepAir(player: Player): { player: Player; events: GameEvent[] } {
   const altitude = player.altitude + player.velocity;
   if (altitude <= 0) {
-    return { player: withMovement({ ...player, altitude: 0, velocity: 0 }, "running"), events: [{ type: "land" }] };
+    return {
+      player: withMovement({ ...player, altitude: 0, velocity: 0 }, "running"),
+      events: [{ type: "land" }],
+    };
   }
   const velocity = player.velocity - GRAVITY;
-  return { player: withMovement({ ...player, altitude, velocity }, velocity > 0 ? "jumping" : "falling"), events: [] };
+  return {
+    player: withMovement({ ...player, altitude, velocity }, velocity > 0 ? "jumping" : "falling"),
+    events: [],
+  };
 }
 
 function stepGround(player: Player): Player {
@@ -85,7 +96,9 @@ function stepGround(player: Player): Player {
 /** Advances physics and timers by one tick. */
 export function steppedPlayer(player: Player): { player: Player; events: GameEvent[] } {
   const counted = { ...player, movementTicks: player.movementTicks + 1 };
-  const moved = isAirborne(counted) ? stepAir(counted) : { player: stepGround(counted), events: [] };
+  const moved = isAirborne(counted)
+    ? stepAir(counted)
+    : { player: stepGround(counted), events: [] };
   return { player: stepAttack(moved.player), events: moved.events };
 }
 
@@ -96,7 +109,12 @@ export function playerRect(player: Player): Rect {
 
 /** Area behind the player that a kick hits, while kicking. */
 export function kickRect(player: Player): Rect {
-  return { x: PLAYER_X - KICK_REACH, y: player.altitude, width: KICK_REACH + PLAYER_WIDTH / 2, height: KICK_HEIGHT };
+  return {
+    x: PLAYER_X - KICK_REACH,
+    y: player.altitude,
+    width: KICK_REACH + PLAYER_WIDTH / 2,
+    height: KICK_HEIGHT,
+  };
 }
 
 /** Altitude a shot leaves at. */

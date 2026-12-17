@@ -15,12 +15,32 @@ export const WAVE_PATTERNS: readonly (readonly WaveEntry[])[] = [
   [{ kind: "beam", offset: 0 }],
   [{ kind: "drone", offset: 0 }],
   [{ kind: "brute", offset: 0 }],
-  [{ kind: "hurdle", offset: 0 }, { kind: "drone", offset: 600 }],
-  [{ kind: "beam", offset: 0 }, { kind: "hurdle", offset: 900 }],
-  [{ kind: "hurdle", offset: 0 }, { kind: "brute", offset: 0 }],
-  [{ kind: "drone", offset: 0 }, { kind: "beam", offset: 700 }],
-  [{ kind: "hurdle", offset: 0 }, { kind: "beam", offset: 900 }, { kind: "drone", offset: 1700 }],
-  [{ kind: "beam", offset: 0 }, { kind: "drone", offset: 700 }, { kind: "brute", offset: 0 }],
+  [
+    { kind: "hurdle", offset: 0 },
+    { kind: "drone", offset: 600 },
+  ],
+  [
+    { kind: "beam", offset: 0 },
+    { kind: "hurdle", offset: 900 },
+  ],
+  [
+    { kind: "hurdle", offset: 0 },
+    { kind: "brute", offset: 0 },
+  ],
+  [
+    { kind: "drone", offset: 0 },
+    { kind: "beam", offset: 700 },
+  ],
+  [
+    { kind: "hurdle", offset: 0 },
+    { kind: "beam", offset: 900 },
+    { kind: "drone", offset: 1700 },
+  ],
+  [
+    { kind: "beam", offset: 0 },
+    { kind: "drone", offset: 700 },
+    { kind: "brute", offset: 0 },
+  ],
 ];
 
 /** The largest wave in `WAVE_PATTERNS`, and so the highest allowed max wave size. */

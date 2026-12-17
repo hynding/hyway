@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import type { Snapshot, Tile } from "./engine.ts";
 import type { Phase } from "./timeline.ts";
 
@@ -28,7 +29,19 @@ export function boardOf(snapshot: Snapshot): VisualBoard {
   return { width: snapshot.width, height: snapshot.height, cells: [...snapshot.tiles] };
 }
 
-const index = (board: VisualBoard, point: { x: number; y: number }) => point.y * board.width + point.x;
+const index = (board: VisualBoard, point: { x: number; y: number }) =>
+  point.y * board.width + point.x;
+
+/** Moves each dropped tile into `cells`, which start as the board's cells before the drop. */
+function landDrops(
+  board: VisualBoard,
+  cells: VisualBoard["cells"],
+  phase: Extract<Phase, { kind: "drop" }>,
+): void {
+  // Lift every moving tile first: a cell can be both left and landed on in one drop.
+  for (const drop of phase.drops) if (!drop.isNew) cells[index(board, drop.from)] = null;
+  for (const drop of phase.drops) cells[index(board, drop.to)] = drop.tile;
+}
 
 /** The board once a phase has finished. */
 export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
@@ -36,16 +49,19 @@ export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
   switch (phase.kind) {
     case "swap": {
       const [i, j] = [index(board, phase.a), index(board, phase.b)];
-      [cells[i], cells[j]] = [cells[j], cells[i]];
+      [cells[i], cells[j]] = [getRequiredItem(cells, j), getRequiredItem(cells, i)];
       break;
     }
     case "clear":
       for (const cell of phase.cells) cells[index(board, cell)] = null;
       break;
     case "drop":
-      // Lift every moving tile first: a cell can be both left and landed on in one drop.
-      for (const drop of phase.drops) if (!drop.isNew) cells[index(board, drop.from)] = null;
-      for (const drop of phase.drops) cells[index(board, drop.to)] = drop.tile;
+      landDrops(board, cells, phase);
+      break;
+    case "deal":
+    case "reject":
+    case "seize":
+      // These animate tiles in place; the board's cells stay as they are.
       break;
   }
   return { ...board, cells };
@@ -53,7 +69,14 @@ export function boardAfter(board: VisualBoard, phase: Phase): VisualBoard {
 
 /** A fresh game: the deal animation runs first. */
 export function startedAnimation(snapshot: Snapshot, deal: Phase, nowMs: number): Animation {
-  return { board: boardOf(snapshot), queue: [], current: { phase: deal, startMs: nowMs }, score: snapshot.score, incoming: snapshot.incoming.map((lane) => lane.tile), isFrozen: false };
+  return {
+    board: boardOf(snapshot),
+    queue: [],
+    current: { phase: deal, startMs: nowMs },
+    score: snapshot.score,
+    incoming: snapshot.incoming.map((lane) => lane.tile),
+    isFrozen: false,
+  };
 }
 
 export function isAnimating(animation: Animation): boolean {
@@ -86,13 +109,20 @@ export function advanced(animation: Animation, nowMs: number): Animation {
       startMs = endMs;
     }
     const [phase, ...rest] = next.queue;
-    if (!phase) return next;
-    next = { ...next, queue: rest, current: { phase, startMs: Math.max(startMs, nowMs - phase.duration) } };
+    if (phase === undefined) return next;
+    next = {
+      ...next,
+      queue: rest,
+      current: { phase, startMs: Math.max(startMs, nowMs - phase.duration) },
+    };
   }
 }
 
 /** Progress of the running phase in [0, 1], and the milliseconds since it started. */
-export function phaseClock(animation: Animation, nowMs: number): { progress: number; elapsedMs: number } {
+export function phaseClock(
+  animation: Animation,
+  nowMs: number,
+): { progress: number; elapsedMs: number } {
   if (!animation.current) return { progress: 1, elapsedMs: 0 };
   const elapsedMs = Math.max(0, nowMs - animation.current.startMs);
   const duration = animation.current.phase.duration;

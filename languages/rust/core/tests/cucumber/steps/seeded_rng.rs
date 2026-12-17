@@ -13,7 +13,8 @@ fn same_sequence(world: &mut CoreWorld) {
     for _ in 0..100 {
         let a = world.rngs[0].next_f64();
         let b = world.rngs[1].next_f64();
-        assert_eq!(a, b);
+        // Same seed means bit-for-bit the same value, so compare exactly.
+        assert_eq!(a.to_bits(), b.to_bits());
         assert!((0.0..1.0).contains(&a));
     }
 }

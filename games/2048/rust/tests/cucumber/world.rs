@@ -12,15 +12,21 @@ pub struct Game2048World {
 
 impl Game2048World {
     pub fn game(&self) -> &GameState {
-        self.state.as_ref().expect("no game: add a step that creates the board or a new game")
+        self.state
+            .as_ref()
+            .expect("no game: add a step that creates the board or a new game")
     }
 
     pub fn game_mut(&mut self) -> &mut GameState {
-        self.state.as_mut().expect("no game: add a step that creates the board or a new game")
+        self.state
+            .as_mut()
+            .expect("no game: add a step that creates the board or a new game")
     }
 
     pub fn result(&self) -> &MoveResult {
-        self.last_result.as_ref().expect("no result: add a step that slides or moves")
+        self.last_result
+            .as_ref()
+            .expect("no result: add a step that slides or moves")
     }
 
     pub fn events(&self) -> &[Event] {

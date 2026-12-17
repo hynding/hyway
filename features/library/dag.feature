@@ -1,6 +1,6 @@
 @typescript
 Feature: DAG
 
-    Scenario: Dag test
+    Scenario: adding an edge the graph already has fails
         Given the test nodes
-        Then I should see test node results
+        Then adding the edge from "a" to "b" again should fail with "Adding this edge will create a cycle"

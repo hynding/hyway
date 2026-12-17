@@ -1,4 +1,12 @@
-import type { GameEvent, GameStatus, GridPoint, Options, OverReason, Side, Tile } from "../typescript/src/types.ts";
+import type {
+  GameEvent,
+  GameStatus,
+  GridPoint,
+  Options,
+  OverReason,
+  Side,
+  Tile,
+} from "../typescript/src/types.ts";
 
 export type { GameEvent, GameStatus, GridPoint, Options, OverReason, Side, Tile };
 

@@ -8,9 +8,16 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [game, ...flags] = process.argv.slice(2);
-const crates = { 2048: "game_2048", snake: "game_snake", runner: "game_runner", "match-tile-group": "game_match_tile_group" };
+const crates = {
+  2048: "game_2048",
+  snake: "game_snake",
+  runner: "game_runner",
+  "match-tile-group": "game_match_tile_group",
+};
 if (!crates[game]) {
-  console.error(`Usage: node scripts/build-ui.mjs <${Object.keys(crates).join("|")}> [--skip-wasm]`);
+  console.error(
+    `Usage: node scripts/build-ui.mjs <${Object.keys(crates).join("|")}> [--skip-wasm]`,
+  );
   process.exit(1);
 }
 
@@ -19,9 +26,21 @@ const wasmDir = join(ui, "wasm");
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: "inherit" });
 
 if (!flags.includes("--skip-wasm")) {
-  run("cargo", ["build", "--release", "--target", "wasm32-unknown-unknown", "--features", "wasm", "-p", `game-${game}`]);
+  run("cargo", [
+    "build",
+    "--release",
+    "--target",
+    "wasm32-unknown-unknown",
+    "--features",
+    "wasm",
+    "-p",
+    `game-${game}`,
+  ]);
   run("wasm-bindgen", [
-    "--target", "web", "--out-dir", wasmDir,
+    "--target",
+    "web",
+    "--out-dir",
+    wasmDir,
     join(root, "target/wasm32-unknown-unknown/release", `${crates[game]}.wasm`),
   ]);
 }
@@ -55,4 +74,6 @@ if (hasWasm) {
     }
   }
 }
-console.log(`Built ${game} UI. Serve ${ui} (e.g. npx serve ${ui}) and open /dom-elements/index.html?engine=rust`);
+console.log(
+  `Built ${game} UI. Serve ${ui} (e.g. npx serve ${ui}) and open /dom-elements/index.html?engine=rust`,
+);

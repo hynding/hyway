@@ -1,2 +1,2 @@
-export * from './nodeToArray.js'
-export * from './stringToDocument.js'
+export * from "./nodeToArray.js";
+export * from "./stringToDocument.js";

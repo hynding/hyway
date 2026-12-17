@@ -1,4 +1,12 @@
+import { getRequiredItems } from "hyway/core";
+import type { Point } from "../typescript/src/index.ts";
 import type { Direction, Engine, Snapshot, Status } from "./engine.ts";
+
+/** The point stored as `[x, y]` at `index` of a flat array. */
+const pointAt = (flat: Int32Array, index: number): Point => {
+  const [x, y] = getRequiredItems(flat, index, 2);
+  return { x, y };
+};
 
 /** Shape of the wasm-bindgen `SnakeGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
@@ -23,13 +31,13 @@ export function createRustEngine(game: RustGame): Engine {
     snapshot(): Snapshot {
       const flat = game.snake();
       const snake = [];
-      for (let i = 0; i < flat.length; i += 2) snake.push({ x: flat[i], y: flat[i + 1] });
+      for (let i = 0; i < flat.length; i += 2) snake.push(pointAt(flat, i));
       const food = game.food();
       return {
         width: game.width(),
         height: game.height(),
         snake,
-        food: food.length ? { x: food[0], y: food[1] } : null,
+        food: food.length > 0 ? pointAt(food, 0) : null,
         direction: game.direction() as Direction,
         score: game.score(),
         status: game.status() as Status,
@@ -37,8 +45,14 @@ export function createRustEngine(game: RustGame): Engine {
       };
     },
     setDirection: (direction) => game.set_direction(direction),
-    togglePause: () => game.toggle_pause(),
-    tick: () => game.tick(),
-    restart: () => game.restart(),
+    togglePause: () => {
+      game.toggle_pause();
+    },
+    tick: () => {
+      game.tick();
+    },
+    restart: () => {
+      game.restart();
+    },
   };
 }

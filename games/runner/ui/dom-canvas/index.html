@@ -26,7 +26,8 @@
       </div>
     </main>
     <script type="module">
-      const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      const engine =
+        new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
       import(`../dist/dom-canvas/${engine}.js`);
     </script>
   </body>

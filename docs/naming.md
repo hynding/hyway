@@ -96,11 +96,22 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 4. Mirror the folder path (`<area>/<subarea>/`), one exported item per file, file named after the item in the language's file-naming style.
 5. Add a column for the language to the tables in this file and a tag (`@python`, `@go`, ...) to every shared scenario the language implements. See AGENTS.md, Testing.
 
-| Kind | TypeScript | Rust | Python | Go | Kotlin / Java | C# | Swift |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Value | `getRampedNumber` | `ramped_number` | `ramped_number` | `RampedNumber` (exported) | `getRampedNumber` | `GetRampedNumber` | `rampedNumber` |
-| Predicate | `isPointInGrid` | `is_point_in_grid` | `is_point_in_grid` | `IsPointInGrid` | `isPointInGrid` | `IsPointInGrid` | `isPointInGrid` |
-| Type | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` |
-| Constant | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DirectionDeltas` | `DIRECTION_DELTAS` | `DirectionDeltas` | `directionDeltas` |
-| File | `getRampedNumber.ts` | `ramped_number.rs` | `ramped_number.py` | `ramped_number.go` | `RampedNumber.kt` / `.java` (in a holder class) | `RampedNumber.cs` (in a static class) | `RampedNumber.swift` |
-| Folder | `data-structures/` | `data_structures/` | `data_structures/` | `datastructures/` | `datastructures/` | `DataStructures/` | `DataStructures/` |
+| Kind | TypeScript | Rust | PHP | Python | Go | Kotlin / Java | C# | Swift |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Value | `getRampedNumber` | `ramped_number` | `getRampedNumber` | `ramped_number` | `RampedNumber` (exported) | `getRampedNumber` | `GetRampedNumber` | `rampedNumber` |
+| Predicate | `isPointInGrid` | `is_point_in_grid` | `isPointInGrid` | `is_point_in_grid` | `IsPointInGrid` | `isPointInGrid` | `IsPointInGrid` | `isPointInGrid` |
+| Type | `GridPoint` | `GridPoint` | `GridPoint` (final readonly class) | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` | `GridPoint` |
+| Constant | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DIRECTION_DELTAS` | `DirectionDeltas` | `DIRECTION_DELTAS` | `DirectionDeltas` | `directionDeltas` |
+| File | `getRampedNumber.ts` | `ramped_number.rs` | `getRampedNumber.php` (Composer `autoload.files`), `GridPoint.php` (PSR-4) | `ramped_number.py` | `ramped_number.go` | `RampedNumber.kt` / `.java` (in a holder class) | `RampedNumber.cs` (in a static class) | `RampedNumber.swift` |
+| Folder | `data-structures/` | `data_structures/` | `DataStructures/` (namespace `Hyway\Core\DataStructures`) | `data_structures/` | `datastructures/` | `datastructures/` | `DataStructures/` | `DataStructures/` |
+
+### Files other than library items
+
+| Kind | TypeScript | Rust |
+| --- | --- | --- |
+| Game module (one topic) | `matching.ts` | `matching.rs` |
+| Feature | `features/library/<area>.feature`, `features/games/<game>/<topic>.feature` (kebab-case) | same files |
+| Step file | `tests/<topic>-steps.ts` | `tests/cucumber/steps/<topic>.rs` |
+| Scenario state, parsing | `tests/world.ts`, `tests/parsing.ts` | `tests/cucumber/world.rs`, `tests/cucumber/parsing.rs` |
+
+ESLint checks TypeScript names (`@typescript-eslint/naming-convention`, `hyway/file-name-matches-export` in `languages/`); rustc's `non_snake_case` and `non_camel_case_types` check Rust names.

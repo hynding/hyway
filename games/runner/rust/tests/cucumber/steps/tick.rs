@@ -41,15 +41,27 @@ fn press(world: &mut RunnerWorld, actions: String) {
 
 #[then(expr = "the events should be {string}")]
 fn events_should_be(world: &mut RunnerWorld, names: String) {
-    assert_eq!(world.events.iter().map(event_name).collect::<Vec<_>>().join(","), names);
+    assert_eq!(
+        world
+            .events
+            .iter()
+            .copied()
+            .map(event_name)
+            .collect::<Vec<_>>()
+            .join(","),
+        names
+    );
 }
 
 #[then(expr = "the events should include {string}")]
 fn events_should_include(world: &mut RunnerWorld, name: String) {
-    assert!(world.events.iter().any(|e| event_name(e) == name), "no {name:?} event");
+    assert!(
+        world.events.iter().any(|&e| event_name(e) == name),
+        "no {name:?} event"
+    );
 }
 
 #[then("there should be no events")]
 fn no_events(world: &mut RunnerWorld) {
-    assert!(world.events.is_empty());
+    assert_eq!(world.events, [] as [game_runner::Event; 0]);
 }

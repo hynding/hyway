@@ -38,6 +38,8 @@ pub struct MatchTileGroupWorld {
 
 impl MatchTileGroupWorld {
     pub fn game(&self) -> &GameState {
-        self.state.as_ref().expect("no game: add a step that creates the board or a new game")
+        self.state
+            .as_ref()
+            .expect("no game: add a step that creates the board or a new game")
     }
 }

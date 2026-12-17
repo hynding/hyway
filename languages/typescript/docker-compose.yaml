@@ -8,4 +8,3 @@ services:
     ports:
       - "8077:8077"
     command: npm run dev:serve
-

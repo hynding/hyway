@@ -13,7 +13,10 @@ pub fn equal_runs<T: PartialEq>(items: &[T], min_length: usize) -> Vec<EqualRun>
             continue;
         }
         if i - start >= min_length {
-            runs.push(EqualRun { start, length: i - start });
+            runs.push(EqualRun {
+                start,
+                length: i - start,
+            });
         }
         start = i;
     }

@@ -1,5 +1,10 @@
 //! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API:
 //! typed arrays and strings instead of nested structs.
+#![expect(
+    clippy::too_many_arguments,
+    clippy::fn_params_excessive_bools,
+    reason = "wasm-bindgen exports take flat values, not an options struct"
+)]
 
 use wasm_bindgen::prelude::*;
 
@@ -25,32 +30,47 @@ pub struct Game {
 #[wasm_bindgen(js_class = SnakeGame)]
 impl Game {
     #[wasm_bindgen(constructor)]
+    #[must_use]
     pub fn new(seed: u32, width: i32, height: i32, wrap: bool) -> Game {
-        let options = Options { width, height, wrap, ..Options::default() };
-        let mut rng = SeededRng::new(seed as u64);
+        let options = Options {
+            width,
+            height,
+            wrap,
+            ..Options::default()
+        };
+        let mut rng = SeededRng::new(u64::from(seed));
         let (state, _) = GameState::new(&mut rng, options);
-        Game { state, rng, options }
+        Game {
+            state,
+            rng,
+            options,
+        }
     }
 
+    #[must_use]
     pub fn width(&self) -> i32 {
         self.options.width
     }
 
+    #[must_use]
     pub fn height(&self) -> i32 {
         self.options.height
     }
 
     /// Flat `[x, y, ...]`, head first.
+    #[must_use]
     pub fn snake(&self) -> Vec<i32> {
         self.state.snake.iter().flat_map(|p| [p.x, p.y]).collect()
     }
 
     /// `[x, y]`, or empty when there is no food (board full).
+    #[must_use]
     pub fn food(&self) -> Vec<i32> {
-        self.state.food.map(|p| vec![p.x, p.y]).unwrap_or_default()
+        self.state.food.map_or_else(Vec::new, |p| vec![p.x, p.y])
     }
 
     /// `"up"`, `"down"`, `"left"` or `"right"`: the direction of the last step.
+    #[must_use]
     pub fn direction(&self) -> String {
         match self.state.direction {
             Direction::Up => "up",
@@ -61,11 +81,13 @@ impl Game {
         .to_string()
     }
 
+    #[must_use]
     pub fn score(&self) -> u32 {
         self.state.score
     }
 
     /// `"ready"`, `"playing"`, `"paused"`, `"won"` or `"lost"`.
+    #[must_use]
     pub fn status(&self) -> String {
         match self.state.status {
             Status::Ready => "ready",
@@ -78,6 +100,7 @@ impl Game {
     }
 
     /// `"wall"`, `"self"` or empty when still alive.
+    #[must_use]
     pub fn death_reason(&self) -> String {
         match self.state.death_reason {
             Some(DeathReason::Wall) => "wall",
@@ -87,6 +110,7 @@ impl Game {
         .to_string()
     }
 
+    #[must_use]
     pub fn interval_ms(&self) -> u32 {
         self.state.tick_interval_ms()
     }

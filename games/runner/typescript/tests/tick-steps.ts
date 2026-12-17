@@ -57,7 +57,10 @@ Then("the events should be {string}", function (this: RunnerWorld, names: string
 });
 
 Then("the events should include {string}", function (this: RunnerWorld, name: string) {
-  assert.ok(this.events.some((event) => eventName(event) === name), `no "${name}" event`);
+  assert.ok(
+    this.events.some((event) => eventName(event) === name),
+    `no "${name}" event`,
+  );
 });
 
 Then("there should be no events", function (this: RunnerWorld) {

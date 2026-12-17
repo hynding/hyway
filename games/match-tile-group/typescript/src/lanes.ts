@@ -22,14 +22,23 @@ export function cellSide(point: GridPoint, shape: BoardShape): Side {
   let nearest: Side | null = null;
   for (const side of SIDES) {
     if (!shape.sides.includes(side)) continue;
-    if (nearest === null || distanceToSide(point, side, shape) < distanceToSide(point, nearest, shape)) nearest = side;
+    if (
+      nearest === null ||
+      distanceToSide(point, side, shape) < distanceToSide(point, nearest, shape)
+    ) {
+      nearest = side;
+    }
   }
   if (nearest === null) throw new RangeError("sides must name at least one side");
   return nearest;
 }
 
 /** The cell `index` steps in from a side's edge along a line; negative indices are outside the board. */
-export function lanePoint(lane: Pick<Lane, "side" | "line">, index: number, shape: Pick<BoardShape, "width" | "height">): GridPoint {
+export function lanePoint(
+  lane: Pick<Lane, "side" | "line">,
+  index: number,
+  shape: Pick<BoardShape, "width" | "height">,
+): GridPoint {
   const { side, line } = lane;
   switch (side) {
     case "top":
@@ -47,19 +56,25 @@ function isVertical(side: Side): boolean {
   return side === "top" || side === "bottom";
 }
 
+/** The cells of one lane that its side refills, nearest the side first. */
+function laneCells(lane: Omit<Lane, "cells">, shape: BoardShape): GridPoint[] {
+  const depth = isVertical(lane.side) ? shape.height : shape.width;
+  const cells: GridPoint[] = [];
+  for (let index = 0; index < depth; index++) {
+    const point = lanePoint(lane, index, shape);
+    if (cellSide(point, shape) === lane.side) cells.push(point);
+  }
+  return cells;
+}
+
 /** Every non-empty lane, by side in `SIDES` order, then by line. */
 export function boardLanes(shape: BoardShape): Lane[] {
   const result: Lane[] = [];
   for (const side of SIDES) {
     if (!shape.sides.includes(side)) continue;
     const lineCount = isVertical(side) ? shape.width : shape.height;
-    const depth = isVertical(side) ? shape.height : shape.width;
     for (let line = 0; line < lineCount; line++) {
-      const cells: GridPoint[] = [];
-      for (let index = 0; index < depth; index++) {
-        const point = lanePoint({ side, line }, index, shape);
-        if (cellSide(point, shape) === side) cells.push(point);
-      }
+      const cells = laneCells({ side, line }, shape);
       if (cells.length > 0) result.push({ side, line, cells });
     }
   }

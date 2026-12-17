@@ -6,7 +6,7 @@
  */
 
 export * from "./constants.ts";
-export * from "./types.ts";
+export type * from "./types.ts";
 export { act, newGame, start, tick, togglePause } from "./game.ts";
 export { OBSTACLE_SPECS, obstacleRect } from "./obstacles.ts";
 export type { ObstacleSpec } from "./obstacles.ts";

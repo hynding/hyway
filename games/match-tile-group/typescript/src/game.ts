@@ -8,7 +8,17 @@ import { findClearing, findMatchedCells, hasMatchingSwap } from "./matching.ts";
 import { resolveOptions } from "./options.ts";
 import { incomingTiles, refilled } from "./refill.ts";
 import type { Settling } from "./refill.ts";
-import type { GameEvent, GameState, Lane, Options, OverReason, Rng, Side, SwapResult, Tile } from "./types.ts";
+import type {
+  GameEvent,
+  GameState,
+  Lane,
+  Options,
+  OverReason,
+  Rng,
+  Side,
+  SwapResult,
+  Tile,
+} from "./types.ts";
 
 function playingState(tiles: Tile[], options: Required<Options>, random: Rng): GameState {
   return {
@@ -38,14 +48,22 @@ export function newGame(options: Options = {}, random: Rng = Math.random): GameS
 }
 
 /** A game on the given rows of tile kinds; the grid's size overrides the width and height options. */
-export function fromGrid(grid: readonly (readonly Tile[])[], options: Options = {}, random: Rng = Math.random): GameState {
+export function fromGrid(
+  grid: readonly (readonly Tile[])[],
+  options: Options = {},
+  random: Rng = Math.random,
+): GameState {
   const resolved = resolveOptions({ ...options, width: grid[0]?.length ?? 0, height: grid.length });
-  if (grid.some((row) => row.length !== resolved.width)) throw new RangeError("every row must have the same width");
+  if (grid.some((row) => row.length !== resolved.width)) {
+    throw new RangeError("every row must have the same width");
+  }
   return playingState(grid.flat(), resolved, random);
 }
 
 export function toGrid(state: GameState): Tile[][] {
-  return Array.from({ length: state.height }, (_, y) => state.tiles.slice(y * state.width, (y + 1) * state.width));
+  return Array.from({ length: state.height }, (_, y) =>
+    state.tiles.slice(y * state.width, (y + 1) * state.width),
+  );
 }
 
 /** The lanes that new tiles enter along, in the order of `state.incoming`. */
@@ -69,7 +87,12 @@ export function canSwap(state: GameState): boolean {
 }
 
 function isSwapAllowed(state: GameState, from: GridPoint, to: GridPoint): boolean {
-  return state.status === "playing" && isOnBoard(from, state) && isOnBoard(to, state) && isNeighbour(from, to);
+  return (
+    state.status === "playing" &&
+    isOnBoard(from, state) &&
+    isOnBoard(to, state) &&
+    isNeighbour(from, to)
+  );
 }
 
 interface Cascade {
@@ -97,7 +120,12 @@ function cascade(state: GameState, board: Board, random: Rng): Cascade {
     settling = refill;
     points += chainPoints;
   }
-  return { tiles: fullTiles(settling.board.tiles), incoming: [...settling.incoming], points, events };
+  return {
+    tiles: fullTiles(settling.board.tiles),
+    incoming: [...settling.incoming],
+    points,
+    events,
+  };
 }
 
 function overReason(state: GameState): OverReason | null {
@@ -110,7 +138,13 @@ function overReason(state: GameState): OverReason | null {
  * clears any chains that follow, then counts as a move. Any other swap (or one after the game is over)
  * is rejected and changes nothing.
  */
-export function swap(state: GameState, from: GridPoint, to: GridPoint, random: Rng = Math.random): SwapResult {
+// eslint-disable-next-line @typescript-eslint/max-params -- `state` stands in for Rust's `&mut self`; same parameters as GameState::swap
+export function swap(
+  state: GameState,
+  from: GridPoint,
+  to: GridPoint,
+  random: Rng = Math.random,
+): SwapResult {
   const rejected: SwapResult = { state, events: [{ type: "reject", from, to }] };
   if (!isSwapAllowed(state, from, to)) return rejected;
   const swapped: Board = { ...state, tiles: swappedTiles(state, from, to) };
@@ -128,5 +162,8 @@ export function swap(state: GameState, from: GridPoint, to: GridPoint, random: R
   const events: GameEvent[] = [{ type: "swap", from, to }, ...settled.events];
   const reason = overReason(moved);
   if (reason === null) return { state: moved, events };
-  return { state: { ...moved, status: "over", overReason: reason }, events: [...events, { type: "over", reason }] };
+  return {
+    state: { ...moved, status: "over", overReason: reason },
+    events: [...events, { type: "over", reason }],
+  };
 }

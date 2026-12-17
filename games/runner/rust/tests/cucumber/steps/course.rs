@@ -7,7 +7,13 @@ use crate::world::RunnerWorld;
 #[given(expr = "a {word} at {int}")]
 fn obstacle_at(world: &mut RunnerWorld, kind: String, x: i32) {
     let game = world.game_mut();
-    game.obstacles.push(Obstacle { id: game.next_id, kind: parse_obstacle_kind(&kind), x, defeated: false, ticks: 0 });
+    game.obstacles.push(Obstacle {
+        id: game.next_id,
+        kind: parse_obstacle_kind(&kind),
+        x,
+        defeated: false,
+        ticks: 0,
+    });
     game.next_id += 1;
 }
 
@@ -24,7 +30,12 @@ fn distance_should_be(world: &mut RunnerWorld, distance: i64) {
 #[then(expr = "the {word} should be defeated")]
 fn obstacle_defeated(world: &mut RunnerWorld, kind: String) {
     let wanted = parse_obstacle_kind(&kind);
-    let obstacle = world.game().obstacles.iter().find(|o| o.kind == wanted).unwrap_or_else(|| panic!("no {kind}"));
+    let obstacle = world
+        .game()
+        .obstacles
+        .iter()
+        .find(|o| o.kind == wanted)
+        .unwrap_or_else(|| panic!("no {kind}"));
     assert!(obstacle.defeated, "the {kind} is not defeated");
 }
 

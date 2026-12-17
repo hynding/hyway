@@ -34,9 +34,12 @@ Then("the moves left should be {string}", function (this: MatchTileGroupWorld, m
   assert.equal(formatMovesLeft(this.game.movesLeft), movesLeft);
 });
 
-Then("the box for a match size of {int} should be {int} by {int}", function (this: MatchTileGroupWorld, matchSize: number, short: number, long: number) {
-  assert.deepEqual(boxSize(matchSize), { short, long });
-});
+Then(
+  "the box for a match size of {int} should be {int} by {int}",
+  (matchSize: number, short: number, long: number) => {
+    assert.deepEqual(boxSize(matchSize), { short, long });
+  },
+);
 
 Then("a new game should fail with {string}", function (this: MatchTileGroupWorld, message: string) {
   assert.throws(() => newGame(this.options), { name: "RangeError", message });

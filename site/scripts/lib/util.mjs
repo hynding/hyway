@@ -15,13 +15,19 @@ const baseArg = baseFlag === -1 ? undefined : process.argv[baseFlag + 1];
 export const BASE = (baseArg ?? process.env.BASE ?? "/hyway/").replace(/\/?$/, "/");
 
 export const esc = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
 
 /** Escape text and turn `code` spans into <code>. */
 export const inlineCode = (value) => esc(value).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 export const slug = (value) =>
-  String(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 export const url = (path = "") => BASE + path.replace(/^\//, "");
 
@@ -61,4 +67,7 @@ export const words = (name) =>
     .toLowerCase()
     .split(" ");
 
-export const titleCase = (name) => words(name).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+export const titleCase = (name) =>
+  words(name)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");

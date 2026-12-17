@@ -1,101 +1,80 @@
-import { elementFactory } from '../elementFactory.js'
+import type { CanvasAsset } from "./CanvasAsset.js";
+import type { CanvasConfig } from "./CanvasConfig.js";
+import { drawCanvasAsset } from "./drawCanvasAsset.js";
 
-const DEFAULT_CONFIG = {
-    parentSelector: 'body',
-    selector: 'canvas',
-    width: 800,
-    height: 600,
-    context: '2d',
-}
+const DEFAULT_WIDTH = 800;
+const DEFAULT_HEIGHT = 600;
+
+const DEFAULT_CONFIG: CanvasConfig = {
+  parentSelector: "body",
+  selector: "canvas",
+  width: DEFAULT_WIDTH,
+  height: DEFAULT_HEIGHT,
+  context: "2d",
+};
+
+/** The element `selector` matches; throws a TypeError when none does. */
+const findElement = (selector: string): Element => {
+  const element = document.querySelector(selector);
+  if (element === null) {
+    throw new TypeError(`No element matches the selector "${selector}"`);
+  }
+  return element;
+};
+
+/** The canvas element `selector` matches; throws a TypeError when it is missing or not a canvas. */
+const findCanvas = (selector: string): HTMLCanvasElement => {
+  const element = findElement(selector);
+  if (!(element instanceof HTMLCanvasElement)) {
+    throw new TypeError(`The element "${selector}" is not a canvas`);
+  }
+  return element;
+};
+
+/** The configured canvas: the one `selector` matches, or a new one added to `parentSelector`. */
+const getCanvasElement = ({ selector, parentSelector }: CanvasConfig): HTMLCanvasElement => {
+  if (selector !== "") {
+    return findCanvas(selector);
+  }
+  if (parentSelector === "") {
+    throw new TypeError("Canvas could not be created");
+  }
+  const canvas = document.createElement("canvas");
+  findElement(parentSelector).append(canvas);
+  return canvas;
+};
+
+/** The canvas's context of the configured kind; throws a TypeError unless it is a 2D context. */
+const getContext = (canvas: HTMLCanvasElement, kind: string): CanvasRenderingContext2D => {
+  const context = kind === "2d" ? canvas.getContext("2d") : null;
+  if (context === null) {
+    throw new TypeError("Canvas context could not be created");
+  }
+  return context;
+};
+
+/** A sized canvas element and its 2D context, drawing lists of assets. */
 export class Canvas {
-    public container: HTMLCanvasElement
-    public context: CanvasRenderingContext2D
+  public container: HTMLCanvasElement;
+  public context: CanvasRenderingContext2D;
 
-    constructor(config = DEFAULT_CONFIG) {
-        if (config.selector) {
-            // this.container = elementFactory(config.selector).get() as HTMLCanvasElement
-            const canvas = elementFactory(config.selector, false)
-            canvas.attr('width', config.width.toString())
-            canvas.attr('height', config.height.toString())
-            this.container = canvas.get() as HTMLCanvasElement
-            this.container.width = config.width
-            this.container.height = config.height
-        } else if (config.parentSelector) {
-            const canvas = elementFactory('canvas', true)
-            this.container = canvas.get() as HTMLCanvasElement
-            this.container.width = config.width
-            this.container.height = config.height
-            elementFactory(config.parentSelector).add(canvas)
-        } else {
-            throw new Error('Canvas could not be created')
-        }
-        const context = this.container.getContext(config.context);
-        if (context instanceof CanvasRenderingContext2D) {
-            this.context = context;
-        } else {
-            throw new Error('Canvas context could not be created')
-        }
-    }
+  constructor(config: CanvasConfig = DEFAULT_CONFIG) {
+    this.container = getCanvasElement(config);
+    this.container.width = config.width;
+    this.container.height = config.height;
+    this.context = getContext(this.container, config.context);
+  }
 
-    clear() {
-        this.context.clearRect(0, 0, this.container.width, this.container.height)
-    }
+  /** Erases the whole canvas. */
+  clear(): void {
+    this.context.clearRect(0, 0, this.container.width, this.container.height);
+  }
 
-    // FIX: don't use 'any' type
-    render(assets: any[]) {
-        this.clear()
-        assets.forEach(asset => {
-            // check if asset is in viewport
-
-            // use switch statement to determine type of asset
-            switch (asset.type) {
-                case 'circle':
-                    this.context.beginPath()
-                    this.context.arc(asset.x, asset.y, asset.radius, 0, Math.PI * 2)
-                    this.context.fillStyle = asset.color
-                    this.context.fill()
-                    this.context.closePath()
-                    break
-                case 'rectangle':
-                    this.context.fillStyle = asset.color
-                    this.context.fillRect(asset.x, asset.y, asset.width, asset.height)
-                    break
-                case 'line':
-                    this.context.beginPath()
-                    this.context.moveTo(asset.x1, asset.y1)
-                    this.context.lineTo(asset.x2, asset.y2)
-                    this.context.strokeStyle = asset.color
-                    this.context.lineWidth = asset.width
-                    this.context.stroke()
-                    this.context.closePath()
-                    break
-                case 'polygon':
-                    this.context.beginPath()
-                    this.context.moveTo(asset.points[0].x, asset.points[0].y)
-                    asset.points.forEach((point: { x: number; y: number }) => {
-                        this.context.lineTo(point.x, point.y)
-                    })
-                    this.context.closePath()
-                    this.context.fillStyle = asset.color
-                    this.context.fill()
-                    this.context.strokeStyle = asset.strokeColor
-                    this.context.lineWidth = asset.strokeWidth
-                    this.context.stroke()
-                    break
-                case 'text':
-                    this.context.font = `${asset.size}px ${asset.font}`
-                    this.context.fillStyle = asset.color
-                    this.context.fillText(asset.text, asset.x, asset.y)
-                    break
-                case 'image':
-                    // should preload image
-                    const img = new Image()
-                    img.src = asset.src
-                    img.onload = () => {
-                        this.context.drawImage(img, asset.x, asset.y, asset.width, asset.height)
-                    }
-                    break
-            }
-        })
-    }
+  /** Erases the canvas, then draws `assets` in order. */
+  render(assets: readonly CanvasAsset[]): void {
+    this.clear();
+    assets.forEach((asset) => {
+      drawCanvasAsset(this.context, asset);
+    });
+  }
 }

@@ -29,7 +29,11 @@ pub const WAVE_PATTERNS: &[&[WaveEntry]] = &[
 
 /// The largest wave in `WAVE_PATTERNS`, and so the highest allowed max wave size.
 pub fn largest_wave_size() -> usize {
-    WAVE_PATTERNS.iter().map(|wave| wave.len()).max().unwrap_or(0)
+    WAVE_PATTERNS
+        .iter()
+        .map(|wave| wave.len())
+        .max()
+        .unwrap_or(0)
 }
 
 /// How far the wave reaches ahead of where it starts; the next gap is measured from there.

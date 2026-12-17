@@ -8,18 +8,28 @@ pub fn merged_line<T: Copy>(
     can_merge: impl Fn(&T, &T) -> bool,
     merge: impl Fn(&T, &T) -> T,
 ) -> Vec<MergedLineEntry<T>> {
-    let items: Vec<(usize, T)> = line.iter().enumerate().filter_map(|(i, v)| v.map(|v| (i, v))).collect();
+    let items: Vec<(usize, T)> = line
+        .iter()
+        .enumerate()
+        .filter_map(|(i, v)| v.map(|v| (i, v)))
+        .collect();
     let mut out = Vec::new();
     let mut i = 0;
     while i < items.len() {
         let (ai, a) = items[i];
         match items.get(i + 1) {
             Some(&(bi, b)) if can_merge(&a, &b) => {
-                out.push(MergedLineEntry { value: merge(&a, &b), sources: vec![ai, bi] });
+                out.push(MergedLineEntry {
+                    value: merge(&a, &b),
+                    sources: vec![ai, bi],
+                });
                 i += 2;
             }
             _ => {
-                out.push(MergedLineEntry { value: a, sources: vec![ai] });
+                out.push(MergedLineEntry {
+                    value: a,
+                    sources: vec![ai],
+                });
                 i += 1;
             }
         }

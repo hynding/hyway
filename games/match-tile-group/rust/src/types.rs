@@ -59,11 +59,27 @@ pub struct Drop {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
-    Swap { from: GridPoint, to: GridPoint },
-    Reject { from: GridPoint, to: GridPoint },
+    Swap {
+        from: GridPoint,
+        to: GridPoint,
+    },
+    Reject {
+        from: GridPoint,
+        to: GridPoint,
+    },
     /// `cells` are every cleared cell, exploded ones included, row by row.
-    Clear { cells: Vec<GridPoint>, exploded: Vec<Explosion>, chain: u32, points: u32 },
+    Clear {
+        cells: Vec<GridPoint>,
+        exploded: Vec<Explosion>,
+        chain: u32,
+        points: u32,
+    },
     /// `incoming` is each lane's next tile once this drop has landed.
-    Drop { drops: Vec<Drop>, incoming: Vec<Tile> },
-    Over { reason: OverReason },
+    Drop {
+        drops: Vec<Drop>,
+        incoming: Vec<Tile>,
+    },
+    Over {
+        reason: OverReason,
+    },
 }

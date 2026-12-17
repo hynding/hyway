@@ -51,7 +51,11 @@ fn score_should_be(world: &mut RunnerWorld, score: i64) {
 #[then(expr = "a new game should fail with {string}")]
 fn new_game_fails(world: &mut RunnerWorld, message: String) {
     let options = world.options;
-    let panic = catch_unwind(AssertUnwindSafe(|| GameState::new(options))).expect_err("the new game did not fail");
-    let text = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()));
+    let panic = catch_unwind(AssertUnwindSafe(|| GameState::new(options)))
+        .expect_err("the new game did not fail");
+    let text = panic
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| panic.downcast_ref::<&str>().map(ToString::to_string));
     assert_eq!(text.as_deref(), Some(message.as_str()));
 }

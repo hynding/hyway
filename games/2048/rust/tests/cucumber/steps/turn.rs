@@ -18,7 +18,11 @@ fn new_game(world: &Game2048World, seed: u64) -> GameState {
 fn start_new_game(world: &mut Game2048World, seed: u64) {
     let (state, events) = GameState::new(&mut SeededRng::new(seed), world.options, 0);
     world.state = Some(state);
-    world.last_result = Some(MoveResult { moved: true, score_gained: 0, events });
+    world.last_result = Some(MoveResult {
+        moved: true,
+        score_gained: 0,
+        events,
+    });
 }
 
 #[when(expr = "I start two new games with seed {int}")]
@@ -34,7 +38,9 @@ fn slide(world: &mut Game2048World, direction: String) {
 
 #[when(expr = "I move {string} with seed {int}")]
 fn move_with_seed(world: &mut Game2048World, direction: String, seed: u64) {
-    let result = world.game_mut().apply_move(parse_direction(&direction), &mut SeededRng::new(seed));
+    let result = world
+        .game_mut()
+        .apply_move(parse_direction(&direction), &mut SeededRng::new(seed));
     world.last_result = Some(result);
 }
 
@@ -55,10 +61,21 @@ fn score_gained(world: &mut Game2048World, score: u32) {
 
 #[then(expr = "the events should be {string}")]
 fn events_should_be(world: &mut Game2048World, names: String) {
-    assert_eq!(world.events().iter().map(event_name).collect::<Vec<_>>().join(","), names);
+    assert_eq!(
+        world
+            .events()
+            .iter()
+            .map(event_name)
+            .collect::<Vec<_>>()
+            .join(","),
+        names
+    );
 }
 
 #[then(expr = "the events should include {string}")]
 fn events_should_include(world: &mut Game2048World, name: String) {
-    assert!(world.events().iter().any(|e| event_name(e) == name), "no {name:?} event");
+    assert!(
+        world.events().iter().any(|e| event_name(e) == name),
+        "no {name:?} event"
+    );
 }

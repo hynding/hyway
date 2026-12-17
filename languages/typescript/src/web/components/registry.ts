@@ -1,29 +1,32 @@
-const map = new Map();
-const localNameMap = new Map();
+const templates = new Map<string, HTMLTemplateElement>();
+const localNames = new Map<string, string>();
 
+/** The templates `register` loads, by name, and the tag names they are defined under. */
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class, hyway/file-name-matches-export -- published as hyway/web/components/registry; becomes functions in 2.0
 export class Registry {
-    static useLocalName(localName: any, name: any) {
-        if (localNameMap.has(name)) {
-            throw new Error(`Custom template with name ${name} already exists`);
-        }
-        localNameMap.set(name, localName);
+  /** Defines the template `name` under the tag `localName`; throws when `name` already has one. */
+  static useLocalName(localName: string, name: string): void {
+    if (localNames.has(name)) {
+      throw new Error(`Custom template with name ${name} already exists`);
     }
+    localNames.set(name, localName);
+  }
 
-    static getLocalName(name: any) {
-        if (localNameMap.has(name)) {
-            return localNameMap.get(name);
-        }
-        return name;
-    }
+  /** The tag name the template `name` is defined under: its local name, or `name` itself. */
+  static getLocalName(name: string): string {
+    return localNames.get(name) ?? name;
+  }
 
-    static add(name: any, template: any) {
-        if (map.has(name)) {
-            throw new Error(`Template with name ${name} already exists`);
-        }
-        map.set(name, template);
+  /** Keeps `template` as `name`; throws when `name` is taken. */
+  static add(name: string, template: HTMLTemplateElement): void {
+    if (templates.has(name)) {
+      throw new Error(`Template with name ${name} already exists`);
     }
+    templates.set(name, template);
+  }
 
-    static lookup(name: any) {
-        return map.get(name);
-    }
+  /** The template kept as `name`, if there is one. */
+  static lookup(name: string): HTMLTemplateElement | undefined {
+    return templates.get(name);
+  }
 }

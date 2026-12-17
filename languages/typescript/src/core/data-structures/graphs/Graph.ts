@@ -1,7 +1,7 @@
 export class Graph<T> {
-    protected nodes: T[];
+  protected nodes: T[];
 
-    constructor(nodes: T[] = []) {
-        this.nodes = [...nodes];
-    }
+  constructor(nodes: T[] = []) {
+    this.nodes = [...nodes];
+  }
 }

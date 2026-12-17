@@ -13,7 +13,11 @@ fn items(text: &str) -> Vec<String> {
 #[when(expr = "I find the equal runs of at least {int} in {string}")]
 fn find(world: &mut CoreWorld, min_length: usize, text: String) {
     let runs = equal_runs(&items(&text), min_length);
-    world.text = runs.iter().map(|r| format!("{}:{}", r.start, r.length)).collect::<Vec<_>>().join(",");
+    world.text = runs
+        .iter()
+        .map(|r| format!("{}:{}", r.start, r.length))
+        .collect::<Vec<_>>()
+        .join(",");
 }
 
 #[then(expr = "the equal runs should be {string}")]
@@ -25,6 +29,9 @@ fn result(world: &mut CoreWorld, expected: String) {
 fn fails(_: &mut CoreWorld, min_length: usize, message: String) {
     let outcome = std::panic::catch_unwind(|| equal_runs(&["a"], min_length));
     let payload = outcome.expect_err("expected a panic");
-    let text = payload.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| payload.downcast_ref::<String>().cloned());
+    let text = payload
+        .downcast_ref::<&str>()
+        .map(ToString::to_string)
+        .or_else(|| payload.downcast_ref::<String>().cloned());
     assert_eq!(text.as_deref(), Some(message.as_str()));
 }

@@ -109,9 +109,17 @@ When("its version is set to {string}", function (version) {
   this.text = this.ecosystem.writeVersion(this.text, version);
 });
 
-When("the lockfile is updated for {string} in {string} at version {string}", function (name, packageDir, version) {
-  this.text = this.ecosystem.updateLockfile(this.text, { name, lockDir: this.lockDir, packageDir, version });
-});
+When(
+  "the lockfile is updated for {string} in {string} at version {string}",
+  function (name, packageDir, version) {
+    this.text = this.ecosystem.updateLockfile(this.text, {
+      name,
+      lockDir: this.lockDir,
+      packageDir,
+      version,
+    });
+  },
+);
 
 Then("the npm manifest's version should be {string}", function (expected) {
   assert.equal(ecosystems.npm.readVersion(this.text), expected);

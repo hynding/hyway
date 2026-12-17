@@ -1,0 +1,193 @@
+{
+  "languages/typescript/src/core/constants/measurements/length/index.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/constants/units/length.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/constants/units/mass.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/constants/units/time.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getAdjacentMathendArray.ts": {
+    "@typescript-eslint/max-params": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "hyway/no-boolean-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getEqualRuns.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getMergedLineArray.ts": {
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/arrays/getRandomIndexFromArray.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/graphs/DirectAcyclicGraph.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "no-console": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/grids/getSteppedPoint.ts": {
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/matrices/getExclusiveValueSetIndicesFromMatrix.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/matrices/getUniqueValueIndicesFromMatrix.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/data-structures/trees/getStringTreeFromArray.ts": {
+    "hyway/one-export-per-file": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/core/math/geometry/Coordinate.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/math/geometry/Direction.ts": {
+    "hyway/one-export-per-file": {
+      "count": 3
+    }
+  },
+  "languages/typescript/src/core/patterns/naming-conventions/NamingConvention.ts": {
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/core/patterns/serialization/yaml/YamlSerializer.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "@typescript-eslint/strict-boolean-expressions": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/node/generateIndexFiles.ts": {
+    "hyway/one-export-per-file": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/web/dom-helpers/abbreviations.ts": {
+    "@typescript-eslint/explicit-module-boundary-types": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "hyway/file-name-matches-export": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/web/dom-helpers/elementFactory.ts": {
+    "hyway/no-boolean-parameters": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/input/bindDirectionInput.ts": {
+    "hyway/one-export-per-file": {
+      "count": 2
+    }
+  },
+  "languages/typescript/src/web/renderers/DOMRenderer.ts": {
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/renderers/NodeRenderer.ts": {
+    "@typescript-eslint/no-unnecessary-type-parameters": {
+      "count": 1
+    },
+    "hyway/one-export-per-file": {
+      "count": 4
+    }
+  },
+  "languages/typescript/src/web/renderers/Renderer.ts": {
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 1
+    }
+  },
+  "languages/typescript/src/web/utilities/nodeToArray.ts": {
+    "hyway/one-export-per-file": {
+      "count": 1
+    }
+  }
+}

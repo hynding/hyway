@@ -1,4 +1,10 @@
-import type { Action, Attack, GameStatus, Movement, ObstacleKind } from "../typescript/src/types.ts";
+import type {
+  Action,
+  Attack,
+  GameStatus,
+  Movement,
+  ObstacleKind,
+} from "../typescript/src/types.ts";
 
 export type { Action, Attack, GameStatus, Movement, ObstacleKind };
 

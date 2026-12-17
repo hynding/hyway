@@ -8,7 +8,9 @@
         : matchMedia("(prefers-color-scheme: dark)").matches;
       var next = dark ? "light" : "dark";
       root.dataset.theme = next;
-      try { localStorage.setItem("hyway-theme", next); } catch (e) {}
+      try {
+        localStorage.setItem("hyway-theme", next);
+      } catch (e) {}
     });
   }
 

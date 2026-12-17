@@ -1,4 +1,4 @@
-import { isPointInGrid } from "hyway/core";
+import { getRequiredItem, isPointInGrid } from "hyway/core";
 import type { GridPoint } from "hyway/core";
 import type { Tile } from "./types.ts";
 
@@ -11,6 +11,11 @@ export interface Board {
 
 export function tileIndex(point: GridPoint, width: number): number {
   return point.y * width + point.x;
+}
+
+/** The tile at `point`, or null for a cleared cell; throws a RangeError off the board. */
+export function getTile(board: Board, point: GridPoint): Tile | null {
+  return getRequiredItem(board.tiles, tileIndex(point, board.width));
 }
 
 export function isOnBoard(point: GridPoint, board: Pick<Board, "width" | "height">): boolean {
@@ -26,7 +31,7 @@ export function swappedTiles(board: Board, a: GridPoint, b: GridPoint): (Tile | 
   const tiles = [...board.tiles];
   const i = tileIndex(a, board.width);
   const j = tileIndex(b, board.width);
-  [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  [tiles[i], tiles[j]] = [getRequiredItem(tiles, j), getRequiredItem(tiles, i)];
   return tiles;
 }
 
