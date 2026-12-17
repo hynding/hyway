@@ -1,5 +1,5 @@
-export * from './JsonArray.js'
-export * from './JsonObject.js'
-export * from './JsonOptions.js'
-export * from './JsonValue.js'
-export * from './ReadonlyJsonValue.js'
+export type * from "./JsonArray.js";
+export type * from "./JsonObject.js";
+export type * from "./JsonOptions.js";
+export type * from "./JsonValue.js";
+export type * from "./ReadonlyJsonValue.js";

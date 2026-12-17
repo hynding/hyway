@@ -8,4 +8,4 @@ export type ReadonlyJsonValue =
   | number
   | string
   | readonly ReadonlyJsonValue[]
-  | { readonly [key: string]: ReadonlyJsonValue }
+  | { readonly [key: string]: ReadonlyJsonValue };
