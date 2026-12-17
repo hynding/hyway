@@ -2,6 +2,7 @@ import { assetUrl } from "./assets.ts";
 import type { ObstacleKind } from "./engine.ts";
 import { OBSTACLE_SHEETS } from "./sprites.ts";
 import type { SpriteSheet } from "./sprites.ts";
+import { toPercent } from "./toPercent.ts";
 
 /** One card of the start screen: an obstacle, the key that gets past it, and what that key does to it. */
 export interface GuideEntry {
@@ -26,7 +27,7 @@ export function thumbnailStyle(sheet: SpriteSheet): Partial<CSSStyleDeclaration>
   return {
     aspectRatio: `${sheet.drawWidth} / ${visibleHeight}`,
     backgroundImage: `url("${assetUrl(sheet.image)}")`,
-    backgroundSize: `${sheet.frameCount * 100}% ${(sheet.drawHeight / visibleHeight) * 100}%`,
+    backgroundSize: `${toPercent(sheet.frameCount)} ${toPercent(sheet.drawHeight / visibleHeight)}`,
     backgroundPosition: "0 100%",
   };
 }

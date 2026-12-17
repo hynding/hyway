@@ -16,7 +16,11 @@ export function renderMarkdown(source, fromDir = "") {
       },
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens);
-        const target = external.test(href) ? href : (href.endsWith("/") ? treeUrl(resolveRepo(href)) : sourceUrl(resolveRepo(href)));
+        const target = external.test(href)
+          ? href
+          : href.endsWith("/")
+            ? treeUrl(resolveRepo(href))
+            : sourceUrl(resolveRepo(href));
         return `<a href="${esc(target)}"${title ? ` title="${esc(title)}"` : ""}>${text}</a>`;
       },
       image({ href, title, text }) {

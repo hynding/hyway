@@ -75,9 +75,19 @@ pub enum Event {
     Jump,
     Land,
     Slide,
-    Shoot { projectile_id: u32 },
+    Shoot {
+        projectile_id: u32,
+    },
     Kick,
-    Defeat { obstacle_id: u32, kind: ObstacleKind },
-    Spawn { obstacle_id: u32, kind: ObstacleKind },
-    Die { cause: ObstacleKind },
+    Defeat {
+        obstacle_id: u32,
+        kind: ObstacleKind,
+    },
+    Spawn {
+        obstacle_id: u32,
+        kind: ObstacleKind,
+    },
+    Die {
+        cause: ObstacleKind,
+    },
 }

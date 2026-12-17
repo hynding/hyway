@@ -1,9 +1,18 @@
-import { newGame, setDirection, tick, tickIntervalMs, togglePause } from "../typescript/src/index.ts";
-import type { GameState } from "../typescript/src/index.ts";
+import {
+  newGame,
+  setDirection,
+  tick,
+  tickIntervalMs,
+  togglePause,
+} from "../typescript/src/index.ts";
+import type { GameState, Options } from "../typescript/src/index.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH } from "./constants.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
-export function createTypeScriptEngine(width = 20, height = 20, wrap = false): Engine {
-  const create = () => newGame(Math.random, { width, height, wrap }).state;
+/** Wraps the TypeScript game as an Engine, on the shared board size unless `options` say otherwise. */
+export function createTypeScriptEngine(options: Options = {}): Engine {
+  const create = () =>
+    newGame(Math.random, { width: BOARD_WIDTH, height: BOARD_HEIGHT, ...options }).state;
   let state: GameState = create();
   return {
     snapshot: (): Snapshot => ({
@@ -18,9 +27,9 @@ export function createTypeScriptEngine(width = 20, height = 20, wrap = false): E
     }),
     setDirection(direction) {
       const next = setDirection(state, direction);
-      const accepted = next !== state;
+      const isAccepted = next !== state;
       state = next;
-      return accepted;
+      return isAccepted;
     },
     togglePause() {
       state = togglePause(state);

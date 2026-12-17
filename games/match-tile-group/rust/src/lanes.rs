@@ -1,3 +1,9 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    reason = "board sides are at most MAX_BOARD_LENGTH"
+)]
+
 use hyway_core::data_structures::grids::GridPoint;
 
 use crate::constants::SIDES;
@@ -23,13 +29,26 @@ pub fn cell_side(point: GridPoint, options: &Options) -> Side {
 }
 
 /// The cell `index` steps in from a lane's edge; negative indices are outside the board.
+#[must_use]
 pub fn lane_point(lane: &Lane, index: i32, options: &Options) -> GridPoint {
-    let line = lane.line as i32;
+    let line_position = lane.line as i32;
     match lane.side {
-        Side::Top => GridPoint { x: line, y: index },
-        Side::Bottom => GridPoint { x: line, y: options.height as i32 - 1 - index },
-        Side::Left => GridPoint { x: index, y: line },
-        Side::Right => GridPoint { x: options.width as i32 - 1 - index, y: line },
+        Side::Top => GridPoint {
+            x: line_position,
+            y: index,
+        },
+        Side::Bottom => GridPoint {
+            x: line_position,
+            y: options.height as i32 - 1 - index,
+        },
+        Side::Left => GridPoint {
+            x: index,
+            y: line_position,
+        },
+        Side::Right => GridPoint {
+            x: options.width as i32 - 1 - index,
+            y: line_position,
+        },
     }
 }
 
@@ -40,10 +59,22 @@ fn is_vertical(side: Side) -> bool {
 /// Every non-empty lane, by side in `SIDES` order, then by line.
 pub fn board_lanes(options: &Options) -> Vec<Lane> {
     let mut lanes = Vec::new();
-    for side in SIDES.iter().copied().filter(|side| options.sides.contains(side)) {
-        let (line_count, depth) = if is_vertical(side) { (options.width, options.height) } else { (options.height, options.width) };
+    for side in SIDES
+        .iter()
+        .copied()
+        .filter(|side| options.sides.contains(side))
+    {
+        let (line_count, depth) = if is_vertical(side) {
+            (options.width, options.height)
+        } else {
+            (options.height, options.width)
+        };
         for line in 0..line_count {
-            let mut lane = Lane { side, line, cells: Vec::new() };
+            let mut lane = Lane {
+                side,
+                line,
+                cells: Vec::new(),
+            };
             lane.cells = (0..depth as i32)
                 .map(|index| lane_point(&lane, index, options))
                 .filter(|&point| cell_side(point, options) == side)

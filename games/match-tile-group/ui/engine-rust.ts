@@ -1,3 +1,4 @@
+import { getRequiredItem } from "hyway/core";
 import type { Engine, GameEvent, GameStatus, OverReason, Side, Snapshot } from "./engine.ts";
 
 /** Shape of the wasm-bindgen `MatchTileGroupGame` class (see `rust/src/wasm.rs`). */
@@ -27,16 +28,23 @@ function toSnapshot(game: RustGame): Snapshot {
     tileKinds: game.tile_kinds(),
     tiles: [...game.tiles()],
     cellSides: game.cell_sides().split(",") as Side[],
-    incoming: [...game.incoming()].map((tile, i) => ({ side: laneSides[i], line: laneLines[i], tile })),
+    incoming: [...game.incoming()].map((tile, i) => ({
+      side: getRequiredItem(laneSides, i),
+      line: getRequiredItem(laneLines, i),
+      tile,
+    })),
     score: game.score(),
     movesLeft: game.moves_left() ?? null,
     status: game.status() as GameStatus,
-    overReason: (game.over_reason() || null) as OverReason | null,
+    overReason: game.over_reason() === "" ? null : (game.over_reason() as OverReason),
   };
 }
 
 /** `toQuery` writes options as the query string the wasm game reads. */
-export function createRustEngine(game: RustGame, toQuery: (options: Parameters<Engine["restart"]>[0]) => string): Engine {
+export function createRustEngine(
+  game: RustGame,
+  toQuery: (options: Parameters<Engine["restart"]>[0]) => string,
+): Engine {
   let snapshot = toSnapshot(game);
   return {
     snapshot: () => snapshot,

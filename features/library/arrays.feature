@@ -1,6 +1,47 @@
 @typescript
 Feature: Arrays
 
+    Scenario Outline: a required item is the item at an index inside the array
+        When I get the required item at <index> of "a,b,c"
+        Then the required item should be "<item>"
+
+        Examples:
+            | index | item |
+            | 0     | a    |
+            | 2     | c    |
+
+    Scenario Outline: a required item at an index outside the array fails
+        Then getting the required item at <index> of "a,b,c" should fail with "<message>"
+
+        Examples:
+            | index | message                                   |
+            | 3     | index 3 is outside an array of 3 items    |
+            | -1    | index -1 is outside an array of 3 items   |
+            | 1.5   | index 1.5 is outside an array of 3 items  |
+
+    Scenario Outline: required items are the items of a record inside the array
+        Given the items "a,b,c,d"
+        When I get <count> required items from <start>
+        Then the required items should be "<items>"
+
+        Examples:
+            | start | count | items |
+            | 0     | 2     | a,b   |
+            | 2     | 2     | c,d   |
+            | 1     | 0     |       |
+
+    Scenario Outline: required items outside the array fail
+        Given the items "a,b,c,d"
+        Then getting <count> required items from <start> should fail with "<message>"
+
+        Examples:
+            | start | count | message                                            |
+            | 3     | 2     | 2 items from index 3 are outside an array of 4 items |
+            | -1    | 2     | 2 items from index -1 are outside an array of 4 items |
+            | 0.5   | 2     | 2 items from index 0.5 are outside an array of 4 items |
+            | 0     | 1.5   | 1.5 items from index 0 are outside an array of 4 items |
+            | 0     | -1    | -1 items from index 0 are outside an array of 4 items |
+
     Scenario: adjacent mathends
         Given the following array
             | 0 | 2 | 0 | 2 |
@@ -9,6 +50,49 @@ Feature: Arrays
         When I request the adjacent mathends to the right
         Then I should get the following array
             | 0 | 0 | 0 | 4 |
+
+    Scenario Outline: adjacent mathends by default slide to the start and double each pair
+        When I request the default adjacent mathends of "<values>"
+        Then the mathends should be "<result>"
+
+        Examples:
+            | values  | result  |
+            | 2,2,2,2 | 4,4,0,0 |
+            | 0,2,0,2 | 4,0,0,0 |
+            | 2,4,0,4 | 2,8,0,0 |
+            | 2,2,2,0 | 4,2,0,0 |
+
+    Scenario Outline: a random index picks from every item, or from the items equal to a value
+        When I pick a random index <of> "<items>" with a fixed random of <random>
+        Then the random index should be "<index>"
+
+        Examples:
+            | of         | items   | random | index |
+            | of         | a,b,c   | 0.5    | 1     |
+            | of         | a,b,c   | 0.99   | 2     |
+            | of         |         | 0.5    | none  |
+            | of "b" in  | b,a,b,c | 0.5    | 2     |
+            | of "b" in  | b,a,b,c | 0      | 0     |
+            | of "d" in  | b,a,b,c | 0.5    | none  |
+
+    Scenario Outline: flattening an array goes as deep as the depth, or all the way when it is negative
+        When I flatten '<array>' to depth <depth>
+        Then the array should be '<result>'
+
+        Examples:
+            | array           | depth | result          |
+            | [1,[2,[3,[4]]]] | 0     | [1,2,[3,[4]]]   |
+            | [1,[2,[3,[4]]]] | 1     | [1,2,3,[4]]     |
+            | [1,[2,[3,[4]]]] | -1    | [1,2,3,4]       |
+
+    Scenario Outline: splitting text makes pieces of at most the given length
+        When I split the text "<text>" into pieces of <length>
+        Then the array should be '<result>'
+
+        Examples:
+            | text  | length | result             |
+            | abc   | 1      | ["a","b","c"]      |
+            | abcde | 2      | ["ab","cd","e"]    |
 
     # Scenario: reducing unique grouped sets A
     #     Given the following set of arrays

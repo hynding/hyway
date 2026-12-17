@@ -4,24 +4,41 @@ import { badge, breadcrumbs, pageHeader } from "./layout.mjs";
 import { distDir, esc, inlineCode, read, repoRoot, treeUrl, url, walk } from "./util.mjs";
 
 const GAMES_DIR = join(repoRoot, "games");
-const GAME_NAMES = { 2048: "2048", snake: "Snake", runner: "Runner", "match-tile-group": "Match tile group" };
+const GAME_NAMES = {
+  2048: "2048",
+  snake: "Snake",
+  runner: "Runner",
+  "match-tile-group": "Match tile group",
+};
 /**
  * Games whose page is wider than tall: their frame spans the page at this aspect ratio instead of
  * sharing a column. Match tile group's page puts its settings form beside the board.
  */
 const WIDE_GAME_ASPECTS = { runner: "12 / 5", "match-tile-group": "3 / 2" };
 
-const loc = (dir) => walk(dir, (f) => /\.(ts|rs)$/.test(f) && !/\.test\./.test(f) && !f.includes("/dist/")).reduce((n, f) => n + read(f).split("\n").length, 0);
+const loc = (dir) =>
+  walk(dir, (f) => /\.(ts|rs)$/.test(f) && !/\.test\./.test(f) && !f.includes("/dist/")).reduce(
+    (n, f) => n + read(f).split("\n").length,
+    0,
+  );
 
 function docComment(game) {
   const rust = join(GAMES_DIR, game, "rust/src/lib.rs");
   if (existsSync(rust)) {
-    const lines = read(rust).split("\n").filter((l) => l.startsWith("//!")).map((l) => l.replace(/^\/\/! ?/, ""));
+    const lines = read(rust)
+      .split("\n")
+      .filter((l) => l.startsWith("//!"))
+      .map((l) => l.replace(/^\/\/! ?/, ""));
     if (lines.length) return lines.join(" ").trim();
   }
   const ts = join(GAMES_DIR, game, "typescript/src/index.ts");
   const m = existsSync(ts) && read(ts).match(/^\/\*\*([\s\S]*?)\*\//);
-  return m ? m[1].replace(/^\s*\* ?/gm, "").replace(/\s+/g, " ").trim() : "";
+  return m
+    ? m[1]
+        .replace(/^\s*\* ?/gm, "")
+        .replace(/\s+/g, " ")
+        .trim()
+    : "";
 }
 
 export function collectGames() {
@@ -35,7 +52,9 @@ export function collectGames() {
         .map((r) => ({
           id: r.name,
           label: r.name === "dom-canvas" ? "Canvas" : "DOM elements",
-          engines: ["typescript", "rust"].filter((e) => existsSync(join(ui, "dist", r.name, `${e}.js`))),
+          engines: ["typescript", "rust"].filter((e) =>
+            existsSync(join(ui, "dist", r.name, `${e}.js`)),
+          ),
         }));
       return {
         id: d.name,
@@ -96,7 +115,10 @@ ${
     <div class="engine-switch" role="group" aria-label="Choose renderer and engine">
 ${game.renderers
   .flatMap((r) => r.engines.map((e) => ({ r, e })))
-  .map(({ r, e }, i) => `      <button class="button button--ghost" type="button" data-play-src="${src(r, e)}" aria-pressed="${i === 0}">${esc(r.label)} · ${e === "rust" ? "Rust (wasm)" : "TypeScript"}</button>`)
+  .map(
+    ({ r, e }, i) =>
+      `      <button class="button button--ghost" type="button" data-play-src="${src(r, e)}" aria-pressed="${i === 0}">${esc(r.label)} · ${e === "rust" ? "Rust (wasm)" : "TypeScript"}</button>`,
+  )
   .join("\n")}
     </div>
     <iframe class="play-frame${game.wideAspect ? " play-frame--wide" : ""}"${game.wideAspect ? ` style="aspect-ratio: ${game.wideAspect}"` : ""} data-play-frame title="${esc(game.name)}" src="${src(first, engines[0])}"></iframe>

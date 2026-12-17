@@ -1,7 +1,20 @@
-import { BOARD_COLOUR, BORDER_COLOUR, BORDER_SHADOW, BURST_COLOUR, BURST_FILL, CELL_COLOUR, GLOW_COLOUR, SIDE_COLOURS, assetUrl, tileImage } from "../assets.ts";
-import type { SceneRenderer } from "../scene.ts";
-import { outward } from "../layout.ts";
-import type { Scene, Segment, TileSprite } from "../scene.ts";
+import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
+import {
+  BOARD_COLOUR,
+  BORDER_COLOUR,
+  BORDER_SHADOW,
+  BURST_COLOUR,
+  BURST_FILL,
+  CELL_COLOUR,
+  GLOW_COLOUR,
+  SIDE_COLOURS,
+  assetUrl,
+  greyFilter,
+  tileImage,
+} from "../assets.ts";
+import type { SceneRenderer } from "../scene-types.ts";
+import { HALF_CELL, outward } from "../layout.ts";
+import type { Scene, Segment, TileSprite } from "../scene-types.ts";
 
 const CELL_INSET = 0.04;
 const CELL_RADIUS = 0.14;
@@ -12,6 +25,10 @@ const MARK_WIDTH = 0.06;
 const GLOW_BLUR = 0.5;
 const POPUP_FONT = 0.5;
 const BURST_WIDTH = 0.08;
+/** Dash and gap lengths of the cursor's outline, in cells. */
+const CURSOR_DASH_LENGTH = 0.12;
+const CURSOR_GAP_LENGTH = 0.08;
+const CURSOR_DASH = [CURSOR_DASH_LENGTH, CURSOR_GAP_LENGTH];
 
 const images = new Map<string, HTMLImageElement>();
 /** Loads once; returns null until the image can be drawn (the next frame will try again). */
@@ -49,13 +66,25 @@ function drawBoard(ctx: CanvasRenderingContext2D, scene: Scene): void {
   const { board } = scene;
   ctx.fillStyle = BOARD_COLOUR;
   ctx.beginPath();
-  ctx.roundRect(board.x - EDGE_OFFSET, board.y - EDGE_OFFSET, board.width + 2 * EDGE_OFFSET, board.height + 2 * EDGE_OFFSET, CELL_RADIUS * 2);
+  ctx.roundRect(
+    board.x - EDGE_OFFSET,
+    board.y - EDGE_OFFSET,
+    board.width + 2 * EDGE_OFFSET,
+    board.height + 2 * EDGE_OFFSET,
+    CELL_RADIUS * 2,
+  );
   ctx.fill();
   ctx.fillStyle = CELL_COLOUR;
   ctx.beginPath();
   for (let y = 0; y < board.height; y++) {
     for (let x = 0; x < board.width; x++) {
-      ctx.roundRect(board.x + x + CELL_INSET, board.y + y + CELL_INSET, 1 - 2 * CELL_INSET, 1 - 2 * CELL_INSET, CELL_RADIUS);
+      ctx.roundRect(
+        board.x + x + CELL_INSET,
+        board.y + y + CELL_INSET,
+        1 - 2 * CELL_INSET,
+        1 - 2 * CELL_INSET,
+        CELL_RADIUS,
+      );
     }
   }
   ctx.fill();
@@ -69,7 +98,9 @@ function drawEdges(ctx: CanvasRenderingContext2D, scene: Scene): void {
     const step = outward(edge.side);
     const [dx, dy] = [step.x * EDGE_OFFSET, step.y * EDGE_OFFSET];
     ctx.strokeStyle = SIDE_COLOURS[edge.side];
-    strokeSegments(ctx, [{ x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy }]);
+    strokeSegments(ctx, [
+      { x1: edge.x1 + dx, y1: edge.y1 + dy, x2: edge.x2 + dx, y2: edge.y2 + dy },
+    ]);
   }
 }
 
@@ -95,19 +126,40 @@ function drawSprite(ctx: CanvasRenderingContext2D, sprite: TileSprite): void {
     ctx.shadowColor = GLOW_COLOUR;
     ctx.shadowBlur = GLOW_BLUR * sprite.glow * ctx.getTransform().a;
   }
-  if (sprite.grey > 0) ctx.filter = `grayscale(${sprite.grey}) brightness(${1 - 0.35 * sprite.grey})`;
+  if (sprite.grey > 0) {
+    ctx.filter = greyFilter(sprite.grey);
+  }
   ctx.drawImage(img, -sprite.scale / 2, -sprite.scale / 2, sprite.scale, sprite.scale);
   ctx.restore();
 }
 
-function drawMark(ctx: CanvasRenderingContext2D, centre: { x: number; y: number } | null, colour: string, dash: number[]): void {
+/** How a cell mark is outlined. */
+interface MarkStyle {
+  colour: string;
+  dash: number[];
+}
+
+const CURSOR_MARK: MarkStyle = { colour: BORDER_COLOUR, dash: CURSOR_DASH };
+const SELECTED_MARK: MarkStyle = { colour: GLOW_COLOUR, dash: [] };
+
+function drawMark(
+  ctx: CanvasRenderingContext2D,
+  centre: { x: number; y: number } | null,
+  style: MarkStyle,
+): void {
   if (!centre) return;
   ctx.save();
-  ctx.strokeStyle = colour;
+  ctx.strokeStyle = style.colour;
   ctx.lineWidth = MARK_WIDTH;
-  ctx.setLineDash(dash);
+  ctx.setLineDash(style.dash);
   ctx.beginPath();
-  ctx.roundRect(centre.x - 0.5 + CELL_INSET, centre.y - 0.5 + CELL_INSET, 1 - 2 * CELL_INSET, 1 - 2 * CELL_INSET, CELL_RADIUS);
+  ctx.roundRect(
+    centre.x - HALF_CELL + CELL_INSET,
+    centre.y - HALF_CELL + CELL_INSET,
+    1 - 2 * CELL_INSET,
+    1 - 2 * CELL_INSET,
+    CELL_RADIUS,
+  );
   ctx.stroke();
   ctx.restore();
 }
@@ -144,7 +196,7 @@ function drawPopups(ctx: CanvasRenderingContext2D, scene: Scene): void {
 
 /** Draws each scene on a canvas in view units (one unit per cell), scaled to the canvas size. */
 export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
-  const ctx = canvas.getContext("2d")!;
+  const ctx = getCanvasContext(canvas);
   return {
     render(scene) {
       const unit = fitToDisplay(canvas, scene);
@@ -153,12 +205,16 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): SceneRenderer {
       ctx.setTransform(unit, 0, 0, unit, 0, 0);
       drawBoard(ctx, scene);
       drawEdges(ctx, scene);
-      scene.incoming.forEach((sprite) => drawSprite(ctx, sprite));
-      scene.tiles.forEach((sprite) => drawSprite(ctx, sprite));
+      scene.incoming.forEach((sprite) => {
+        drawSprite(ctx, sprite);
+      });
+      scene.tiles.forEach((sprite) => {
+        drawSprite(ctx, sprite);
+      });
       drawBursts(ctx, scene);
       drawBorders(ctx, scene.borders);
-      drawMark(ctx, scene.cursor, BORDER_COLOUR, [0.12, 0.08]);
-      drawMark(ctx, scene.selected, GLOW_COLOUR, []);
+      drawMark(ctx, scene.cursor, CURSOR_MARK);
+      drawMark(ctx, scene.selected, SELECTED_MARK);
       drawPopups(ctx, scene);
     },
   };

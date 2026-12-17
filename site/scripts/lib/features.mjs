@@ -9,8 +9,9 @@ const FEATURES_DIR = join(repoRoot, "features");
 
 /** Every TypeScript cucumber suite: the library, plus each game that has a cucumber config. */
 function typeScriptSuiteDirs() {
-  const gameSuites = walk(join(repoRoot, "games"), (f) => f.endsWith("/typescript/cucumber.yaml"))
-    .map((file) => dirname(file));
+  const gameSuites = walk(join(repoRoot, "games"), (f) =>
+    f.endsWith("/typescript/cucumber.yaml"),
+  ).map((file) => dirname(file));
   return [join(repoRoot, "languages/typescript"), ...gameSuites];
 }
 
@@ -18,10 +19,16 @@ function typeScriptSuiteDirs() {
 function runCucumber(suiteDir) {
   const out = join(mkdtempSync(join(tmpdir(), "hyway-cucumber-")), "report.json");
   try {
-    execFileSync("npx", ["cucumber-js", "--format", `json:${out}`], { cwd: suiteDir, stdio: "pipe" });
+    execFileSync("npx", ["cucumber-js", "--format", `json:${out}`], {
+      cwd: suiteDir,
+      stdio: "pipe",
+    });
   } catch (error) {
     // A failing scenario still produces a report; surface it on the site instead of aborting.
-    console.warn(`cucumber-js reported failures in ${repoRel(suiteDir)}:\n` + (error.stdout?.toString() ?? "").split("\n").slice(-12).join("\n"));
+    console.warn(
+      `cucumber-js reported failures in ${repoRel(suiteDir)}:\n` +
+        (error.stdout?.toString() ?? "").split("\n").slice(-12).join("\n"),
+    );
   }
   return existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : [];
 }
@@ -35,16 +42,27 @@ function parseGherkin(text, uri) {
   for (const raw of text.split("\n")) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
-    if (line.startsWith("@")) { tags = line.split(/\s+/).map((t) => ({ name: t })); continue; }
+    if (line.startsWith("@")) {
+      tags = line.split(/\s+/).map((t) => ({ name: t }));
+      continue;
+    }
     const kw = line.match(/^(Feature|Scenario Outline|Scenario|Background):\s*(.*)$/);
     if (kw) {
-      if (kw[1] === "Feature") { feature.name = kw[2]; feature.tags = tags; }
-      else { current = { keyword: kw[1], name: kw[2], tags, steps: [] }; feature.elements.push(current); }
+      if (kw[1] === "Feature") {
+        feature.name = kw[2];
+        feature.tags = tags;
+      } else {
+        current = { keyword: kw[1], name: kw[2], tags, steps: [] };
+        feature.elements.push(current);
+      }
       tags = [];
       continue;
     }
     const step = line.match(/^(Given|When|Then|And|But)\s+(.*)$/);
-    if (step && current) { current.steps.push({ keyword: step[1] + " ", name: step[2], result: { status: "unrun" } }); continue; }
+    if (step && current) {
+      current.steps.push({ keyword: step[1] + " ", name: step[2], result: { status: "unrun" } });
+      continue;
+    }
     if (!current) desc.push(line);
   }
   feature.description = desc.join(" ");
@@ -67,18 +85,20 @@ export function collectFeatures() {
     const uri = repoRel(file);
     const ran = byUri.get(uri);
     const feature = ran ?? parseGherkin(read(file), uri);
-    const scenarios = (feature.elements ?? []).filter((e) => e.type !== "background").map((el) => ({
-      name: el.name,
-      tags: (el.tags ?? []).map((t) => t.name),
-      steps: el.steps.map((s) => ({
-        keyword: s.keyword.trim(),
-        name: s.name,
-        status: s.result?.status ?? "undefined",
-        duration: s.result?.duration ?? 0,
-        error: s.result?.error_message,
-      })),
-      status: scenarioStatus(el),
-    }));
+    const scenarios = (feature.elements ?? [])
+      .filter((e) => e.type !== "background")
+      .map((el) => ({
+        name: el.name,
+        tags: (el.tags ?? []).map((t) => t.name),
+        steps: el.steps.map((s) => ({
+          keyword: s.keyword.trim(),
+          name: s.name,
+          status: s.result?.status ?? "undefined",
+          duration: s.result?.duration ?? 0,
+          error: s.result?.error_message,
+        })),
+        status: scenarioStatus(el),
+      }));
     const tags = (feature.tags ?? []).map((t) => t.name);
     features.push({
       id: slug(feature.name),
@@ -107,11 +127,20 @@ export function featureStats(features) {
 }
 
 const tone = { passed: "success", failed: "danger", unrun: "neutral", pending: "warning" };
-const statusLabel = { passed: "Passed", failed: "Failed", unrun: "Runs in Rust", pending: "Pending" };
+const statusLabel = {
+  passed: "Passed",
+  failed: "Failed",
+  unrun: "Runs in Rust",
+  pending: "Pending",
+};
 const ms = (ns) => (ns ? `${(ns / 1e6).toFixed(ns < 1e7 ? 2 : 0)} ms` : "");
-const stepsHtml = (steps) => `<ol class="steps">${steps
-  .map((s) => `<li><span class="status status--${esc(s.status)}" title="${esc(s.status)}"></span><span class="kw">${esc(s.keyword)}</span><span>${esc(s.name)}</span><span class="dur">${ms(s.duration)}</span></li>${s.error ? `<li><pre class="err">${esc(s.error)}</pre></li>` : ""}`)
-  .join("")}</ol>`;
+const stepsHtml = (steps) =>
+  `<ol class="steps">${steps
+    .map(
+      (s) =>
+        `<li><span class="status status--${esc(s.status)}" title="${esc(s.status)}"></span><span class="kw">${esc(s.keyword)}</span><span>${esc(s.name)}</span><span class="dur">${ms(s.duration)}</span></li>${s.error ? `<li><pre class="err">${esc(s.error)}</pre></li>` : ""}`,
+    )
+    .join("")}</ol>`;
 
 export function featuresPage(features) {
   const stats = featureStats(features);
@@ -139,7 +168,9 @@ export function featuresPage(features) {
     ${f.description ? `<p>${esc(f.description)}</p>` : ""}
     ${f.scenarios
       .map(
-        (s) => `<details class="scenario" data-filter-item data-status="${s.status}"${s.status === "failed" ? " open" : ""}>
+        (
+          s,
+        ) => `<details class="scenario" data-filter-item data-status="${s.status}"${s.status === "failed" ? " open" : ""}>
       <summary><span class="status status--${s.status}"></span><span class="scenario__name">${esc(s.name)}</span>${badge(statusLabel[s.status], tone[s.status])}</summary>
       ${stepsHtml(s.steps)}
     </details>`,
@@ -171,5 +202,10 @@ ${pageHeader({
   <button class="button button--ghost" type="button" data-filter-status="unrun" aria-pressed="false">Rust-only</button>
 </div>
 ${cards}`;
-  return { title: "Features", description: "Cucumber results for every hyway feature.", active: "features", body };
+  return {
+    title: "Features",
+    description: "Cucumber results for every hyway feature.",
+    active: "features",
+    body,
+  };
 }

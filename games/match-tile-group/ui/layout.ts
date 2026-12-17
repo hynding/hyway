@@ -1,5 +1,6 @@
+import { getRequiredItem } from "hyway/core";
 import { lanePoint } from "../typescript/src/lanes.ts";
-import type { GridPoint, Side } from "./engine.ts";
+import type { GridPoint, Side, Snapshot } from "./engine.ts";
 
 /** Cells of space around the board, where each side's next tiles wait. */
 export const MARGIN_CELLS = 1;
@@ -19,9 +20,18 @@ export function viewSize(width: number, height: number): ViewSize {
   return { columns: width + 2 * MARGIN_CELLS, rows: height + 2 * MARGIN_CELLS };
 }
 
+/** Half a cell, in view units: the distance from a cell's centre to its edges. */
+export const HALF_CELL = 0.5;
+
+/** The top-left corner of a cell (which may be outside the board) in view units. */
+export function cellCorner(point: ViewPoint): ViewPoint {
+  return { x: point.x + MARGIN_CELLS, y: point.y + MARGIN_CELLS };
+}
+
 /** The centre of a cell (which may be outside the board) in view units. */
 export function cellCentre(point: ViewPoint): ViewPoint {
-  return { x: point.x + MARGIN_CELLS + 0.5, y: point.y + MARGIN_CELLS + 0.5 };
+  const corner = cellCorner(point);
+  return { x: corner.x + HALF_CELL, y: corner.y + HALF_CELL };
 }
 
 /** The cell under a point in view units; it may be outside the board. */
@@ -42,12 +52,20 @@ export function outward(side: Side): GridPoint {
 }
 
 /** Where a lane's next tile waits: the cell just outside the board, beyond the lane's edge. */
-export function incomingCell(side: Side, line: number, size: { width: number; height: number }): GridPoint {
+export function incomingCell(
+  side: Side,
+  line: number,
+  size: { width: number; height: number },
+): GridPoint {
   return lanePoint({ side, line }, -1, size);
 }
 
 /** How far a cell is from its side's edge (0 at the edge). */
-export function depthFromEdge(point: GridPoint, side: Side, size: { width: number; height: number }): number {
+export function depthFromEdge(
+  point: GridPoint,
+  side: Side,
+  size: { width: number; height: number },
+): number {
   switch (side) {
     case "top":
       return point.y;
@@ -58,6 +76,15 @@ export function depthFromEdge(point: GridPoint, side: Side, size: { width: numbe
     case "right":
       return size.width - 1 - point.x;
   }
+}
+
+export function isSamePoint(a: GridPoint, b: GridPoint): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+/** The side that refills a cell. */
+export function sideOf(snapshot: Snapshot, point: GridPoint): Side {
+  return getRequiredItem(snapshot.cellSides, point.y * snapshot.width + point.x);
 }
 
 /** The column or row of a cell's lane. */

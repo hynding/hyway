@@ -41,7 +41,10 @@ export const cargo = {
 
   /** Cargo.lock text with the crate's version updated. Registry copies (with a `source`) are left alone. */
   updateLockfile(lockText, { name, version }) {
-    const pathEntry = new RegExp(`(\\[\\[package\\]\\]\\nname = "${escapeRegExp(name)}"\\nversion = ")[^"]+("\\n)(?!source = )`, "g");
+    const pathEntry = new RegExp(
+      `(\\[\\[package\\]\\]\\nname = "${escapeRegExp(name)}"\\nversion = ")[^"]+("\\n)(?!source = )`,
+      "g",
+    );
     return lockText.replace(pathEntry, `$1${version}$2`);
   },
 };

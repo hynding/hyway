@@ -1,4 +1,5 @@
 import type { DataTable } from "@cucumber/cucumber";
+import { getRequiredItems } from "hyway/core";
 import type { GameEvent, Options } from "../src/index.ts";
 
 const EMPTY_CELL = ".";
@@ -10,10 +11,12 @@ export function parseBoard(table: DataTable): number[][] {
 
 /** Writes a board in the same notation, so failures read like the scenario. */
 export function formatBoard(grid: number[][]): string {
-  return grid.map((row) => row.map((value) => (value === 0 ? EMPTY_CELL : String(value))).join(" ")).join("\n");
+  return grid
+    .map((row) => row.map((value) => (value === 0 ? EMPTY_CELL : String(value))).join(" "))
+    .join("\n");
 }
 
-const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {
+const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>>> = {
   size: (value) => ({ size: Number(value) }),
   target: (value) => ({ target: Number(value) }),
   "four chance": (value) => ({ fourChance: Number(value) }),
@@ -24,9 +27,10 @@ const OPTION_PARSERS: Record<string, (value: string) => Partial<Options>> = {
 
 /** Reads a two-column table of canonical option names and values. */
 export function parseOptions(table: DataTable): Options {
-  return table.raw().reduce<Options>((options, [name, value]) => {
+  return table.raw().reduce<Options>((options, row) => {
+    const [name, value] = getRequiredItems(row, 0, 2);
     const parse = OPTION_PARSERS[name];
-    if (!parse) throw new Error(`unknown 2048 option "${name}"`);
+    if (parse === undefined) throw new Error(`unknown 2048 option "${name}"`);
     return { ...options, ...parse(value) };
   }, {});
 }

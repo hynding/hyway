@@ -7,7 +7,11 @@ use crate::world::MatchTileGroupWorld;
 
 #[given("the board")]
 fn the_board(world: &mut MatchTileGroupWorld, step: &Step) {
-    world.state = Some(GameState::from_grid(&parse_grid(step), world.options.clone(), &mut world.rng));
+    world.state = Some(GameState::from_grid(
+        &parse_grid(step),
+        world.options.clone(),
+        &mut world.rng,
+    ));
 }
 
 #[then("the board should be")]
@@ -36,8 +40,15 @@ fn swap_possible(world: &mut MatchTileGroupWorld) {
 fn cell_sides(world: &mut MatchTileGroupWorld, step: &Step) {
     for (y, row) in table_rows(step).iter().enumerate() {
         for (x, name) in row.iter().enumerate() {
-            let point = GridPoint { x: x as i32, y: y as i32 };
-            assert_eq!(world.game().cell_side(point), parse_side(name), "side of {x},{y}");
+            let point = GridPoint {
+                x: x as i32,
+                y: y as i32,
+            };
+            assert_eq!(
+                world.game().cell_side(point),
+                parse_side(name),
+                "side of {x},{y}"
+            );
         }
     }
 }

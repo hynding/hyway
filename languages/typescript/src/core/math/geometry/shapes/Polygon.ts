@@ -1,34 +1,42 @@
+import { getRequiredItem } from "../../../data-structures/arrays/getRequiredItem.js";
+
 export class Polygon {
-    constructor(
-        public vertices: { x: number; y: number }[],
-        public color: string = 'black',
-        public name: string = 'Polygon'
-    ) {}
+  constructor(
+    public vertices: { x: number; y: number }[],
+    public color = "black",
+    public name = "Polygon",
+  ) {}
 
-    getArea(): number {
-        let area = 0;
-        const n = this.vertices.length;
-        for (let i = 0; i < n; i++) {
-            const j = (i + 1) % n;
-            area += this.vertices[i].x * this.vertices[j].y;
-            area -= this.vertices[j].x * this.vertices[i].y;
-        }
-        return Math.abs(area) / 2;
-    }
+  /** The vertex at `index` and the next one, wrapping from the last vertex to the first. */
+  private getEdge(index: number): [{ x: number; y: number }, { x: number; y: number }] {
+    const n = this.vertices.length;
+    return [getRequiredItem(this.vertices, index), getRequiredItem(this.vertices, (index + 1) % n)];
+  }
 
-    getPerimeter(): number {
-        let perimeter = 0;
-        const n = this.vertices.length;
-        for (let i = 0; i < n; i++) {
-            const j = (i + 1) % n;
-            const dx = this.vertices[j].x - this.vertices[i].x;
-            const dy = this.vertices[j].y - this.vertices[i].y;
-            perimeter += Math.sqrt(dx * dx + dy * dy);
-        }
-        return perimeter;
+  getArea(): number {
+    let area = 0;
+    const n = this.vertices.length;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = this.getEdge(i);
+      area += a.x * b.y;
+      area -= b.x * a.y;
     }
+    return Math.abs(area) / 2;
+  }
 
-    getCoordinates(): { x: number; y: number }[] {
-        return this.vertices;
+  getPerimeter(): number {
+    let perimeter = 0;
+    const n = this.vertices.length;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = this.getEdge(i);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      perimeter += Math.sqrt(dx * dx + dy * dy);
     }
+    return perimeter;
+  }
+
+  getCoordinates(): { x: number; y: number }[] {
+    return this.vertices;
+  }
 }

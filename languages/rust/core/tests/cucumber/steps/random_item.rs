@@ -7,7 +7,7 @@ use crate::world::CoreWorld;
 #[when(expr = "I pick a random item from {string} with a fixed random of {float}")]
 fn pick(world: &mut CoreWorld, items: String, fixed: f64) {
     let items: Vec<&str> = items.split(',').filter(|s| !s.is_empty()).collect();
-    world.text = random_item(&items, &mut Fixed(fixed)).map_or("none".into(), |s| s.to_string());
+    world.text = random_item(&items, &mut Fixed(fixed)).map_or("none".into(), ToString::to_string);
 }
 
 #[then(expr = "the random item should be {string}")]

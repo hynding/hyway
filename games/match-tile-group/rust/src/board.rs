@@ -1,3 +1,10 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    reason = "board sides are at most MAX_BOARD_LENGTH and on-board points are never negative"
+)]
+
 use hyway_core::data_structures::grids::{is_point_in_grid, GridPoint};
 
 use crate::Tile;
@@ -25,11 +32,16 @@ pub fn is_neighbour(a: GridPoint, b: GridPoint) -> bool {
 
 impl Board {
     pub fn from_tiles(width: usize, height: usize, tiles: &[Tile]) -> Self {
-        Self { width, height, tiles: tiles.iter().copied().map(Some).collect() }
+        Self {
+            width,
+            height,
+            tiles: tiles.iter().copied().map(Some).collect(),
+        }
     }
 
     pub fn swap(&mut self, a: GridPoint, b: GridPoint) {
-        self.tiles.swap(tile_index(a, self.width), tile_index(b, self.width));
+        self.tiles
+            .swap(tile_index(a, self.width), tile_index(b, self.width));
     }
 
     pub fn clear(&mut self, cells: &[GridPoint]) {
@@ -43,6 +55,9 @@ impl Board {
     /// # Panics
     /// If a cell is still empty.
     pub fn full_tiles(&self) -> Vec<Tile> {
-        self.tiles.iter().map(|tile| tile.expect("a settled board has no empty cells")).collect()
+        self.tiles
+            .iter()
+            .map(|tile| tile.expect("a settled board has no empty cells"))
+            .collect()
     }
 }

@@ -1,0 +1,23 @@
+{
+  "name": "hyway-repo",
+  "private": true,
+  "description": "Repo-wide lint and format tooling. Each package keeps its own build and test scripts.",
+  "type": "module",
+  "scripts": {
+    "lint": "npm run lint:ts && npm run format:check",
+    "lint:ts": "eslint --max-warnings 0 .",
+    "lint:fix": "eslint --fix . && prettier --write .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:lint-rules": "cucumber-js --config tools/lint/cucumber.yaml"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.8.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

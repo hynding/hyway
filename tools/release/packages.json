@@ -15,9 +15,6 @@
     "name": "hyway-core",
     "ecosystem": "cargo",
     "path": "languages/rust/core",
-    "paths": [
-      "languages/rust/core/src",
-      "languages/rust/core/Cargo.toml"
-    ]
+    "paths": ["languages/rust/core/src", "languages/rust/core/Cargo.toml"]
   }
 ]

@@ -63,10 +63,16 @@ export const pageHeader = ({ eyebrow, title, lead, actions = "" }) => `
   ${actions ? `<div class="page-header__actions">${actions}</div>` : ""}
 </header>`;
 
-export const breadcrumbs = (items) => `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>${items
-  .map((i, n) => (i.href && n < items.length - 1 ? `<li><a href="${i.href}">${esc(i.label)}</a></li>` : `<li aria-current="page">${esc(i.label)}</li>`))
-  .join("")}</ol></nav>`;
+export const breadcrumbs = (items) =>
+  `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>${items
+    .map((i, n) =>
+      i.href && n < items.length - 1
+        ? `<li><a href="${i.href}">${esc(i.label)}</a></li>`
+        : `<li aria-current="page">${esc(i.label)}</li>`,
+    )
+    .join("")}</ol></nav>`;
 
-export const badge = (text, tone = "neutral") => `<span class="badge badge--${tone}">${esc(text)}</span>`;
+export const badge = (text, tone = "neutral") =>
+  `<span class="badge badge--${tone}">${esc(text)}</span>`;
 
 export { BASE };

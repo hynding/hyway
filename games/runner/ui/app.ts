@@ -1,4 +1,5 @@
 import { getFixedSteps } from "hyway/core";
+import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { TICKS_PER_SECOND } from "../typescript/src/constants.ts";
 import { ICONS, assetUrl } from "./assets.ts";
@@ -6,7 +7,8 @@ import type { Action, Engine, ObstacleKind, SceneRenderer, Snapshot } from "./en
 import { renderGuide } from "./guide.ts";
 import { deathAnimationTicks } from "./scene.ts";
 
-const TICK_MS = 1000 / TICKS_PER_SECOND;
+const MS_PER_SECOND = 1000;
+const TICK_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 /** Catch up at most this many ticks per frame; a longer stall (a background tab) is skipped, not replayed. */
 const MAX_TICKS_PER_FRAME = 5;
 
@@ -19,7 +21,11 @@ const ACTION_BY_DIRECTION: Record<"up" | "down" | "left" | "right", Action> = {
 };
 
 const OVERLAYS = {
-  ready: { icon: ICONS.play, text: "Press an arrow key to run", hint: "Arrow keys, WASD or swipes · Space pauses" },
+  ready: {
+    icon: ICONS.play,
+    text: "Press an arrow key to run",
+    hint: "Arrow keys, WASD or swipes · Space pauses",
+  },
   paused: { icon: ICONS.pause, text: "Paused", hint: "Space to resume" },
   lost: { icon: ICONS.skull, text: "Game over", hint: "Enter to run again" },
 } as const;
@@ -37,34 +43,43 @@ const DEATH_SCREEN_HOLD_TICKS = 30;
 /** Which overlay to show: none while playing or while the death animation is still running. */
 function overlayFor(snapshot: Snapshot): (typeof OVERLAYS)[keyof typeof OVERLAYS] | null {
   if (snapshot.status === "playing") return null;
-  if (snapshot.status === "lost" && snapshot.deathTicks < deathAnimationTicks(snapshot) + DEATH_SCREEN_HOLD_TICKS) return null;
+  if (
+    snapshot.status === "lost" &&
+    snapshot.deathTicks < deathAnimationTicks(snapshot) + DEATH_SCREEN_HOLD_TICKS
+  ) {
+    return null;
+  }
   return OVERLAYS[snapshot.status];
 }
 
-/** Wires input, the fixed-step loop, HUD and overlay to an engine and renderer. Both UIs and both engines use this. */
-export function startGame(engine: Engine, renderer: SceneRenderer): void {
-  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const overlay = $("overlay");
-  const pauseIcon = $<HTMLImageElement>("pause-icon");
-  const guide = $("overlay-guide");
-  $<HTMLImageElement>("restart-icon").src = assetUrl(ICONS.restart);
-  renderGuide(guide);
+const element = (id: string) => getRequiredElement(id, HTMLElement);
+const image = (id: string) => getRequiredElement(id, HTMLImageElement);
 
-  const updateHud = (snapshot: Snapshot) => {
-    $("score").textContent = String(snapshot.score);
-    $("level").textContent = String(snapshot.level + 1);
-    pauseIcon.src = assetUrl(snapshot.status === "paused" ? ICONS.play : ICONS.pause);
-    const info = overlayFor(snapshot);
-    overlay.hidden = !info;
-    if (!info) return;
-    guide.hidden = snapshot.status !== "ready";
-    $<HTMLImageElement>("overlay-icon").src = assetUrl(info.icon);
-    $("overlay-text").textContent = snapshot.deathCause ? `${info.text}: ${DEATH_MESSAGES[snapshot.deathCause].toLowerCase()}` : info.text;
-    $("overlay-hint").textContent = info.hint;
+/** Shows score, level, the pause button's icon and, when one applies, the overlay. */
+function updateHud(snapshot: Snapshot): void {
+  element("score").textContent = String(snapshot.score);
+  element("level").textContent = String(snapshot.level + 1);
+  image("pause-icon").src = assetUrl(snapshot.status === "paused" ? ICONS.play : ICONS.pause);
+  const info = overlayFor(snapshot);
+  element("overlay").hidden = info === null;
+  if (info === null) return;
+  element("overlay-guide").hidden = snapshot.status !== "ready";
+  image("overlay-icon").src = assetUrl(info.icon);
+  element("overlay-text").textContent =
+    snapshot.deathCause === null
+      ? info.text
+      : `${info.text}: ${DEATH_MESSAGES[snapshot.deathCause].toLowerCase()}`;
+  element("overlay-hint").textContent = info.hint;
+}
+
+/** Directions act, Space or P pauses, Enter restarts after a loss; the buttons pause and restart. */
+function bindControls(engine: Engine): void {
+  const restart = () => {
+    engine.restart();
   };
-
-  const restart = () => engine.restart();
-  bindDirectionInput(window, (direction) => engine.act(ACTION_BY_DIRECTION[direction]));
+  bindDirectionInput(window, (direction) => {
+    engine.act(ACTION_BY_DIRECTION[direction]);
+  });
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space" || e.code === "KeyP") {
       e.preventDefault();
@@ -73,13 +88,27 @@ export function startGame(engine: Engine, renderer: SceneRenderer): void {
       restart();
     }
   });
-  $("pause").addEventListener("click", () => engine.togglePause());
-  $("restart").addEventListener("click", restart);
+  element("pause").addEventListener("click", () => {
+    engine.togglePause();
+  });
+  element("restart").addEventListener("click", restart);
+}
+
+/** Wires input, the fixed-step loop, HUD and overlay to an engine and renderer. Both UIs and both engines use this. */
+export function startGame(engine: Engine, renderer: SceneRenderer): void {
+  image("restart-icon").src = assetUrl(ICONS.restart);
+  renderGuide(element("overlay-guide"));
+  bindControls(engine);
 
   let carriedMs = 0;
   let last = performance.now();
   const frame = (now: number) => {
-    const clock = getFixedSteps({ carriedMs, elapsedMs: now - last, stepMs: TICK_MS, maxSteps: MAX_TICKS_PER_FRAME });
+    const clock = getFixedSteps({
+      carriedMs,
+      elapsedMs: now - last,
+      stepMs: TICK_MS,
+      maxSteps: MAX_TICKS_PER_FRAME,
+    });
     carriedMs = clock.carriedMs;
     last = now;
     for (let i = 0; i < clock.steps; i++) engine.tick();

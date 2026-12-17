@@ -7,7 +7,10 @@ use crate::world::MatchTileGroupWorld;
 #[given(regex = r"^I swap (-?\d+,-?\d+) with (-?\d+,-?\d+)$")]
 #[when(regex = r"^I swap (-?\d+,-?\d+) with (-?\d+,-?\d+)$")]
 fn swap(world: &mut MatchTileGroupWorld, from: String, to: String) {
-    let game = world.state.as_mut().expect("no game: add a step that creates the board or a new game");
+    let game = world
+        .state
+        .as_mut()
+        .expect("no game: add a step that creates the board or a new game");
     world.events = game.swap(parse_point(&from), parse_point(&to), &mut world.rng);
 }
 
@@ -41,7 +44,12 @@ fn exploded_tiles(world: &mut MatchTileGroupWorld, points: String) {
 }
 
 #[then(expr = "the incoming tiles from the {string} after drop {int} should be {string}")]
-fn incoming_after_drop(world: &mut MatchTileGroupWorld, side: String, drop: usize, letters: String) {
+fn incoming_after_drop(
+    world: &mut MatchTileGroupWorld,
+    side: String,
+    drop: usize,
+    letters: String,
+) {
     let incoming = world
         .events
         .iter()
@@ -52,26 +60,40 @@ fn incoming_after_drop(world: &mut MatchTileGroupWorld, side: String, drop: usiz
         .nth(drop - 1)
         .unwrap_or_else(|| panic!("there is no drop {drop}"));
     let side = parse_side(&side);
-    let from_side: String =
-        world.game().lanes().iter().zip(incoming).filter(|(lane, _)| lane.side == side).map(|(_, &tile)| format_tile(tile)).collect();
+    let from_side: String = world
+        .game()
+        .lanes()
+        .iter()
+        .zip(incoming)
+        .filter(|(lane, _)| lane.side == side)
+        .map(|(_, &tile)| format_tile(tile))
+        .collect();
     assert_eq!(from_side, letters);
 }
 
-fn assert_drop(world: &MatchTileGroupWorld, from: &str, to: &str, is_new: bool) {
+/// Whether each drop from `from` to `to` in the events brought in a new tile.
+fn drop_newness(world: &MatchTileGroupWorld, from: &str, to: &str) -> Vec<bool> {
     let (from, to) = (parse_point(from), parse_point(to));
-    let found = world.events.iter().any(|event| match event {
-        Event::Drop { drops, .. } => drops.iter().any(|d| d.is_new == is_new && d.from == from && d.to == to),
-        _ => false,
-    });
-    assert!(found, "no matching drop from {from:?} to {to:?}");
+    world
+        .events
+        .iter()
+        .flat_map(|event| match event {
+            Event::Drop { drops, .. } => drops.as_slice(),
+            _ => &[],
+        })
+        .filter(|d| d.from == from && d.to == to)
+        .map(|d| d.is_new)
+        .collect()
 }
 
 #[then(regex = r"^a new tile should drop from (-?\d+,-?\d+) to (-?\d+,-?\d+)$")]
 fn new_tile_drops(world: &mut MatchTileGroupWorld, from: String, to: String) {
-    assert_drop(world, &from, &to, true);
+    let found = drop_newness(world, &from, &to).contains(&true);
+    assert!(found, "no new tile drops from {from} to {to}");
 }
 
 #[then(regex = r"^a tile should drop from (-?\d+,-?\d+) to (-?\d+,-?\d+)$")]
 fn tile_drops(world: &mut MatchTileGroupWorld, from: String, to: String) {
-    assert_drop(world, &from, &to, false);
+    let found = drop_newness(world, &from, &to).contains(&false);
+    assert!(found, "no tile drops from {from} to {to}");
 }

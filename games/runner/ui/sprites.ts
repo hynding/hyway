@@ -14,7 +14,7 @@ export interface SpriteSheet {
   drawWidth: number;
   drawHeight: number;
   /** Named animations; see `scene.ts` for the names each entity asks for, most specific first. */
-  animations: Record<string, Animation>;
+  animations: Partial<Record<string, Animation>>;
 }
 
 const still = (frame: number): Animation => ({ frames: [frame], ticksPerFrame: 1, loop: false });
@@ -45,8 +45,20 @@ export const PLAYER_SHEET: SpriteSheet = {
 };
 
 export const OBSTACLE_SHEETS: Record<ObstacleKind, SpriteSheet> = {
-  hurdle: { image: "hurdle.svg", frameCount: 1, drawWidth: 60, drawHeight: 80, animations: { idle: still(0) } },
-  beam: { image: "beam.svg", frameCount: 1, drawWidth: 140, drawHeight: 890, animations: { idle: still(0) } },
+  hurdle: {
+    image: "hurdle.svg",
+    frameCount: 1,
+    drawWidth: 60,
+    drawHeight: 80,
+    animations: { idle: still(0) },
+  },
+  beam: {
+    image: "beam.svg",
+    frameCount: 1,
+    drawWidth: 140,
+    drawHeight: 890,
+    animations: { idle: still(0) },
+  },
   drone: {
     image: "drone.svg",
     frameCount: 3,

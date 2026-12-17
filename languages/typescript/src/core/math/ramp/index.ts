@@ -1,1 +1,1 @@
-export * from './getRampedNumber.js';
+export * from "./getRampedNumber.js";

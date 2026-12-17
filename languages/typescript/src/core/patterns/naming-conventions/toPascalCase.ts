@@ -1,10 +1,9 @@
-export const toPascalCase = (name: string) => {
-  if (typeof name !== 'string') {
-    throw new TypeError('Expected a string');
-  }
-  
-  return name
-    .split(/[\s_-]+/) // Split by spaces, underscores, or hyphens
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()) // Capitalize first letter and lowercase the rest
-    .join(''); // Join the words without any separator
-}
+/** Where a name's words break: spaces, underscores, hyphens, and a capital after a lowercase letter or digit. */
+const WORD_BREAK = /[\s_-]+|(?<=[a-z0-9])(?=[A-Z])/;
+
+/** `name`'s words, split at spaces, underscores, hyphens and camel humps, joined in PascalCase. */
+export const toPascalCase = (name: string): string =>
+  name
+    .split(WORD_BREAK)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join("");

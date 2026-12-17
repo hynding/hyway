@@ -21,5 +21,8 @@ fn queue_directions(world: &mut CoreWorld, names: String, limit: usize) {
 
 #[then(expr = "the direction queue should be {string}")]
 fn direction_queue(world: &mut CoreWorld, expected: String) {
-    assert_eq!(join(world.queue.iter().map(|d| direction_name(*d))), expected);
+    assert_eq!(
+        join(world.queue.iter().map(|d| direction_name(*d))),
+        expected
+    );
 }

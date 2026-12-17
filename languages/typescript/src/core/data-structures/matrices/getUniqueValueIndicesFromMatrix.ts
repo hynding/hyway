@@ -1,18 +1,16 @@
-export const getUniqueValueIndicesFromMatrix = <T>(matrix: T[][]): number[][] => {
-  const indices: number[][] = [];
-  const valueMap = new Map<T, number[][]>();
+/** The `[row, column]` of every value that appears exactly once in `matrix`, in first-seen order. */
+export const getUniqueValueIndicesFromMatrix = (
+  matrix: readonly (readonly unknown[])[],
+): number[][] => {
+  const positionsByValue = new Map<unknown, number[][]>();
   matrix.forEach((row, rowIndex) => {
-    row.forEach((value, colIndex) => {
-      if (!valueMap.has(value)) {
-        valueMap.set(value, []);
-      }
-      valueMap.get(value)?.push([rowIndex, colIndex]);
+    row.forEach((value, columnIndex) => {
+      const positions = positionsByValue.get(value) ?? [];
+      positions.push([rowIndex, columnIndex]);
+      positionsByValue.set(value, positions);
     });
   });
-  valueMap.forEach((positions, value) => {
-    if (positions.length === 1) {
-      indices.push(positions[0]);
-    }
-  });
-  return indices
+  return Array.from(positionsByValue.values())
+    .filter((positions) => positions.length === 1)
+    .flat();
 };

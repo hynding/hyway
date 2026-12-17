@@ -36,8 +36,8 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Guard clauses and early returns instead of deep nesting.
 
 ### Design
-- Single responsibility per module; dependencies point inward (`app` -> `domains` -> `shared`).
-- No cross-domain deep imports; domains use each other's `index.ts` only.
+- Single responsibility per module; dependencies point inward (`ui` -> adapters -> domain -> `hyway/core`; see AGENTS.md, Architecture).
+- No cross-context deep imports; contexts use each other's `index.ts` / `mod.rs` only, and games never import each other.
 - No duplication of knowledge; no premature abstraction either.
 - No magic numbers or strings; no dead or commented-out code.
 - Composition over inheritance.
@@ -60,8 +60,8 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Tests are fast, independent and avoid testing internals.
 
 ### Structure and tooling
-- Files live in the right domain; naming follows `<name>.<role>.ts`.
-- Lint, typecheck, test and build pass; CI workflow changes are least-privilege and pinned.
+- Files live in the right context and are named per `docs/naming.md` (one export per file, named after it).
+- Lint, format, typecheck, tests and coverage pass (AGENTS.md, Linting and Coverage); no new entries in `eslint-suppressions.json`, and every Rust `#[expect]` has a real reason. CI workflow changes are least-privilege and pinned.
 - No secrets or generated artifacts committed.
 
 ## Output format

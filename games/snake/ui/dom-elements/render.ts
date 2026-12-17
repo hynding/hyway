@@ -1,53 +1,55 @@
 import { ASSETS, HEAD_ROTATION, assetUrl, cellAsset } from "../assets.ts";
-import type { BoardRenderer, Snapshot } from "../engine.ts";
+import type { BoardRenderer, Point, Snapshot } from "../engine.ts";
+
+/** An <img> sized and placed on one cell by CSS (`--x`, `--y`). */
+function cellImage(url: string, at: Point): HTMLImageElement {
+  const img = new Image();
+  img.className = "cell";
+  img.alt = "";
+  img.src = url;
+  img.style.setProperty("--x", String(at.x));
+  img.style.setProperty("--y", String(at.y));
+  return img;
+}
+
+/** Fills the board with its cells and an empty layer for food and snake; returns that layer. */
+function buildBoard(root: HTMLElement, snapshot: Snapshot): HTMLElement {
+  const { width, height } = snapshot;
+  root.replaceChildren();
+  root.style.setProperty("--cols", String(width));
+  root.style.setProperty("--rows", String(height));
+  root.style.aspectRatio = `${width} / ${height}`;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) root.append(cellImage(cellAsset(x, y), { x, y }));
+  }
+  const entities = document.createElement("div");
+  entities.className = "entities";
+  root.append(entities);
+  return entities;
+}
+
+/** The food and snake images for a frame. */
+function entityImages(snapshot: Snapshot): HTMLImageElement[] {
+  const images = snapshot.food ? [cellImage(assetUrl(ASSETS.food), snapshot.food)] : [];
+  snapshot.snake.forEach((at, i) => {
+    const isHead = i === 0;
+    const img = cellImage(assetUrl(isHead ? ASSETS.head : ASSETS.body), at);
+    if (isHead) img.style.transform = `rotate(${HEAD_ROTATION[snapshot.direction]}deg)`;
+    images.push(img);
+  });
+  return images;
+}
 
 /** Renders the board as absolutely positioned <img> elements; CSS sizes them from --cols/--rows. */
 export function createDomRenderer(root: HTMLElement): BoardRenderer {
-  let width = 0;
-  let height = 0;
-  let entities: HTMLElement;
-
-  const place = (el: HTMLElement, x: number, y: number) => {
-    el.style.setProperty("--x", String(x));
-    el.style.setProperty("--y", String(y));
-  };
-
-  const sprite = (url: string, className: string, x: number, y: number) => {
-    const img = new Image();
-    img.className = className;
-    img.alt = "";
-    img.src = url;
-    place(img, x, y);
-    return img;
-  };
-
-  const buildCells = (w: number, h: number) => {
-    width = w;
-    height = h;
-    root.replaceChildren();
-    root.style.setProperty("--cols", String(w));
-    root.style.setProperty("--rows", String(h));
-    root.style.aspectRatio = `${w} / ${h}`;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) root.append(sprite(cellAsset(x, y), "cell", x, y));
-    }
-    entities = document.createElement("div");
-    entities.className = "entities";
-    root.append(entities);
-  };
-
+  let board: { width: number; height: number; entities: HTMLElement } | null = null;
   return {
     render(snapshot: Snapshot) {
-      if (snapshot.width !== width || snapshot.height !== height) buildCells(snapshot.width, snapshot.height);
-      const items: HTMLElement[] = [];
-      if (snapshot.food) items.push(sprite(assetUrl(ASSETS.food), "cell", snapshot.food.x, snapshot.food.y));
-      snapshot.snake.forEach((p, i) => {
-        const head = i === 0;
-        const el = sprite(assetUrl(head ? ASSETS.head : ASSETS.body), "cell", p.x, p.y);
-        if (head) el.style.transform = `rotate(${HEAD_ROTATION[snapshot.direction]}deg)`;
-        items.push(el);
-      });
-      entities.replaceChildren(...items);
+      if (board?.width !== snapshot.width || board.height !== snapshot.height) {
+        const { width, height } = snapshot;
+        board = { width, height, entities: buildBoard(root, snapshot) };
+      }
+      board.entities.replaceChildren(...entityImages(snapshot));
     },
   };
 }

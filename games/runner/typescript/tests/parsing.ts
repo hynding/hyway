@@ -1,7 +1,8 @@
 import type { DataTable } from "@cucumber/cucumber";
+import { getRequiredItems } from "hyway/core";
 import type { Action, GameEvent, ObstacleKind, Options } from "../src/index.ts";
 
-const OPTION_NAMES: Record<string, keyof Options> = {
+const OPTION_NAMES: Partial<Record<string, keyof Options>> = {
   "base speed": "baseSpeed",
   "max speed": "maxSpeed",
   "speed step": "speedStep",
@@ -16,9 +17,10 @@ const OPTION_NAMES: Record<string, keyof Options> = {
 
 /** Reads a two-column table of canonical option names and values. */
 export function parseOptions(table: DataTable): Options {
-  return table.raw().reduce<Options>((options, [name, value]) => {
+  return table.raw().reduce<Options>((options, row) => {
+    const [name, value] = getRequiredItems(row, 0, 2);
     const key = OPTION_NAMES[name];
-    if (!key) throw new Error(`unknown runner option "${name}"`);
+    if (key === undefined) throw new Error(`unknown runner option "${name}"`);
     return { ...options, [key]: Number(value) };
   }, {});
 }

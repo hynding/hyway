@@ -18,5 +18,8 @@ Then("the snake should be at {string}", function (this: SnakeWorld, points: stri
 Then("the food should not be on the snake", function (this: SnakeWorld) {
   const food = this.game.food;
   assert.ok(food, "no food on the board");
-  assert.ok(!this.game.snake.some(({ x, y }) => x === food.x && y === food.y), "food is on the snake");
+  assert.ok(
+    !this.game.snake.some(({ x, y }) => x === food.x && y === food.y),
+    "food is on the snake",
+  );
 });

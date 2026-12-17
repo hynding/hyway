@@ -1,0 +1,11 @@
+{
+  "all": true,
+  "src": ["src"],
+  "include": ["src/**/*.ts"],
+  "exclude": ["**/index.ts"],
+  "reporter": ["text-summary", "lcov"],
+  "check-coverage": true,
+  "lines": 66,
+  "functions": 87,
+  "branches": 78
+}

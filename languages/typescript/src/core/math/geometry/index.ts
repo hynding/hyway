@@ -1,7 +1,10 @@
-// export { Circle, Polygon } from './shapes/index.js';
-export * from './Direction.js';
-export * from './isDirectionQueueable.js';
-export * from './getDirectionQueueArray.js';
-export * from './Rect.js';
-export * from './isRectOverlapping.js';
-export * from './shapes/index.js';
+export * from "./Coordinate.js";
+export type * from "./CoordinateObject.js";
+export * from "./DIRECTION_DELTAS.js";
+export * from "./DIRECTION_OPPOSITES.js";
+export type * from "./Direction.js";
+export * from "./getOppositeDirection.js";
+export * from "./isDirectionQueueable.js";
+export type * from "./Rect.js";
+export * from "./isRectOverlapping.js";
+export * from "./shapes/index.js";

@@ -1,105 +1,218 @@
-import assert from 'assert'
-import { Given, When, Then, world } from '@cucumber/cucumber'
-import { getEqualRuns } from '@/core/data-structures/arrays/getEqualRuns'
-import { getMergedLine } from '@/core/data-structures/arrays/getMergedLine'
-import { getRandomItem } from '@/core/data-structures/arrays/getRandomItem'
-import { getUnoccupiedIndices } from '@/core/data-structures/arrays/getUnoccupiedIndices'
-import { getWrappedPoint } from '@/core/data-structures/grids/getWrappedPoint'
-import type { Direction } from '@/core/math/geometry/Direction'
-import { isDirectionQueueable } from '@/core/math/geometry/isDirectionQueueable'
-import { isRectOverlapping } from '@/core/math/geometry/isRectOverlapping'
-import type { Rect } from '@/core/math/geometry/Rect'
-import { getSeededRandom } from '@/core/math/random/getSeededRandom'
-import { getRampedNumber } from '@/core/math/ramp/getRampedNumber'
+import assert from "assert";
+import { Given, When, Then } from "@cucumber/cucumber";
+import { getEqualRuns } from "@/core/data-structures/arrays/getEqualRuns";
+import { getMergedLine } from "@/core/data-structures/arrays/getMergedLine";
+import { getRandomItem } from "@/core/data-structures/arrays/getRandomItem";
+import { getRequiredItem } from "@/core/data-structures/arrays/getRequiredItem";
+import { getRequiredItems } from "@/core/data-structures/arrays/getRequiredItems";
+import { getUnoccupiedIndices } from "@/core/data-structures/arrays/getUnoccupiedIndices";
+import { getWrappedPoint } from "@/core/data-structures/grids/getWrappedPoint";
+import type { Direction } from "@/core/math/geometry/Direction";
+import { isDirectionQueueable } from "@/core/math/geometry/isDirectionQueueable";
+import { isRectOverlapping } from "@/core/math/geometry/isRectOverlapping";
+import type { Rect } from "@/core/math/geometry/Rect";
+import { getSeededRandom } from "@/core/math/random/getSeededRandom";
+import { getRampedNumber } from "@/core/math/ramp/getRampedNumber";
+import type { LibraryWorld } from "./world";
 
-Given('the game line {string}', (line: string) => {
-    world.line = line.split(',').map(v => v === '' ? null : Number(v))
-})
+const DIRECTIONS: readonly Direction[] = ["up", "down", "left", "right"];
+const SEQUENCE_LENGTH = 100;
 
-When('I merge the game line', () => {
-    world.merged = getMergedLine<number>(world.line, (a, b) => a === b, (a, b) => a + b)
-        .map(entry => entry.value)
-})
-
-Then('the merged game line should be {string}', (expected: string) => {
-    assert.strictEqual(world.merged.join(','), expected)
-})
-
-Given('two seeded randoms with seed {int}', (seed: number) => {
-    world.randoms = [getSeededRandom(seed), getSeededRandom(seed)]
-})
-
-Then('they should produce the same sequence in [0, 1)', () => {
-    for (let i = 0; i < 100; i++) {
-        const [a, b] = world.randoms.map((random: () => number) => random())
-        assert.strictEqual(a, b)
-        assert.ok(a >= 0 && a < 1)
-    }
-})
-
-Given('the current direction is {string}', (direction: string) => {
-    world.direction = direction as Direction
-})
-
-When('I queue the directions {string} with a limit of {int}', (directions: string, limit: number) => {
-    const queue: Direction[] = []
-    for (const next of directions.split(',') as Direction[]) {
-        if (isDirectionQueueable(queue, world.direction, next, limit)) {
-            queue.push(next)
-        }
-    }
-    world.queue = queue
-})
-
-Then('the direction queue should be {string}', (expected: string) => {
-    assert.strictEqual(world.queue.join(','), expected)
-})
-
-Then('the point {int},{int} wrapped in a {int}x{int} grid should be {int},{int}', (x: number, y: number, w: number, h: number, ex: number, ey: number) => {
-    assert.deepStrictEqual(getWrappedPoint({ x, y }, w, h), { x: ex, y: ey })
-})
-
-Then('ramping {int} to {int} by {int} over {int} steps should give {int}', (start: number, limit: number, step: number, count: number, expected: number) => {
-    assert.strictEqual(getRampedNumber(start, limit, step, count), expected)
-})
-
-When('I pick a random item from {string} with a fixed random of {float}', (items: string, fixed: number) => {
-    const item = getRandomItem(items.split(',').filter(Boolean), () => fixed)
-    world.text = item ?? 'none'
-})
-
-Then('the random item should be {string}', (expected: string) => {
-    assert.strictEqual(world.text, expected)
-})
-
-When('I list the unoccupied indices of {int} slots with {string} occupied', (count: number, occupied: string) => {
-    world.text = getUnoccupiedIndices(count, occupied.split(',').filter(Boolean).map(Number)).join(',')
-})
-
-Then('the unoccupied indices should be {string}', (expected: string) => {
-    assert.strictEqual(world.text, expected)
-})
-
-When('I find the equal runs of at least {int} in {string}', (minLength: number, items: string) => {
-    const runs = getEqualRuns(items === '' ? [] : items.split(','), minLength)
-    world.text = runs.map(({ start, length }) => `${start}:${length}`).join(',')
-})
-
-Then('the equal runs should be {string}', (expected: string) => {
-    assert.strictEqual(world.text, expected)
-})
-
-Then('finding equal runs of at least {int} should fail with {string}', (minLength: number, message: string) => {
-    assert.throws(() => getEqualRuns(['a'], minLength), { name: 'RangeError', message })
-})
+/** Reads a canonical direction word. */
+const parseDirection = (word: string): Direction => {
+  const direction = DIRECTIONS.find((candidate) => candidate === word);
+  if (direction === undefined) throw new TypeError(`unknown direction "${word}"`);
+  return direction;
+};
 
 /** Reads a rect written as "x,y,width,height". */
 const parseRect = (text: string): Rect => {
-    const [x, y, width, height] = text.split(',').map(Number)
-    return { x, y, width, height }
-}
+  const [x, y, width, height] = getRequiredItems(text.split(",").map(Number), 0, 4);
+  return { x, y, width, height };
+};
 
-Then('the rects {string} and {string} should be {string}', (a: string, b: string, expected: string) => {
-    const overlapping = isRectOverlapping(parseRect(a), parseRect(b))
-    assert.strictEqual(overlapping ? 'overlapping' : 'apart', expected)
-})
+Given("the game line {string}", function (this: LibraryWorld, line: string) {
+  this.line = line.split(",").map((value) => (value === "" ? null : Number(value)));
+});
+
+When("I merge the game line", function (this: LibraryWorld) {
+  const merged = getMergedLine<number>(
+    this.line,
+    (a, b) => a === b,
+    (a, b) => a + b,
+  );
+  this.text = merged.map((entry) => entry.value).join(",");
+});
+
+Then("the merged game line should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+Given("two seeded randoms with seed {int}", function (this: LibraryWorld, seed: number) {
+  this.randoms = [getSeededRandom(seed), getSeededRandom(seed)];
+});
+
+Then("they should produce the same sequence in [0, 1)", function (this: LibraryWorld) {
+  for (let i = 0; i < SEQUENCE_LENGTH; i++) {
+    const [a, b] = getRequiredItems(
+      this.randoms.map((random) => random()),
+      0,
+      2,
+    );
+    assert.strictEqual(a, b);
+    assert.ok(a >= 0 && a < 1);
+  }
+});
+
+Given("the current direction is {string}", function (this: LibraryWorld, direction: string) {
+  this.direction = parseDirection(direction);
+});
+
+When(
+  "I queue the directions {string} with a limit of {int}",
+  function (this: LibraryWorld, directions: string, limit: number) {
+    const queue: Direction[] = [];
+    for (const next of directions.split(",").map(parseDirection)) {
+      if (isDirectionQueueable(queue, this.direction, next, limit)) {
+        queue.push(next);
+      }
+    }
+    this.queue = queue;
+  },
+);
+
+Then("the direction queue should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.queue.join(","), expected);
+});
+
+Then(
+  "the point {int},{int} wrapped in a {int}x{int} grid should be {int},{int}",
+  function (
+    this: LibraryWorld,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    expectedX: number,
+    expectedY: number,
+  ) {
+    assert.deepStrictEqual(getWrappedPoint({ x, y }, width, height), {
+      x: expectedX,
+      y: expectedY,
+    });
+  },
+);
+
+Then(
+  "ramping {int} to {int} by {int} over {int} steps should give {int}",
+  function (
+    this: LibraryWorld,
+    start: number,
+    limit: number,
+    step: number,
+    count: number,
+    expected: number,
+  ) {
+    assert.strictEqual(getRampedNumber(start, limit, step, count), expected);
+  },
+);
+
+When(
+  "I pick a random item from {string} with a fixed random of {float}",
+  function (this: LibraryWorld, items: string, fixed: number) {
+    const item = getRandomItem(
+      items.split(",").filter((entry) => entry !== ""),
+      () => fixed,
+    );
+    this.text = item ?? "none";
+  },
+);
+
+Then("the random item should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+When(
+  "I get the required item at {float} of {string}",
+  function (this: LibraryWorld, index: number, items: string) {
+    this.text = getRequiredItem(items.split(","), index);
+  },
+);
+
+Then("the required item should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+Then(
+  "getting the required item at {float} of {string} should fail with {string}",
+  function (this: LibraryWorld, index: number, items: string, message: string) {
+    assert.throws(() => getRequiredItem(items.split(","), index), { name: "RangeError", message });
+  },
+);
+
+Given("the items {string}", function (this: LibraryWorld, items: string) {
+  this.items = items.split(",");
+});
+
+When(
+  "I get {float} required items from {float}",
+  function (this: LibraryWorld, count: number, start: number) {
+    this.text = getRequiredItems(this.items, start, count).join(",");
+  },
+);
+
+Then("the required items should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+Then(
+  "getting {float} required items from {float} should fail with {string}",
+  function (this: LibraryWorld, count: number, start: number, message: string) {
+    assert.throws(() => getRequiredItems(this.items, start, count), {
+      name: "RangeError",
+      message,
+    });
+  },
+);
+
+When(
+  "I list the unoccupied indices of {int} slots with {string} occupied",
+  function (this: LibraryWorld, count: number, occupied: string) {
+    const occupiedIndices = occupied
+      .split(",")
+      .filter((entry) => entry !== "")
+      .map(Number);
+    this.text = getUnoccupiedIndices(count, occupiedIndices).join(",");
+  },
+);
+
+Then("the unoccupied indices should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+When(
+  "I find the equal runs of at least {int} in {string}",
+  function (this: LibraryWorld, minLength: number, items: string) {
+    const runs = getEqualRuns(items === "" ? [] : items.split(","), minLength);
+    this.text = runs.map(({ start, length }) => `${start}:${length}`).join(",");
+  },
+);
+
+Then("the equal runs should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+Then(
+  "finding equal runs of at least {int} should fail with {string}",
+  function (this: LibraryWorld, minLength: number, message: string) {
+    assert.throws(() => getEqualRuns(["a"], minLength), { name: "RangeError", message });
+  },
+);
+
+Then(
+  "the rects {string} and {string} should be {string}",
+  function (this: LibraryWorld, a: string, b: string, expected: string) {
+    const isOverlapping = isRectOverlapping(parseRect(a), parseRect(b));
+    assert.strictEqual(isOverlapping ? "overlapping" : "apart", expected);
+  },
+);

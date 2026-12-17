@@ -1,97 +1,68 @@
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
+import type { GenerateIndexFilesOptions } from "./GenerateIndexFilesOptions.js";
 
-const LANGUAGE_MAP = {
-  ts: {
-    name: 'TypeScript',
-    extension: 'ts',
-  },
-  js: {
-    name: 'JavaScript',
-    extension: 'js',
-  },
+/** What every index file in one run is built from. */
+interface IndexFileSettings {
+  extension: string;
+  exportExtension: string;
+  extraExtensions: readonly string[];
+  shouldKeepExtension: boolean;
 }
 
-type GenerateIndexFilesOptionsMode = 
-  'replace' | // replace existing index files if it exists
-  'append' | // append to existing index files if it exists
-  'skip'; // skip creating index files if they already exist
+/** Whether `file` in `directory` gets an export line: a source file, an extra extension, or a folder with an index file. */
+const isExported = (directory: string, file: string, settings: IndexFileSettings): boolean => {
+  const indexFile = `index${settings.extension}`;
+  if (file === indexFile) return false;
+  if (file.endsWith(settings.extension) || settings.extraExtensions.includes(path.extname(file))) {
+    return true;
+  }
+  const filePath = path.join(directory, file);
+  return fs.lstatSync(filePath).isDirectory() && fs.existsSync(path.join(filePath, indexFile));
+};
 
-type GenerateIndexFilesOptionsReplaceRule = 
-  undefined |
-  'timestamp' |
-  ((filename: string) => string);
+/** Writes `directory`'s index file, re-exporting each exported file, unless there is nothing to export. */
+const writeIndexFile = (directory: string, settings: IndexFileSettings): void => {
+  const exports = fs
+    .readdirSync(directory)
+    .sort()
+    .filter((file) => isExported(directory, file, settings))
+    .map((file) => {
+      const importPath = file.replace(
+        settings.extension,
+        settings.shouldKeepExtension ? settings.exportExtension : "",
+      );
+      return `export * from './${importPath}';`;
+    })
+    .join("\n");
+  if (exports !== "") {
+    fs.writeFileSync(path.join(directory, `index${settings.extension}`), exports);
+  }
+};
 
-export type GenerateIndexFilesOptions = {
-  mode?: GenerateIndexFilesOptionsMode;
-  includeFileExtensionInExportPath?: boolean;
-  includeChildExports?: boolean; // whether to include exports from child directories
-  includeFileExtensions?: string[];
-  excludeFolderNames?: string[];
-  excludeFileNames?: string[];
-  depth?: number;
-  replaceRule?: GenerateIndexFilesOptionsReplaceRule;
-  exportExtension?: string; // extension to use for the generated index file
-}
-
-export const getDefaultGenerateIndexFilesOptions = (): GenerateIndexFilesOptions => ({
-  mode: 'append',
-  includeFileExtensionInExportPath: false,
-  includeChildExports: true,
-  includeFileExtensions: [],
-  excludeFolderNames: [],
-  excludeFileNames: [],
-  depth: -1,
-});
-
+/**
+ * Writes an index file in every folder under `srcPath`, deepest first, re-exporting its `language`
+ * source files and the subfolders that got an index file. A folder with nothing to export gets none.
+ */
 export const generateIndexFiles = (
   srcPath: string,
-  language: keyof typeof LANGUAGE_MAP = "ts",
-  _options: GenerateIndexFilesOptions = getDefaultGenerateIndexFilesOptions(),
-): boolean => {
-
-  const options = { ...getDefaultGenerateIndexFilesOptions(), ..._options };
-  const ext = `.${LANGUAGE_MAP[language].extension}`;
-  const {
-    includeFileExtensionInExportPath = false,
-    exportExtension = ext
-  } = options;
-
-  const generateIndexFile = (dir: string) => {
-    const files = fs.readdirSync(dir);
-    console.log('dir', dir, 'files', files)
-    const exports = files
-      .filter(file => 
-        file !== `index${ext}` && (
-          file.endsWith(ext) || 
-          options.includeFileExtensions?.includes(path.extname(file)) ||
-          fs.lstatSync(path.join(dir, file)).isDirectory() // include directories if child exports are enabled
-        )
-      )
-      .map(file => {
-        const fileName = path.basename(file, ext);
-        const relativePath = path.relative(dir, path.join(dir, file));
-        const importPath = relativePath.replace(ext, includeFileExtensionInExportPath ? exportExtension : '');
-        return `export * from './${importPath}';`;
-      })
-      .join('\n');
-
-    if (exports) {
-      fs.writeFileSync(path.join(dir, `index${ext}`), exports);
-    }
+  language: "ts" | "js" = "ts",
+  options: GenerateIndexFilesOptions = {},
+): void => {
+  const extension = `.${language}`;
+  const settings: IndexFileSettings = {
+    extension,
+    exportExtension: options.exportExtension ?? extension,
+    extraExtensions: options.includeFileExtensions ?? [],
+    shouldKeepExtension: options.includeFileExtensionInExportPath ?? false,
   };
-
-  const walkDirectory = (currentPath: string) => {
-    const subdirs = fs.readdirSync(currentPath).filter(subdir => {
-      return fs.statSync(path.join(currentPath, subdir)).isDirectory();
-    });
-
-    for (const subdir of subdirs) {
-      walkDirectory(path.join(currentPath, subdir));
-    }
-    generateIndexFile(currentPath);
+  const walkDirectory = (currentPath: string): void => {
+    fs.readdirSync(currentPath)
+      .filter((entry) => fs.statSync(path.join(currentPath, entry)).isDirectory())
+      .forEach((folder) => {
+        walkDirectory(path.join(currentPath, folder));
+      });
+    writeIndexFile(currentPath, settings);
   };
-
   walkDirectory(srcPath);
-  return true;
-}
+};

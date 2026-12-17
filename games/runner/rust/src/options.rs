@@ -1,3 +1,8 @@
+#![expect(
+    clippy::cast_possible_wrap,
+    reason = "the largest wave pattern holds a handful of obstacles"
+)]
+
 use crate::waves::largest_wave_size;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,14 +51,26 @@ impl Options {
     /// With the same messages as the TypeScript `RangeError`s, e.g. "max wave size must be between 1 and 3".
     pub fn validate(&self) {
         assert!(self.base_speed >= 1, "base speed must be at least 1");
-        assert!(self.max_speed >= self.base_speed, "max speed must be at least the base speed");
-        assert!(self.level_distance >= 1, "level distance must be at least 1");
-        assert!(self.min_spawn_gap <= self.base_spawn_gap, "min spawn gap must be at most the base spawn gap");
+        assert!(
+            self.max_speed >= self.base_speed,
+            "max speed must be at least the base speed"
+        );
+        assert!(
+            self.level_distance >= 1,
+            "level distance must be at least 1"
+        );
+        assert!(
+            self.min_spawn_gap <= self.base_spawn_gap,
+            "min spawn gap must be at most the base spawn gap"
+        );
         let largest = largest_wave_size() as i64;
         assert!(
             (1..=largest).contains(&self.max_wave_size),
             "max wave size must be between 1 and {largest}"
         );
-        assert!(self.levels_per_wave_size >= 1, "levels per wave size must be at least 1");
+        assert!(
+            self.levels_per_wave_size >= 1,
+            "levels per wave size must be at least 1"
+        );
     }
 }
