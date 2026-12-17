@@ -6,8 +6,15 @@ const HEX_DIGITS: usize = 4;
 
 /// The value of JSON text, read like JavaScript's `JSON.parse`: a repeated key keeps its first
 /// place and takes the last value. Unpaired `\u` surrogate escapes become U+FFFD.
+///
+/// # Errors
+/// A `JsonError` when the text is not valid JSON or nests deeper than 1000 levels.
 pub fn parsed_json(text: &str) -> Result<JsonValue, JsonError> {
-    let mut reader = Reader { chars: text.chars().collect(), position: 0, depth: 0 };
+    let mut reader = Reader {
+        chars: text.chars().collect(),
+        position: 0,
+        depth: 0,
+    };
     reader.skip_white_space();
     let value = reader.read_value()?;
     reader.skip_white_space();
@@ -29,7 +36,10 @@ impl Reader {
     }
 
     fn error(&self, reason: &str) -> JsonError {
-        JsonError { reason: reason.to_string(), position: self.position }
+        JsonError {
+            reason: reason.to_string(),
+            position: self.position,
+        }
     }
 
     fn skip_white_space(&mut self) {
@@ -60,7 +70,10 @@ impl Reader {
         }
     }
 
-    fn read_nested(&mut self, read: fn(&mut Reader) -> Result<JsonValue, JsonError>) -> Result<JsonValue, JsonError> {
+    fn read_nested(
+        &mut self,
+        read: fn(&mut Reader) -> Result<JsonValue, JsonError>,
+    ) -> Result<JsonValue, JsonError> {
         if self.depth >= MAX_JSON_DEPTH {
             return Err(self.error("nesting is too deep"));
         }
@@ -147,7 +160,9 @@ impl Reader {
             self.read_digits()?;
         }
         let text: String = self.chars[start..self.position].iter().collect();
-        let number = text.parse::<f64>().map_err(|_| self.error("invalid number"))?;
+        let number = text
+            .parse::<f64>()
+            .map_err(|_| self.error("invalid number"))?;
         Ok(JsonValue::Number(number))
     }
 
@@ -212,8 +227,14 @@ impl Reader {
 
     fn read_hex_unit(&mut self) -> Result<u16, JsonError> {
         let end = self.position + HEX_DIGITS;
-        let digits: String = self.chars.get(self.position..end).ok_or_else(|| self.error("invalid unicode escape"))?.iter().collect();
-        let unit = u16::from_str_radix(&digits, 16).map_err(|_| self.error("invalid unicode escape"))?;
+        let digits: String = self
+            .chars
+            .get(self.position..end)
+            .ok_or_else(|| self.error("invalid unicode escape"))?
+            .iter()
+            .collect();
+        let unit =
+            u16::from_str_radix(&digits, 16).map_err(|_| self.error("invalid unicode escape"))?;
         if !digits.chars().all(|digit| digit.is_ascii_hexdigit()) {
             return Err(self.error("invalid unicode escape"));
         }

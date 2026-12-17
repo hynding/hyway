@@ -16,7 +16,10 @@ pub(super) struct Directives {
 
 /// Reads the directives at the start of a document; unknown directives are skipped.
 pub(super) fn read_directives(cursor: &mut Cursor) -> ParseResult<Directives> {
-    let mut directives = Directives { count: 0, handles: HashMap::new() };
+    let mut directives = Directives {
+        count: 0,
+        handles: HashMap::new(),
+    };
     let mut has_version = false;
     while !cursor.is_at_end() {
         cursor.skip_space_and_comments(ANY_INDENT)?;
@@ -95,7 +98,11 @@ fn check_yaml_version(cursor: &Cursor, args: &[String]) -> ParseResult<()> {
     Ok(())
 }
 
-fn add_tag_handle(cursor: &Cursor, args: &[String], handles: &mut HashMap<String, String>) -> ParseResult<()> {
+fn add_tag_handle(
+    cursor: &Cursor,
+    args: &[String],
+    handles: &mut HashMap<String, String>,
+) -> ParseResult<()> {
     let [handle, prefix] = args else {
         return Err(cursor.fail("TAG directive accepts exactly two arguments"));
     };
@@ -103,12 +110,15 @@ fn add_tag_handle(cursor: &Cursor, args: &[String], handles: &mut HashMap<String
         return Err(cursor.fail("ill-formed tag handle (first argument) of the TAG directive"));
     }
     if handles.contains_key(handle) {
-        return Err(cursor.fail(&format!("there is a previously declared suffix for \"{handle}\" tag handle")));
+        return Err(cursor.fail(&format!(
+            "there is a previously declared suffix for \"{handle}\" tag handle"
+        )));
     }
     if !is_tag_uri(prefix) {
         return Err(cursor.fail("ill-formed tag prefix (second argument) of the TAG directive"));
     }
-    let decoded = percent_decoded(prefix).ok_or_else(|| cursor.fail(&format!("tag prefix is malformed: {prefix}")))?;
+    let decoded = percent_decoded(prefix)
+        .ok_or_else(|| cursor.fail(&format!("tag prefix is malformed: {prefix}")))?;
     handles.insert(handle.clone(), decoded);
     Ok(())
 }

@@ -48,9 +48,12 @@ impl ObjectEntries {
 /// The integer a key spells when JavaScript treats it as an array index: "0", or digits
 /// without a leading zero, up to 2^32 - 2.
 fn array_index(key: &str) -> Option<u64> {
-    let is_canonical = key == "0" || (!key.starts_with('0') && !key.is_empty() && key.bytes().all(|b| b.is_ascii_digit()));
+    let is_canonical = key == "0"
+        || (!key.starts_with('0') && !key.is_empty() && key.bytes().all(|b| b.is_ascii_digit()));
     if !is_canonical {
         return None;
     }
-    key.parse::<u64>().ok().filter(|index| *index <= MAX_ARRAY_INDEX)
+    key.parse::<u64>()
+        .ok()
+        .filter(|index| *index <= MAX_ARRAY_INDEX)
 }

@@ -4,8 +4,11 @@ use std::fmt;
 /// Displays as "reason (line:column)", like the message of TypeScript's `YamlError`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct YamlError {
+    /// What was wrong, in js-yaml's words.
     pub reason: String,
+    /// The line where reading stopped, from 1.
     pub line: usize,
+    /// The column where reading stopped, from 1, counted in characters.
     pub column: usize,
 }
 

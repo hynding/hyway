@@ -52,7 +52,16 @@ impl Cursor {
         }
         let length = chars.len();
         chars.push(END);
-        let cursor = Cursor { input: chars, length, source_length, position: 0, line: 0, line_start: 0, line_indent: 0, first_tab_in_line: None };
+        let cursor = Cursor {
+            input: chars,
+            length,
+            source_length,
+            position: 0,
+            line: 0,
+            line_start: 0,
+            line_indent: 0,
+            first_tab_in_line: None,
+        };
         match null_index {
             Some(index) => Err(cursor.fail_at(index, "null byte is not allowed in input")),
             None => Ok(cursor),
@@ -66,7 +75,10 @@ impl Cursor {
 
     /// The character `offset` characters after the cursor.
     pub fn peek_ahead(&self, offset: usize) -> char {
-        self.input.get(self.position + offset).copied().unwrap_or(END)
+        self.input
+            .get(self.position + offset)
+            .copied()
+            .unwrap_or(END)
     }
 
     /// The character before the cursor, or END at the start.
@@ -172,7 +184,11 @@ impl Cursor {
             line += 1;
             line_start = index + 1;
         }
-        YamlError { reason: reason.to_string(), line, column: end - line_start + 1 }
+        YamlError {
+            reason: reason.to_string(),
+            line,
+            column: end - line_start + 1,
+        }
     }
 
     fn skip_separation(&mut self, comments: Comments, min_indent: i64) -> ParseResult<usize> {
@@ -190,7 +206,8 @@ impl Cursor {
             line_breaks += 1;
             ch = self.read_indent();
         }
-        let is_deficient = min_indent != ANY_INDENT && line_breaks != 0 && self.line_indent < min_indent;
+        let is_deficient =
+            min_indent != ANY_INDENT && line_breaks != 0 && self.line_indent < min_indent;
         if is_deficient && ch != END {
             return Err(self.fail("deficient indentation"));
         }

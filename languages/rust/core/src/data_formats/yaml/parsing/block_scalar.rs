@@ -23,7 +23,10 @@ struct BlockHeader {
 }
 
 /// Reads a `|` literal or `>` folded block scalar and returns its text, or `None` when none starts here.
-pub(super) fn read_block_scalar(cursor: &mut Cursor, node_indent: i64) -> ParseResult<Option<String>> {
+pub(super) fn read_block_scalar(
+    cursor: &mut Cursor,
+    node_indent: i64,
+) -> ParseResult<Option<String>> {
     let folding = match cursor.peek() {
         '|' => Folding::Literal,
         '>' => Folding::Folded,
@@ -33,18 +36,32 @@ pub(super) fn read_block_scalar(cursor: &mut Cursor, node_indent: i64) -> ParseR
     read_content(cursor, node_indent, &header).map(Some)
 }
 
-fn read_header(cursor: &mut Cursor, node_indent: i64, folding: Folding) -> ParseResult<BlockHeader> {
-    let mut header = BlockHeader { folding, chomping: Chomping::Clip, text_indent: None };
+fn read_header(
+    cursor: &mut Cursor,
+    node_indent: i64,
+    folding: Folding,
+) -> ParseResult<BlockHeader> {
+    let mut header = BlockHeader {
+        folding,
+        chomping: Chomping::Clip,
+        text_indent: None,
+    };
     let mut ch = cursor.advance();
     while ch != END {
         if ch == '+' || ch == '-' {
             if header.chomping != Chomping::Clip {
                 return Err(cursor.fail("repeat of a chomping mode identifier"));
             }
-            header.chomping = if ch == '+' { Chomping::Keep } else { Chomping::Strip };
+            header.chomping = if ch == '+' {
+                Chomping::Keep
+            } else {
+                Chomping::Strip
+            };
         } else if let Some(digit) = ch.to_digit(10) {
             if digit == 0 {
-                return Err(cursor.fail("bad explicit indentation width of a block scalar; it cannot be less than one"));
+                return Err(cursor.fail(
+                    "bad explicit indentation width of a block scalar; it cannot be less than one",
+                ));
             }
             if header.text_indent.is_some() {
                 return Err(cursor.fail("repeat of an indentation width identifier"));
@@ -75,44 +92,80 @@ fn skip_header_comment(cursor: &mut Cursor) {
     }
 }
 
-fn read_content(cursor: &mut Cursor, node_indent: i64, header: &BlockHeader) -> ParseResult<String> {
-    let mut text_indent = header.text_indent.unwrap_or(node_indent);
-    let mut has_indent = header.text_indent.is_some();
-    let mut result = String::new();
-    let mut has_content = false;
-    let mut empty_lines = 0;
-    let mut at_more_indented = false;
+/// A block scalar's text so far, and what the next line needs to know to join it.
+struct BlockText {
+    text: String,
+    text_indent: i64,
+    has_content: bool,
+    empty_lines: usize,
+    is_after_more_indented: bool,
+}
+
+impl BlockText {
+    // The header's indentation, or once a line has content, the one that line set.
+    fn is_indent_known(&self, header: &BlockHeader) -> bool {
+        header.text_indent.is_some() || self.has_content
+    }
+
+    // Line breaks before the next content line: the ones after the last content line, if any.
+    fn breaks(&self) -> usize {
+        if self.has_content {
+            1 + self.empty_lines
+        } else {
+            self.empty_lines
+        }
+    }
+}
+
+fn read_content(
+    cursor: &mut Cursor,
+    node_indent: i64,
+    header: &BlockHeader,
+) -> ParseResult<String> {
+    let mut block = BlockText {
+        text: String::new(),
+        text_indent: header.text_indent.unwrap_or(node_indent),
+        has_content: false,
+        empty_lines: 0,
+        is_after_more_indented: false,
+    };
     let mut ch = cursor.peek();
     while ch != END {
         cursor.read_line_break()?;
-        ch = read_line_indent(cursor, if has_indent { text_indent } else { i64::MAX });
-        if !has_indent && cursor.line_indent > text_indent {
-            text_indent = cursor.line_indent;
-        }
+        ch = read_indent(cursor, header, &mut block);
         if ch == END {
             break;
         }
         if is_line_break(ch) {
-            empty_lines += 1;
+            block.empty_lines += 1;
             continue;
         }
         // A block scalar at the root may have no indentation; a document marker still ends it.
-        if cursor.line_indent < text_indent || cursor.is_at_line_start_separator() {
-            result.push_str(&trailing_lines(header.chomping, has_content, empty_lines));
-            return Ok(result);
+        if cursor.line_indent < block.text_indent || cursor.is_at_line_start_separator() {
+            break;
         }
-        result.push_str(&line_joint(header.folding, ch, &Joint { has_content, empty_lines, at_more_indented }));
-        if header.folding == Folding::Folded {
-            at_more_indented = is_white_space(ch);
-        }
-        has_content = true;
-        has_indent = true;
-        empty_lines = 0;
-        result.push_str(&read_line(cursor)?);
+        append_line(cursor, header, &mut block)?;
         ch = cursor.peek();
     }
-    result.push_str(&trailing_lines(header.chomping, has_content, empty_lines));
-    Ok(result)
+    let trailing = trailing_lines(header.chomping, &block);
+    Ok(block.text + &trailing)
+}
+
+// Reads the line's indentation; until the text's indentation is known, the deepest one sets it.
+fn read_indent(cursor: &mut Cursor, header: &BlockHeader, block: &mut BlockText) -> char {
+    let is_indent_known = block.is_indent_known(header);
+    let ch = read_line_indent(
+        cursor,
+        if is_indent_known {
+            block.text_indent
+        } else {
+            i64::MAX
+        },
+    );
+    if !is_indent_known && cursor.line_indent > block.text_indent {
+        block.text_indent = cursor.line_indent;
+    }
+    ch
 }
 
 // Consumes up to `limit` spaces of indentation and returns the character after them.
@@ -126,31 +179,45 @@ fn read_line_indent(cursor: &mut Cursor, limit: i64) -> char {
     ch
 }
 
-struct Joint {
-    has_content: bool,
-    empty_lines: usize,
-    at_more_indented: bool,
+fn append_line(
+    cursor: &mut Cursor,
+    header: &BlockHeader,
+    block: &mut BlockText,
+) -> ParseResult<()> {
+    let ch = cursor.peek();
+    let joint = line_joint(header.folding, ch, block);
+    block.text.push_str(&joint);
+    if header.folding == Folding::Folded {
+        block.is_after_more_indented = is_white_space(ch);
+    }
+    block.has_content = true;
+    block.empty_lines = 0;
+    block.text.push_str(&read_line(cursor)?);
+    Ok(())
 }
 
 // What goes between the previous content line and this one: folded lines join with a space.
-fn line_joint(folding: Folding, ch: char, joint: &Joint) -> String {
-    let breaks = if joint.has_content { 1 + joint.empty_lines } else { joint.empty_lines };
+fn line_joint(folding: Folding, ch: char, block: &BlockText) -> String {
     if folding == Folding::Literal || is_white_space(ch) {
-        return "\n".repeat(breaks);
+        return "\n".repeat(block.breaks());
     }
-    if joint.at_more_indented {
-        return "\n".repeat(joint.empty_lines + 1);
+    if block.is_after_more_indented {
+        return "\n".repeat(block.empty_lines + 1);
     }
-    if joint.empty_lines == 0 {
-        return if joint.has_content { " ".to_string() } else { String::new() };
+    if block.empty_lines == 0 {
+        return if block.has_content {
+            " ".to_string()
+        } else {
+            String::new()
+        };
     }
-    "\n".repeat(joint.empty_lines)
+    "\n".repeat(block.empty_lines)
 }
 
-fn trailing_lines(chomping: Chomping, has_content: bool, empty_lines: usize) -> String {
+fn trailing_lines(chomping: Chomping, block: &BlockText) -> String {
     match chomping {
-        Chomping::Keep => "\n".repeat(if has_content { 1 + empty_lines } else { empty_lines }),
-        Chomping::Clip if has_content => "\n".to_string(),
+        Chomping::Keep => "\n".repeat(block.breaks()),
+        Chomping::Clip if block.has_content => "\n".to_string(),
         _ => String::new(),
     }
 }

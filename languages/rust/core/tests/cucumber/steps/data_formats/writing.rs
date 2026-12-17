@@ -14,7 +14,10 @@ fn options(world: &mut CoreWorld, step: &Step) {
 fn write(world: &mut CoreWorld, json: &str) {
     let value = parsed_json(json).expect("the scenario's json is valid");
     let rows = &world.data_formats.options;
-    let outcome = attempt(|| Ok::<_, String>(yaml_text(&value, &parse_yaml_options(rows))), Outcome::Text);
+    let outcome = attempt(
+        || Ok::<_, String>(yaml_text(&value, &parse_yaml_options(rows))),
+        Outcome::Text,
+    );
     world.data_formats.outcome = Some(outcome);
 }
 

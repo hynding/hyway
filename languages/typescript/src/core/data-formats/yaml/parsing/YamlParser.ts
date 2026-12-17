@@ -216,14 +216,14 @@ export class YamlParser implements Composer {
 
   private readAlias(properties: Properties): Node {
     const cursor = this.cursor;
+    if (properties.tag !== null || properties.anchor !== null) {
+      cursor.fail("alias node should not have any properties");
+    }
     const position = cursor.position + 1;
     const name = readNodeName(cursor, "alias");
     const expanded = this.anchors.expand(name);
     if ("error" in expanded) return cursor.failAt(position, expanded.error);
     cursor.skipSpaceAndComments();
-    if (properties.tag !== null || properties.anchor !== null) {
-      cursor.fail("alias node should not have any properties");
-    }
     return { kind: "alias", value: expanded.value };
   }
 

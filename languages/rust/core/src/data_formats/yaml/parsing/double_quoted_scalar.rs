@@ -7,11 +7,14 @@ use super::ParseResult;
 const HEX_RADIX: u32 = 16;
 const HIGH_SURROGATES: std::ops::RangeInclusive<u32> = 0xD800..=0xDBFF;
 const LOW_SURROGATES: std::ops::RangeInclusive<u32> = 0xDC00..=0xDFFF;
-const MAX_CODE_POINT: u32 = 0x10FFFF;
+const MAX_CODE_POINT: u32 = 0x0010_FFFF;
 
 /// Reads a `"double quoted"` scalar, decoding its escapes, and returns its text, or `None` when
 /// none starts here. Escaped UTF-16 surrogate pairs join; an unpaired surrogate becomes U+FFFD.
-pub(super) fn read_double_quoted_scalar(cursor: &mut Cursor, node_indent: i64) -> ParseResult<Option<String>> {
+pub(super) fn read_double_quoted_scalar(
+    cursor: &mut Cursor,
+    node_indent: i64,
+) -> ParseResult<Option<String>> {
     if cursor.peek() != '"' {
         return Ok(None);
     }

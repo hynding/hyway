@@ -4,8 +4,8 @@
 
 const NULLS: [&str; 5] = ["", "~", "null", "Null", "NULL"];
 const BOOLEANS: [&str; 22] = [
-    "true", "True", "TRUE", "false", "False", "FALSE", "y", "Y", "yes", "Yes", "YES", "n", "N", "no", "No", "NO", "on",
-    "On", "ON", "off", "Off", "OFF",
+    "true", "True", "TRUE", "false", "False", "FALSE", "y", "Y", "yes", "Yes", "YES", "n", "N",
+    "no", "No", "NO", "on", "On", "ON", "off", "Off", "OFF",
 ];
 const SPECIAL_FLOATS: [&str; 3] = ["inf", "Inf", "INF"];
 const NOT_A_NUMBER: [&str; 3] = ["nan", "NaN", "NAN"];
@@ -14,7 +14,14 @@ const YEAR_DIGITS: usize = 4;
 
 /// Whether `text` reads as null, a boolean, a number, a timestamp or a merge key in YAML 1.1 or 1.2.
 pub(super) fn is_implicit_scalar(text: &str) -> bool {
-    let matchers: [fn(&mut Scanner) -> bool; 6] = [is_integer, is_core_integer, is_yaml_11_float, is_core_float, is_date, is_timestamp];
+    let matchers: [fn(&mut Scanner) -> bool; 6] = [
+        is_integer,
+        is_core_integer,
+        is_yaml_11_float,
+        is_core_float,
+        is_date,
+        is_timestamp,
+    ];
     NULLS.contains(&text)
         || BOOLEANS.contains(&text)
         || text == MERGE_KEY
@@ -34,7 +41,10 @@ fn is_integer(scanner: &mut Scanner) -> bool {
     if scanner.eat_text("0x") {
         return scanner.eat_while(|ch| ch.is_ascii_hexdigit() || ch == '_') > 0;
     }
-    if scanner.eat_char('0') && scanner.eat_while(|ch| matches!(ch, '0'..='7' | '_')) > 0 && scanner.is_at_end() {
+    if scanner.eat_char('0')
+        && scanner.eat_while(|ch| matches!(ch, '0'..='7' | '_')) > 0
+        && scanner.is_at_end()
+    {
         return true;
     }
     scanner.restore(start);
@@ -145,7 +155,8 @@ fn is_timestamp(scanner: &mut Scanner) -> bool {
         && scanner.eat_digits(1, 2)
         && scanner.eat_char('-')
         && scanner.eat_digits(1, 2)
-        && (scanner.eat_if(|ch| ch == 'T' || ch == 't') || scanner.eat_while(|ch| ch == ' ' || ch == '\t') > 0)
+        && (scanner.eat_if(|ch| ch == 'T' || ch == 't')
+            || scanner.eat_while(|ch| ch == ' ' || ch == '\t') > 0)
         && scanner.eat_digits(1, 2)
         && scanner.eat_char(':')
         && scanner.eat_digits(2, 2)
@@ -181,7 +192,10 @@ struct Scanner {
 
 impl Scanner {
     fn new(text: &str) -> Self {
-        Self { chars: text.chars().collect(), position: 0 }
+        Self {
+            chars: text.chars().collect(),
+            position: 0,
+        }
     }
 
     fn is_at_end(&self) -> bool {

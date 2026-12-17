@@ -17,6 +17,10 @@ pub struct YamlOptions {
 
 impl Default for YamlOptions {
     fn default() -> Self {
-        Self { indent: DEFAULT_YAML_INDENT, sort_keys: false, line_width: Some(DEFAULT_YAML_LINE_WIDTH) }
+        Self {
+            indent: DEFAULT_YAML_INDENT,
+            sort_keys: false,
+            line_width: Some(DEFAULT_YAML_LINE_WIDTH),
+        }
     }
 }

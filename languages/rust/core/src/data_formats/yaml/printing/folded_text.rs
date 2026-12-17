@@ -8,13 +8,24 @@ use super::scalar_style::is_fold_point;
 /// space allows a break.
 pub(super) fn folded_text(text: &str, width: usize) -> String {
     let chars: Vec<char> = text.chars().collect();
-    let first_break = chars.iter().position(|&ch| ch == '\n').unwrap_or(chars.len());
+    let first_break = chars
+        .iter()
+        .position(|&ch| ch == '\n')
+        .unwrap_or(chars.len());
     let mut result = folded_line(&chars[..first_break], width);
     let mut previous_is_more_indented = chars.first() == Some(&'\n') || is_more_indented(&chars);
     let mut position = first_break;
     while position < chars.len() {
-        let breaks_end = position + chars[position..].iter().take_while(|&&ch| ch == '\n').count();
-        let line_end = breaks_end + chars[breaks_end..].iter().take_while(|&&ch| ch != '\n').count();
+        let breaks_end = position
+            + chars[position..]
+                .iter()
+                .take_while(|&&ch| ch == '\n')
+                .count();
+        let line_end = breaks_end
+            + chars[breaks_end..]
+                .iter()
+                .take_while(|&&ch| ch != '\n')
+                .count();
         let line = &chars[breaks_end..line_end];
         let more_indented = is_more_indented(line);
         result.extend(&chars[position..breaks_end]);
@@ -55,7 +66,11 @@ fn folded_line(line: &[char], width: usize) -> String {
     } else {
         pieces.push(&line[start..]);
     }
-    pieces.iter().map(|piece| piece.iter().collect::<String>()).collect::<Vec<_>>().join("\n")
+    pieces
+        .iter()
+        .map(|piece| piece.iter().collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 // The UTF-16 offset of each character, plus the total length at the end.

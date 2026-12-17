@@ -6,7 +6,11 @@ use super::parsing::{compact_json, docstring, parse_number};
 use crate::world::{CoreWorld, Outcome};
 
 fn outcome(world: &CoreWorld) -> &Outcome {
-    world.data_formats.outcome.as_ref().expect("no outcome: add a step that parses, writes or converts")
+    world
+        .data_formats
+        .outcome
+        .as_ref()
+        .expect("no outcome: add a step that parses, writes or converts")
 }
 
 fn value(world: &CoreWorld) -> &JsonValue {
@@ -46,13 +50,18 @@ fn value_docstring(world: &mut CoreWorld, step: &Step) {
 }
 
 #[then(regex = r"^the parsed value should be the number (.+)$")]
-fn number(world: &mut CoreWorld, word: String) {
-    let expected = parse_number(&word);
+fn number(world: &mut CoreWorld, number_text: String) {
+    let expected = parse_number(&number_text);
     let JsonValue::Number(actual) = value(world) else {
         panic!("expected a number, got {:?}", value(world));
     };
-    let is_same = if expected.is_nan() { actual.is_nan() } else { *actual == expected };
-    assert!(is_same, "expected {word}, got {actual}");
+    // Like JavaScript's Object.is: NaN equals NaN, and 0 and -0 differ.
+    let is_same = if expected.is_nan() {
+        actual.is_nan()
+    } else {
+        actual.to_bits() == expected.to_bits()
+    };
+    assert!(is_same, "expected {number_text}, got {actual}");
 }
 
 // Written YAML ends with a line break, which a scenario's text leaves out.

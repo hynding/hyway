@@ -31,7 +31,11 @@ pub(super) struct Node {
 
 impl Node {
     pub(super) fn new(kind: NodeKind, value: JsonValue) -> Node {
-        Node { kind, value, source: String::new() }
+        Node {
+            kind,
+            value,
+            source: String::new(),
+        }
     }
 
     pub(super) fn empty() -> Node {
@@ -39,6 +43,10 @@ impl Node {
     }
 
     pub(super) fn scalar(value: JsonValue, source: String) -> Node {
-        Node { kind: NodeKind::Scalar, value, source }
+        Node {
+            kind: NodeKind::Scalar,
+            value,
+            source,
+        }
     }
 }

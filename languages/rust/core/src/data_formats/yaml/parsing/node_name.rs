@@ -21,7 +21,9 @@ pub(super) fn read_node_name(cursor: &mut Cursor, kind: NameKind) -> ParseResult
             NameKind::Anchor => "anchor",
             NameKind::Alias => "alias",
         };
-        return Err(cursor.fail(&format!("name of an {kind} node must contain at least one character")));
+        return Err(cursor.fail(&format!(
+            "name of an {kind} node must contain at least one character"
+        )));
     }
     Ok(cursor.text(start, cursor.position).iter().collect())
 }

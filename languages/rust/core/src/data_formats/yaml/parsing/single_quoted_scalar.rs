@@ -4,7 +4,10 @@ use super::plain_scalar::folded_lines;
 use super::ParseResult;
 
 /// Reads a `'single quoted'` scalar and returns its text, or `None` when none starts here.
-pub(super) fn read_single_quoted_scalar(cursor: &mut Cursor, node_indent: i64) -> ParseResult<Option<String>> {
+pub(super) fn read_single_quoted_scalar(
+    cursor: &mut Cursor,
+    node_indent: i64,
+) -> ParseResult<Option<String>> {
     if cursor.peek() != '\'' {
         return Ok(None);
     }

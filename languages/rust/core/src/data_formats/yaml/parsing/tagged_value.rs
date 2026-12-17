@@ -1,5 +1,7 @@
 use super::node::{Node, NodeKind};
-use super::resolved_scalar::{boolean_scalar, float_scalar, integer_scalar, is_null_scalar, IntegerForms};
+use super::resolved_scalar::{
+    boolean_scalar, float_scalar, integer_scalar, is_null_scalar, IntegerForms,
+};
 use super::tag::STANDARD_TAG_PREFIX;
 use crate::data_formats::json::JsonValue;
 

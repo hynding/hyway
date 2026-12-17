@@ -40,10 +40,16 @@ pub(super) fn is_tag_handle(handle: &str) -> bool {
     if handle == "!" || handle == "!!" {
         return true;
     }
-    let Some(name) = handle.strip_prefix('!').and_then(|rest| rest.strip_suffix('!')) else {
+    let Some(name) = handle
+        .strip_prefix('!')
+        .and_then(|rest| rest.strip_suffix('!'))
+    else {
         return false;
     };
-    !name.is_empty() && name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
 }
 
 /// Whether `text` is a valid tag prefix or tag name: a first character that is not a flow
@@ -59,7 +65,11 @@ pub(super) fn is_tag_uri(text: &str) -> bool {
     let mut index = 1;
     while index < chars.len() {
         let ch = chars[index];
-        if ch == '%' && chars.get(index + 1..index + PERCENT_ESCAPE_LENGTH).is_some_and(|hex| hex.iter().all(char::is_ascii_hexdigit)) {
+        if ch == '%'
+            && chars
+                .get(index + 1..index + PERCENT_ESCAPE_LENGTH)
+                .is_some_and(|hex| hex.iter().all(char::is_ascii_hexdigit))
+        {
             index += PERCENT_ESCAPE_LENGTH;
             continue;
         }

@@ -1,5 +1,5 @@
 //! Writes JSON values as block-style YAML. The algorithm follows js-yaml's dumper (MIT,
-//! https://github.com/nodeca/js-yaml), and mirrors
+//! <https://github.com/nodeca/js-yaml>), and mirrors
 //! `languages/typescript/src/core/data-formats/yaml/printing`. Widths count UTF-16 code units,
 //! as JavaScript's string lengths do, so both languages fold at the same places.
 

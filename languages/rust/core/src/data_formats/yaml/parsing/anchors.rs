@@ -39,14 +39,19 @@ impl Anchors {
         };
         self.expansion += expansion_size(value, MAX_ALIAS_EXPANSION - self.expansion);
         if self.expansion > MAX_ALIAS_EXPANSION {
-            return Err(format!("aliases expand beyond {MAX_ALIAS_EXPANSION} values and characters"));
+            return Err(format!(
+                "aliases expand beyond {MAX_ALIAS_EXPANSION} values and characters"
+            ));
         }
         Ok(value.clone())
     }
 
     pub(super) fn checkpoint(&mut self) -> Checkpoint {
         self.open_checkpoints += 1;
-        Checkpoint { journal_length: self.journal.len(), expansion: self.expansion }
+        Checkpoint {
+            journal_length: self.journal.len(),
+            expansion: self.expansion,
+        }
     }
 
     /// Keeps what was read since `checkpoint`.
@@ -57,7 +62,10 @@ impl Anchors {
     /// Undoes the anchors and expansions read since `checkpoint`.
     pub(super) fn roll_back(&mut self, checkpoint: Checkpoint) {
         while self.journal.len() > checkpoint.journal_length {
-            let (name, replaced) = self.journal.pop().expect("the journal is longer than the checkpoint");
+            let (name, replaced) = self
+                .journal
+                .pop()
+                .expect("the journal is longer than the checkpoint");
             match replaced {
                 Some(value) => self.values.insert(name, value),
                 None => self.values.remove(&name),

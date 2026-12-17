@@ -1,5 +1,5 @@
 //! Reads YAML into JSON values. The algorithm follows js-yaml's loader (MIT,
-//! https://github.com/nodeca/js-yaml), restricted to the core schema, and mirrors
+//! <https://github.com/nodeca/js-yaml>), restricted to the core schema, and mirrors
 //! `languages/typescript/src/core/data-formats/yaml/parsing`.
 
 mod anchors;
@@ -13,8 +13,10 @@ mod flow_collection;
 mod mapping;
 mod node;
 mod node_name;
+mod node_request;
 mod parser;
 mod plain_scalar;
+mod properties;
 mod resolved_scalar;
 mod single_quoted_scalar;
 mod tag;

@@ -152,6 +152,47 @@ Feature: Data formats
                 "text\n"
                 """
 
+        Scenario Outline: more ways to write nodes
+            When I parse the yaml:
+                """
+                <yaml>
+                """
+            Then the parsed value should be the json <json>
+
+            Examples:
+                | yaml                                   | json                  |
+                | \| \n a                                | "a\\n"                |
+                | -\n- a                                 | [null,"a"]            |
+                | - a\n - b                              | ["a - b"]             |
+                | key: a\n  b                            | {"key":"a b"}         |
+                | 'a\n b'                                | "a b"                 |
+                | "a\\\n  b"                             | "ab"                  |
+                | [a: 1, ? b]                            | [{"a":1},{"b":null}]  |
+                | !<tag:yaml.org,2002:str> 1             | "1"                   |
+                | %YAML 1.2 # c\n--- a                   | "a"                   |
+                | %TAG ! tag:yaml.org,2002:\n--- !str 1  | "1"                   |
+                | &k a: 1\nb: *k                         | {"a":1,"b":"a"}       |
+                | &a a: 1\n&a b: 2\nc: *a                | {"a":1,"b":2,"c":"b"} |
+                | ! [a]                                  | ["a"]                 |
+
+        Scenario Outline: double-quoted escapes
+            When I parse the yaml <yaml>
+            Then the parsed value should be the json <json>
+
+            Examples:
+                | yaml                                           | json                                                                         |
+                | "\\0\\a\\b\\t\\n\\v\\f\\r\\e\\ \\"\\/\\\\"     | "\\u0000\\u0007\\b\\t\\n\\u000b\\f\\r\\u001b \\"/\\\\"                       |
+                | "\\N\\_\\L\\P"                                 | "\\u0085\\u00a0\\u2028\\u2029"                                               |
+                | "\\x41\\u00e9\\U0001F600 \\ud83d\\ude00"       | "Aé😀 😀"                                                                    |
+
+        Scenario: the whole document may be indented
+            When I parse the yaml:
+                """
+                  a: 1
+                  b: 2
+                """
+            Then the parsed value should be the json {"a":1,"b":2}
+
     Rule: Invalid YAML fails with a message and a 1-based line and column
 
         Scenario Outline: one-line errors
@@ -165,6 +206,58 @@ Feature: Data formats
                 | a: b: c  | bad indentation of a mapping entry (1:5)                      |
                 | !foo x   | unknown scalar tag !<!foo> (1:1)                              |
                 | "\\q"    | unknown escape sequence (1:3)                                 |
+                | "\\xZZ"       | expected hexadecimal character (1:4)                     |
+                # js-yaml turns this escape into two lone surrogates, which a Rust string cannot hold.
+                | "\\U00110000" | escaped character is out of the Unicode range (1:11)     |
+
+        Scenario Outline: errors in nodes, tags and directives
+            When I parse the yaml:
+                """
+                <yaml>
+                """
+            Then it should fail with "<message>"
+
+            Examples: nodes
+                | yaml                  | message                                                                                       |
+                | a\n b: c              | end of the stream or a document separator is expected (2:3)                                   |
+                | a: &x 1\nb: !!str *x  | alias node should not have any properties (2:10)                                              |
+                | a: 1\n"b\n c": 2      | can not read a block mapping entry; a multiline key may not be an implicit key (3:4)          |
+                | a: 1\n"b":c           | a whitespace character is expected after the key-value separator within a block mapping (2:5) |
+                | \|0\n a               | bad explicit indentation width of a block scalar; it cannot be less than one (1:2)            |
+                | \|12\n a              | repeat of an indentation width identifier (1:3)                                               |
+                | "a\n---\n"            | unexpected end of the document within a double quoted scalar (2:1)                            |
+                | 'a\n---\n'            | unexpected end of the document within a single quoted scalar (2:1)                            |
+                | - [a]\n  b            | bad indentation of a sequence entry (2:3)                                                     |
+                | a: & x                | name of an anchor node must contain at least one character (1:5)                              |
+                | *                     | name of an alias node must contain at least one character (1:2)                               |
+
+            Examples: tags
+                | yaml          | message                                             |
+                | !!map [a]     | unknown sequence tag !<tag:yaml.org,2002:map> (1:1) |
+                | a: !!str\n- b | unknown sequence tag !<tag:yaml.org,2002:str> (1:4) |
+                | !<x           | unexpected end of the stream within a verbatim tag (1:4) |
+                | !a!b!c x      | tag suffix cannot contain exclamation marks (1:5)   |
+                | !a$!x a       | named tag handle cannot contain such characters (1:4) |
+                | !a,b x        | tag suffix cannot contain flow indicator characters (1:5) |
+                | !a^ x         | tag name cannot contain such characters: a^ (1:4)   |
+                | !a%ff x       | tag name is malformed: a%ff (1:6)                   |
+
+            Examples: directives
+                | yaml                        | message                                                                |
+                | %YAML 1.2\na: 1             | directives end mark is expected (2:1)                                  |
+                | %YAML 2.0\n--- a            | unacceptable YAML version of the document (2:1)                        |
+                | %TAG !\n--- a               | TAG directive accepts exactly two arguments (2:1)                      |
+                | %TAG x y\n--- a             | ill-formed tag handle (first argument) of the TAG directive (2:1)      |
+                | %TAG ! a:\n%TAG ! b:\n--- a | there is a previously declared suffix for "!" tag handle (3:1)         |
+                | %TAG ! ,x\n--- a            | ill-formed tag prefix (second argument) of the TAG directive (2:1)     |
+                | %TAG ! %ff\n--- a           | tag prefix is malformed: %ff (2:1)                                     |
+
+        Scenario: nesting is limited to 100 collections
+            When I parse the yaml:
+                """
+                [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+                """
+            Then it should fail with "nesting exceeded maxDepth (100) (1:100)"
 
         Scenario: an empty stream has no document
             When I parse the yaml:
@@ -264,6 +357,62 @@ Feature: Data formats
                 | " "              | " "          |
                 | "tab\\there"     | "tab\\there" |
                 | "é ☺"            | é ☺          |
+
+            # YAML 1.1 readers still load these as numbers, booleans, null or timestamps.
+            Examples: strings that read as other types in YAML 1.1 or 1.2
+                | json                           | yaml                           |
+                | "0b101"                        | '0b101'                        |
+                | "0x1F_FF"                      | '0x1F_FF'                      |
+                | "0x1f"                         | '0x1f'                         |
+                | "0o17"                         | '0o17'                         |
+                | "017"                          | '017'                          |
+                | "08"                           | '08'                           |
+                | "0_7"                          | '0_7'                          |
+                | "+1_000"                       | '+1_000'                       |
+                | "1:30"                         | '1:30'                         |
+                | "-1:30:15"                     | '-1:30:15'                     |
+                | "1:"                           | '1:'                           |
+                | "0"                            | '0'                            |
+                | "1.5e+3"                       | '1.5e+3'                       |
+                | "1.5e3"                        | '1.5e3'                        |
+                | ".5"                           | '.5'                           |
+                | "+.5E-3"                       | '+.5E-3'                       |
+                | "1:30.5"                       | '1:30.5'                       |
+                | "1."                           | '1.'                           |
+                | "1e5"                          | '1e5'                          |
+                | "1E-5"                         | '1E-5'                         |
+                | ".inf"                         | '.inf'                         |
+                | "-.Inf"                        | '-.Inf'                        |
+                | ".NaN"                         | '.NaN'                         |
+                | "._"                           | '._'                           |
+                | "."                            | '.'                            |
+                | "-"                            | '-'                            |
+                | "20011214"                     | '20011214'                     |
+                | "2001-12-14t21:59:43.10-05:00" | '2001-12-14t21:59:43.10-05:00' |
+                | "2001-12-14 21:59:43.10 Z"     | '2001-12-14 21:59:43.10 Z'     |
+                | "2001-1-2 3:04:05"             | '2001-1-2 3:04:05'             |
+                | "2001-12-14T21:59:43"          | '2001-12-14T21:59:43'          |
+                | "2001-12-14 21:59:43 +5"       | '2001-12-14 21:59:43 +5'       |
+                | "2001-12-14 21:59:43-05:30"    | '2001-12-14 21:59:43-05:30'    |
+                | "y"                            | 'y'                            |
+                | "NO"                           | 'NO'                           |
+                | "Off"                          | 'Off'                          |
+                | "on"                           | 'on'                           |
+                | "Null"                         | 'Null'                         |
+
+            Examples: strings that only look like other types
+                | json                      | yaml                    |
+                | "0b"                      | 0b                      |
+                | "0b12"                    | 0b12                    |
+                | "0x"                      | 0x                      |
+                | "1.5x"                    | 1.5x                    |
+                | "1e"                      | 1e                      |
+                | "1e+"                     | 1e+                     |
+                | "1-2"                     | 1-2                     |
+                | "+"                       | +                       |
+                | "2001-12-1"               | 2001-12-1               |
+                | "2001-12-14 21:59"        | 2001-12-14 21:59        |
+                | "2001-12-14 21:59:43.1 x" | 2001-12-14 21:59:43.1 x |
 
         Scenario Outline: numbers, booleans and null
             When I write the json <json> as yaml
@@ -370,6 +519,23 @@ Feature: Data formats
                 """
                 description: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
                 """
+
+        Scenario Outline: folding, escapes and indentation indicators
+            Given the options
+                | line width | <width> |
+            When I write the json <json> as yaml
+            Then the yaml should be:
+                """
+                <yaml>
+                """
+
+            Examples:
+                | json                                                                                                     | width | yaml                                                                                                                                 |
+                | {"a":"word word word word word word word word word word word word word word word word word word word word\\nnext line\\n\\nlast"} | 40    | a: >-\n  word word word word word word word word\n  word word word word word word word word\n  word word word word\n\n  next line\n\n\n  last |
+                | ["x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x\\n  more"]                                 | 40    | - >-\n  x x x x x x x x x x x x x x x x x x x x\n  x x x x x x x x x x x\n    more                                                  |
+                | {"a":"\\u0001\\u0080\\ufffe x"}                                                                         | 80    | a: "\\x01\\x80\\uFFFE x"                                                                                                             |
+                | {"a":" lead\\nnext"}                                                                                     | 80    | a: \|2-\n   lead\n  next                                                                                                             |
+                | "\\u0000\\u0007\\b\\t\\n\\u000b\\f\\r\\u001b\\"\\\\\\u0085\\u00a0\\u2028\\u2029"                        | 80    | "\\0\\a\\b\\t\\n\\v\\f\\r\\e\\"\\\\\\N\\_\\L\\P"                                                                                     |
 
         Scenario Outline: invalid options
             Given the options

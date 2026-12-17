@@ -10,6 +10,8 @@ pub const DEFAULT_JSON_INDENT: usize = 2;
 
 impl Default for JsonOptions {
     fn default() -> Self {
-        Self { indent: DEFAULT_JSON_INDENT }
+        Self {
+            indent: DEFAULT_JSON_INDENT,
+        }
     }
 }

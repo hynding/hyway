@@ -25,7 +25,10 @@ impl Mapping {
             JsonValue::Number(number) => number_text(number),
             JsonValue::String(text) => text,
             JsonValue::Array(_) | JsonValue::Object(_) => {
-                return Err(cursor.fail_at(entry.key_position, "object-based map does not support complex keys"));
+                return Err(cursor.fail_at(
+                    entry.key_position,
+                    "object-based map does not support complex keys",
+                ));
             }
         };
         if self.entries.contains(&key) {

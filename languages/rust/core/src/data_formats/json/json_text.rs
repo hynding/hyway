@@ -1,3 +1,5 @@
+use std::fmt::Write;
+
 use super::{number_text, JsonOptions, JsonValue};
 
 /// Most spaces per indentation level, as in JavaScript's `JSON.stringify`.
@@ -8,10 +10,21 @@ pub const MAX_JSON_INDENT: usize = 10;
 ///
 /// # Panics
 /// When `options.indent` is above 10, with "indent must be between 0 and 10".
+#[must_use]
 pub fn json_text(value: &JsonValue, options: &JsonOptions) -> String {
-    assert!(options.indent <= MAX_JSON_INDENT, "indent must be between 0 and {MAX_JSON_INDENT}");
+    assert!(
+        options.indent <= MAX_JSON_INDENT,
+        "indent must be between 0 and {MAX_JSON_INDENT}"
+    );
     let mut text = String::new();
-    write_value(&mut text, value, &Layout { indent: options.indent, level: 0 });
+    write_value(
+        &mut text,
+        value,
+        &Layout {
+            indent: options.indent,
+            level: 0,
+        },
+    );
     text
 }
 
@@ -22,7 +35,10 @@ struct Layout {
 
 impl Layout {
     fn nested(&self) -> Layout {
-        Layout { indent: self.indent, level: self.level + 1 }
+        Layout {
+            indent: self.indent,
+            level: self.level + 1,
+        }
     }
 
     fn new_line(&self) -> String {
@@ -103,7 +119,9 @@ pub(crate) fn write_string(text: &mut String, string: &str) {
             '\n' => text.push_str("\\n"),
             '\r' => text.push_str("\\r"),
             '\t' => text.push_str("\\t"),
-            control if (control as u32) < 0x20 => text.push_str(&format!("\\u{:04x}", control as u32)),
+            control if (control as u32) < 0x20 => {
+                write!(text, "\\u{:04x}", control as u32).expect("writing to a String cannot fail");
+            }
             other => text.push(other),
         }
     }

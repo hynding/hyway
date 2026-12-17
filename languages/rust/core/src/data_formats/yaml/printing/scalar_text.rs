@@ -1,7 +1,7 @@
 use super::characters::has_leading_space;
 use super::folded_text::folded_text;
 use super::scalar_layout::ScalarLayout;
-use super::scalar_style::{content_shift, fold_width, parent_shift, scalar_style, ScalarStyle};
+use super::scalar_style::{content_indent, content_shift, fold_width, scalar_style, ScalarStyle};
 
 const MAX_BYTE: u32 = 0xFF;
 
@@ -12,7 +12,9 @@ pub(super) fn scalar_text(layout: &ScalarLayout) -> String {
     match style {
         ScalarStyle::Plain => text.to_string(),
         ScalarStyle::SingleQuoted => format!("'{}'", text.replace('\'', "''")),
-        ScalarStyle::DoubleQuoted => format!("\"{}\"", text.chars().map(escaped).collect::<String>()),
+        ScalarStyle::DoubleQuoted => {
+            format!("\"{}\"", text.chars().map(escaped).collect::<String>())
+        }
         ScalarStyle::Literal | ScalarStyle::Folded => {
             let is_folded = style == ScalarStyle::Folded;
             let content = match fold_width(layout) {
@@ -21,7 +23,11 @@ pub(super) fn scalar_text(layout: &ScalarLayout) -> String {
             };
             let indicator = if is_folded { '>' } else { '|' };
             let body = indented_text(&content, content_shift(layout));
-            format!("{indicator}{}{}", block_header(layout), body.strip_suffix('\n').unwrap_or(&body))
+            format!(
+                "{indicator}{}{}",
+                block_header(layout),
+                body.strip_suffix('\n').unwrap_or(&body)
+            )
         }
     }
 }
@@ -69,7 +75,7 @@ fn needs_escape(ch: char) -> bool {
 // An indentation indicator when the text starts with spaces, then the chomping indicator.
 fn block_header(layout: &ScalarLayout) -> String {
     let indent_indicator = if has_leading_space(layout.text) {
-        (content_shift(layout) as i64 - parent_shift(layout)).to_string()
+        content_indent(layout).to_string()
     } else {
         String::new()
     };
@@ -90,6 +96,12 @@ fn chomping(text: &str) -> &'static str {
 fn indented_text(text: &str, spaces: usize) -> String {
     let indent = " ".repeat(spaces);
     text.split_inclusive('\n')
-        .map(|line| if line == "\n" { line.to_string() } else { format!("{indent}{line}") })
+        .map(|line| {
+            if line == "\n" {
+                line.to_string()
+            } else {
+                format!("{indent}{line}")
+            }
+        })
         .collect()
 }

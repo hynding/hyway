@@ -57,9 +57,19 @@ pub(super) fn integer_scalar(text: &str, forms: IntegerForms) -> Option<f64> {
     if forms == IntegerForms::Implicit && (radix == 2 || (is_prefixed && sign.is_some())) {
         return None;
     }
-    let magnitude = digits.chars().fold(0.0_f64, |value, ch| value * f64::from(radix) + f64::from(ch.to_digit(radix).unwrap_or(0)));
-    let magnitude = if radix == 10 { digits.parse::<f64>().ok()? } else { magnitude };
-    let value = if sign == Some('-') { -magnitude } else { magnitude };
+    let magnitude = digits.chars().fold(0.0_f64, |value, ch| {
+        value * f64::from(radix) + f64::from(ch.to_digit(radix).unwrap_or(0))
+    });
+    let magnitude = if radix == 10 {
+        digits.parse::<f64>().ok()?
+    } else {
+        magnitude
+    };
+    let value = if sign == Some('-') {
+        -magnitude
+    } else {
+        magnitude
+    };
     value.is_finite().then_some(value)
 }
 
@@ -72,7 +82,11 @@ pub(super) fn float_scalar(text: &str) -> Option<f64> {
     let (sign, unsigned) = split_sign(&lower);
     let negative = sign == Some('-');
     if unsigned == ".inf" {
-        return Some(if negative { f64::NEG_INFINITY } else { f64::INFINITY });
+        return Some(if negative {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        });
     }
     if unsigned == ".nan" {
         return Some(f64::NAN);
