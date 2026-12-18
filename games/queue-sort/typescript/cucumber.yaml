@@ -1,0 +1,6 @@
+default:
+  tags: "@typescript"
+  paths:
+    - "../../../features/games/queue-sort/**/*.feature"
+  import:
+    - "tests/**/*.ts"

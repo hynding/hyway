@@ -416,6 +416,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "game-queue-sort"
+version = "0.1.0"
+dependencies = [
+ "cucumber",
+ "hyway-core",
+ "tokio",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "game-runner"
 version = "0.1.0"
 dependencies = [

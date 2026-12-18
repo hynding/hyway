@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Kind 10: grey ball with a chevron -->
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#e2e3e8"/>
+      <stop offset="0.5" stop-color="#8b8d98"/>
+      <stop offset="1" stop-color="#4a4c55"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="50" r="44" fill="url(#g)" stroke="#2c2d33" stroke-width="4"/>
+  <polyline points="37,62 50,46 63,62" fill="none" stroke="#fff" stroke-opacity="0.9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="34" cy="28" rx="12" ry="7" fill="#fff" fill-opacity="0.6" transform="rotate(-30 34 28)"/>
+</svg>
