@@ -3,8 +3,11 @@ use std::collections::VecDeque;
 use cucumber::World;
 use hyway_core::data_formats::json::JsonValue;
 use hyway_core::data_structures::grids::GridPoint;
+use hyway_core::machine_learning::decision_trees::DecisionTree;
+use hyway_core::machine_learning::isolation_forests::IsolationForest;
+use hyway_core::machine_learning::random_forests::RandomForest;
 use hyway_core::math::geometry::Direction;
-use hyway_core::math::random::SeededRng;
+use hyway_core::math::random::{Rng, SeededRng};
 
 #[derive(Debug, Default, World)]
 pub struct CoreWorld {
@@ -18,6 +21,45 @@ pub struct CoreWorld {
     pub integer: i64,
     pub text: String,
     pub data_formats: DataFormatsState,
+    pub machine_learning: MachineLearningState,
+}
+
+/// Scenario state for the sampling, statistics and machine learning steps.
+#[derive(Debug, Default)]
+pub struct MachineLearningState {
+    pub rng: ScenarioRng,
+    pub samples: Vec<Vec<f64>>,
+    pub labels: Vec<String>,
+    pub picked: Vec<String>,
+    pub tree: Option<DecisionTree<String>>,
+    pub forest: Option<RandomForest<String>>,
+    pub isolation_forest: Option<IsolationForest>,
+}
+
+/// The random numbers a scenario gave, in order and starting over after the last, or its seeded random.
+#[derive(Debug, Default)]
+pub enum ScenarioRng {
+    #[default]
+    Missing,
+    Scripted {
+        values: Vec<f64>,
+        next: usize,
+    },
+    Seeded(SeededRng),
+}
+
+impl Rng for ScenarioRng {
+    fn next_f64(&mut self) -> f64 {
+        match self {
+            Self::Missing => panic!("no random: add a step that gives random numbers or a seed"),
+            Self::Scripted { values, next } => {
+                let value = values[*next % values.len()];
+                *next += 1;
+                value
+            }
+            Self::Seeded(rng) => rng.next_f64(),
+        }
+    }
 }
 
 /// Scenario state for the data format steps: the options given and the outcome of the last action.

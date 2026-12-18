@@ -4,6 +4,7 @@ mod equal_runs;
 mod is_direction_queueable;
 mod is_point_in_grid;
 mod is_rect_overlapping;
+mod machine_learning;
 mod merged_line;
 mod ramped_number;
 pub mod random_boolean;

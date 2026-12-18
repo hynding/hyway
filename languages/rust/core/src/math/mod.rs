@@ -4,3 +4,5 @@ pub mod geometry;
 pub mod ramp;
 /// Injectable and seeded randomness.
 pub mod random;
+/// Summaries of lists of numbers.
+pub mod statistics;

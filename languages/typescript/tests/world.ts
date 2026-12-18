@@ -12,6 +12,7 @@ import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
 import type { Iteration } from "@/web/components/directives/Iteration";
 import type { NodeChild } from "@/web/renderers/NodeChild";
 import type { DataFormatsState } from "./data-formats/world";
+import { getMachineLearningState, type MachineLearningState } from "./machine-learning/world";
 
 /** A float table row: the values to combine and the expected answer. */
 export interface ValueRow {
@@ -71,6 +72,8 @@ export class LibraryWorld extends World {
   folder: string | undefined;
   /** The data format scenarios' options and outcome. */
   dataFormats: DataFormatsState = { options: [], outcome: null };
+  /** The sampling and machine learning scenarios' random, data and models. */
+  machineLearning: MachineLearningState = getMachineLearningState();
   /** What an attempted action returned, or the error it threw. */
   result: unknown;
   error: unknown;
