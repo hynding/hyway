@@ -10,6 +10,7 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGitReader } from "./src/createGitReader.mjs";
 import { ecosystems } from "./src/ecosystems/index.mjs";
+import { getLatestTag } from "./src/getLatestTag.mjs";
 import { getTagPrefix } from "./src/getTagPrefix.mjs";
 import { planRelease } from "./src/planRelease.mjs";
 
@@ -31,10 +32,12 @@ function getEcosystem(pkg) {
 function planPackage(pkg) {
   const ecosystem = getEcosystem(pkg);
   const current = ecosystem.readVersion(readRepoFile(posix.join(pkg.path, ecosystem.manifest)));
-  const latestTag = git.getLatestTag(getTagPrefix(pkg.name));
+  const prefix = getTagPrefix(pkg.name);
+  const maxMajor = pkg.maxMajor ?? null;
+  const latestTag = getLatestTag({ tags: git.listTags(prefix), prefix, maxMajor });
   const messages =
     latestTag === null ? [] : git.getCommitMessagesSince(latestTag, pkg.paths ?? [pkg.path]);
-  return planRelease({ name: pkg.name, current, latestTag, messages });
+  return planRelease({ name: pkg.name, current, latestTag, messages, maxMajor });
 }
 
 function writePackageVersion(pkg, version) {

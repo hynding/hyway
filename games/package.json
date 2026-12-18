@@ -6,6 +6,7 @@
     "snake/typescript",
     "runner/typescript",
     "match-tile-group/typescript",
+    "ice-slide/typescript",
     "queue-sort/typescript"
   ],
   "scripts": {
@@ -13,6 +14,7 @@
     "build:ui:snake": "node scripts/build-ui.mjs snake",
     "build:ui:runner": "node scripts/build-ui.mjs runner",
     "build:ui:match-tile-group": "node scripts/build-ui.mjs match-tile-group",
+    "build:ui:ice-slide": "node scripts/build-ui.mjs ice-slide",
     "build:ui:queue-sort": "node scripts/build-ui.mjs queue-sort"
   },
   "devDependencies": {

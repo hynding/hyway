@@ -58,7 +58,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 
 ### Deprecated TypeScript names
 
-Kept as aliases until the next major version of the `hyway` package; new code uses the canonical name.
+Kept as aliases until the next breaking release of the `hyway` package (a minor one while it is held on 1.x, see Versioning in `AGENTS.md`); new code uses the canonical name.
 
 | Deprecated | Use |
 | --- | --- |
@@ -94,6 +94,10 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | match tile group: lane point | `lanePoint(lane, index, shape)` | `lane_point(lane, index, options)` | matches |
 | match tile group: box size, max blast radius | `boxSize(matchSize)`, `maxBlastRadius(width, height)` | `box_size(match_size)`, `max_blast_radius(width, height)` | matches |
 | match tile group: sides, over reasons | `"top"`, `"outOfMoves"` | `Side::Top`, `OverReason::OutOfMoves` | matches |
+| ice slide: new game | `newGame(options, random)` | `GameState::new(options, rng)` | idiom (constructor) |
+| ice slide: slide, restart, from grid, to grid | `slide`, `restart`, `fromGrid`, `toGrid` (return a new state) | `slide`, `restart`, `GameState::from_grid`, `to_grid` (change the state) | matches; Rust's `slide` returns only the events, and an empty list means nothing moved |
+| ice slide: solve | `solve(state)` | `GameState::solve` | idiom (method) |
+| ice slide: cells, events | `"ice"`, `"rock"`, `"gem"`, `"piece"`; `"slide"`, `"collect"`, `"win"` | `Cell::Ice`, ...; `Event::Slide`, `Event::Collect`, `Event::Win` | matches |
 | runner: actions, obstacles, movements | `"jump"`, `"hurdle"`, `"sliding"` | `Action::Jump`, `ObstacleKind::Hurdle`, `Movement::Sliding` | matches |
 
 ## Adding a language

@@ -406,6 +406,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "game-ice-slide"
+version = "0.1.0"
+dependencies = [
+ "cucumber",
+ "hyway-core",
+ "tokio",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "game-match-tile-group"
 version = "0.1.0"
 dependencies = [

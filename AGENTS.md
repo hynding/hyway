@@ -44,6 +44,8 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 - `docs:`, `test:`, `chore:`, `ci:`, `build:`, `style:`: no release
 - Any other message releases a patch.
 
+**Major version cap.** A package with `maxMajor` in `tools/release/packages.json` never releases past that major: a breaking change bumps the minor version instead, and tags above the cap are ignored. npm `hyway` is held at major 1 (`"maxMajor": 1`) until a package by another author depends on it; then raise `maxMajor` (or remove it) and the next breaking change releases 2.0.0. While capped, still mark breaking changes with `!` so the history shows them. A manifest set above the cap fails the release.
+
 A new language's package goes in `tools/release/packages.json`, with an ecosystem module if it is a new one (see `tools/release/README.md`).
 
 ## Testing: cucumber for everything
@@ -136,7 +138,7 @@ Tools check the rules above wherever they can, and CI fails on any error or warn
 | Rust | Clippy `all` + `pedantic`, `cognitive_complexity`, `excessive_nesting` and selected restriction lints (`[lints]` in `languages/rust/core/Cargo.toml` and `[workspace.lints]` in `games/Cargo.toml`), thresholds in `clippy.toml` | rustc, `missing_docs` on the library | rustfmt (`rustfmt.toml`) |
 
 - **Exceptions are local and explained.** Rust: `#[expect(lint, reason = "...")]` on the item, never `#[allow]` (Clippy rejects it); an `expect` that stops firing is itself an error. TypeScript: change a threshold in `eslint.config.mjs` for everyone, or disable one rule on one line with `// eslint-disable-next-line rule -- reason`. ESLint rejects a disable with no reason, with no rule named, or that is no longer needed.
-- **No baseline.** `eslint-suppressions.json` has been empty since hyway 2.0 and stays empty: fix a violation instead of suppressing it. Never add to it by hand or with `--suppress-all`/`--suppress-rule`.
+- **No baseline.** `eslint-suppressions.json` has been empty since hyway 1.5 and stays empty: fix a violation instead of suppressing it. Never add to it by hand or with `--suppress-all`/`--suppress-rule`.
 - **TypeScript versions.** Every package (library, games, game UIs) builds and type-checks with TypeScript 7. typescript-eslint supports only TypeScript below 6.1, so the root `package.json` pins TypeScript 6 for ESLint's type-aware rules alone. Drop the pin once a stable typescript-eslint release supports TypeScript 7 ([typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)).
 
 ## Coverage
