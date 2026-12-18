@@ -53,6 +53,15 @@ A shared function has one **canonical name**: a short English phrase naming what
 | json array, json object, readonly json value | `JsonArray`, `JsonObject`, `ReadonlyJsonValue` (writers accept frozen and `as const` values) | `JsonValue::Array`, `JsonValue::Object`; borrowing `&JsonValue` | idiom |
 | json from yaml, yaml from json | `getJsonFromYaml`, `getYamlFromJson` | `json_from_yaml`, `yaml_from_json` | matches |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
+| bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
+| most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |
+| mean, harmonic number | `getMean`, `getHarmonicNumber` | `mean`, `harmonic_number` (in `math::statistics`) | matches |
+| training set, feature count, gini impurity | `TrainingSet`, `getFeatureCount`, `getGiniImpurity` | `TrainingSet` (borrows slices), `feature_count`, `gini_impurity` | matches |
+| decision tree, decision tree options | `DecisionTree` (union of `DecisionTreeLeaf`, `DecisionTreeSplit`), `DecisionTreeOptions` (optional fields) | `DecisionTree` (enum), `DecisionTreeOptions` (`Default`, `Option` where TS computes the default) | idiom |
+| grow a decision tree, decision tree prediction | `getDecisionTree(trainingSet, options, random)`, `getDecisionTreePrediction(tree, sample)` | `DecisionTree::new(training_set, options, rng)`, `tree.prediction(sample)` | idiom (constructor and method) |
+| random forest, random forest votes, random forest prediction | `RandomForest`, `RandomForestOptions`, `getRandomForest`, `getRandomForestVotes`, `getRandomForestPrediction` | `RandomForest::new`, `forest.votes`, `forest.prediction` | idiom (constructor and methods) |
+| isolation forest, isolation tree, path length | `IsolationForest`, `IsolationForestOptions`, `IsolationTree`, `getIsolationForest`, `getPathLength(tree, sample)` | `IsolationForest::new`, `IsolationTree` (enum), `tree.path_length(sample)` | idiom (constructor and method) |
+| average path length, anomaly score | `getAveragePathLength`, `getAnomalyScore(forest, sample)` | `average_path_length`, `forest.anomaly_score(sample)` | idiom (method for the score) |
 | animation, animation frame | `Animation`, `getAnimationFrame` | none yet | TypeScript only (UI) |
 | fixed step clock, fixed steps | `FixedStepClock`, `getFixedSteps` | none yet | TypeScript only (UI) |
 

@@ -129,6 +129,55 @@ Feature: Arrays
     #     When I request the indices of the unique grouped sets
     #     Then I should get the following set of arrays
     #         | [2, 3, 8] | [2, 3, 8] | [1] | [6, 9] | [5, 9] | [5, 6] | [7] | [2, 3] | [4] |
-            
 
+    Scenario Outline: sampling needs a whole count of at least 0
+        Then taking a bootstrap sample of <count> from "a,b" should fail with "count must be a whole number of at least 0"
+        And taking a random subset of <count> from "a,b" should fail with "count must be between 0 and the number of items"
+
+        Examples:
+            | count |
+            | -1    |
+            | 1.5   |
+
+    @rust
+    Rule: random picks and counts match in every language
+        Each scenario lists the random numbers the picks draw, in order, so both languages pick the same items.
+
+        Scenario Outline: a bootstrap sample picks with replacement, one random number per pick
+            Given the random numbers "<randoms>"
+            When I take a bootstrap sample of <count> from "<items>"
+            Then the picked items should be "<picked>"
+
+            Examples:
+                | randoms     | count | items | picked  |
+                | 0.9,0.1,0.5 | 3     | a,b,c | c,a,b   |
+                | 0.5         | 4     | a,b   | b,b,b,b |
+                | 0.5         | 0     |       |         |
+
+        Scenario Outline: a random subset picks without replacement, in the order picked
+            Given the random numbers "<randoms>"
+            When I take a random subset of <count> from "<items>"
+            Then the picked items should be "<picked>"
+
+            Examples:
+                | randoms | count | items   | picked  |
+                | 0.5,0   | 2     | a,b,c,d | c,b     |
+                | 0.99    | 4     | a,b,c,d | d,a,b,c |
+                | 0       | 0     | a,b     |         |
+
+        Scenario: a bootstrap sample of no items fails
+            Then taking a bootstrap sample of 2 from "" should fail with "items must not be empty"
+
+        Scenario: a random subset larger than the items fails
+            Then taking a random subset of 3 from "a,b" should fail with "count must be between 0 and the number of items"
+
+        Scenario Outline: the most frequent index is the first appearance of the commonest item
+            Then the most frequent index of "<items>" should be "<index>"
+
+            Examples:
+                | items     | index |
+                | a,b,b,a,c | 0     |
+                | a,b,c,c   | 2     |
+                | a         | 0     |
+                |           | none  |
 

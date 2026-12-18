@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shepherd · Canvas</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <main class="game">
+      <header class="hud">
+        <h1>Shepherd</h1>
+        <div class="stat">Round <b id="round">1/10</b></div>
+        <div class="stat">You <b id="player-score">0</b></div>
+        <div class="stat">Shepherd <b id="shepherd-score">0</b></div>
+        <button id="restart" aria-label="New game"><img id="restart-icon" alt="" /></button>
+      </header>
+      <p class="engine">
+        <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
+      </p>
+      <div class="stage">
+        <canvas id="field" class="field"></canvas>
+        <div id="overlay" class="overlay" hidden>
+          <p id="overlay-title"></p>
+          <small id="overlay-text"></small>
+          <button id="overlay-button" type="button">Play again</button>
+        </div>
+      </div>
+      <div class="choices">
+        <button type="button" data-choice="left">← Left pen</button>
+        <button type="button" data-choice="stray">↓ Stray</button>
+        <button type="button" data-choice="right">Right pen →</button>
+      </div>
+      <p id="verdict" class="verdict" aria-live="polite"></p>
+      <p class="hint">
+        Sort the critter in the middle into the pen of the herd it belongs to, or send it away as a
+        stray. The shepherd answers too, using a random forest and an isolation forest.
+      </p>
+    </main>
+    <script type="module">
+      const engine =
+        new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      import(`../dist/dom-canvas/${engine}.js`);
+    </script>
+  </body>
+</html>

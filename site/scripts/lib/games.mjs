@@ -11,6 +11,7 @@ const GAME_NAMES = {
   "match-tile-group": "Match tile group",
   "ice-slide": "Ice slide",
   "queue-sort": "Queue sort",
+  shepherd: "Shepherd",
 };
 /**
  * Games whose page is wider than tall: their frame spans the page at this aspect ratio instead of

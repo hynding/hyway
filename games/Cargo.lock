@@ -446,6 +446,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "game-shepherd"
+version = "0.1.0"
+dependencies = [
+ "cucumber",
+ "hyway-core",
+ "tokio",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "game-snake"
 version = "0.1.0"
 dependencies = [
