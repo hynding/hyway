@@ -78,6 +78,52 @@ Feature: Release versioning
             | 2.0.0   | hyway@v1.1.0 | Rename everything            | hyway@v2.0.0 |
             | 1.1.0   | none         |                              | hyway@v1.1.0 |
 
+    Rule: a package with a maximum major version never releases past it
+        Breaking changes bump the minor version instead, so a package stays on one major line
+        until its maxMajor in packages.json is raised.
+
+        Scenario Outline: planning a release under a maximum major version
+            Given the package "hyway" at version "<current>"
+            And its latest release tag is "<tag>"
+            And its maximum major version is <max>
+            And the commits since that tag are "<messages>"
+            When its release is planned
+            Then the planned release should be "<release>"
+
+            Examples:
+                | current | tag          | max | messages                     | release      |
+                | 1.4.0   | hyway@v1.4.0 | 1   | feat!: rename a helper       | hyway@v1.5.0 |
+                | 1.4.0   | hyway@v1.4.0 | 1   | fix: a bug; feat!: a rename  | hyway@v1.5.0 |
+                | 1.4.0   | hyway@v1.4.0 | 1   | feat: add grid helpers       | hyway@v1.5.0 |
+                | 1.4.0   | hyway@v1.4.0 | 1   | fix: a bug                   | hyway@v1.4.1 |
+                | 1.4.0   | hyway@v1.4.0 | 2   | feat!: rename a helper       | hyway@v2.0.0 |
+                | 0.3.0   | hyway@v0.3.0 | 1   | feat!: rename a helper       | hyway@v1.0.0 |
+                | 1.5.0   | hyway@v1.4.0 | 1   | feat!: rename a helper       | hyway@v1.5.0 |
+
+        Scenario: a manifest above the maximum major version is rejected
+            Given the package "hyway" at version "2.0.0"
+            And its latest release tag is "hyway@v1.4.0"
+            And its maximum major version is 1
+            And the commits since that tag are "feat!: rename a helper"
+            When its release is planned
+            Then it should fail with "Version 2.0.0 is above the maximum major version 1; raise maxMajor in packages.json to release it"
+
+        Scenario Outline: release tags above the maximum major version are ignored
+            Given the release tags "<tags>"
+            When the latest tag under a maximum major version of <max> is picked
+            Then the latest tag should be "<latest>"
+
+            Examples:
+                | tags                                                  | max | latest       |
+                | hyway@v2.1.0, hyway@v2.0.0, hyway@v1.4.0, hyway@v1.3.0 | 1   | hyway@v1.4.0 |
+                | hyway@v2.1.0, hyway@v2.0.0, hyway@v1.4.0               | 2   | hyway@v2.1.0 |
+                | hyway@v2.0.0                                          | 1   | none         |
+
+        Scenario: without a maximum major version the highest tag is the latest
+            Given the release tags "hyway@v2.1.0, hyway@v1.4.0"
+            When the latest tag is picked
+            Then the latest tag should be "hyway@v2.1.0"
+
     Scenario: a bumped release rewrites the manifest, a first release only tags it
         Given the package "hyway" at version "1.1.0"
         And its latest release tag is "hyway@v1.1.0"

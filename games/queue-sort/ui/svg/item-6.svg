@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Kind 6: indigo ball with a star -->
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#b9c6f5"/>
+      <stop offset="0.5" stop-color="#3e63dd"/>
+      <stop offset="1" stop-color="#1c2f7a"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="50" r="44" fill="url(#g)" stroke="#111d4d" stroke-width="4"/>
+  <polygon points="50,37 54,49 66,49 56,56 60,68 50,61 40,68 44,56 34,49 46,49" fill="#fff" fill-opacity="0.85"/>
+  <ellipse cx="34" cy="28" rx="12" ry="7" fill="#fff" fill-opacity="0.6" transform="rotate(-30 34 28)"/>
+</svg>

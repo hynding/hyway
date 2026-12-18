@@ -406,7 +406,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "game-ice-slide"
+version = "0.1.0"
+dependencies = [
+ "cucumber",
+ "hyway-core",
+ "tokio",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "game-match-tile-group"
+version = "0.1.0"
+dependencies = [
+ "cucumber",
+ "hyway-core",
+ "tokio",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "game-queue-sort"
 version = "0.1.0"
 dependencies = [
  "cucumber",
@@ -500,7 +520,7 @@ checksum = "15cdd26707701c53297e2fa6afb323d55fbc1d0810c3aec078ae3ef0424c3c15"
 
 [[package]]
 name = "hyway-core"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "icu_collections"

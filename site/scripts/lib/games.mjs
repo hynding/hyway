@@ -9,6 +9,8 @@ const GAME_NAMES = {
   snake: "Snake",
   runner: "Runner",
   "match-tile-group": "Match tile group",
+  "ice-slide": "Ice slide",
+  "queue-sort": "Queue sort",
   shepherd: "Shepherd",
 };
 /**

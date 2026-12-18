@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Queue sort · Canvas</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <main class="game">
+      <header class="hud">
+        <h1>Queue sort</h1>
+        <div class="stat">Moves <b id="moves">0</b></div>
+        <span class="engine">
+          <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust</a>
+        </span>
+      </header>
+      <div id="stage" class="stage">
+        <canvas id="board" class="board-canvas" aria-label="Queues"></canvas>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <nav class="controls" aria-label="Controls">
+        <button id="undo" type="button">Undo</button>
+        <button id="restart" type="button">Restart</button>
+        <button id="hint" type="button">Hint</button>
+        <button id="solve" type="button">Solve</button>
+      </nav>
+      <form id="settings" class="settings" aria-label="New game">
+        <label
+          >Queue size <input id="queue-size" type="number" min="2" max="8" value="4" required
+        /></label>
+        <label>Kinds <input id="kinds" type="number" min="2" max="12" value="6" required /></label>
+        <label
+          >Empty queues <input id="empty-queues" type="number" min="1" max="4" value="2" required
+        /></label>
+        <button type="submit">New game</button>
+      </form>
+    </main>
+    <script type="module">
+      const engine =
+        new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      import(`../dist/dom-canvas/${engine}.js`);
+    </script>
+  </body>
+</html>

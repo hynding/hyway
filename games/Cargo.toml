@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["2048/rust", "snake/rust", "runner/rust", "match-tile-group/rust", "shepherd/rust"]
+members = ["2048/rust", "snake/rust", "runner/rust", "match-tile-group/rust", "ice-slide/rust", "queue-sort/rust", "shepherd/rust"]
 
 # Every game opts in with `[lints] workspace = true`. Keep in step with [lints] in
 # languages/rust/core/Cargo.toml; thresholds are in /clippy.toml.

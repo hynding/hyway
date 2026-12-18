@@ -10,9 +10,9 @@ const splitLines = (text) => text.split("\n").filter(Boolean);
 export function createGitReader(cwd) {
   const git = (args) => execFileSync("git", args, { cwd, encoding: "utf8" });
   return {
-    /** The highest-versioned tag starting with prefix, or null. */
-    getLatestTag(prefix) {
-      return splitLines(git(["tag", "--list", `${prefix}*`, "--sort=-v:refname"]))[0] ?? null;
+    /** The tags starting with prefix, highest version first. */
+    listTags(prefix) {
+      return splitLines(git(["tag", "--list", `${prefix}*`, "--sort=-v:refname"]));
     },
 
     /** Full messages of the non-merge commits after tag that touch any of paths. */
