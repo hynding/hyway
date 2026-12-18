@@ -4,10 +4,14 @@ import { bumpVersion } from "../src/bumpVersion.mjs";
 import { ecosystems } from "../src/ecosystems/index.mjs";
 import { getBumpLevel } from "../src/getBumpLevel.mjs";
 import { getCommitBumpLevel } from "../src/getCommitBumpLevel.mjs";
+import { getLatestTag } from "../src/getLatestTag.mjs";
+import { getTagPrefix } from "../src/getTagPrefix.mjs";
 import { planRelease } from "../src/planRelease.mjs";
 
 const NONE = "none";
 const MESSAGE_SEPARATOR = "; ";
+const TAG_SEPARATOR = ", ";
+const PACKAGE_NAME = "hyway";
 
 const fromNone = (value) => (value === NONE ? null : value);
 const toNone = (value) => value ?? NONE;
@@ -69,12 +73,39 @@ Given("the commits since that tag are {string}", function (messages) {
   this.pkg.messages = splitMessages(messages);
 });
 
+Given("its maximum major version is {int}", function (maxMajor) {
+  this.pkg.maxMajor = maxMajor;
+});
+
 When("its release is planned", function () {
-  this.release = planRelease(this.pkg);
+  capture(this, () => planRelease(this.pkg));
+  this.release = this.result;
 });
 
 Then("the planned release should be {string}", function (expected) {
   assert.equal(toNone(this.release?.tag), expected);
+});
+
+// Release tags
+
+Given("the release tags {string}", function (tags) {
+  this.tags = tags.split(TAG_SEPARATOR);
+});
+
+When("the latest tag under a maximum major version of {int} is picked", function (maxMajor) {
+  this.latestTag = getLatestTag({ tags: this.tags, prefix: getTagPrefix(PACKAGE_NAME), maxMajor });
+});
+
+When("the latest tag is picked", function () {
+  this.latestTag = getLatestTag({
+    tags: this.tags,
+    prefix: getTagPrefix(PACKAGE_NAME),
+    maxMajor: null,
+  });
+});
+
+Then("the latest tag should be {string}", function (expected) {
+  assert.equal(toNone(this.latestTag), expected);
 });
 
 Then("the manifest should need rewriting", function () {

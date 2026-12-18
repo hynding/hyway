@@ -57,7 +57,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 
 ### Deprecated TypeScript names
 
-Kept as aliases until the next major version of the `hyway` package; new code uses the canonical name.
+Kept as aliases until the next breaking release of the `hyway` package (a minor one while it is held on 1.x, see Versioning in `AGENTS.md`); new code uses the canonical name.
 
 | Deprecated | Use |
 | --- | --- |

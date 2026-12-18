@@ -3,6 +3,7 @@
     "name": "hyway",
     "ecosystem": "npm",
     "path": "languages/typescript",
+    "maxMajor": 1,
     "paths": [
       "languages/typescript/src",
       "languages/typescript/index.js",

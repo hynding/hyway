@@ -21,6 +21,16 @@ For each package in `packages.json`:
 - **Manifest already above the tag** (someone bumped it by hand): that version is used, nothing is added.
 - **No commits, or only "none" commits**: no release.
 
+### Holding a package on one major version
+
+Give a package `"maxMajor": <n>` in `packages.json` to keep it on major `n` (npm `hyway` has `"maxMajor": 1`):
+
+- A major bump that would pass `n` becomes a minor bump (`1.4.0` + `feat!:` releases `1.5.0`). A major bump below the cap still happens (`0.3.0` → `1.0.0`).
+- Tags above the cap are ignored when finding the latest tag, so stray tags from before the cap (`hyway@v2.0.0`) don't steer the next release.
+- A manifest version above the cap fails the release with a RangeError; raise `maxMajor` first.
+
+Raise or remove `maxMajor` to let the next breaking change start a new major version.
+
 The tool rewrites the manifest and every tracked lockfile that points at the package (`games/package-lock.json`, `games/Cargo.lock`, ...). The workflow then commits `chore(release): ... [skip ci]`, runs the tests, pushes the commit and tags together, and publishes.
 
 ## Commands
