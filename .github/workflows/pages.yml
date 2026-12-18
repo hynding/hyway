@@ -51,6 +51,7 @@ jobs:
           npm run build:ui:snake
           npm run build:ui:runner
           npm run build:ui:match-tile-group
+          npm run build:ui:ice-slide
 
       - name: Build site
         working-directory: ./site
