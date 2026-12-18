@@ -1,6 +1,6 @@
 # Games
 
-`2048`, `snake`, `runner` and `match-tile-group`, each with `typescript/` and `rust/` logic and a `ui/` directory:
+`2048`, `snake`, `runner`, `match-tile-group` and `shepherd`, each with `typescript/` and `rust/` logic and a `ui/` directory:
 
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
@@ -9,7 +9,7 @@ Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` 
 
 ```sh
 npm install
-npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group; add `-- --skip-wasm` for TypeScript only
+npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group / build:ui:shepherd; add `-- --skip-wasm` for TypeScript only
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
@@ -47,3 +47,12 @@ Swap neighbouring tiles to line up a group of one kind. Drag a tile onto its nei
 The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&incoming=0&boxMatches=1&explodingBoxes=1&blastRadius=2`).
 
 The UI turns each swap's events into animation phases (`ui/timeline.ts`), keeps its own lagging copy of the board while they play (`ui/animator.ts`), and builds a pure `Scene` for each frame (`ui/scene.ts`) that the canvas and DOM renderers draw: idle tiles breathe, cleared tiles swell, glow and spin away, new tiles fall in from their side, a new game deals every tile in from its side, and game over seizes the tiles up from the centre out.
+
+## Shepherd
+
+Two herds of critters graze in two pens. Each critter has a size, a hue and some spots, and each herd has a look of its own. A critter wanders up each round: send it to the left pen, the right pen, or away as a stray (buttons, or the Left, Down and Right arrow keys).
+
+- A right answer scores a point. So does the shepherd's: after you choose, the shepherd shows its own guess.
+- The shepherd grows an isolation forest on the penned critters plus the newcomer (`getIsolationForest` / `IsolationForest::new` from hyway), and calls the newcomer a stray when its anomaly score reaches 0.58. Otherwise a random forest grown on the penned critters (`getRandomForest` / `RandomForest::new`) picks the pen.
+- A herd critter joins its pen once sorted, so the shepherd learns as the game goes on; a stray leaves.
+- After 10 rounds you win with more right answers than the shepherd, lose with fewer, or tie.

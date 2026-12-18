@@ -9,6 +9,7 @@ const GAME_NAMES = {
   snake: "Snake",
   runner: "Runner",
   "match-tile-group": "Match tile group",
+  shepherd: "Shepherd",
 };
 /**
  * Games whose page is wider than tall: their frame spans the page at this aspect ratio instead of

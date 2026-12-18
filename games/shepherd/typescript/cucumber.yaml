@@ -1,0 +1,6 @@
+default:
+  tags: "@typescript"
+  paths:
+    - "../../../features/games/shepherd/**/*.feature"
+  import:
+    - "tests/**/*.ts"
