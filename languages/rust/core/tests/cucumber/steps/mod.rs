@@ -10,6 +10,7 @@ pub mod random_boolean;
 mod random_integer;
 mod random_item;
 mod seeded_rng;
+mod shuffled_array;
 mod stepped_point;
 mod unoccupied_indices;
 mod wrapped_point;
