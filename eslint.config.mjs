@@ -26,7 +26,8 @@ const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts", "games/*/ui/s
 const INDEX_FILES = ["**/index.ts"];
 const RUST_UI_FILES = ["games/*/ui/*/rust.ts", "games/*/ui/rust-engine.ts"];
 const RUST_ENGINE_FILES = ["games/*/ui/engine-rust.ts"];
-const MAX_DEFAULT_PROJECT_FILES = 16;
+/** Room for every RUST_UI_FILES match: two renderers per game plus a rust-engine.ts in some games. */
+const MAX_DEFAULT_PROJECT_FILES = 32;
 
 /** An inline disable names its rules, covers as little as possible and says why. */
 const disableCommentRules = {
