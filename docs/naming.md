@@ -39,6 +39,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | opposite direction | `getOppositeDirection` | `Direction::opposite` | idiom |
 | merged line | `getMergedLine` | `merged_line` | matches |
 | random item | `getRandomItem` | `random_item` | matches |
+| shuffled array | `getShuffledArray` | `shuffled_array` | matches |
 | unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
 | direction queueable | `isDirectionQueueable` | `is_direction_queueable` | matches |
 | seeded random | `getSeededRandom` (returns a function) | `SeededRng` (struct) | idiom |

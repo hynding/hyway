@@ -5,6 +5,7 @@ import { getMergedLine } from "@/core/data-structures/arrays/getMergedLine";
 import { getRandomItem } from "@/core/data-structures/arrays/getRandomItem";
 import { getRequiredItem } from "@/core/data-structures/arrays/getRequiredItem";
 import { getRequiredItems } from "@/core/data-structures/arrays/getRequiredItems";
+import { getShuffledArray } from "@/core/data-structures/arrays/getShuffledArray";
 import { getUnoccupiedIndices } from "@/core/data-structures/arrays/getUnoccupiedIndices";
 import { getWrappedPoint } from "@/core/data-structures/grids/getWrappedPoint";
 import type { Direction } from "@/core/math/geometry/Direction";
@@ -129,6 +130,17 @@ When(
 );
 
 Then("the random item should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+When(
+  "I shuffle {string} with a fixed random of {float}",
+  function (this: LibraryWorld, items: string, fixed: number) {
+    this.text = getShuffledArray(items.split(","), () => fixed).join(",");
+  },
+);
+
+Then("the shuffled array should be {string}", function (this: LibraryWorld, expected: string) {
   assert.strictEqual(this.text, expected);
 });
 

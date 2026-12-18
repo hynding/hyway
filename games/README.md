@@ -1,6 +1,6 @@
 # Games
 
-`2048`, `snake`, `runner`, `match-tile-group` and `ice-slide`, each with `typescript/` and `rust/` logic and a `ui/` directory:
+`2048`, `snake`, `runner`, `match-tile-group`, `ice-slide` and `queue-sort`, each with `typescript/` and `rust/` logic and a `ui/` directory:
 
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
@@ -9,7 +9,7 @@ Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` 
 
 ```sh
 npm install
-npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group / build:ui:ice-slide; add `-- --skip-wasm` for TypeScript only
+npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group / build:ui:ice-slide / build:ui:queue-sort; add `-- --skip-wasm` for TypeScript only
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
@@ -56,3 +56,13 @@ Slide a piece across the ice with the arrow keys, WASD or a swipe. It keeps goin
 - **Par** is the fewest slides that solve the level, found by a breadth-first search over (cell, gems collected). Ties go to up, down, left, right in that order, so both languages give the same solution.
 - **Hint** shows the first slide of a shortest solution from where the piece is now; **restart** puts the piece and the gems back; **new level** draws another.
 - Options: `width` and `height` (4 to 16, default 8), `rocks` (at most half the board, default 10) and `gems` (1 to 12, default 5).
+
+## Queue sort
+
+Pour balls between queues until each queue holds one kind. Click or tap a queue to pick up its top run, then the queue to pour it into; the run pours whole, onto an empty queue or the same kind, and only if all of it fits.
+
+- **Options**: queue size (2 to 8, default 4), kinds (2 to 12, default 6, one full queue each) and empty queues (1 to 4, default 2). The form under the board deals a new game.
+- **Deals** are shuffled until no queue starts complete and the solver can sort them. With one empty queue and many kinds that can fail 50 times in a row, and the last deal stands.
+- **Undo** takes back pours one at a time, **Restart** goes back to the deal, **Hint** outlines the next pour of a solution, and **Solve** plays the rest of the game.
+- **Solver**: a depth-first search over arrangements (queues in any order count as one), trying pours onto matching items before pours into an empty queue, and giving up after 50,000 arrangements. Its answer is the same in TypeScript and Rust, but not always the shortest.
+- The game is **stuck** when no pour is possible; undo still works.

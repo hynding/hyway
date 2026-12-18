@@ -52,6 +52,7 @@ jobs:
           npm run build:ui:runner
           npm run build:ui:match-tile-group
           npm run build:ui:ice-slide
+          npm run build:ui:queue-sort
 
       - name: Build site
         working-directory: ./site

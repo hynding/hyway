@@ -32,6 +32,16 @@ Feature: Game primitives
         When I pick a random item from "" with a fixed random of 0.5
         Then the random item should be "none"
 
+    Scenario Outline: a shuffled array swaps each item, from the last down, with one the random picks
+        When I shuffle "a,b,c,d" with a fixed random of <random>
+        Then the shuffled array should be "<shuffled>"
+
+        Examples:
+            | random | shuffled |
+            | 0      | b,c,d,a  |
+            | 0.99   | a,b,c,d  |
+            | 0.5    | a,d,b,c  |
+
     Scenario: unoccupied indices are listed in ascending order
         When I list the unoccupied indices of 4 slots with "1,3" occupied
         Then the unoccupied indices should be "0,2"
