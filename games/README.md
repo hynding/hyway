@@ -1,6 +1,6 @@
 # Games
 
-`2048`, `snake`, `runner` and `match-tile-group`, each with `typescript/` and `rust/` logic and a `ui/` directory:
+`2048`, `snake`, `runner`, `match-tile-group` and `ice-slide`, each with `typescript/` and `rust/` logic and a `ui/` directory:
 
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
@@ -9,7 +9,7 @@ Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` 
 
 ```sh
 npm install
-npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group; add `-- --skip-wasm` for TypeScript only
+npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group / build:ui:ice-slide; add `-- --skip-wasm` for TypeScript only
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
@@ -47,3 +47,12 @@ Swap neighbouring tiles to line up a group of one kind. Drag a tile onto its nei
 The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&incoming=0&boxMatches=1&explodingBoxes=1&blastRadius=2`).
 
 The UI turns each swap's events into animation phases (`ui/timeline.ts`), keeps its own lagging copy of the board while they play (`ui/animator.ts`), and builds a pure `Scene` for each frame (`ui/scene.ts`) that the canvas and DOM renderers draw: idle tiles breathe, cleared tiles swell, glow and spin away, new tiles fall in from their side, a new game deals every tile in from its side, and game over seizes the tiles up from the centre out.
+
+## Ice slide
+
+Slide a piece across the ice with the arrow keys, WASD or a swipe. It keeps going until a rock or the edge of the board stops it, collecting every gem it passes. Collect every gem in as few slides as you can.
+
+- **Levels** are generated from a seed: rocks at random, the piece on the ice, and gems only on cells that a run of random slides from the start passed. Replaying those slides collects every gem, so every level can be solved.
+- **Par** is the fewest slides that solve the level, found by a breadth-first search over (cell, gems collected). Ties go to up, down, left, right in that order, so both languages give the same solution.
+- **Hint** shows the first slide of a shortest solution from where the piece is now; **restart** puts the piece and the gems back; **new level** draws another.
+- Options: `width` and `height` (4 to 16, default 8), `rocks` (at most half the board, default 10) and `gems` (1 to 12, default 5).

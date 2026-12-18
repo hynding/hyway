@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ice slide · DOM elements</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <main class="game">
+      <header>
+        <h1>Ice slide</h1>
+        <button id="hint" aria-label="Hint"><img id="hint-icon" alt="" /></button>
+        <button id="restart" aria-label="Restart level"><img id="restart-icon" alt="" /></button>
+        <button id="new-level" aria-label="New level"><img id="new-level-icon" alt="" /></button>
+      </header>
+      <div class="hud">
+        <div>Slides <b id="moves">0</b></div>
+        <div>Par <b id="par">–</b></div>
+        <div>Gems left <b id="gems-left">0</b></div>
+      </div>
+      <p class="engine">
+        <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
+        <span id="hint-text" class="hint-text" aria-live="polite"></span>
+      </p>
+      <div class="stage">
+        <div id="board" class="board"></div>
+        <div id="overlay" class="overlay" hidden>
+          <img id="overlay-icon" alt="" />
+          <p id="overlay-text"></p>
+          <button id="next-level">Next level</button>
+        </div>
+      </div>
+      <p class="help">
+        Arrow keys, WASD or swipe. The piece slides until a rock or the edge stops it.
+      </p>
+    </main>
+    <script type="module">
+      const engine =
+        new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";
+      import(`../dist/dom-elements/${engine}.js`);
+    </script>
+  </body>
+</html>
