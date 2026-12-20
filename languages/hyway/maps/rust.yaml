@@ -1,0 +1,55 @@
+# How Rust spells what a .hyway file says. Draft for phase 0: no toolchain reads it yet.
+# It governs code that hyway writes out; a library export keeps the name its wrapping gives.
+language: rust
+tag: "@rust"
+
+naming:
+  function: snake_case # ramped number -> ramped_number
+  predicate: is_ + snake_case # point in grid -> is_point_in_grid
+  transition: snake_case # toggle pause -> toggle_pause
+  type: PascalCase # grid point -> GridPoint
+  choice: PascalCase # death reason -> DeathReason
+  choice word: PascalCase variant # spawn food -> SpawnFood
+  constant: UPPER_SNAKE_CASE
+  field: snake_case # input queue -> input_queue
+  input: snake_case
+  folder: snake_case
+  file: "{name}.rs"
+  index: mod.rs
+
+types:
+  number: f64
+  integer: i64
+  count: usize
+  boolean: bool
+  text: String
+  list of {item}: "Vec<{item}>"
+  "{type} or nothing": "Option<{type}>"
+  random: "&mut impl Rng"
+
+values:
+  "yes": "true"
+  "no": "false"
+  nothing: "None"
+
+operations:
+  smaller of {a} and {b}: "{a}.min({b})"
+  larger of {a} and {b}: "{a}.max({b})"
+  "{a} divided down by {b}": "{a} / {b}"
+  "{a} modulo {b}": "{a} % {b}"
+  count of {list}: "{list}.len()"
+  each {item} in {list} as {value}: "{list}.iter().map(|{item}| {value}).collect()"
+  those {item} in {list} where {condition}: "{list}.iter().filter(|{item}| {condition}).collect()"
+  any {item} in {list} where {condition}: "{list}.iter().any(|{item}| {condition})"
+  every {item} in {list} where {condition}: "{list}.iter().all(|{item}| {condition})"
+
+transition:
+  shape: method
+  state: "&mut self"
+  gives: "Vec<Event>"
+  set: "self.{field} = {value};"
+
+refusal: 'assert!({condition}, "{message}")'
+
+reserved:
+  move: apply_move # move is a Rust keyword

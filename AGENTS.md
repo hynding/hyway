@@ -10,15 +10,17 @@ languages/typescript/src/web    browser helpers, e.g. `hyway/web/input/bindDirec
 languages/typescript/src/node   Node helpers (`hyway/node`)
 languages/typescript/tests      cucumber step definitions for TypeScript
 languages/rust/core             reusable Rust crate `hyway-core`; cucumber steps in tests/cucumber/steps
+languages/hyway/                the hyway language's wrappings of library exports and per-language maps (see The hyway language)
 features/library/               cucumber scenarios for the libraries, shared by every language (see Testing)
 features/games/<game>/          cucumber scenarios for one game, shared by its TS and Rust versions
 games/<game>/typescript/        game logic (pure, UI-agnostic); cucumber steps in tests/
 games/<game>/rust/              game logic (pure, UI-agnostic), src/wasm.rs (feature `wasm`); cucumber steps in tests/cucumber/steps
+games/<game>/hyway/             the game written in the hyway language: game.hyway and one <topic>.hyway per topic (snake only, so far)
 games/<game>/ui/svg/            SVG assets shared by the TypeScript and Rust UIs
 games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, typescript.ts and rust.ts
 site/                           GitHub Pages generator (features, API docs, games, docs/)
 skills/                         agent skills (see skills/README.md)
-docs/                           naming.md, refactoring.md
+docs/                           naming.md, refactoring.md, hyway/ (guide.md and grammar.md for the hyway language)
 tools/release/                  automatic versioning for every package (see Versioning)
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
 eslint.config.mjs, tsconfig.strict.json, .prettierrc.json   repo-wide TypeScript lint, type and format rules
@@ -168,6 +170,17 @@ Coverage is measured on every test run and fails the run below its threshold.
 4. A `build:ui:<game>` script in `games/package.json`, and a matching line in `.github/workflows/pages.yml` (games are listed there by name).
 5. A display name in `GAME_NAMES` in `site/scripts/lib/games.mjs` if it is not the folder name.
 6. Scenarios in `features/games/<game>/` tagged `@typescript @rust`, a `cucumber.yaml` and `tests/` in `typescript/` (copy another game's `package.json` scripts), and `tests/cucumber/` plus the `[[test]] name = "cucumber"` entry in `rust/Cargo.toml`. The site picks up any `games/*/typescript/cucumber.yaml`.
+
+## The hyway language
+
+hyway is also a language: `.hyway` files are Markdown that mixes YAML (shapes) and Gherkin (scenarios) with a small `hyway` block (logic), to be written out as code, scenarios and step definitions in every supported language. `docs/hyway/guide.md` is the tour, `docs/hyway/grammar.md` the reference, and `skills/hyway-write/SKILL.md` the procedure.
+
+- **Status: phase 0.** The format is written down and tried by hand on snake. No toolchain reads `.hyway` files yet: nothing is generated from them, nothing checks them, and the hand-written code and features remain the source. Keep a `.hyway` file in step with the code it describes when you change either.
+- **The libraries stay hand-written.** hyway never writes into `languages/typescript` or `languages/rust`. A **wrapping** (`languages/hyway/<layer>/<area>/<canonical-phrase>.hyway`) presents one export under its canonical phrase and says how each language reaches it (`## Wraps`).
+- **Definitions build on wrappings.** A game is `games/<game>/hyway/game.hyway` (options, state, events, shared sentences) plus one `<topic>.hyway` per feature topic (items with `How` blocks, and the topic's `## Scenarios`). A definition may only call phrases that have a wrapping or are defined in the same game.
+- **Names are canonical phrases**, written as plain lowercase words with spaces (`tick interval ms`). `languages/hyway/maps/<language>.yaml` says how each language spells them in written-out code.
+- **Written-out files will not be committed.** Once the toolchain exists they are built, like `dist/`. Until a game has migrated, its TypeScript, Rust, features and steps are edited by hand as today.
+- **Documentation moves with the change.** A pull request that changes the language, a wrapping or a convention is ready for review only when `docs/hyway/`, this file, the READMEs and the skills in `skills/` describe it.
 
 ## Refactoring other projects
 

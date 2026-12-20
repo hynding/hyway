@@ -1,0 +1,32 @@
+---
+hyway: 1
+kind: choice
+---
+
+# direction
+
+One of the four grid directions; y grows downward.
+
+## Choices
+
+```yaml
+up: Toward smaller y.
+down: Toward larger y.
+left: Toward smaller x.
+right: Toward larger x.
+```
+
+## Wraps
+
+```yaml
+typescript:
+  from: hyway/core
+  export: Direction
+rust:
+  from: hyway_core::math::geometry
+  export: Direction
+```
+
+## Notes
+
+A string union in TypeScript (`"up"`) and an enum in Rust (`Direction::Up`).

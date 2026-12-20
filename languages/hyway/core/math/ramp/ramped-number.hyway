@@ -1,0 +1,53 @@
+---
+hyway: 1
+kind: function
+---
+
+# ramped number
+
+Starts at `start`, moves by `step` per count, and never passes `limit`.
+Works for both rising and falling ramps.
+
+## Given
+
+```yaml
+start: integer
+limit: integer
+step: integer
+count: integer
+```
+
+## Gives
+
+```yaml
+integer
+```
+
+## Wraps
+
+```yaml
+typescript:
+  from: hyway/core
+  export: getRampedNumber
+rust:
+  from: hyway_core::math::ramp
+  export: ramped_number
+```
+
+## Sentences
+
+```yaml
+- then: ramping {start} to {limit} by {step} over {count} steps should give {result}
+  expect: ramped number of start, limit, step, count is result
+```
+
+## Scenarios
+
+```gherkin
+Scenario: a ramp stops at its limit
+    Then ramping 140 to 60 by -4 over 100 steps should give 60
+```
+
+## Notes
+
+TypeScript takes any `number`; Rust takes `i64` and saturates instead of overflowing. The shared shape is `integer`.

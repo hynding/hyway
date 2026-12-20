@@ -1,0 +1,51 @@
+---
+hyway: 1
+kind: function
+---
+
+# wrapped point
+
+`point` wrapped around the edges of a `width` by `height` grid, as on a torus.
+
+## Given
+
+```yaml
+point: grid point
+width: count
+height: count
+```
+
+## Gives
+
+```yaml
+grid point
+```
+
+## Wraps
+
+```yaml
+typescript:
+  from: hyway/core
+  export: getWrappedPoint
+rust:
+  from: hyway_core::data_structures::grids
+  export: wrapped_point
+```
+
+## Sentences
+
+```yaml
+- then: the point {x},{y} wrapped in a {width}x{height} grid should be {wrapped x},{wrapped y}
+  expect: wrapped point of (a grid point with x: x, y: y), width, height is a grid point with x: wrapped x, y: wrapped y
+```
+
+## Scenarios
+
+```gherkin
+Scenario: a point past an edge comes back on the other side
+    Then the point -1,5 wrapped in a 4x4 grid should be 3,1
+```
+
+## Notes
+
+Rust takes `width` and `height` as `i32`, the type of a grid point's fields.

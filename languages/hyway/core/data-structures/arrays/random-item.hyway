@@ -1,0 +1,60 @@
+---
+hyway: 1
+kind: function
+---
+
+# random item
+
+A uniformly random item of `items`, or nothing when there are none.
+
+## Given
+
+```yaml
+items: list of <item>
+random: random
+```
+
+## Gives
+
+```yaml
+<item> or nothing
+```
+
+## Wraps
+
+```yaml
+typescript:
+  from: hyway/core
+  export: getRandomItem
+rust:
+  from: hyway_core::data_structures::arrays
+  export: random_item
+  call: "random_item(&{items}, {random})"
+  gives: "Option<&<item>>"
+  why: borrows the slice and the item; a caller that needs its own copy adds .copied()
+```
+
+## Sentences
+
+```yaml
+- when: I pick a random item from {items} with a fixed random of {value}
+  native: yes
+- then: the random item should be {item}
+  native: yes
+```
+
+## Scenarios
+
+```gherkin
+Scenario: random item picks from the slice
+    When I pick a random item from "a,b,c" with a fixed random of 0.5
+    Then the random item should be "b"
+
+Scenario: random item of an empty slice is none
+    When I pick a random item from "" with a fixed random of 0.5
+    Then the random item should be "none"
+```
+
+## Notes
+
+Both sentences are `native`: a fixed random (one that always gives the same number) has no wrapping yet, and the expected item is written `"none"` for nothing.

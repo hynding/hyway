@@ -1,0 +1,56 @@
+# How TypeScript spells what a .hyway file says. Draft for phase 0: no toolchain reads it yet.
+# It governs code that hyway writes out; a library export keeps the name its wrapping gives.
+language: typescript
+tag: "@typescript"
+
+naming:
+  function: get + PascalCase # ramped number -> getRampedNumber
+  predicate: is + PascalCase # point in grid -> isPointInGrid
+  transition: camelCase # toggle pause -> togglePause
+  type: PascalCase # grid point -> GridPoint
+  choice: PascalCase # death reason -> DeathReason
+  choice word: camelCase text # spawn food -> "spawnFood"
+  constant: UPPER_SNAKE_CASE
+  field: camelCase # input queue -> inputQueue
+  input: camelCase
+  folder: kebab-case
+  file: "{name}.ts"
+  index: index.ts
+
+types:
+  number: number
+  integer: number
+  count: number
+  boolean: boolean
+  text: string
+  list of {item}: "{item}[]"
+  "{type} or nothing": "{type} | null"
+  random: "() => number"
+
+values:
+  "yes": "true"
+  "no": "false"
+  nothing: "null"
+
+operations:
+  smaller of {a} and {b}: "Math.min({a}, {b})"
+  larger of {a} and {b}: "Math.max({a}, {b})"
+  "{a} divided down by {b}": "Math.floor({a} / {b})"
+  "{a} modulo {b}": "{a} % {b}"
+  count of {list}: "{list}.length"
+  each {item} in {list} as {value}: "{list}.map(({item}) => {value})"
+  those {item} in {list} where {condition}: "{list}.filter(({item}) => {condition})"
+  any {item} in {list} where {condition}: "{list}.some(({item}) => {condition})"
+  every {item} in {list} where {condition}: "{list}.every(({item}) => {condition})"
+  "{list} without its first": "{list}.slice(1)"
+  "{list} without its last": "{list}.slice(0, -1)"
+  "{item} then {list}": "[{item}, ...{list}]"
+  "{list} then {item}": "[...{list}, {item}]"
+
+transition:
+  shape: function
+  state: first input, never changed
+  gives: "{ state, events }"
+  set: "{ ...state, {field}: {value} }"
+
+refusal: "throw new RangeError({message})"

@@ -1,0 +1,169 @@
+---
+hyway: 1
+kind: topic
+---
+
+# Snake movement
+
+The snake moves one cell per tick, head first, and only while the game is playing.
+
+## new game (transition)
+
+Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
+
+### Given
+
+```yaml
+options: options
+random: random
+```
+
+### How
+
+```hyway
+Let row be height of options divided down by 2
+Let middle be width of options divided down by 2 + initial length of options divided down by 2
+Let head column be smaller of width of options - 1 and middle
+Set snake to each offset in 0 up to initial length of options as a grid point with x: head column - offset, y: row
+Set direction to "right"
+Set input queue to no directions
+Set food to nothing
+Set score to 0
+Set food eaten to 0
+Set status to "ready"
+Set death reason to nothing
+Let spot be place food of random
+When spot is not nothing
+  Set food to spot
+  Emit spawn food with at: spot
+```
+
+## start (transition)
+
+### How
+
+```hyway
+When status is "ready"
+  Set status to "playing"
+```
+
+## toggle pause (transition)
+
+### How
+
+```hyway
+When status is "playing"
+  Set status to "paused"
+Otherwise when status is "paused"
+  Set status to "playing"
+```
+
+## take queued direction (private transition)
+
+Takes the next queued direction, if any, as the direction of travel.
+
+### How
+
+```hyway
+Let queued be first of input queue or nothing
+When queued is not nothing
+  Set direction to queued
+  Set input queue to input queue without its first
+```
+
+## next head (private function)
+
+Where the head goes next, wrapped if the board wraps; nothing when it would leave the board.
+
+### Gives
+
+```yaml
+grid point or nothing
+```
+
+### How
+
+```hyway
+Let stepped be stepped point of first of snake, direction
+When wrap of options
+  Give wrapped point of stepped, width of options, height of options
+When point in grid of stepped, width of options, height of options
+  Give stepped
+Give nothing
+```
+
+## tick (transition)
+
+Advances the game one step. Does nothing unless the status is "playing".
+
+### Given
+
+```yaml
+random: random
+```
+
+### How
+
+```hyway
+When status is not "playing"
+  Stop
+Do take queued direction
+Let next be next head
+When next is nothing
+  Do die with "wall"
+  Stop
+Let eating be next is food
+Let body be snake when eating, otherwise snake without its last
+When any part in body where part is next
+  Do die with "self"
+  Stop
+Let tail be nothing when eating, otherwise last of snake
+Set snake to next then body
+Emit move with head: next, tail: tail
+When eating
+  Do eat with random
+```
+
+## Scenarios
+
+```gherkin
+Background:
+    Given the options
+        | width  | 8 |
+        | height | 8 |
+    And a new game with seed 1
+    And the food is at 0,0
+
+Scenario: a new game puts the snake in the middle, heading right
+    Then the snake should be at "5,4 4,4 3,4"
+    And the direction should be "right"
+    And the status should be "ready"
+
+Scenario: the snake moves forward one cell per tick
+    Given the game has started
+    When the game ticks
+    Then the snake should be at "6,4 5,4 4,4"
+    And the events should be "move"
+
+Scenario: a game that has not started does not move
+    When the game ticks
+    Then the snake should be at "5,4 4,4 3,4"
+    And there should be no events
+
+Scenario: a paused game does not move
+    Given the game has started
+    And the game is paused
+    When the game ticks
+    Then the snake should be at "5,4 4,4 3,4"
+    And there should be no events
+
+Scenario: pausing a paused game resumes it
+    Given the game has started
+    And the game is paused
+    When I toggle pause
+    Then the status should be "playing"
+```
+
+## Notes
+
+The tail vacates its cell on a tick unless the snake is growing, which is why `body` leaves the last cell out when the snake is not eating.

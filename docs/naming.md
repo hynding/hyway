@@ -22,6 +22,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 - A language-specific idiom is fine when the other language has no equivalent (a Rust method `Direction::opposite()` for TS `getOppositeDirection`). List it in the table below.
 - Share decisions, not mutation styles. When one language would change its input in place and another would return a copy, the shared function is the pure part (a predicate or a returned value) and each caller applies it in its own idiom. Example: `isDirectionQueueable` decides; TS spreads into a new array, Rust calls `push_back`.
 - Cucumber step text uses the canonical phrase (`When I merge the game line`), so one scenario binds in every language.
+- The hyway language uses the canonical phrase itself as the name, spaces included (`ramped number`, `tick interval ms`). A wrapping in `languages/hyway/` records the name each language gives the export, and `languages/hyway/maps/<language>.yaml` records how each language spells a phrase in written-out code. See `docs/hyway/guide.md`.
 
 ## Current shared names
 
@@ -132,6 +133,7 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | --- | --- | --- |
 | Game module (one topic) | `matching.ts` | `matching.rs` |
 | Feature | `features/library/<area>.feature`, `features/games/<game>/<topic>.feature` (kebab-case) | same files |
+| hyway file | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway`, `games/<game>/hyway/game.hyway` and `<topic>.hyway` (kebab-case) | same files |
 | Step file | `tests/<topic>-steps.ts` | `tests/cucumber/steps/<topic>.rs` |
 | Scenario state, parsing | `tests/world.ts`, `tests/parsing.ts` | `tests/cucumber/world.rs`, `tests/cucumber/parsing.rs` |
 

@@ -1,0 +1,32 @@
+---
+hyway: 1
+kind: type
+---
+
+# grid point
+
+A cell position on a grid; y grows downward.
+
+## Fields
+
+```yaml
+x:
+  type: integer
+  about: Column.
+  rust: i32
+y:
+  type: integer
+  about: Row.
+  rust: i32
+```
+
+## Wraps
+
+```yaml
+typescript:
+  from: hyway/core
+  export: GridPoint
+rust:
+  from: hyway_core::data_structures::grids
+  export: GridPoint
+```
