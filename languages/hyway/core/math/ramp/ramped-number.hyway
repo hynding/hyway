@@ -8,46 +8,24 @@ kind: function
 Starts at `start`, moves by `step` per count, and never passes `limit`.
 Works for both rising and falling ramps.
 
-## Given
+    Where _start_ is *integer*
+    And _limit_ is *integer*
+    And _step_ is *integer*
+    And _count_ is *integer*
+    Providing *integer*
 
-```yaml
-start: integer
-limit: integer
-step: integer
-count: integer
-```
+    Wraps
+        In typescript, getRampedNumber from hyway/core
+        In rust, ramped_number from hyway_core::math::ramp
 
-## Gives
+    Steps
+        Then ramping _start_ to _limit_ by _step_ over _count_ steps should give _result_
+            expect ramped number of start, limit, step, count is result
 
-```yaml
-integer
-```
-
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: getRampedNumber
-rust:
-  from: hyway_core::math::ramp
-  export: ramped_number
-```
-
-## Sentences
-
-```yaml
-- then: ramping {start} to {limit} by {step} over {count} steps should give {result}
-  expect: ramped number of start, limit, step, count is result
-```
-
-## Scenarios
-
-```gherkin
-Scenario: a ramp stops at its limit
-    Then ramping 140 to 60 by -4 over 100 steps should give 60
-```
+    Scenario: a ramp stops at its limit
+        Then ramping 140 to 60 by -4 over 100 steps should give 60
 
 ## Notes
 
-TypeScript takes any `number`; Rust takes `i64` and saturates instead of overflowing. The shared shape is `integer`.
+- TypeScript takes any `number`; Rust takes `i64` and saturates instead of overflowing. The shared shape is `integer`.
+- The step is taken from "wrapped points and ramped numbers" in `features/library/game-primitives.feature`, which checks two exports in one scenario; this file holds the ramp's half under its own name.

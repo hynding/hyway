@@ -7,25 +7,15 @@ kind: choice
 
 One of the four grid directions; y grows downward.
 
-## Choices
+    Choices:
+        up: Toward smaller y.
+        down: Toward larger y.
+        left: Toward smaller x.
+        right: Toward larger x.
 
-```yaml
-up: Toward smaller y.
-down: Toward larger y.
-left: Toward smaller x.
-right: Toward larger x.
-```
-
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: Direction
-rust:
-  from: hyway_core::math::geometry
-  export: Direction
-```
+    Wraps
+        In typescript, Direction from hyway/core
+        In rust, Direction from hyway_core::math::geometry
 
 ## Notes
 

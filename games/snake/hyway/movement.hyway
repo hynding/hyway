@@ -7,162 +7,121 @@ kind: topic
 
 The snake moves one cell per tick, head first, and only while the game is playing.
 
-## new game (transition)
+## new game (#)
 
 Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
 
-### Given
+    Where _options_ is *options*
+    And _random_ is *random*
+    Then let _row_ be height of options divided down by 2
+    And let _middle_ be width of options divided down by 2 + initial length of options divided down by 2
+    And let _head column_ be smaller of width of options - 1 and middle
+    And set snake to each _offset_ in 0 up to initial length of options as a grid point with x -> head column - offset, y -> row
+    And set direction to "right"
+    And set input queue to no directions
+    And set food to nothing
+    And set score to 0
+    And set food eaten to 0
+    And set status to "ready"
+    And set death reason to nothing
+    And let _spot_ be place food of random
+    And when spot is not nothing
+        set food to spot
+        emit spawn food with at -> spot
 
-```yaml
-options: options
-random: random
-```
+## start (#)
 
-### How
+    Then when status is "ready"
+        set status to "playing"
 
-```hyway
-Let row be height of options divided down by 2
-Let middle be width of options divided down by 2 + initial length of options divided down by 2
-Let head column be smaller of width of options - 1 and middle
-Set snake to each offset in 0 up to initial length of options as a grid point with x: head column - offset, y: row
-Set direction to "right"
-Set input queue to no directions
-Set food to nothing
-Set score to 0
-Set food eaten to 0
-Set status to "ready"
-Set death reason to nothing
-Let spot be place food of random
-When spot is not nothing
-  Set food to spot
-  Emit spawn food with at: spot
-```
+## toggle pause (#)
 
-## start (transition)
+    Then when status is "playing"
+        set status to "paused"
+    otherwise when status is "paused"
+        set status to "playing"
 
-### How
-
-```hyway
-When status is "ready"
-  Set status to "playing"
-```
-
-## toggle pause (transition)
-
-### How
-
-```hyway
-When status is "playing"
-  Set status to "paused"
-Otherwise when status is "paused"
-  Set status to "playing"
-```
-
-## take queued direction (private transition)
+## take queued direction (~#)
 
 Takes the next queued direction, if any, as the direction of travel.
 
-### How
+    Then let _queued_ be first of input queue or nothing
+    And when queued is not nothing
+        set direction to queued
+        set input queue to input queue without its first
 
-```hyway
-Let queued be first of input queue or nothing
-When queued is not nothing
-  Set direction to queued
-  Set input queue to input queue without its first
-```
-
-## next head (private function)
+## next head (~%)
 
 Where the head goes next, wrapped if the board wraps; nothing when it would leave the board.
 
-### Gives
+    Providing *grid point* or nothing
+    Then let _stepped_ be stepped point of first of snake, direction
+    And when wrap of options
+        give wrapped point of stepped, width of options, height of options
+    And when point in grid of stepped, width of options, height of options
+        give stepped
+    And give nothing
 
-```yaml
-grid point or nothing
-```
-
-### How
-
-```hyway
-Let stepped be stepped point of first of snake, direction
-When wrap of options
-  Give wrapped point of stepped, width of options, height of options
-When point in grid of stepped, width of options, height of options
-  Give stepped
-Give nothing
-```
-
-## tick (transition)
+## tick (#)
 
 Advances the game one step. Does nothing unless the status is "playing".
 
-### Given
-
-```yaml
-random: random
-```
-
-### How
-
-```hyway
-When status is not "playing"
-  Stop
-Do take queued direction
-Let next be next head
-When next is nothing
-  Do die with "wall"
-  Stop
-Let eating be next is food
-Let body be snake when eating, otherwise snake without its last
-When any part in body where part is next
-  Do die with "self"
-  Stop
-Let tail be nothing when eating, otherwise last of snake
-Set snake to next then body
-Emit move with head: next, tail: tail
-When eating
-  Do eat with random
-```
+    Where _random_ is *random*
+    Then when status is not "playing"
+        stop
+    And do take queued direction
+    And let _next_ be next head
+    And when next is nothing
+        do die with "wall"
+        stop
+    And let _eating_ be next is food
+    And let _body_ be snake when eating, otherwise snake without its last
+    And when any _part_ in body where part is next
+        do die with "self"
+        stop
+    And let _tail_ be nothing when eating, otherwise last of snake
+    And set snake to next followed by body
+    And emit move with head -> next, tail
+    And when eating
+        do eat with random
 
 ## Scenarios
 
-```gherkin
-Background:
-    Given the options
-        | width  | 8 |
-        | height | 8 |
-    And a new game with seed 1
-    And the food is at 0,0
+    Background:
+        Given the options
+            | width  | 8 |
+            | height | 8 |
+        And a new game with seed 1
+        And the food is at 0,0
 
-Scenario: a new game puts the snake in the middle, heading right
-    Then the snake should be at "5,4 4,4 3,4"
-    And the direction should be "right"
-    And the status should be "ready"
+    Scenario: a new game puts the snake in the middle, heading right
+        Then the snake should be at "5,4 4,4 3,4"
+        And the direction should be "right"
+        And the status should be "ready"
 
-Scenario: the snake moves forward one cell per tick
-    Given the game has started
-    When the game ticks
-    Then the snake should be at "6,4 5,4 4,4"
-    And the events should be "move"
+    Scenario: the snake moves forward one cell per tick
+        Given the game has started
+        When the game ticks
+        Then the snake should be at "6,4 5,4 4,4"
+        And the events should be "move"
 
-Scenario: a game that has not started does not move
-    When the game ticks
-    Then the snake should be at "5,4 4,4 3,4"
-    And there should be no events
+    Scenario: a game that has not started does not move
+        When the game ticks
+        Then the snake should be at "5,4 4,4 3,4"
+        And there should be no events
 
-Scenario: a paused game does not move
-    Given the game has started
-    And the game is paused
-    When the game ticks
-    Then the snake should be at "5,4 4,4 3,4"
-    And there should be no events
+    Scenario: a paused game does not move
+        Given the game has started
+        And the game is paused
+        When the game ticks
+        Then the snake should be at "5,4 4,4 3,4"
+        And there should be no events
 
-Scenario: pausing a paused game resumes it
-    Given the game has started
-    And the game is paused
-    When I toggle pause
-    Then the status should be "playing"
-```
+    Scenario: pausing a paused game resumes it
+        Given the game has started
+        And the game is paused
+        When I toggle pause
+        Then the status should be "playing"
 
 ## Notes
 

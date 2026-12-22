@@ -7,54 +7,31 @@ kind: function
 
 A uniformly random item of `items`, or nothing when there are none.
 
-## Given
+    Where _items_ is list of <item>
+    And _random_ is *random*
+    Providing <item> or nothing
 
-```yaml
-items: list of <item>
-random: random
-```
+    Wraps
+        In typescript, getRandomItem from hyway/core
+        In rust, random_item from hyway_core::data_structures::arrays
+            called as random_item(&_items_, _random_)
+            providing Option<&<item>>
+            because it borrows the slice and the item; a caller that needs its own copy adds .copied()
 
-## Gives
+    Steps
+        When I pick a random item from _items_ with a fixed random of _value_
+            native
+        Then the random item should be _item_
+            native
 
-```yaml
-<item> or nothing
-```
+    Scenario: random item picks from the slice
+        When I pick a random item from "a,b,c" with a fixed random of 0.5
+        Then the random item should be "b"
 
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: getRandomItem
-rust:
-  from: hyway_core::data_structures::arrays
-  export: random_item
-  call: "random_item(&{items}, {random})"
-  gives: "Option<&<item>>"
-  why: borrows the slice and the item; a caller that needs its own copy adds .copied()
-```
-
-## Sentences
-
-```yaml
-- when: I pick a random item from {items} with a fixed random of {value}
-  native: yes
-- then: the random item should be {item}
-  native: yes
-```
-
-## Scenarios
-
-```gherkin
-Scenario: random item picks from the slice
-    When I pick a random item from "a,b,c" with a fixed random of 0.5
-    Then the random item should be "b"
-
-Scenario: random item of an empty slice is none
-    When I pick a random item from "" with a fixed random of 0.5
-    Then the random item should be "none"
-```
+    Scenario: random item of an empty slice is none
+        When I pick a random item from "" with a fixed random of 0.5
+        Then the random item should be "none"
 
 ## Notes
 
-Both sentences are `native`: a fixed random (one that always gives the same number) has no wrapping yet, and the expected item is written `"none"` for nothing.
+Both steps are `native`: a fixed random (one that always gives the same number) has no wrapping yet, and the expected item is written `"none"` for nothing.

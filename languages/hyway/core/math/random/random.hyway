@@ -7,14 +7,8 @@ kind: type
 
 A source of randomness: each use gives a number in [0, 1). Injected as the last input of anything that needs chance.
 
-## Wraps
-
-```yaml
-typescript:
-  type: "() => number"
-rust:
-  from: hyway_core::math::random
-  export: Rng
-  type: "&mut impl Rng"
-  why: a trait, so any generator can be plugged in
-```
+    Wraps
+        In typescript, written as () => number
+        In rust, Rng from hyway_core::math::random
+            written as &mut impl Rng
+            because it is a trait, so any generator can be plugged in

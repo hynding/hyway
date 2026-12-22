@@ -7,72 +7,45 @@ kind: function
 
 The item at `index` of a list that must have one there.
 
-## Given
+    Where _items_ is list of <item>
+    And _index_ is *count*
+    Providing <item>
+    But refuses when index >= length of items with "index {index} is outside an array of {length of items} items"
 
-```yaml
-items: list of <item>
-index: count
-```
+    Wraps
+        In typescript, getRequiredItem from hyway/core
+        In rust, called as _items_[_index_]
+            because Rust's own indexing already panics outside the list, so the library has no export for it
 
-## Gives
+    Steps
+        When I get the required item at _index_ of _items_
+            let _found_ be required item of items, index
+        Then the required item should be _item_
+            expect found is item
+        Then getting the required item at _index_ of _items_ should fail with _message_
+            expect required item of items, index refuses with message
 
-```yaml
-<item>
-```
+    @typescript
+    Scenario Outline: a required item is the item at an index inside the array
+        When I get the required item at <index> of "a,b,c"
+        Then the required item should be "<item>"
 
-## Wraps
+        Examples:
+            | index | item |
+            | 0     | a    |
+            | 2     | c    |
 
-```yaml
-typescript:
-  from: hyway/core
-  export: getRequiredItem
-rust:
-  call: "{items}[{index}]"
-  why: Rust's own indexing already panics outside the list, so the library has no export for it
-```
+    @typescript
+    Scenario Outline: a required item at an index outside the array fails
+        Then getting the required item at <index> of "a,b,c" should fail with "<message>"
 
-## Refuses
-
-```yaml
-- when: index is not a whole number or index < 0 or index >= count of items
-  message: "index {index} is outside an array of {count of items} items"
-```
-
-## Sentences
-
-```yaml
-- when: I get the required item at {index} of {items}
-  do: Let found be required item of items, index
-- then: the required item should be {item}
-  expect: found is item
-- then: getting the required item at {index} of {items} should fail with {message}
-  expect: required item of items, index refuses with message
-```
-
-## Scenarios
-
-```gherkin
-@typescript
-Scenario Outline: a required item is the item at an index inside the array
-    When I get the required item at <index> of "a,b,c"
-    Then the required item should be "<item>"
-
-    Examples:
-        | index | item |
-        | 0     | a    |
-        | 2     | c    |
-
-@typescript
-Scenario Outline: a required item at an index outside the array fails
-    Then getting the required item at <index> of "a,b,c" should fail with "<message>"
-
-    Examples:
-        | index | message                                   |
-        | 3     | index 3 is outside an array of 3 items    |
-        | -1    | index -1 is outside an array of 3 items   |
-        | 1.5   | index 1.5 is outside an array of 3 items  |
-```
+        Examples:
+            | index | message                                   |
+            | 3     | index 3 is outside an array of 3 items    |
+            | -1    | index -1 is outside an array of 3 items   |
+            | 1.5   | index 1.5 is outside an array of 3 items  |
 
 ## Notes
 
-In a `hyway` block this is what `first of`, `last of` and a read by position are written as. TypeScript needs the export because `noUncheckedIndexedAccess` makes a plain index read `T | undefined`.
+- In the logic this is what `first of`, `last of` and a read by position are written as. TypeScript needs the export because `noUncheckedIndexedAccess` makes a plain index read `T | undefined`.
+- `index` is a `count`, so hyway itself never passes -1 or 1.5. TypeScript's `number` can, and the export refuses those with the same message, which is why the last scenario is TypeScript's alone.

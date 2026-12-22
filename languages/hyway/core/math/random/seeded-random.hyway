@@ -7,49 +7,25 @@ kind: function
 
 A deterministic random whose sequence is fixed by `seed`. Useful for tests and replays.
 
-## Given
+    Where _seed_ is *count*
+    Providing *random*
 
-```yaml
-seed: count
-```
+    Wraps
+        In typescript, getSeededRandom from hyway/core
+        In rust, SeededRng from hyway_core::math::random
+            called as SeededRng::new(_seed_)
+            because it is a struct that implements Rng, built with its constructor
 
-## Gives
+    Steps
+        Given two seeded randoms with seed _seed_
+            let _one random_ be seeded random of seed
+            let _other random_ be seeded random of seed
+        Then they should produce the same sequence in [0, 1)
+            native
 
-```yaml
-random
-```
-
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: getSeededRandom
-rust:
-  from: hyway_core::math::random
-  export: SeededRng
-  call: "SeededRng::new({seed})"
-  why: a struct that implements Rng, built with its constructor
-```
-
-## Sentences
-
-```yaml
-- given: two seeded randoms with seed {seed}
-  do: |
-    Let one random be seeded random of seed
-    Let other random be seeded random of seed
-- then: they should produce the same sequence in [0, 1)
-  native: yes
-```
-
-## Scenarios
-
-```gherkin
-Scenario: seeded random is deterministic
-    Given two seeded randoms with seed 42
-    Then they should produce the same sequence in [0, 1)
-```
+    Scenario: seeded random is deterministic
+        Given two seeded randoms with seed 42
+        Then they should produce the same sequence in [0, 1)
 
 ## Notes
 

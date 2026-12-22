@@ -35,21 +35,28 @@ values:
 operations:
   smaller of {a} and {b}: "{a}.min({b})"
   larger of {a} and {b}: "{a}.max({b})"
+  # Right for counts only: below zero Rust's / and % round toward zero, where hyway rounds down.
   "{a} divided down by {b}": "{a} / {b}"
   "{a} modulo {b}": "{a} % {b}"
-  count of {list}: "{list}.len()"
+  length of {list}: "{list}.len()"
   each {item} in {list} as {value}: "{list}.iter().map(|{item}| {value}).collect()"
   those {item} in {list} where {condition}: "{list}.iter().filter(|{item}| {condition}).collect()"
   any {item} in {list} where {condition}: "{list}.iter().any(|{item}| {condition})"
   every {item} in {list} where {condition}: "{list}.iter().all(|{item}| {condition})"
+  # `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
+  # see open point 3 in docs/hyway/grammar.md.
 
 transition:
   shape: method
   state: "&mut self"
-  gives: "Vec<Event>"
+  provides: "Vec<Event>"
   set: "self.{field} = {value};"
 
-refusal: 'assert!({condition}, "{message}")'
+events:
+  shape: enum # one variant per event, its fields as the variant's fields
+
+# `But refuses when` states what is refused, so the assertion is its opposite.
+refusal: 'assert!(!({condition}), "{message}")'
 
 reserved:
   move: apply_move # move is a Rust keyword

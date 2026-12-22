@@ -5,10 +5,10 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 | Syntax | Job |
 | --- | --- |
 | Markdown | Structure and explanation: headings name things by their canonical phrase, prose describes them |
-| YAML | Shape: inputs, outputs, fields, choices, options |
-| Gherkin | Behavior: the scenarios every language must pass |
+| YAML | Shape: fields, choices, options, written as indented `key: value` lines |
+| Gherkin | Behavior: the scenarios every language must pass, and the look of everything else |
 
-A fourth, small piece states the logic in plain sentences: the `hyway` block.
+The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing`, `Then` and `And` in place of `Given`, `When` and `Then`.
 
 **Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour.
 
@@ -17,11 +17,20 @@ A fourth, small piece states the logic in plain sentences: the `hyway` block.
 - A **wrapping** presents one export of the hand-written libraries under its canonical phrase, and says how each language reaches it. The libraries in `languages/typescript` and `languages/rust` stay hand-written; hyway never writes into them.
 - A **definition** is new work written in hyway on top of wrappings: a game's rules, state and scenarios. It is written out per language as calls into that language's own library.
 
+## How a file looks
+
+There are no code fences. A heading names a thing, the prose under it describes it, and what the toolchain reads is indented four spaces beneath. An indented block is hyway unless it starts with `Scenario` (then it is Gherkin) or with a language's name in bold, such as `**rust**` (then it is that language's code).
+
+Two marks carry meaning inside a block:
+
+- `_name_` introduces a name. The site and the editor underline it.
+- `*type*` is a type.
+
 ## A wrapping
 
 `languages/hyway/core/math/ramp/ramped-number.hyway` wraps `getRampedNumber` and `ramped_number`:
 
-````markdown
+```text
 ---
 hyway: 1
 kind: function
@@ -32,102 +41,84 @@ kind: function
 Starts at `start`, moves by `step` per count, and never passes `limit`.
 Works for both rising and falling ramps.
 
-## Given
+    Where _start_ is *integer*
+    And _limit_ is *integer*
+    And _step_ is *integer*
+    And _count_ is *integer*
+    Providing *integer*
 
-```yaml
-start: integer
-limit: integer
-step: integer
-count: integer
+    Wraps
+        In typescript, getRampedNumber from hyway/core
+        In rust, ramped_number from hyway_core::math::ramp
+
+    Steps
+        Then ramping _start_ to _limit_ by _step_ over _count_ steps should give _result_
+            expect ramped number of start, limit, step, count is result
+
+    Scenario: a ramp stops at its limit
+        Then ramping 140 to 60 by -4 over 100 steps should give 60
 ```
-
-## Gives
-
-```yaml
-integer
-```
-
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: getRampedNumber
-rust:
-  from: hyway_core::math::ramp
-  export: ramped_number
-```
-
-## Sentences
-
-```yaml
-- then: ramping {start} to {limit} by {step} over {count} steps should give {result}
-  expect: ramped number of start, limit, step, count is result
-```
-
-## Scenarios
-
-```gherkin
-Scenario: a ramp stops at its limit
-    Then ramping 140 to 60 by -4 over 100 steps should give 60
-```
-````
 
 Reading it top to bottom:
 
 - The **title** is the canonical phrase. Everything else in hyway calls this export `ramped number`, whatever a language names it.
-- **Given** and **Gives** are its shape in hyway's own types.
+- **Where** and **Providing** are its inputs and output in hyway's own types.
 - **Wraps** is where each language keeps it. An idiom is stated here once, with a reason, instead of in every file that uses the export:
 
-  ```yaml
-  rust:
-    from: hyway_core::math::geometry
-    export: Direction
-    call: "{direction}.opposite()"
-    why: Rust reads better with a method on the enum
+  ```text
+  In rust, random_item from hyway_core::data_structures::arrays
+      called as random_item(&_items_, _random_)
+      because it borrows the slice
   ```
 
-- **Sentences** binds each step sentence to one line of hyway, so step definitions need no hand-written code.
+- **Steps** gives each step sentence its meaning in hyway, so step definitions need no hand-written code.
 - **Scenarios** are plain Gherkin. They run against every wrapped language, which is the proof that the languages agree.
 
 ## A definition
 
 A game is one `game.hyway` plus one file per topic. This is snake's speed rule, from `games/snake/hyway/eating.hyway`:
 
-````markdown
-## tick interval ms (function)
+```text
+## tick interval ms (%)
 
 Milliseconds between ticks; speeds up as food is eaten.
 
-### Gives
-
-```yaml
-count
+    Providing *count*
+    Then give ramped number of base interval ms of options, min interval ms of options, -speedup ms of options, food eaten
 ```
 
-### How
+`(%)` says the item is a function. `ramped number` is looked up in its wrapping, so the same line becomes `getRampedNumber(...)` in TypeScript and `ramped_number(...)` in Rust, each with its own import.
 
-```hyway
-Give ramped number of base interval ms of options, min interval ms of options, -speedup ms of options, food eaten
-```
-````
+Rules that change the game are **transitions**, marked `(#)`. They read like the rule you would say out loud:
 
-`ramped number` is looked up in its wrapping, so the same line becomes `getRampedNumber(...)` in TypeScript and `ramped_number(...)` in Rust, each with its own import.
+```text
+## tick (#)
 
-Rules that change the game are **transitions**. They read like the rule you would say out loud:
-
-```hyway
-When status is not "playing"
-  Stop
-Do take queued direction
-Let next be next head
-When next is nothing
-  Do die with "wall"
-  Stop
+    Where _random_ is *random*
+    Then when status is not "playing"
+        stop
+    And do take queued direction
+    And let _next_ be next head
+    And when next is nothing
+        do die with "wall"
+        stop
 ```
 
-- `Set` changes a field of the state, `Emit` adds an event, `Do` runs another transition, `Stop` ends this one.
+- `set` changes a field of the state, `emit` adds an event, `do` runs another transition, `stop` ends this one.
+- A field gets its value with an arrow, `emit move with head -> next, tail`, and a pair whose two sides are the same name is written once.
 - TypeScript writes a transition as a function returning a new state and its events; Rust writes it as a method that changes the state and returns the events. The hyway file says what changes, not how.
+
+The kinds and their symbols:
+
+| Symbol | Kind | Symbol | Kind |
+| --- | --- | --- | --- |
+| `%` | function | `@` | type |
+| `?` | predicate | `\|` | choice |
+| `#` | transition | `=` | constant |
+| `$` | state | `*` | options |
+| `!` | events | `~` | private, before another symbol |
+
+The word works too (`## tick (transition)`); `hyway format` will write the symbol.
 
 ## Names are plain words
 
@@ -145,10 +136,10 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 ## Writing one
 
 1. Find or choose the canonical phrase (`docs/naming.md`). It is the title and the file name.
-2. For a library export, write a wrapping: Given, Gives, Wraps, then Sentences and Scenarios taken from the export's existing feature.
+2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature.
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
-4. Put the topic's scenarios in its `## Scenarios` block and any new step sentence in `## Sentences` (in `game.hyway` when more than one topic uses it).
-5. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines to a `How`.
+4. Put the topic's scenarios at the end of its file and any new step sentence in a `Steps` block (in `game.hyway` when more than one topic uses it).
+5. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
 
 ## What comes next
 

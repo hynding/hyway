@@ -37,20 +37,23 @@ operations:
   larger of {a} and {b}: "Math.max({a}, {b})"
   "{a} divided down by {b}": "Math.floor({a} / {b})"
   "{a} modulo {b}": "{a} % {b}"
-  count of {list}: "{list}.length"
+  length of {list}: "{list}.length"
   each {item} in {list} as {value}: "{list}.map(({item}) => {value})"
   those {item} in {list} where {condition}: "{list}.filter(({item}) => {condition})"
   any {item} in {list} where {condition}: "{list}.some(({item}) => {condition})"
   every {item} in {list} where {condition}: "{list}.every(({item}) => {condition})"
   "{list} without its first": "{list}.slice(1)"
   "{list} without its last": "{list}.slice(0, -1)"
-  "{item} then {list}": "[{item}, ...{list}]"
-  "{list} then {item}": "[...{list}, {item}]"
+  "{item} followed by {list}": "[{item}, ...{list}]"
+  "{list} followed by {item}": "[...{list}, {item}]"
 
 transition:
   shape: function
   state: first input, never changed
-  gives: "{ state, events }"
+  provides: "{ state, events }"
   set: "{ ...state, {field}: {value} }"
 
-refusal: "throw new RangeError({message})"
+events:
+  shape: union # one object type per event, told apart by a `type` field holding its choice word
+
+refusal: "if ({condition}) throw new RangeError({message});"

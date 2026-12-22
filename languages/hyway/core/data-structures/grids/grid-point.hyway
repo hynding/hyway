@@ -7,26 +7,10 @@ kind: type
 
 A cell position on a grid; y grows downward.
 
-## Fields
+    Shape:
+        x: { type: integer, about: Column., rust: i32 }
+        y: { type: integer, about: Row., rust: i32 }
 
-```yaml
-x:
-  type: integer
-  about: Column.
-  rust: i32
-y:
-  type: integer
-  about: Row.
-  rust: i32
-```
-
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: GridPoint
-rust:
-  from: hyway_core::data_structures::grids
-  export: GridPoint
-```
+    Wraps
+        In typescript, GridPoint from hyway/core
+        In rust, GridPoint from hyway_core::data_structures::grids

@@ -7,44 +7,27 @@ kind: predicate
 
 Whether `point` lies inside a `width` by `height` grid whose corner is at 0,0.
 
-## Given
+    Where _point_ is *grid point*
+    And _width_ is *count*
+    And _height_ is *count*
 
-```yaml
-point: grid point
-width: count
-height: count
-```
+    Wraps
+        In typescript, isPointInGrid from hyway/core
+        In rust, is_point_in_grid from hyway_core::data_structures::grids
 
-## Wraps
+    Steps
+        Then the point _x_,_y_ in a _width_x_height_ grid should be inside
+            expect point in grid of (a grid point with x, y), width, height
+        Then the point _x_,_y_ in a _width_x_height_ grid should be outside
+            expect not point in grid of (a grid point with x, y), width, height
 
-```yaml
-typescript:
-  from: hyway/core
-  export: isPointInGrid
-rust:
-  from: hyway_core::data_structures::grids
-  export: is_point_in_grid
-```
-
-## Sentences
-
-```yaml
-- then: the point {x},{y} in a {width}x{height} grid should be inside
-  expect: point in grid of (a grid point with x: x, y: y), width, height
-- then: the point {x},{y} in a {width}x{height} grid should be outside
-  expect: not point in grid of (a grid point with x: x, y: y), width, height
-```
-
-## Scenarios
-
-```gherkin
-@rust
-Scenario: points outside the grid are detected
-    Then the point 0,0 in a 4x4 grid should be inside
-    And the point -1,0 in a 4x4 grid should be outside
-    And the point 4,0 in a 4x4 grid should be outside
-```
+    @rust
+    Scenario: points outside the grid are detected
+        Then the point 0,0 in a 4x4 grid should be inside
+        And the point -1,0 in a 4x4 grid should be outside
+        And the point 4,0 in a 4x4 grid should be outside
 
 ## Notes
 
-The scenario is bound only in Rust today (`features/library/rust-core.feature`). Rust takes `width` and `height` as `i32`.
+- The scenario is bound only in Rust today (`features/library/rust-core.feature`). Rust takes `width` and `height` as `i32`.
+- A name never holds an underscore, so `_width_x_height_` can only be read as `_width_`, an `x`, then `_height_`.

@@ -7,46 +7,23 @@ kind: function
 
 The indices from 0 up to `count` that are not in `occupied`, in ascending order.
 
-## Given
+    Where _count_ is *count*
+    And _occupied_ is list of *count*
+    Providing list of *count*
 
-```yaml
-count: count
-occupied: list of count
-```
+    Wraps
+        In typescript, getUnoccupiedIndices from hyway/core
+        In rust, unoccupied_indices from hyway_core::data_structures::arrays
 
-## Gives
+    Steps
+        When I list the unoccupied indices of _count_ slots with _occupied_ occupied
+            let _free_ be unoccupied indices of count, occupied
+        Then the unoccupied indices should be _indices_
+            expect free is indices
 
-```yaml
-list of count
-```
-
-## Wraps
-
-```yaml
-typescript:
-  from: hyway/core
-  export: getUnoccupiedIndices
-rust:
-  from: hyway_core::data_structures::arrays
-  export: unoccupied_indices
-```
-
-## Sentences
-
-```yaml
-- when: I list the unoccupied indices of {count} slots with {occupied} occupied
-  do: Let free be unoccupied indices of count, occupied
-- then: the unoccupied indices should be {indices}
-  expect: free is indices
-```
-
-## Scenarios
-
-```gherkin
-Scenario: unoccupied indices are listed in ascending order
-    When I list the unoccupied indices of 4 slots with "1,3" occupied
-    Then the unoccupied indices should be "0,2"
-```
+    Scenario: unoccupied indices are listed in ascending order
+        When I list the unoccupied indices of 4 slots with "1,3" occupied
+        Then the unoccupied indices should be "0,2"
 
 ## Notes
 

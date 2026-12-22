@@ -9,52 +9,32 @@ Whether `next` may be buffered behind the pending turns in `queue`. Repeats and
 reversals (relative to the last queued direction, or `current` when the queue is
 empty) are rejected, as is a queue already holding `limit` turns.
 
-## Given
+    Where _queue_ is list of *direction*
+    And _current_ is *direction*
+    And _next_ is *direction*
+    And _limit_ is *count*
 
-```yaml
-queue: list of direction
-current: direction
-next: direction
-limit: count
-```
+    Wraps
+        In typescript, isDirectionQueueable from hyway/core
+        In rust, is_direction_queueable from hyway_core::math::geometry
+            called as is_direction_queueable(&_queue_, _current_, _next_, _limit_)
+            because the queue is borrowed, and is a VecDeque so callers can pop turns from its front
 
-## Wraps
+    Steps
+        Given the current direction is _direction_
+            let _current_ be direction
+            let _queue_ be no directions
+        When I queue the directions _directions_ with a limit of _limit_
+            each _next_ in directions
+                when direction queueable of queue, current, next, limit
+                    set queue to queue followed by next
+        Then the direction queue should be _directions_
+            expect queue is directions
 
-```yaml
-typescript:
-  from: hyway/core
-  export: isDirectionQueueable
-rust:
-  from: hyway_core::math::geometry
-  export: is_direction_queueable
-  call: "is_direction_queueable(&{queue}, {current}, {next}, {limit})"
-  why: the queue is borrowed, and is a VecDeque so callers can pop turns from its front
-```
-
-## Sentences
-
-```yaml
-- given: the current direction is {direction}
-  do: |
-    Let current be direction
-    Let queue be no directions
-- when: I queue the directions {directions} with a limit of {limit}
-  each: next in directions
-  do: |
-    When direction queueable of queue, current, next, limit
-      Set queue to queue then next
-- then: the direction queue should be {directions}
-  expect: queue is directions
-```
-
-## Scenarios
-
-```gherkin
-Scenario: direction queue rejects repeats and reversals
-    Given the current direction is "right"
-    When I queue the directions "left,up,up,left" with a limit of 2
-    Then the direction queue should be "up,left"
-```
+    Scenario: direction queue rejects repeats and reversals
+        Given the current direction is "right"
+        When I queue the directions "left,up,up,left" with a limit of 2
+        Then the direction queue should be "up,left"
 
 ## Notes
 
