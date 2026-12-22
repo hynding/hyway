@@ -53,6 +53,8 @@ A shared function has one **canonical name**: a short English phrase naming what
 | parsed yaml with a type guard | `getParsedYaml(text, isExpected)` returns the guarded type | none | TypeScript only (types) |
 | json array, json object, readonly json value | `JsonArray`, `JsonObject`, `ReadonlyJsonValue` (writers accept frozen and `as const` values) | `JsonValue::Array`, `JsonValue::Object`; borrowing `&JsonValue` | idiom |
 | json from yaml, yaml from json | `getJsonFromYaml`, `getYamlFromJson` | `json_from_yaml`, `yaml_from_json` | matches |
+| markdown document, markdown block | `MarkdownDocument`, `MarkdownBlock` (a union told apart by `kind`) | `MarkdownDocument`, `MarkdownBlock` (enum) | matches |
+| parsed markdown, markdown text | `getParsedMarkdown`, `getMarkdownText` | `parsed_markdown`, `markdown_text` | matches (any text is a document, so neither fails) |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |

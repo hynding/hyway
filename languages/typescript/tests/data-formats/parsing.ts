@@ -1,6 +1,7 @@
 import type { JsonOptions } from "@/core/data-formats/json/JsonOptions";
 import type { JsonValue } from "@/core/data-formats/json/JsonValue";
 import type { ReadonlyJsonValue } from "@/core/data-formats/json/ReadonlyJsonValue";
+import type { MarkdownBlock } from "@/core/data-formats/markdown/MarkdownBlock";
 import type { YamlOptions } from "@/core/data-formats/yaml/YamlOptions";
 
 /** A guard for one document shape: what the type guard scenarios expect. */
@@ -54,6 +55,19 @@ export function parseYamlOptions(rows: [string, string][]): YamlOptions {
     if (name === "line width") return { ...options, lineWidth: Number(value) };
     throw new Error(`unknown yaml option "${name}"`);
   }, {});
+}
+
+/** What sets a Markdown block apart from others of its kind: "level 2", "indented", "fenced ``` yaml". */
+function getBlockDetail(block: MarkdownBlock): string {
+  if (block.kind === "heading") return `level ${block.level}`;
+  if (block.kind === "paragraph") return "";
+  if (block.fence === null) return "indented";
+  return ["fenced", block.fence, ...(block.language === null ? [] : [block.language])].join(" ");
+}
+
+/** A Markdown block as a row of the scenarios' table: kind, line, detail, text. */
+export function getBlockRow(block: MarkdownBlock): string[] {
+  return [block.kind, String(block.line), getBlockDetail(block), block.text];
 }
 
 /** Options for writing JSON from a two-column table of canonical option names. */

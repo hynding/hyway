@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing`, `Then` and `And` in place of `Given`, `When` and `Then`.
 
-**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour.
+**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's front matter and blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout.
 
 ## The two sorts of file
 

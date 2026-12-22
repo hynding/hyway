@@ -5,7 +5,7 @@ description: Write or change .hyway files, the hyway language's Markdown documen
 
 # Hyway Write
 
-> Status: phase 0 of the hyway language. No toolchain reads `.hyway` files yet, so you are the checker: nothing fails if a file is wrong.
+> Status: phase 0 of the hyway language. No toolchain reads `.hyway` files yet, so you are the checker. Only the layout is checked: the library suite (`features/library/markdown.feature`) fails when a `.hyway` file has more than one blank line between blocks, a blank line at its end, or spaces on a blank line inside a block.
 
 Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every rule before writing. Copy the shape of an existing file: `languages/hyway/core/math/ramp/ramped-number.hyway` for a wrapping, `games/snake/hyway/` for a game.
 
