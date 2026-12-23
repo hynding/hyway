@@ -120,11 +120,11 @@ impl GameState {
     }
 
     pub fn toggle_pause(&mut self) {
-        self.status = match self.status {
-            Status::Playing => Status::Paused,
-            Status::Paused => Status::Playing,
-            s => s,
-        };
+        if self.status == Status::Playing {
+            self.status = Status::Paused;
+        } else if self.status == Status::Paused {
+            self.status = Status::Playing;
+        }
     }
 
     /// Queue a direction change. Reversals and repeats (relative to the last
@@ -187,49 +187,77 @@ impl GameState {
         random_item(&self.empty_cells(), rng).copied()
     }
 
-    /// Advances the game one step. No-op unless status is `Playing`.
-    pub fn tick(&mut self, rng: &mut impl Rng) -> Vec<Event> {
+    /// Takes the next queued direction, if any, as the direction of travel.
+    fn take_queued_direction(&mut self) {
+        if self.input_queue.is_empty() {
+            return;
+        }
+        self.direction = self.input_queue[0];
+        self.input_queue.pop_front();
+    }
+
+    /// Where the head goes next, wrapped if the board wraps; nothing when it would leave the board.
+    fn next_head(&self) -> Option<Point> {
+        let stepped = stepped_point(self.snake[0], self.direction);
+        if self.options.wrap {
+            return Some(wrapped_point(
+                stepped,
+                self.options.width,
+                self.options.height,
+            ));
+        }
+        if is_point_in_grid(stepped, self.options.width, self.options.height) {
+            return Some(stepped);
+        }
+        None
+    }
+
+    /// Advances the game one step. Does nothing unless the status is "playing".
+    pub fn tick(&mut self, random: &mut impl Rng) -> Vec<Event> {
+        let mut events = Vec::new();
         if self.status != Status::Playing {
-            return Vec::new();
+            return events;
         }
-        let direction = self.input_queue.pop_front().unwrap_or(self.direction);
-        self.direction = direction;
-        let o = self.options;
-        let mut head = stepped_point(self.snake[0], direction);
-
-        if o.wrap {
-            head = wrapped_point(head, o.width, o.height);
-        } else if !is_point_in_grid(head, o.width, o.height) {
-            return self.die(DeathReason::Wall);
-        }
-
-        let eating = self.food == Some(head);
-        // The tail vacates its cell this tick unless we are growing.
-        let body_len = if eating {
-            self.snake.len()
-        } else {
-            self.snake.len() - 1
+        self.take_queued_direction();
+        let next = self.next_head();
+        let Some(next) = next else {
+            events.extend(self.die(DeathReason::Wall));
+            return events;
         };
-        if self.snake.iter().take(body_len).any(|&p| p == head) {
-            return self.die(DeathReason::SelfCollision);
+        let is_eating = self.food == Some(next);
+        let body = if is_eating {
+            self.snake.clone()
+        } else {
+            self.snake
+                .iter()
+                .take(self.snake.len() - 1)
+                .copied()
+                .collect()
+        };
+        if body.contains(&next) {
+            events.extend(self.die(DeathReason::SelfCollision));
+            return events;
         }
-
-        let tail = if eating { None } else { self.snake.pop_back() };
-        self.snake.push_front(head);
-        let mut events = vec![Event::Move { head, tail }];
-        if eating {
-            events.extend(self.eat(head, rng));
+        let tail = if is_eating {
+            None
+        } else {
+            Some(self.snake[self.snake.len() - 1])
+        };
+        self.snake = std::iter::once(next).chain(body).collect();
+        events.push(Event::Move { head: next, tail });
+        if is_eating {
+            events.extend(self.eat(random));
         }
         events
     }
 
-    /// Scores the food at `head` and places the next one; the game is won when no cell is left.
-    fn eat(&mut self, head: Point, rng: &mut impl Rng) -> Vec<Event> {
+    /// Scores the food under the head and places the next one; the game is won when no cell is left.
+    fn eat(&mut self, rng: &mut impl Rng) -> Vec<Event> {
         self.score += self.options.points_per_food;
         self.food_eaten += 1;
         self.food = None;
         let eaten = Event::Eat {
-            at: head,
+            at: self.snake[0],
             score: self.score,
         };
         let Some(at) = self.place_food(rng) else {
