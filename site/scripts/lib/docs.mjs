@@ -4,12 +4,15 @@ import { renderMarkdown, stripFrontMatter } from "./markdown.mjs";
 import { esc, read, repoRoot, sourceUrl, url, walk, repoRel } from "./util.mjs";
 import { dirname } from "node:path";
 
-/** Markdown documents published under /docs/: README, games README and the skills. */
+/** Markdown documents published under /docs/: README, games README, the hyway language and the skills. */
 export function collectDocs() {
   const docs = [
     { id: "readme", file: "README.md", group: "Project" },
     { id: "games", file: "games/README.md", group: "Games" },
     { id: "typescript", file: "languages/typescript/README.md", group: "Languages" },
+    { id: "hyway-guide", file: "docs/hyway/guide.md", group: "Hyway" },
+    { id: "hyway-grammar", file: "docs/hyway/grammar.md", group: "Hyway" },
+    { id: "hyway-wrappings", file: "languages/hyway/README.md", group: "Hyway" },
     { id: "skills", file: "skills/README.md", group: "Skills" },
     ...walk(join(repoRoot, "skills"), (f) => f.endsWith("SKILL.md")).map((f) => {
       const file = repoRel(f);

@@ -1,0 +1,66 @@
+---
+name: hyway-write
+description: Write or change .hyway files, the hyway language's Markdown documents of Gherkin-styled sentences, shapes and scenarios. Use when asked to wrap a library export, describe a game or one of its rules in hyway, add a scenario or step sentence to a .hyway file, or keep a .hyway file in step with the code it describes.
+---
+
+# Hyway Write
+
+> Status: phase 0 of the hyway language. No toolchain reads `.hyway` files yet, so you are the checker. Only the layout is checked: the library suite (`features/library/markdown.feature`) fails when a `.hyway` file has more than one blank line between blocks, a blank line at its end, or spaces on a blank line inside a block.
+
+Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every rule before writing. Copy the shape of an existing file: `languages/hyway/core/math/ramp/ramped-number.hyway` for a wrapping, `games/snake/hyway/` for a game.
+
+## Decide what you are writing
+
+| Asked for | Write | Where |
+| --- | --- | --- |
+| A library export made available to hyway | A wrapping | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway` |
+| A game's options, state, events, shared step sentences | `game.hyway` | `games/<game>/hyway/` |
+| A game rule or its scenarios | An item in a topic file | `games/<game>/hyway/<topic>.hyway`, one per feature topic |
+| A new library function | Not hyway: write it by hand in every language first (AGENTS.md, Library rules), then wrap it | `languages/<language>/` |
+
+## The look of a file
+
+- No code fences and no headings below level 2. What the toolchain reads is indented four spaces, with a blank line before and after, and each level inside a block is four more.
+- A block is hyway unless it starts with `Scenario`, `Background` or a tag (Gherkin) or with a language's name in bold (`**rust**`, that language's code).
+- `_name_` wherever a name is introduced: an input, a `let`, the item of an `each` or `any`, a placeholder in a step sentence. `*type*` around a type.
+- Write the current words (`Where`, `Providing`, `Then`, `->`), the kind's symbol in an item heading (`## tick (#)`), and sentence words in lowercase.
+- Write the short forms: no label where the heading says it (fields straight under `## options (*)`, steps straight under `## Steps`), `## coin value = 5` for a constant, a name once when it is its type's own (`Where _direction_`, `status` as a field), bare choice words (`status is won`), a field by its bare name when nothing else in scope has one (`width`, not `width of options`), and no `And` after `Then`.
+- Leave early on one line with a guard: `give no unless on board of target`, `stop when spot is nothing`. Use `add ... to`, `take ... from` (a number), `remove ... from` (a list), `has` and `is empty` where they say it.
+- No front matter: a file starts at its title. The folder says what the file is and `hyway.yaml` at the repository's root holds the format's version. A wrapping's title carries its kind, `# ramped number (%)`.
+- A yes or no is `Providing yes or no` and `type: yes or no`, never `boolean`.
+- A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. The earlier words in the grammar's "Earlier words" table are read but not written.
+
+## A wrapping
+
+1. Read the export in every language that has it. Note name, module, parameters, return type and anything idiomatic (a method, a borrowed argument, a constructor).
+2. Title it with the canonical phrase from `docs/naming.md` and its kind's symbol (`# point in grid (?)`); add the phrase there if it is new. The file name is the phrase in kebab-case.
+3. One `Where _name_ is *type*` line per input (`And` for each after the first; `Where _random_` alone when the name is the type's own) and a `Providing` line, in hyway's types (`integer`, `count`, `list of`, `or nothing`), not a language's.
+4. `Wraps` gets one `In <language>, <export> from <module>` line per language that has the export. A type whose language needs an export to compare two values gets an `In <language>, equal by <export> from <module>` line. Add `called as` only when the use is not `export(inputs in order)`. Every `called as`, `written as`, `providing` or `changing` line is followed by a `because` line.
+5. The `Steps` block (labelled, since a wrapping has no `## Steps` heading) and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).
+6. Add the phrase to the table in `languages/hyway/README.md`.
+
+## A game
+
+1. Read the game's TypeScript, Rust and features side by side. Where the two languages differ in structure, follow the one the newer games use and record the difference under `## Notes`.
+2. `game.hyway`: the display name as the title, the description the site shows, then `options (*)`, the choice items `(|)`, `event (!)` and `game state ($)`, each followed by its fields or choice words with no label, then `## Layout` and `## Steps`. Give a field a language key (`rust: u32`) only where that language's type is not what the map would pick, and list in `Layout:` every name the code spells differently from the map.
+3. One topic file per feature file, with the feature's name and description as its title and first paragraph, and the feature's scenarios copied unchanged to the end of the file (no `Feature:` line, no language tags).
+4. Put each rule in the topic it belongs to as `## <phrase> (<symbol>)`. State changes are transitions `(#)` using `set`, `emit`, `do` and `stop`; pure values are functions `(%)` or predicates `(?)` ending in `give`. `~` before the symbol keeps an item private.
+5. Start the logic with `Then` on its first sentence only; the sentences after it start with their own word.
+6. Every step sentence any scenario uses gets its meaning once, under `## Steps` in `game.hyway`. Use `native` only when hyway cannot say it.
+
+## Check by hand
+
+- Every phrase the logic calls has a wrapping or is an item of the same game.
+- Every name resolves: an input, a `let`, a state field or a known phrase. No name starts or ends with a reserved word (grammar, Names).
+- Every path of a function ends in `give`; a transition changes state only with `set`.
+- At most 3 inputs, no boolean flag inputs, no numbers other than -1, 0, 1 and 2 without a name, at most 40 lines of logic.
+- Scenario text matches a defined step exactly.
+- No bare field name is shared by two things in scope, and no bare choice word is also a name in scope; where one is, write `of` or quote the word.
+- The file follows the block order in `docs/hyway/grammar.md`, Formatting.
+
+## Rules
+
+- Never write into `languages/typescript` or `languages/rust` from a `.hyway` file's point of view: a wrapping describes, it does not replace.
+- Do not invent syntax. If the grammar cannot say something, write it the closest legal way, add the gap to "Open points" in `docs/hyway/grammar.md`, and say so in your report.
+- When you change code that a `.hyway` file describes, change the file in the same pull request, and the other way round.
+- Before a pull request is ready for review, update whatever describes the change: `docs/hyway/`, `AGENTS.md`, the READMEs and the skills.

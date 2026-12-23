@@ -1,0 +1,117 @@
+# Snake movement
+
+The snake moves one cell per tick, head first, and only while the game is playing.
+
+## new game (#)
+
+Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
+
+    Where _options_
+    And _random_
+    Then let _row_ be height divided down by 2
+    let _middle_ be width divided down by 2 + initial length divided down by 2
+    let _head column_ be smaller of width - 1 and middle
+    set snake to each _offset_ in 0 up to initial length as a grid point with x -> head column - offset, y -> row
+    set direction to right
+    set input queue to no directions
+    set food to nothing
+    set score to 0
+    set food eaten to 0
+    set status to ready
+    set death reason to nothing
+    let _spot_ be place food of random
+    stop when spot is nothing
+    set food to spot
+    emit spawn food with at -> spot
+
+## start (#)
+
+    Then set status to playing when status is ready
+
+## toggle pause (#)
+
+    Then when status is playing
+        set status to paused
+    otherwise when status is paused
+        set status to playing
+
+## take queued direction (~#)
+
+Takes the next queued direction, if any, as the direction of travel.
+
+    Then stop when input queue is empty
+    set direction to first of input queue
+    set input queue to input queue without its first
+
+## next head (~%)
+
+Where the head goes next, wrapped if the board wraps; nothing when it would leave the board.
+
+    Providing *grid point* or nothing
+    Then let _stepped_ be stepped point of first of snake, direction
+    give wrapped point of stepped, width, height when wrap
+    give stepped when point in grid of stepped, width, height
+    give nothing
+
+## tick (#)
+
+Advances the game one step. Does nothing unless the status is "playing".
+
+    Where _random_
+    Then stop unless status is playing
+    do take queued direction
+    let _next_ be next head
+    when next is nothing
+        do die with wall
+        stop
+    let _eating_ be next is food
+    let _body_ be snake when eating, otherwise snake without its last
+    when body has next
+        do die with self
+        stop
+    let _tail_ be nothing when eating, otherwise last of snake
+    set snake to next followed by body
+    emit move with head -> next, tail
+    do eat with random when eating
+
+## Scenarios
+
+    Background:
+        Given the options
+            | width  | 8 |
+            | height | 8 |
+        And a new game with seed 1
+        And the food is at 0,0
+
+    Scenario: a new game puts the snake in the middle, heading right
+        Then the snake should be at "5,4 4,4 3,4"
+        And the direction should be "right"
+        And the status should be "ready"
+
+    Scenario: the snake moves forward one cell per tick
+        Given the game has started
+        When the game ticks
+        Then the snake should be at "6,4 5,4 4,4"
+        And the events should be "move"
+
+    Scenario: a game that has not started does not move
+        When the game ticks
+        Then the snake should be at "5,4 4,4 3,4"
+        And there should be no events
+
+    Scenario: a paused game does not move
+        Given the game has started
+        And the game is paused
+        When the game ticks
+        Then the snake should be at "5,4 4,4 3,4"
+        And there should be no events
+
+    Scenario: pausing a paused game resumes it
+        Given the game has started
+        And the game is paused
+        When I toggle pause
+        Then the status should be "playing"
+
+## Notes
+
+The tail vacates its cell on a tick unless the snake is growing, which is why `body` leaves the last cell out when the snake is not eating.

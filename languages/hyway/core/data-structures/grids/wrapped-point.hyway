@@ -1,0 +1,24 @@
+# wrapped point (%)
+
+`point` wrapped around the edges of a `width` by `height` grid, as on a torus.
+
+    Where _point_ is *grid point*
+    And _width_ is *count*
+    And _height_ is *count*
+    Providing *grid point*
+
+    Wraps
+        In typescript, getWrappedPoint from hyway/core
+        In rust, wrapped_point from hyway_core::data_structures::grids
+
+    Steps
+        Then the point _x_,_y_ wrapped in a _width_x_height_ grid should be _wrapped x_,_wrapped y_
+            expect wrapped point of (a grid point with x, y), width, height is a grid point with x -> wrapped x, y -> wrapped y
+
+    Scenario: a point past an edge comes back on the other side
+        Then the point -1,5 wrapped in a 4x4 grid should be 3,1
+
+## Notes
+
+- Rust takes `width` and `height` as `i32`, the type of a grid point's fields.
+- The step is taken from "wrapped points and ramped numbers" in `features/library/game-primitives.feature`, which checks two exports in one scenario; this file holds the point's half under its own name.

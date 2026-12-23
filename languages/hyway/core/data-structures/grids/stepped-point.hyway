@@ -1,0 +1,26 @@
+# stepped point (%)
+
+The point one step from `point` in `direction`.
+
+    Where _point_ is *grid point*
+    And _direction_
+    Providing *grid point*
+
+    Wraps
+        In typescript, getSteppedPoint from hyway/core
+        In rust, stepped_point from hyway_core::data_structures::grids
+
+    Steps
+        When I step the point _x_,_y_ _direction_
+            let _stepped_ be stepped point of (a grid point with x, y), direction
+        Then the stepped point should be _x_,_y_
+            expect stepped is a grid point with x, y
+
+    @rust
+    Scenario: stepping a point moves it one cell
+        When I step the point 0,0 "left"
+        Then the stepped point should be -1,0
+
+## Notes
+
+The scenario is bound only in Rust today (`features/library/rust-core.feature`). It becomes a shared contract once TypeScript binds the same steps.

@@ -1,0 +1,28 @@
+# point in grid (?)
+
+Whether `point` lies inside a `width` by `height` grid whose corner is at 0,0.
+
+    Where _point_ is *grid point*
+    And _width_ is *count*
+    And _height_ is *count*
+
+    Wraps
+        In typescript, isPointInGrid from hyway/core
+        In rust, is_point_in_grid from hyway_core::data_structures::grids
+
+    Steps
+        Then the point _x_,_y_ in a _width_x_height_ grid should be inside
+            expect point in grid of (a grid point with x, y), width, height
+        Then the point _x_,_y_ in a _width_x_height_ grid should be outside
+            expect not point in grid of (a grid point with x, y), width, height
+
+    @rust
+    Scenario: points outside the grid are detected
+        Then the point 0,0 in a 4x4 grid should be inside
+        And the point -1,0 in a 4x4 grid should be outside
+        And the point 4,0 in a 4x4 grid should be outside
+
+## Notes
+
+- The scenario is bound only in Rust today (`features/library/rust-core.feature`). Rust takes `width` and `height` as `i32`.
+- A name never holds an underscore, so `_width_x_height_` can only be read as `_width_`, an `x`, then `_height_`.

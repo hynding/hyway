@@ -22,6 +22,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 - A language-specific idiom is fine when the other language has no equivalent (a Rust method `Direction::opposite()` for TS `getOppositeDirection`). List it in the table below.
 - Share decisions, not mutation styles. When one language would change its input in place and another would return a copy, the shared function is the pure part (a predicate or a returned value) and each caller applies it in its own idiom. Example: `isDirectionQueueable` decides; TS spreads into a new array, Rust calls `push_back`.
 - Cucumber step text uses the canonical phrase (`When I merge the game line`), so one scenario binds in every language.
+- The hyway language uses the canonical phrase itself as the name, spaces included (`ramped number`, `tick interval ms`). A wrapping in `languages/hyway/` records the name each language gives the export, and `languages/hyway/maps/<language>.yaml` records how each language spells a phrase in written-out code. See `docs/hyway/guide.md`.
 
 ## Current shared names
 
@@ -34,6 +35,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | wrapped point | `getWrappedPoint` | `wrapped_point` | matches |
 | point in grid | `isPointInGrid` | `is_point_in_grid` | matches |
 | grid point | `GridPoint` | `GridPoint` | matches |
+| same grid point | `isSameGridPoint` | `==` on `GridPoint` (`PartialEq`) | idiom |
 | merged line entry | `MergedLineEntry` | `MergedLineEntry` | matches |
 | direction | `Direction` (string union) | `Direction` (enum) | idiom |
 | opposite direction | `getOppositeDirection` | `Direction::opposite` | idiom |
@@ -52,6 +54,8 @@ A shared function has one **canonical name**: a short English phrase naming what
 | parsed yaml with a type guard | `getParsedYaml(text, isExpected)` returns the guarded type | none | TypeScript only (types) |
 | json array, json object, readonly json value | `JsonArray`, `JsonObject`, `ReadonlyJsonValue` (writers accept frozen and `as const` values) | `JsonValue::Array`, `JsonValue::Object`; borrowing `&JsonValue` | idiom |
 | json from yaml, yaml from json | `getJsonFromYaml`, `getYamlFromJson` | `json_from_yaml`, `yaml_from_json` | matches |
+| markdown document, markdown block | `MarkdownDocument`, `MarkdownBlock` (a union told apart by `kind`) | `MarkdownDocument`, `MarkdownBlock` (enum) | matches |
+| parsed markdown, markdown text | `getParsedMarkdown`, `getMarkdownText` | `parsed_markdown`, `markdown_text` | matches (any text is a document, so neither fails) |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |
@@ -132,6 +136,7 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | --- | --- | --- |
 | Game module (one topic) | `matching.ts` | `matching.rs` |
 | Feature | `features/library/<area>.feature`, `features/games/<game>/<topic>.feature` (kebab-case) | same files |
+| hyway file | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway`, `games/<game>/hyway/game.hyway` and `<topic>.hyway` (kebab-case) | same files |
 | Step file | `tests/<topic>-steps.ts` | `tests/cucumber/steps/<topic>.rs` |
 | Scenario state, parsing | `tests/world.ts`, `tests/parsing.ts` | `tests/cucumber/world.rs`, `tests/cucumber/parsing.rs` |
 

@@ -1,0 +1,27 @@
+# seeded random (%)
+
+A deterministic random whose sequence is fixed by `seed`. Useful for tests and replays.
+
+    Where _seed_ is *count*
+    Providing *random*
+
+    Wraps
+        In typescript, getSeededRandom from hyway/core
+        In rust, SeededRng from hyway_core::math::random
+            called as SeededRng::new(_seed_)
+            because it is a struct that implements Rng, built with its constructor
+
+    Steps
+        Given two seeded randoms with seed _seed_
+            let _one random_ be seeded random of seed
+            let _other random_ be seeded random of seed
+        Then they should produce the same sequence in [0, 1)
+            native
+
+    Scenario: seeded random is deterministic
+        Given two seeded randoms with seed 42
+        Then they should produce the same sequence in [0, 1)
+
+## Notes
+
+The two languages use different generators (mulberry32 in TypeScript, SplitMix64 in Rust), so the same seed gives a different sequence in each. Scenarios set state explicitly instead of asserting where a seed puts things.

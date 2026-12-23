@@ -1,0 +1,48 @@
+# Snake steering
+
+Turns are queued and applied one per tick, so quick key presses are not lost.
+A turn back onto the snake, a repeat, or a turn past the input buffer is ignored.
+
+## set direction (#)
+
+Queues a direction change. Reversals and repeats (relative to the last
+queued direction) are ignored. Input while "ready" also starts the game.
+Provides whether the turn was accepted.
+
+    Where _turn_ is *direction*
+    Providing yes or no
+    Then give no unless status is ready or status is playing
+    give no unless direction queueable of input queue, direction, turn, input buffer
+    add turn to input queue
+    set status to playing
+    give yes
+
+## Scenarios
+
+    Background:
+        Given the options
+            | width  | 8 |
+            | height | 8 |
+        And a new game with seed 1
+        And the food is at 0,0
+
+    Scenario: turning back onto the snake is ignored
+        Given the game has started
+        When I turn "left"
+        Then no turn should be queued
+
+    Scenario: turns are buffered up to the input buffer
+        Given the game has started
+        When I turn "up,left,down"
+        Then the queued turns should be "up,left"
+
+    Scenario: one queued turn is applied per tick
+        Given the game has started
+        And I have turned "up,left"
+        When the game ticks
+        Then the direction should be "up"
+        And the queued turns should be "left"
+
+    Scenario: turning before the game starts starts it
+        When I turn "up"
+        Then the status should be "playing"

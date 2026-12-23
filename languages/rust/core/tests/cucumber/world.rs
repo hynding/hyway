@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 
 use cucumber::World;
 use hyway_core::data_formats::json::JsonValue;
+use hyway_core::data_formats::markdown::MarkdownDocument;
 use hyway_core::data_structures::grids::GridPoint;
 use hyway_core::machine_learning::decision_trees::DecisionTree;
 use hyway_core::machine_learning::isolation_forests::IsolationForest;
@@ -21,6 +22,7 @@ pub struct CoreWorld {
     pub integer: i64,
     pub text: String,
     pub data_formats: DataFormatsState,
+    pub markdown: Option<MarkdownDocument>,
     pub machine_learning: MachineLearningState,
 }
 

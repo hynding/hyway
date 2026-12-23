@@ -1,0 +1,2 @@
+# .hyway files are Markdown with YAML, Gherkin and hyway blocks; show them as Markdown on GitHub.
+*.hyway linguist-language=Markdown linguist-detectable

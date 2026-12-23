@@ -22,6 +22,9 @@ Points at a project and refactors it into small, test-driven, reusable methods a
 ### Hyway SaViG (`hyway-savig`)
 Works effectively and efficiently with my [savig](https://github.com/hynding/savig) GitHub project to create animated assets.
 
+### Hyway Write (`hyway-write`)
+Writes and maintains `.hyway` files, the hyway language's documents: wrappings of library exports in `languages/hyway/` and games in `games/<game>/hyway/`. See `docs/hyway/guide.md`.
+
 ## Status
 
 | Skill | Status |
@@ -30,6 +33,7 @@ Works effectively and efficiently with my [savig](https://github.com/hynding/sav
 | hyway-review | Drafted |
 | hyway-refactor | Drafted |
 | hyway-savig | Drafted (recipes pending) |
+| hyway-write | Drafted (hyway language phase 0: written by hand, no toolchain yet) |
 
 ## Open questions
 

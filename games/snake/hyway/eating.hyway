@@ -1,0 +1,68 @@
+# Snake eating
+
+Eating food grows the snake, scores points, places new food and speeds the game up.
+
+## tick interval ms (%)
+
+Milliseconds between ticks; speeds up as food is eaten.
+
+    Providing *count*
+    Then give ramped number of base interval ms, min interval ms, -speedup ms, food eaten
+
+## empty cells (%)
+
+Cells the snake does not cover, row by row.
+
+    Providing list of *grid point*
+    Then let _occupied_ be each _part_ in snake as y of part * width + x of part
+    let _free_ be unoccupied indices of width * height, occupied
+    give each _index_ in free as a grid point with x -> index modulo width, y -> index divided down by width
+
+## place food (~%)
+
+    Where _random_
+    Providing *grid point* or nothing
+    Then give random item of empty cells, random
+
+## eat (~#)
+
+Scores the food under the head and places the next one; the game is won when no cell is left.
+
+    Where _random_
+    Then add points per food to score
+    add 1 to food eaten
+    set food to nothing
+    emit eat with at -> first of snake, score
+    let _spot_ be place food of random
+    when spot is nothing
+        set status to won
+        emit win
+        stop
+    set food to spot
+    emit spawn food with at -> spot
+
+## Scenarios
+
+    Background:
+        Given the options
+            | width  | 8 |
+            | height | 8 |
+        And a new game with seed 1
+        And the game has started
+        And the food is at 6,4
+
+    Scenario: eating grows the snake and scores
+        When the game ticks
+        Then the snake should be at "6,4 5,4 4,4 3,4"
+        And the score should be 10
+        And the events should include "eat"
+
+    Scenario: new food is placed off the snake
+        When the game ticks
+        Then the events should include "spawn food"
+        And the food should not be on the snake
+
+    Scenario: eating shortens the tick interval
+        Given the tick interval is 140 ms
+        When the game ticks
+        Then the tick interval should be 136 ms

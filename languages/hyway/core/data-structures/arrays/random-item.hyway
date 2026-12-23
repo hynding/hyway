@@ -1,0 +1,32 @@
+# random item (%)
+
+A uniformly random item of `items`, or nothing when there are none.
+
+    Where _items_ is list of <item>
+    And _random_
+    Providing <item> or nothing
+
+    Wraps
+        In typescript, getRandomItem from hyway/core
+        In rust, random_item from hyway_core::data_structures::arrays
+            called as random_item(&_items_, _random_)
+            providing Option<&<item>>
+            because it borrows the slice and the item; a caller that needs its own copy adds .copied()
+
+    Steps
+        When I pick a random item from _items_ with a fixed random of _value_
+            native
+        Then the random item should be _item_
+            native
+
+    Scenario: random item picks from the slice
+        When I pick a random item from "a,b,c" with a fixed random of 0.5
+        Then the random item should be "b"
+
+    Scenario: random item of an empty slice is none
+        When I pick a random item from "" with a fixed random of 0.5
+        Then the random item should be "none"
+
+## Notes
+
+Both steps are `native`: a fixed random (one that always gives the same number) has no wrapping yet, and the expected item is written `"none"` for nothing.

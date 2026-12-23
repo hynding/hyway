@@ -55,6 +55,14 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Comments explain why, not what; stale or redundant comments are findings.
 - Match the comment level chosen for the project (None, Minimal, Standard, Verbose).
 
+### hyway files (`.hyway`)
+- Follows `docs/hyway/grammar.md`: no front matter that repeats the file's place or the project's version, title as the canonical phrase and kind (or the topic's name), each field in the layout its length calls for, blocks indented four spaces and in order, no code fences, no headings below level 2, no invented syntax.
+- A wrapping matches the export it wraps in every language listed under `Wraps` (name, module, inputs and their order); every idiom has a `because`.
+- The logic after `Then` calls only phrases that have a wrapping or are items of the same game; every name resolves and is underscored where it is introduced; every function path ends in `give`.
+- Scenarios in the file are the same as the feature file's, and every step sentence has its meaning under `## Steps` (or in a wrapping's `Steps` block).
+- Short forms are used and safe: no label a heading already says, no `And` after `Then`, and no bare field name or choice word that two things in scope could answer to.
+- Code and the `.hyway` file that describes it changed together.
+
 ### Tests
 - New behavior and bug fixes have tests; each test checks one behavior and is named by it.
 - Tests are fast, independent and avoid testing internals.

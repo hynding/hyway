@@ -1,6 +1,7 @@
 import { setWorldConstructor, World } from "@cucumber/cucumber";
 import type { JSDOM } from "jsdom";
 import type { Animation } from "@/core/animation/Animation";
+import type { MarkdownDocument } from "@/core/data-formats/markdown/MarkdownDocument";
 import type { DirectAcyclicGraph } from "@/core/data-structures/graphs/DirectAcyclicGraph";
 import type { Coordinate } from "@/core/math/geometry/Coordinate";
 import type { Direction } from "@/core/math/geometry/Direction";
@@ -72,6 +73,8 @@ export class LibraryWorld extends World {
   folder: string | undefined;
   /** The data format scenarios' options and outcome. */
   dataFormats: DataFormatsState = { options: [], outcome: null };
+  /** The Markdown document a scenario parsed. */
+  markdown: MarkdownDocument | undefined;
   /** The sampling and machine learning scenarios' random, data and models. */
   machineLearning: MachineLearningState = getMachineLearningState();
   /** What an attempted action returned, or the error it threw. */
