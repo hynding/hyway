@@ -21,7 +21,7 @@ types:
   number: number
   integer: number
   count: number
-  boolean: boolean
+  yes or no: boolean
   text: string
   list of {item}: "{item}[]"
   "{type} or nothing": "{type} | null"
@@ -49,13 +49,13 @@ operations:
   # `{equal}` is the item type's equality: see `equality` below.
   "{list} has {item}": "{list}.some((each) => {equal})"
   "{list} is empty": "{list}.length === 0"
-  # `add` and `take` go by the field's type: a number adds or subtracts, a list gains or loses the item.
+  # `add` goes by the field's type: a number grows, a list gains the item. `take` is for numbers, `remove` for lists.
   add {number} to {field}: "{field} + {number}"
   take {number} from {field}: "{field} - {number}"
   add {item} to {list}: "[...{list}, {item}]"
-  take {item} from {list}: "{list}.filter((each) => !({equal}))"
+  remove {item} from {list}: "{list}.filter((each) => !({equal}))"
 
-# How `is`, `has` and `take from` a list compare two values. A type wrapping's `equal by` line wins over `fields`.
+# How `is`, `has` and `remove from` compare two values. A type wrapping's `equal by` line wins over `fields`.
 equality:
   words and numbers: "{a} === {b}"
   fields: "{a}.{field} === {b}.{field}" # one per field, joined with &&

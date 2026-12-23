@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: function
----
-
-# stepped point
+# stepped point (%)
 
 The point one step from `point` in `direction`.
 

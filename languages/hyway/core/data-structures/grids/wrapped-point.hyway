@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: function
----
-
-# wrapped point
+# wrapped point (%)
 
 `point` wrapped around the edges of a `width` by `height` grid, as on a torus.
 

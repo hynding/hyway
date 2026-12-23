@@ -21,7 +21,7 @@ types:
   number: f64
   integer: i64
   count: usize
-  boolean: bool
+  yes or no: bool
   text: String
   list of {item}: "Vec<{item}>"
   "{type} or nothing": "Option<{type}>"
@@ -45,14 +45,14 @@ operations:
   every {item} in {list} where {condition}: "{list}.iter().all(|{item}| {condition})"
   "{list} has {item}": "{list}.contains(&{item})"
   "{list} is empty": "{list}.is_empty()"
-  # `add` and `take` go by the field's type: a number adds or subtracts, a list gains or loses the item.
+  # `add` goes by the field's type: a number grows, a list gains the item. `take` is for numbers, `remove` for lists.
   add {number} to {field}: "{field} += {number};"
   take {number} from {field}: "{field} -= {number};"
-  take {item} from {list}: "{list}.retain(|each| each != &{item});"
+  remove {item} from {list}: "{list}.retain(|each| each != &{item});"
   # `add {item} to {list}`, `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
   # see open point 3 in docs/hyway/grammar.md.
 
-# How `is`, `has` and `take from` a list compare two values. Every written-out type derives PartialEq.
+# How `is`, `has` and `remove from` compare two values. Every written-out type derives PartialEq.
 equality:
   values: "{a} == {b}"
   nothing: "{a} == Some({b})" # when one side may be nothing

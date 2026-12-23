@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: function
----
-
-# random item
+# random item (%)
 
 A uniformly random item of `items`, or nothing when there are none.
 

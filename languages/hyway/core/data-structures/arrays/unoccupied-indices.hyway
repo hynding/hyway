@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: function
----
-
-# unoccupied indices
+# unoccupied indices (%)
 
 The indices from 0 up to `count` that are not in `occupied`, in ascending order.
 

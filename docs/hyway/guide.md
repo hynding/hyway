@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's front matter and blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout.
+**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout.
 
 ## The two sorts of file
 
@@ -31,12 +31,7 @@ Two marks carry meaning inside a block:
 `languages/hyway/core/math/ramp/ramped-number.hyway` wraps `getRampedNumber` and `ramped_number`:
 
 ```text
----
-hyway: 1
-kind: function
----
-
-# ramped number
+# ramped number (%)
 
 Starts at `start`, moves by `step` per count, and never passes `limit`.
 Works for both rising and falling ramps.
@@ -61,7 +56,8 @@ Works for both rising and falling ramps.
 
 Reading it top to bottom:
 
-- The **title** is the canonical phrase. Everything else in hyway calls this export `ramped number`, whatever a language names it.
+- Nothing sits above the title. The folder says the file is a wrapping, and `hyway.yaml` at the repository's root says which version of the format the project writes.
+- The **title** is the canonical phrase and its kind (`%`, a function). Everything else in hyway calls this export `ramped number`, whatever a language names it.
 - **Where** and **Providing** are its inputs and output in hyway's own types.
 - **Wraps** is where each language keeps it. An idiom is stated here once, with a reason, instead of in every file that uses the export:
 
@@ -113,7 +109,7 @@ Rules that change the game are **transitions**, marked `(#)`. They read like the
 ```
 
 - Only the first sentence takes `Then`. `Where _random_` needs no type, because the name is the type's own.
-- `set` changes a field of the state, `add ... to` and `take ... from` grow and shrink one, `emit` adds an event, `do` runs another transition, `stop` ends this one.
+- `set` changes a field of the state, `add ... to` and `take ... from` grow and shrink a number, `add ... to` and `remove ... from` do the same for a list, `emit` adds an event, `do` runs another transition, `stop` ends this one.
 - A sentence may end in `when` or `unless`, which is how a rule leaves early on one line.
 - Choice words are bare (`playing`, `wall`), and a list answers `has` and `is empty`.
 - A field gets its value with an arrow, `emit move with head -> next, tail`, and a pair whose two sides are the same name is written once.
@@ -131,7 +127,9 @@ The kinds and their symbols:
 
 The word works too (`## tick (transition)`); `hyway format` will write the symbol.
 
-The kinds that hold data need no label, because the heading has said what follows, and a constant is its heading alone:
+A yes or no answer is `Providing yes or no`, the same words `give yes` and `give no` use.
+
+The kinds that hold data need no label, because the heading has said what follows, and a constant is its heading alone. A field with more than a type is on one line in braces when it fits in 80 columns, and on indented lines otherwise:
 
 ```text
 ## status (|)
@@ -163,7 +161,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## Writing one
 
-1. Find or choose the canonical phrase (`docs/naming.md`). It is the title and the file name.
+1. Find or choose the canonical phrase (`docs/naming.md`). It is the title and the file name. A file starts at its title, with no front matter.
 2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature.
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
 4. Put the topic's scenarios at the end of its file and any new step sentence under `## Steps` in `game.hyway`.

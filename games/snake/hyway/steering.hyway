@@ -1,8 +1,3 @@
----
-hyway: 1
-kind: topic
----
-
 # Snake steering
 
 Turns are queued and applied one per tick, so quick key presses are not lost.
@@ -15,7 +10,7 @@ queued direction) are ignored. Input while "ready" also starts the game.
 Provides whether the turn was accepted.
 
     Where _turn_ is *direction*
-    Providing *boolean*
+    Providing yes or no
     Then give no unless status is ready or status is playing
     give no unless direction queueable of input queue, direction, turn, input buffer
     add turn to input queue

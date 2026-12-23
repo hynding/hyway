@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: function
----
-
-# seeded random
+# seeded random (%)
 
 A deterministic random whose sequence is fixed by `seed`. Useful for tests and replays.
 

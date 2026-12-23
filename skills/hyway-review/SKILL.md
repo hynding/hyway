@@ -56,7 +56,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Match the comment level chosen for the project (None, Minimal, Standard, Verbose).
 
 ### hyway files (`.hyway`)
-- Follows `docs/hyway/grammar.md`: front matter, title as the canonical phrase (or the topic's name), blocks indented four spaces and in order, no code fences, no headings below level 2, no invented syntax.
+- Follows `docs/hyway/grammar.md`: no front matter that repeats the file's place or the project's version, title as the canonical phrase and kind (or the topic's name), each field in the layout its length calls for, blocks indented four spaces and in order, no code fences, no headings below level 2, no invented syntax.
 - A wrapping matches the export it wraps in every language listed under `Wraps` (name, module, inputs and their order); every idiom has a `because`.
 - The logic after `Then` calls only phrases that have a wrapping or are items of the same game; every name resolves and is underscored where it is introduced; every function path ends in `give`.
 - Scenarios in the file are the same as the feature file's, and every step sentence has its meaning under `## Steps` (or in a wrapping's `Steps` block).

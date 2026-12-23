@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: type
----
-
-# random
+# random (@)
 
 A source of randomness: each use gives a number in [0, 1). Injected as the last input of anything that needs chance.
 

@@ -1,8 +1,3 @@
----
-hyway: 1
-kind: topic
----
-
 # Snake eating
 
 Eating food grows the snake, scores points, places new food and speeds the game up.

@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: predicate
----
-
-# direction queueable
+# direction queueable (?)
 
 Whether `next` may be buffered behind the pending turns in `queue`. Repeats and
 reversals (relative to the last queued direction, or `current` when the queue is

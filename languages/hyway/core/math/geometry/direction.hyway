@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: choice
----
-
-# direction
+# direction (|)
 
 One of the four grid directions; y grows downward.
 

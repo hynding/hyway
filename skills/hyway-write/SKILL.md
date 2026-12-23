@@ -25,12 +25,15 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - `_name_` wherever a name is introduced: an input, a `let`, the item of an `each` or `any`, a placeholder in a step sentence. `*type*` around a type.
 - Write the current words (`Where`, `Providing`, `Then`, `->`), the kind's symbol in an item heading (`## tick (#)`), and sentence words in lowercase.
 - Write the short forms: no label where the heading says it (fields straight under `## options (*)`, steps straight under `## Steps`), `## coin value = 5` for a constant, a name once when it is its type's own (`Where _direction_`, `status` as a field), bare choice words (`status is won`), a field by its bare name when nothing else in scope has one (`width`, not `width of options`), and no `And` after `Then`.
-- Leave early on one line with a guard: `give no unless on board of target`, `stop when spot is nothing`. Use `add ... to`, `take ... from`, `has` and `is empty` where they say it. The earlier words in the grammar's "Earlier words" table are read but not written.
+- Leave early on one line with a guard: `give no unless on board of target`, `stop when spot is nothing`. Use `add ... to`, `take ... from` (a number), `remove ... from` (a list), `has` and `is empty` where they say it.
+- No front matter: a file starts at its title. The folder says what the file is and `hyway.yaml` at the repository's root holds the format's version. A wrapping's title carries its kind, `# ramped number (%)`.
+- A yes or no is `Providing yes or no` and `type: yes or no`, never `boolean`.
+- A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. The earlier words in the grammar's "Earlier words" table are read but not written.
 
 ## A wrapping
 
 1. Read the export in every language that has it. Note name, module, parameters, return type and anything idiomatic (a method, a borrowed argument, a constructor).
-2. Title it with the canonical phrase from `docs/naming.md`; add the phrase there if it is new. The file name is the phrase in kebab-case.
+2. Title it with the canonical phrase from `docs/naming.md` and its kind's symbol (`# point in grid (?)`); add the phrase there if it is new. The file name is the phrase in kebab-case.
 3. One `Where _name_ is *type*` line per input (`And` for each after the first; `Where _random_` alone when the name is the type's own) and a `Providing` line, in hyway's types (`integer`, `count`, `list of`, `or nothing`), not a language's.
 4. `Wraps` gets one `In <language>, <export> from <module>` line per language that has the export. A type whose language needs an export to compare two values gets an `In <language>, equal by <export> from <module>` line. Add `called as` only when the use is not `export(inputs in order)`. Every `called as`, `written as`, `providing` or `changing` line is followed by a `because` line.
 5. The `Steps` block (labelled, since a wrapping has no `## Steps` heading) and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).

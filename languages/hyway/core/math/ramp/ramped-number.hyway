@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: function
----
-
-# ramped number
+# ramped number (%)
 
 Starts at `start`, moves by `step` per count, and never passes `limit`.
 Works for both rising and falling ramps.

@@ -1,10 +1,10 @@
 # hyway grammar
 
-The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the front matter), written by hand before any toolchain exists; the pilots it was checked against are in `languages/hyway/` and `games/snake/hyway/`.
+The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`), written by hand before any toolchain exists; the pilots it was checked against are in `languages/hyway/` and `games/snake/hyway/`.
 
 ## A file
 
-A `.hyway` file is Markdown with YAML front matter. Headings name things, prose describes them, and everything the toolchain reads is in **blocks**: runs of lines indented by four spaces, with a blank line before and after. There are no code fences and no headings below level 2.
+A `.hyway` file is Markdown. Headings name things, prose describes them, and everything the toolchain reads is in **blocks**: runs of lines indented by four spaces, with a blank line before and after. There are no code fences and no headings below level 2.
 
 A block is known by how it starts:
 
@@ -21,27 +21,41 @@ Anything else that is indented is hyway. Markdown shows an indented block as pla
 
 Everything outside a block is prose. Prose directly under a title or an item heading is that thing's description; prose anywhere else is documentation only.
 
+### What a file holds
+
+Nothing at the top of a file says what it is. Where it is says so:
+
+| A file at | Is |
+| --- | --- |
+| `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway` | A wrapping: one library export under its canonical phrase. Its title carries the export's kind, as an item heading does: `# ramped number (%)` |
+| `languages/hyway/<layer>/<area>/index.hyway` | A library folder: its name, purpose and layer |
+| `games/<game>/hyway/game.hyway` | A game: its description, options, state, events, shared steps and layout |
+| `games/<game>/hyway/<topic>.hyway` | One topic of a game: several items and the topic's scenarios |
+
+The format's version is said once for the whole project, in `hyway.yaml` at the repository's root:
+
+```yaml
+hyway: 1
+```
+
 ### Front matter
+
+A file has front matter only to say something different from its place and the project:
 
 ```yaml
 ---
-hyway: 1          # format version, required
-kind: function    # what the file holds, required
+hyway: 2       # this file is written in another version of the format
+kind: topic    # this file is not what its place says: wrapping, area, game or topic
 ---
 ```
 
-| `kind` | The file is | Lives in |
-| --- | --- | --- |
-| `function`, `predicate`, `type`, `choice`, `constant`, `options` | A wrapping: one library export under its canonical phrase | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway` |
-| `area` | A library folder: its name, purpose and layer | `languages/hyway/<layer>/<area>/index.hyway` |
-| `game` | A game: its description, options, state, events, shared steps and layout | `games/<game>/hyway/game.hyway` |
-| `topic` | One topic of a game: several items and the topic's scenarios | `games/<game>/hyway/<topic>.hyway` |
+`hyway format` removes front matter that only repeats the project's version or the kind the file's place gives it.
 
 File names are the title in kebab-case: `ramped number` is `ramped-number.hyway`.
 
 ### Titles and items
 
-- A wrapping holds one item. Its level-1 title is the item's canonical phrase and its blocks follow the description.
+- A wrapping holds one item. Its level-1 title is the item's canonical phrase and kind, `# <canonical phrase> (<kind>)`, and its blocks follow the description.
 - A `game` or `topic` file holds several items. Its level-1 title is the game's or topic's display name. Each item is a level-2 heading, `## <canonical phrase> (<kind>)`, followed by its description and its blocks.
 - A constant is a heading and nothing else: `## coin value = 5`.
 - `## Steps` and `## Layout` head the file's steps and layout. Any other level-2 heading with no kind (`## Scenarios`, `## Notes`) is a signpost for the reader. `Scenario`, `Steps` and `Layout:` blocks belong to the file wherever they stand.
@@ -57,11 +71,11 @@ A label is left out when the heading above the block already says what the block
 | `## Layout` | the layout | `Layout:` |
 | `## Steps` | the steps | `Steps` |
 
-A wrapping has no such headings (its kind is in the front matter), so its `Wraps` and `Steps` keep their labels, and a `type` or `choice` wrapping's fields or words are the block before `Wraps`. A label that is written anyway is still read.
+A wrapping has no `## Steps` heading, so its `Wraps` and `Steps` keep their labels. A `type` (`@`) or `choice` (`|`) wrapping's fields or words are the block under its title, before `Wraps`. A label that is written anyway is still read.
 
 ### Kinds
 
-The kind in an item heading is a word or its symbol. `~` before it makes the item private: other files cannot call it.
+The kind in an item heading or a wrapping's title is a word or its symbol. `~` before it makes the item private: other files cannot call it.
 
 | Kind | Symbol | Also accepted | The item is |
 | --- | --- | --- | --- |
@@ -122,12 +136,12 @@ A wrapping has `Wraps`. A definition has `Then` (or fields, words or a value). A
 ```text
 Where _start_ is *integer*
 And _limit_ is *integer*
-And _wrap_ is *boolean* by default no
+And _wrap_ is *yes or no* by default no
 ```
 
 - Injected randomness and time are last.
 - A name that is its type's own is said once: `Where _direction_` is `Where _direction_ is *direction*`, and `And _random_` takes a `random`.
-- `by default <value>` makes an input optional. `Where _wrap_ is no` is the short form: the type is read from the value (`yes`/`no` a boolean, a quoted word a text, a number a `number`). Write the type when it is a `count`, an `integer` or a choice.
+- `by default <value>` makes an input optional. `Where _wrap_ is no` is the short form: the type is read from the value (`yes`/`no` a `yes or no`, a quoted word a text, a number a `number`). Write the type when it is a `count`, an `integer` or a choice.
 - In a game, a function or transition reads the state's fields by name without taking the state as an input. An item with no inputs has no `Where` and is used by its bare phrase: `next head`, `empty cells`.
 
 ### Providing
@@ -144,7 +158,7 @@ Providing:
     events: list of event
 ```
 
-A predicate has no `Providing`; it provides a `boolean`. A transition changes the state and provides the events it emitted; it has a `Providing` only when it also answers a question, as `set direction` says whether the turn was accepted.
+A predicate has no `Providing`; it provides a `yes or no`. A function or transition that answers a question says `Providing yes or no`, with no stars: the words are the values it gives (`give yes`, `give no`). A transition changes the state and provides the events it emitted; it has a `Providing` only when it also answers a question, as `set direction` says whether the turn was accepted.
 
 ### But refuses
 
@@ -156,7 +170,7 @@ The condition is in the expression language. `{expression}` in the message is re
 
 ### Fields
 
-`name: type` lines. A field whose name is its type's own is the name alone. A field with more to say takes keys of its own, on one line in braces or on indented lines:
+`name: type` lines. A field whose name is its type's own is the name alone. A field with more to say takes keys of its own, in one of two layouts:
 
 ```text
 ## game state ($)
@@ -170,6 +184,8 @@ The condition is in the expression language. `{expression}` in the message is re
         about: Max queued direction inputs, so quick key sequences aren't lost.
         rust: usize
 ```
+
+The layout is not a choice. A field goes on one line in braces when the line fits in 80 columns and none of its values holds a comma; otherwise each key goes on its own indented line. `hyway format` moves a field to the layout its length calls for, so a file never mixes them by habit.
 
 Where no heading says the block holds fields, it starts with a `Shape:` line and the fields are indented beneath it.
 
@@ -229,7 +245,7 @@ A name is one or more lowercase words separated by single spaces: `tick interval
 
 - The words `a`, `an`, `the` before a name are ignored: `the snake` is `snake`.
 - Reserved words cannot start or end a name: the expression words `of`, `is`, `not`, `and`, `or`, `with`, `without`, `in`, `as`, `where`, `when`, `otherwise`, `unless`, `followed`, `by`, `each`, `those`, `any`, `every`, `first`, `last`, `length`, `kind`, `has`, `from`, `nothing`, `yes`, `no`, `be`, `to`, `its`.
-- The other sentence words (`let`, `give`, `set`, `add`, `take`, `emit`, `do`, `stop`, `expect`) mean something only as the first word of a sentence, so a name may start with one: `do set direction with turn` runs the transition `set direction`.
+- The other sentence words (`let`, `give`, `set`, `add`, `take`, `remove`, `emit`, `do`, `stop`, `expect`) mean something only as the first word of a sentence, so a name may start with one: `do set direction with turn` runs the transition `set direction`.
 - A line is split into names by the names in scope: inputs, `let` names, the fields of the state in a transition, and every phrase the library index knows. The longest name that matches wins. A name the reader cannot resolve is an error, never a guess.
 - Underscores force a reading where two splits are possible: `_spawn gap_ of state`.
 
@@ -253,7 +269,7 @@ A choice word is written bare: `status is won`, `set direction to right`, `do di
 | `number` | A 64-bit float |
 | `integer` | A whole number, positive or negative |
 | `count` | A whole number of at least 0 |
-| `boolean` | `yes` or `no` |
+| `yes or no` | `yes` or `no`. Written without stars after `Providing` |
 | `text` | A string |
 | `list of <type>` | An ordered list |
 | `<type> or nothing` | A value that may be missing |
@@ -278,8 +294,9 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 | `otherwise` | all | The last branch |
 | `give <expression>` | function, predicate, a transition with `Providing` | The result. Every path ends in one |
 | `set <field> to <expression>` | transition | Changes one field of the state |
-| `add <expression> to <field>` | transition | A number field grows by the value; a list field gets the item at its end |
-| `take <expression> from <field>` | transition | A number field shrinks by the value; a list field loses every item equal to it |
+| `add <expression> to <field>` | transition | A number field grows by the value; a list field gets the item at its end. The field's type says which |
+| `take <expression> from <field>` | transition | A number field shrinks by the value |
+| `remove <expression> from <field>` | transition | A list field loses every item equal to the value |
 | `emit <event>` or `emit <event> with <pairs>` | transition | Adds an event to the ones the transition provides |
 | `do <transition>` or `do <transition> with <expression>, ...` | transition | Runs another transition of the same game on the same state; its events are added in order |
 | `stop` | transition | Ends the transition here |
@@ -366,7 +383,7 @@ The logic has no loops, no reassignment and no I/O. What needs them belongs in a
 
 ### Equality
 
-Two values are equal when every field is equal. `is`, `is not`, `has` and `take ... from` a list all use that one meaning, and a definition never says how.
+Two values are equal when every field is equal. `is`, `is not`, `has` and `remove ... from` all use that one meaning, and a definition never says how.
 
 Each language's map says how it spells equality (its `equality` entry): Rust derives `PartialEq` on every written-out type and writes `==`; TypeScript writes `===` for words and numbers and compares a type's fields one by one. A `type` wrapping names an export in its place with `In <language>, equal by <export> from <module>`, as `grid point` does for TypeScript's `isSameGridPoint`. The line is left out wherever the language's own way is right.
 
@@ -462,17 +479,21 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 | `Where _direction_ is *direction*`, `status: status` | `Where _direction_`, `status` |
 | A quoted choice word that clashes with no name | The bare word |
 | `<field> of <thing>` where the field's name is the only one in scope | The bare field |
+| `take <item> from <list>` | `remove <item> from <list>` |
+| `boolean` | `yes or no` |
+| Front matter that repeats the project's version or the file's place (`hyway: 1`, `kind: function`) | Nothing; a wrapping's kind moves to its title |
+| A field in braces that is too long, or a short one on indented lines | The layout its length calls for |
 
 ## Formatting
 
 `hyway format` will enforce these; write them by hand until it exists.
 
-- Front matter first, then the title, then the description.
+- The title first, then the description. Front matter, where a file needs it, goes before the title.
 - An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, fields or choice words, `Wraps`, native code. Then the file's layout, steps, scenarios and notes.
 - `Where` through `Then` are one block with no blank lines inside it.
 - Blocks are indented four spaces, and each level inside a block four more.
 - One blank line around headings and blocks.
-- Braces hold one line at most; a longer field goes on indented lines.
+- A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
 
 ## Open points from the snake pilot
 

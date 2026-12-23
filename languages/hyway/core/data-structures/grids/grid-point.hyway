@@ -1,9 +1,4 @@
----
-hyway: 1
-kind: type
----
-
-# grid point
+# grid point (@)
 
 A cell position on a grid; y grows downward.
 

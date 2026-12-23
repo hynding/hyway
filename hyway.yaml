@@ -1,0 +1,2 @@
+# The hyway language's settings for this repository (see docs/hyway/grammar.md).
+hyway: 1 # the format version every .hyway file here is written in

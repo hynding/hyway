@@ -37,7 +37,7 @@ Snake itself is in `games/snake/hyway/`.
 ## Rules
 
 - hyway never writes into `languages/typescript` or `languages/rust`. A wrapping describes an export; the export stays hand-written.
-- One wrapping per export, titled with the canonical phrase from `docs/naming.md`, in a file named after it.
+- One wrapping per export, titled with the canonical phrase from `docs/naming.md` and its kind (`# ramped number (%)`), in a file named after it. No front matter: this folder says the file is a wrapping, and `hyway.yaml` at the repository's root holds the format's version.
 - A wrapping's scenarios are the export's existing scenarios from `features/library/`, so they run in every wrapped language.
 - An idiom (`called as`, `written as`, `providing`, `changing`, an unusual name) always carries a `because`.
 - No code fences: what the toolchain reads is indented four spaces, as `docs/hyway/grammar.md` sets out.
