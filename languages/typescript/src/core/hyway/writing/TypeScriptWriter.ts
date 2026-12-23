@@ -5,15 +5,17 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findReference } from "./findReference.js";
 import { getFound } from "./getFound.js";
+import { getSteps } from "./getSteps.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import type { HywayStep } from "./HywayStep.js";
 
 /** Prettier's print width in this repository. */
 const MAX_LINE_LENGTH = 100;
 const OWNER_PATHS = { input: "", state: "state.", options: "state.options." };
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false" };
+const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "null" };
 /** The built-in types, as `languages/hyway/maps/typescript.yaml` spells them; the map is not read yet. */
 const TYPES: Readonly<Record<string, string>> = {
   number: "number",
@@ -48,7 +50,7 @@ export class TypeScriptWriter {
     return [
       ...(description.length === 0 ? [] : ["/**", ...description, " */"]),
       `${item.isPrivate ? "" : "export "}function ${name}(${parameters}): ${stateType} {`,
-      ...this.getBodyLines(item.sentences),
+      ...this.getBodyLines(getSteps(this.scope)),
       "}",
     ].join("\n");
   }
@@ -58,14 +60,14 @@ export class TypeScriptWriter {
   }
 
   /** Leaves early under each guarded `give`, then returns the state with every change applied. */
-  private getBodyLines(sentences: readonly HywaySentence[]): string[] {
+  private getBodyLines(steps: readonly HywayStep[]): string[] {
     const lines: string[] = [];
     const changes: string[] = [];
-    for (const sentence of sentences) {
-      if (sentence.kind !== "give") {
-        changes.push(this.getChange(sentence));
-      } else if (sentence.guard !== null) {
-        lines.push(...this.getLeaveLines(sentence.guard));
+    for (const step of steps) {
+      if (step.kind !== "give") {
+        changes.push(this.getChange(step));
+      } else if (step.guard !== null) {
+        lines.push(...this.getLeaveLines(step.guard));
       }
     }
     const next = changes.length === 0 ? "state" : `{ ...state, ${changes.join(", ")} }`;
@@ -83,14 +85,13 @@ export class TypeScriptWriter {
     return [opening, "    return state;", "  }"];
   }
 
-  /** One key of the next state: a list with the value added, or the value itself. */
-  private getChange(sentence: Exclude<HywaySentence, { kind: "give" }>): string {
-    const key = toCamelCase(sentence.field);
-    const type = getTypeOf(this.scope, { kind: "name", name: sentence.field });
-    const value = this.getValue(sentence.value, type);
-    return sentence.kind === "add"
-      ? `${key}: [...${this.getPath(sentence.field)}, ${value}]`
-      : `${key}: ${value}`;
+  /** One key of the next state: a list with the value added, a number raised by it, or the value. */
+  private getChange(step: Exclude<HywayStep, { kind: "give" }>): string {
+    const key = toCamelCase(step.field);
+    const value = this.getValue(step.value, step.type);
+    if (step.kind === "append") return `${key}: [...${this.getPath(step.field)}, ${value}]`;
+    if (step.kind === "increase") return `${key}: ${this.getPath(step.field)} + ${value}`;
+    return `${key}: ${value}`;
   }
 
   private getPath(name: string): string {

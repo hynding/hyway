@@ -3,8 +3,10 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
 
-/** Each kind of sentence without its guard. */
-type Body<Sentence = HywaySentence> = Sentence extends unknown ? Omit<Sentence, "guard"> : never;
+/** Each kind of sentence without its text and guard. */
+type Body<Sentence = HywaySentence> = Sentence extends unknown
+  ? Omit<Sentence, "guard" | "text">
+  : never;
 
 const GUARDED = /^(.+) (when|unless) (.+)$/;
 const GIVE = /^give (.+)$/;
@@ -37,6 +39,6 @@ export function getParsedSentence(line: string): HywaySentence {
   const [text = line, word = "", condition = ""] = getCaptures(GUARDED, line) ?? [];
   const body = findBody(text);
   if (body === null) throw new RangeError(`hyway cannot read this sentence yet: "${line}"`);
-  if (word !== "when" && word !== "unless") return { ...body, guard: null };
-  return { ...body, guard: { word, condition: getParsedExpression(condition) } };
+  if (word !== "when" && word !== "unless") return { ...body, text: line, guard: null };
+  return { ...body, text: line, guard: { word, condition: getParsedExpression(condition) } };
 }

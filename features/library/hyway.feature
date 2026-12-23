@@ -44,6 +44,8 @@ Feature: The hyway language
                     mode
                     presses: list of count
                     locked: yes or no
+                    total: count
+                    last: count or nothing
 
                 ## Layout
 
@@ -86,6 +88,49 @@ Feature: The hyway language
                 ## reset (#)
 
                     Then set mode to off
+
+                ## tally (~#)
+
+                    Where _count_
+                    Then add count to total
+                    set last to count
+
+                ## forget (~#)
+
+                    Then set last to nothing
+                """
+
+        Scenario Outline: <item> in typescript: <case>
+            When I write the hyway item "<item>" in typescript
+            Then the written text should be:
+                """
+                function <item>(<inputs>): LampState {
+                  return { ...state, <changes> };
+                }
+                """
+
+            Examples:
+                | item   | case                                      | inputs                          | changes                                  |
+                | tally  | a number is raised, a value is put as is  | state: LampState, count: number | total: state.total + count, last: count  |
+                | forget | nothing is null                           | state: LampState                | last: null                               |
+
+        Scenario: rust raises a number in place and wraps a value that may be nothing
+            When I write the hyway item "tally" in rust
+            Then the written text should be:
+                """
+                    fn tally(&mut self, count: usize) {
+                        self.total += count;
+                        self.last = Some(count);
+                    }
+                """
+
+        Scenario: rust writes nothing as None
+            When I write the hyway item "forget" in rust
+            Then the written text should be:
+                """
+                    fn forget(&mut self) {
+                        self.last = None;
+                    }
                 """
 
         Scenario: typescript returns the next state, and the same state when it leaves early
@@ -172,6 +217,8 @@ Feature: The hyway language
                     mode
                     presses: list of count
                     locked: yes or no
+                    total: count
+                    last: count or nothing
                 """
             And the hyway wrapping:
                 """
@@ -212,6 +259,36 @@ Feature: The hyway language
                 | a name out of scope, in rust         | give no when missing               | press | rust       | hyway cannot find the name "missing"                   |
                 | a phrase with no typescript export   | give no when unwrapped of count    | press | typescript | hyway cannot find the typescript export of "unwrapped" |
                 | a phrase with no rust export         | give no when unwrapped of count    | press | rust       | hyway cannot find the rust export of "unwrapped"       |
+                | a change to an option                | set limit to count                 | press | typescript | hyway cannot change "limit": it is not a field of the state |
+                | a change to a name that is not there | set missing to count               | press | rust       | hyway cannot find the name "missing"                   |
+                | adding to what is not a list or number | add count to mode                | press | rust       | hyway cannot add to "mode": it is a mode, not a list or a number |
+                | a value of the wrong type            | set locked to count                | press | typescript | hyway cannot put "count" in "locked": it is a count, not a yes or no |
+                | a value of the wrong type for a list | add locked to presses              | press | rust       | hyway cannot put "locked" in "presses": it is a yes or no, not a count |
+                | a value of the wrong type for a field that may be nothing | set last to locked | press | rust | hyway cannot put "locked" in "last": it is a yes or no, not a count |
+
+        Scenario Outline: <case> is refused in every language, which would write it differently
+            Given the hyway topic:
+                """
+                # Lamp switching
+
+                ## press (#)
+
+                    Where _count_
+                    Providing yes or no
+                    Then <first>
+                    <second>
+                    give yes
+                """
+            Then writing the hyway item "press" in typescript should fail with '<message>'
+            And writing the hyway item "press" in rust should fail with '<message>'
+
+            Examples:
+                | case                           | first              | second                      | message                                                                                |
+                | leaving after a change         | set locked to yes  | give no unless mode is off  | hyway cannot write "give no unless mode is off" yet: it leaves after a change to the state |
+                | reading a field after a change | add count to total | set last to total           | hyway cannot write "set last to total" yet: it reads "total" after a change to it      |
+                | giving a field after a change  | set locked to yes  | give mode is off or locked  | hyway cannot write "give mode is off or locked" yet: it reads "locked" after a change to it |
+                | calling with it after a change | add count to total | give within limit of total, limit | hyway cannot write "give within limit of total, limit" yet: it reads "total" after a change to it |
+                | changing a field twice         | set locked to yes  | set locked to no            | hyway cannot write "set locked to no" yet: "locked" is changed twice                   |
 
         Scenario Outline: a condition too long for one line cannot be laid out yet in <language>
             Given the hyway topic:

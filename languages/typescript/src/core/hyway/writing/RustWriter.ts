@@ -5,8 +5,10 @@ import { getCaptures } from "../parsing/getCaptures.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findReference } from "./findReference.js";
 import { getFound } from "./getFound.js";
+import { getSteps } from "./getSteps.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import type { HywayStep } from "./HywayStep.js";
 
 /** rustfmt's `max_width` in this repository. */
 const MAX_LINE_LENGTH = 100;
@@ -15,7 +17,7 @@ const METHOD_INDENT = "    ";
 const BODY_INDENT = "        ";
 const INNER_INDENT = "            ";
 const OWNER_PATHS = { input: "", state: "self.", options: "self.options." };
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false" };
+const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "None" };
 /** The built-in types, as `languages/hyway/maps/rust.yaml` spells them; the map is not read yet. */
 const TYPES: Readonly<Record<string, string>> = {
   number: "f64",
@@ -54,7 +56,7 @@ export class RustWriter {
     return [
       ...item.description.map((line) => `${METHOD_INDENT}/// ${line}`),
       `${METHOD_INDENT}${visibility}fn ${name}(&mut self${inputs.join("")})${provided} {`,
-      ...item.sentences.flatMap((sentence) => this.getLines(sentence)),
+      ...getSteps(this.scope).flatMap((step) => this.getLines(step)),
       `${METHOD_INDENT}}`,
     ].join("\n");
   }
@@ -63,16 +65,15 @@ export class RustWriter {
     return this.scope.names[type] ?? TYPES[type] ?? toPascalCase(type);
   }
 
-  private getLines(sentence: HywaySentence): string[] {
-    if (sentence.kind === "give") return this.getGiveLines(sentence);
-    const path = this.getPath(sentence.field);
-    const value = this.getValue(sentence.value, getTypeOf(this.scope, this.getName(sentence)));
-    if (sentence.kind === "set") return [`${BODY_INDENT}${path} = ${value};`];
-    return [`${BODY_INDENT}${path}.${this.getPush(sentence.field)}(${value});`];
-  }
-
-  private getName(sentence: Exclude<HywaySentence, { kind: "give" }>): HywayExpression {
-    return { kind: "name", name: sentence.field };
+  private getLines(step: HywayStep): string[] {
+    if (step.kind === "give") return this.getGiveLines(step);
+    const path = this.getPath(step.field);
+    const value = this.getValue(step.value, step.type);
+    if (step.kind === "append") {
+      return [`${BODY_INDENT}${path}.${this.getPush(step.field)}(${value});`];
+    }
+    if (step.kind === "increase") return [`${BODY_INDENT}${path} += ${value};`];
+    return [`${BODY_INDENT}${path} = ${step.isOptional ? `Some(${value})` : value};`];
   }
 
   /** How the field's collection takes an item at its end. */
@@ -81,10 +82,10 @@ export class RustWriter {
     return override.startsWith(DEQUE) ? "push_back" : "push";
   }
 
-  private getGiveLines(sentence: HywaySentence): string[] {
-    const value = this.getValue(sentence.value, this.scope.item.provides ?? "");
-    if (sentence.guard === null) return [`${BODY_INDENT}${value}`];
-    const condition = this.getCondition(sentence.guard.condition, sentence.guard.word);
+  private getGiveLines(step: Extract<HywayStep, { kind: "give" }>): string[] {
+    const value = this.getValue(step.value, this.scope.item.provides ?? "");
+    if (step.guard === null) return [`${BODY_INDENT}${value}`];
+    const condition = this.getCondition(step.guard.condition, step.guard.word);
     return [...this.getIfLines(condition), `${INNER_INDENT}return ${value};`, `${BODY_INDENT}}`];
   }
 
