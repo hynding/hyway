@@ -46,6 +46,15 @@ operations:
   "{list} without its last": "{list}.slice(0, -1)"
   "{item} followed by {list}": "[{item}, ...{list}]"
   "{list} followed by {item}": "[...{list}, {item}]"
+  "{list} has {item}": "{list}.some((each) => isEqual(each, {item}))"
+  # `isEqual` stands for the item type's equality (`isSameGridPoint` for a grid point, `===` for a word or number).
+  # How a type names it is not decided yet.
+  "{list} is empty": "{list}.length === 0"
+  # `add` and `take` go by the field's type: a number adds or subtracts, a list gains or loses the item.
+  add {number} to {field}: "{field} + {number}"
+  take {number} from {field}: "{field} - {number}"
+  add {item} to {list}: "[...{list}, {item}]"
+  take {item} from {list}: "{list}.filter((each) => !isEqual(each, {item}))"
 
 transition:
   shape: function

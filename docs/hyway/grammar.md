@@ -11,8 +11,9 @@ A block is known by how it starts:
 | A block that starts with | Is |
 | --- | --- |
 | `Where`, `Providing`, `But`, `Then` | hyway: an item's inputs, output, refusals and logic |
-| `Shape:`, `Choices:`, `Value:`, `Layout:` | hyway: a shape, written as indented `key: value` lines |
 | `Wraps`, `Steps` | hyway: how each language reaches an export; what each step sentence means |
+| `Shape:`, `Choices:`, `Layout:` | hyway: a shape, written as indented `key: value` lines |
+| a `name: ...` line, under a heading that says what the block is | The same shape with its label left out (see Labels a heading already says) |
 | `Scenario`, `Scenario Outline`, `Background`, `Rule` or a `@tag` | Gherkin, exactly as in a feature file |
 | a language's name or file extension in bold: `**rust**`, `**.rs**` | Code in that language, kept as written (see Native code) |
 
@@ -42,7 +43,21 @@ File names are the title in kebab-case: `ramped number` is `ramped-number.hyway`
 
 - A wrapping holds one item. Its level-1 title is the item's canonical phrase and its blocks follow the description.
 - A `game` or `topic` file holds several items. Its level-1 title is the game's or topic's display name. Each item is a level-2 heading, `## <canonical phrase> (<kind>)`, followed by its description and its blocks.
-- A level-2 heading with no kind in parentheses (`## Scenarios`, `## Steps`, `## Notes`) is a signpost for the reader. `Scenario`, `Steps` and `Layout:` blocks belong to the file wherever they stand.
+- A constant is a heading and nothing else: `## coin value = 5`.
+- `## Steps` and `## Layout` head the file's steps and layout. Any other level-2 heading with no kind (`## Scenarios`, `## Notes`) is a signpost for the reader. `Scenario`, `Steps` and `Layout:` blocks belong to the file wherever they stand.
+
+### Labels a heading already says
+
+A label is left out when the heading above the block already says what the block is, and `hyway format` removes it there:
+
+| Under | The first block is | So this label is left out |
+| --- | --- | --- |
+| a `type` (`@`), `options` (`*`), `state` (`$`) or `events` (`!`) item | its fields | `Shape:` |
+| a `choice` (`\|`) item | its words | `Choices:` |
+| `## Layout` | the layout | `Layout:` |
+| `## Steps` | the steps | `Steps` |
+
+A wrapping has no such headings (its kind is in the front matter), so its `Wraps` and `Steps` keep their labels, and a `type` or `choice` wrapping's fields or words are the block before `Wraps`. A label that is written anyway is still read.
 
 ### Kinds
 
@@ -55,7 +70,7 @@ The kind in an item heading is a word or its symbol. `~` before it makes the ite
 | `transition` | `#` | `t`, `trans` | A change to the state that gives the events it caused |
 | `type` | `@` | | A value with named fields |
 | `choice` | `\|` | | One of a fixed set of words |
-| `constant` | `=` | | A named value |
+| `constant` | `=` | | A named value, written in the heading: `## coin value = 5` |
 | `options` | `*` | | Named settings with defaults |
 | `state` | `$` | | What a game remembers |
 | `events` | `!` | | What a transition reports |
@@ -69,7 +84,7 @@ The kind in an item heading is a word or its symbol. `~` before it makes the ite
 | --- | --- | --- |
 | `_name_` | A name being introduced: an input, a `let`, the item of an `each`, a placeholder in a step sentence | Underlined |
 | `*type*` | A type | Italic |
-| `"word"` | A choice word or a text | As written |
+| `"words"` | A text, or a choice word that has to be told apart from a name (see Choice words) | As written |
 
 Underscores are required where a name is introduced and allowed anywhere else to force one reading (see Names). Stars are optional; `hyway format` adds them.
 
@@ -84,26 +99,23 @@ Where the head goes next; nothing when it would leave the board.
 
     Providing *grid point* or nothing
     Then let _stepped_ be stepped point of first of snake, direction
-    And when wrap of options
-        give wrapped point of stepped, width of options, height of options
-    And when point in grid of stepped, width of options, height of options
-        give stepped
-    And give nothing
+    give wrapped point of stepped, width, height when wrap
+    give stepped when point in grid of stepped, width, height
+    give nothing
 ```
 
 | Line | In | Holds |
 | --- | --- | --- |
-| `Where _name_ is *type*` | function, predicate, transition | One input. Inputs keep their order |
+| `Where _name_ is *type*` | function, predicate, transition | One input. Inputs keep their order. `Where _direction_` alone when the name is the type's own |
 | `Providing *type*` | function, transition | The output |
 | `But refuses when <condition> with "<message>"` | function, predicate, transition | An invalid argument |
 | `Then <sentence>` | function, predicate, transition | The first line of the logic |
-| `And ...` | anywhere | One more of the line above: another input, another refusal, the next sentence |
-| `Shape:` | type, options, state, events | Named fields |
-| `Choices:` | choice | The lowercase canonical words, each with a description |
-| `Value: <value>` | constant | The value |
+| `And ...` | before `Then` | One more of the line above: another input, another refusal |
+| fields (`Shape:`) | type, options, state, events | Named fields |
+| words (`Choices:`) | choice | The lowercase canonical words, each with a description |
 | `Wraps` | any wrapping | How each language reaches the export |
 
-A wrapping has `Wraps`. A definition has `Then` (or `Shape:`, `Choices:`, `Value:`). A wrapping may have both: its `Then` is then the fallback for a language with no line under `Wraps`.
+A wrapping has `Wraps`. A definition has `Then` (or fields, words or a value). A wrapping may have both: its `Then` is then the fallback for a language with no line under `Wraps`.
 
 ### Where
 
@@ -114,6 +126,7 @@ And _wrap_ is *boolean* by default no
 ```
 
 - Injected randomness and time are last.
+- A name that is its type's own is said once: `Where _direction_` is `Where _direction_ is *direction*`, and `And _random_` takes a `random`.
 - `by default <value>` makes an input optional. `Where _wrap_ is no` is the short form: the type is read from the value (`yes`/`no` a boolean, a quoted word a text, a number a `number`). Write the type when it is a `count`, an `integer` or a choice.
 - In a game, a function or transition reads the state's fields by name without taking the state as an input. An item with no inputs has no `Where` and is used by its bare phrase: `next head`, `empty cells`.
 
@@ -141,12 +154,14 @@ But refuses when index < 0 or index >= length of items with "index {index} is ou
 
 The condition is in the expression language. `{expression}` in the message is replaced by its value. In a wrapping the line documents what the export rejects; in a definition it is written out as the language's own error (`RangeError`, a panic) with that message.
 
-### Shape
+### Fields
 
-Indented `name: type` lines. A field with more to say takes keys of its own, on one line in braces or on indented lines:
+`name: type` lines. A field whose name is its type's own is the name alone. A field with more to say takes keys of its own, on one line in braces or on indented lines:
 
 ```text
-Shape:
+## game state ($)
+
+    options
     food: grid point or nothing
     score: { type: count, rust: u32 }
     input buffer:
@@ -156,12 +171,15 @@ Shape:
         rust: usize
 ```
 
+Where no heading says the block holds fields, it starts with a `Shape:` line and the fields are indented beneath it.
+
 `type` is required. `default` is required in `options`. `about` becomes the field's doc comment. A key named after a language overrides the mapped type for that language only.
 
 In an `events` item each top-level key is one event and its value is that event's fields:
 
 ```text
-Shape:
+## event (!)
+
     move:
         head: grid point
         tail: grid point or nothing
@@ -171,12 +189,13 @@ Shape:
 ### Choices
 
 ```text
-Choices:
+## death reason (|)
+
     wall: The snake left the board.
     self: { about: The snake ran into its own body., rust: SelfCollision, why: Self is reserved in Rust }
 ```
 
-Each language spells a choice word by its map, unless the choice names the spelling and says `why`.
+Each language spells a choice word by its map, unless the choice names the spelling and says `why`. Where no heading says the block holds choice words, it starts with a `Choices:` line.
 
 ### Wraps
 
@@ -208,10 +227,23 @@ Wraps
 A name is one or more lowercase words separated by single spaces: `tick interval ms`, `input queue`. It is the canonical phrase of `docs/naming.md`, and each language's map spells it (`tickIntervalMs`, `tick_interval_ms`).
 
 - The words `a`, `an`, `the` before a name are ignored: `the snake` is `snake`.
-- Reserved words cannot start or end a name: the expression words `of`, `is`, `not`, `and`, `or`, `with`, `without`, `in`, `as`, `where`, `when`, `otherwise`, `followed`, `by`, `each`, `those`, `any`, `every`, `first`, `last`, `length`, `kind`, `nothing`, `yes`, `no`, `be`, `to`, `its`.
-- The other sentence words (`let`, `give`, `set`, `emit`, `do`, `stop`, `expect`) mean something only as the first word of a sentence, so a name may start with one: `do set direction with turn` runs the transition `set direction`.
+- Reserved words cannot start or end a name: the expression words `of`, `is`, `not`, `and`, `or`, `with`, `without`, `in`, `as`, `where`, `when`, `otherwise`, `unless`, `followed`, `by`, `each`, `those`, `any`, `every`, `first`, `last`, `length`, `kind`, `has`, `from`, `nothing`, `yes`, `no`, `be`, `to`, `its`.
+- The other sentence words (`let`, `give`, `set`, `add`, `take`, `emit`, `do`, `stop`, `expect`) mean something only as the first word of a sentence, so a name may start with one: `do set direction with turn` runs the transition `set direction`.
 - A line is split into names by the names in scope: inputs, `let` names, the fields of the state in a transition, and every phrase the library index knows. The longest name that matches wins. A name the reader cannot resolve is an error, never a guess.
 - Underscores force a reading where two splits are possible: `_spawn gap_ of state`.
+
+### Fields by their bare name
+
+A name that is not in scope is looked for among the fields of the things that are: `width` is `width of options` when `options` is in scope and nothing else there has a `width`. The search goes one level deep. A name that two things have is an error that asks for `of`, and so is a field that shares its name with something in scope.
+
+### Choice words
+
+A choice word is written bare: `status is won`, `set direction to right`, `do die with wall`.
+
+- A word is read as a choice only where no name matches, and the type of what it is compared with, set to or passed as picks the choice it belongs to.
+- A choice word that is also a name in scope must be quoted, `"won"`, and the linter flags the clash. Quotes are always accepted.
+- `up to` is the range operator, so `up` followed by `to` is never the direction; write `"up"` there.
+- Scenarios are plain Gherkin and keep their quotes.
 
 ## Types
 
@@ -228,13 +260,13 @@ A name is one or more lowercase words separated by single spaces: `tick interval
 | a canonical phrase | A `type`, `choice`, `options`, `state` or `events` item: `grid point`, `direction` |
 | `<name>` in angle brackets | A placeholder for any one type, the same wherever it repeats in the item: `list of <item>` |
 
-A language's map says what each type is in that language. A field may override it for one language (see Shape).
+A language's map says what each type is in that language. A field may override it for one language (see Fields).
 
 ## Logic
 
 The logic starts at `Then` and has one sentence per line. A line indented four spaces further belongs to the `when`, `otherwise` or `each` above it.
 
-- `And` before each following top-level sentence is optional, and `hyway format` leaves it as written. It is never used on an indented line or before `otherwise`.
+- Only the first sentence takes `Then`. The sentences after it start with their own word; an `And` before one is accepted and `hyway format` removes it. `And` stays in `Where` lines and in scenarios.
 - Sentence words are written in lowercase. A capital is accepted and `hyway format` lowers it.
 
 | Sentence | In | Meaning |
@@ -245,18 +277,32 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 | `otherwise` | all | The last branch |
 | `give <expression>` | function, predicate, a transition with `Providing` | The result. Every path ends in one |
 | `set <field> to <expression>` | transition | Changes one field of the state |
+| `add <expression> to <field>` | transition | A number field grows by the value; a list field gets the item at its end |
+| `take <expression> from <field>` | transition | A number field shrinks by the value; a list field loses every item equal to it |
 | `emit <event>` or `emit <event> with <pairs>` | transition | Adds an event to the ones the transition provides |
 | `do <transition>` or `do <transition> with <expression>, ...` | transition | Runs another transition of the same game on the same state; its events are added in order |
 | `stop` | transition | Ends the transition here |
 
 A transition is the only place state changes. Each language applies `set` in its own idiom: TypeScript returns a new state, Rust changes the one it was given.
 
+### Guards
+
+Any sentence but `let` and `when` may end in `when <condition>` or `unless <condition>`, and then runs only if the condition holds, or only if it does not. It is the one-line form of a `when` with a single line beneath it, and the usual way to leave early:
+
+```text
+Then give no when status is not playing
+give no unless on board of target
+stop when next is nothing
+```
+
+`give <a> when <condition>, otherwise <b>` is not a guard: the `, otherwise` makes it one of two values, and it always gives.
+
 ### Pairs
 
 A pair gives a field its value with `->`: `emit move with head -> next, tail -> tail`.
 
 - A pair whose two sides are the same name is written once: `emit move with head -> next, tail`.
-- `:` is accepted in place of `->` and `hyway format` writes `->`. The colon's own job is declaring a type (`score: count` in a `Shape:`); the arrow's is giving a value.
+- `:` is accepted in place of `->` and `hyway format` writes `->`. The colon's own job is declaring a type (`score: count` among an item's fields); the arrow's is giving a value.
 - The one-line form is flat. A value with fields of its own goes on indented lines after `with:`:
 
 ```text
@@ -290,13 +336,14 @@ Values:
 | Form | Meaning |
 | --- | --- |
 | `12`, `-3`, `0.5` | Numbers |
-| `"playing"` | A choice word or a text |
+| `playing` | A choice word (see Choice words) |
+| `"Game over"` | A text |
 | `yes`, `no` | Booleans |
 | `nothing` | The missing value |
 | `a <type> with <pairs>` | A new value of a `type` |
 | `no <plural>` | An empty list: `no events` |
 | `smaller of <a> and <b>`, `larger of <a> and <b>` | The lesser or greater of two numbers |
-| `kind of <event>` | An event's name, as a choice word: `"spawn food"` |
+| `kind of <event>` | An event's name, as a choice word: `spawn food` |
 
 Lists:
 
@@ -305,6 +352,8 @@ Lists:
 | `first of <list>`, `last of <list>` | An end of a list that is known not to be empty |
 | `first of <list> or nothing` | An end of a list that may be empty |
 | `length of <list>` | How many items it has |
+| `<list> is empty`, `<list> is not empty` | Whether it has no items. A longer name wins: `empty cells` is the function, not the test |
+| `<list> has <item>` | Whether an item equal to it is in the list |
 | `<list> without its first`, `<list> without its last` | The list less one end |
 | `<item> followed by <list>`, `<list> followed by <item>` | The list with one more item at the start or the end |
 | `each _name_ in <list> as <expression>` | A new list, one value per item |
@@ -325,10 +374,11 @@ A block whose first line is a language's name or file extension in bold is code 
 
 ## Steps
 
-A `Steps` block says what each step sentence of the file's scenarios means. Each step is written as the Gherkin line it matches, with its meaning indented beneath it.
+The steps say what each step sentence of the file's scenarios means. Each step is written as the Gherkin line it matches, with its meaning indented beneath it. In a game they are the block under `## Steps`:
 
 ```text
-Steps
+## Steps
+
     Given the game has started
         do start
     Given the food is at _x_,_y_
@@ -339,6 +389,8 @@ Steps
     Then the status should be _expected_
         expect status is expected
 ```
+
+In a wrapping, which has no such heading, the block starts with a `Steps` line and the steps are indented beneath it.
 
 | Line | Meaning |
 | --- | --- |
@@ -362,11 +414,13 @@ A step is defined once per game (in `game.hyway`) or once per wrapping. A scenar
 
 - The title is the game's display name; the prose under it is the game's description (the `//!` comment the site reads).
 - `## options (*)`, `## game state ($)`, `## event (!)` and the game's choice items.
-- A `Steps` block for the sentences more than one topic uses.
-- A `Layout:` block, one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, and `names` lists the items this game's code calls something other than what the map would spell.
+- `## coin value = 5` style headings for its constants.
+- `## Steps` for the sentences more than one topic uses.
+- `## Layout`, one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, and `names` lists the items this game's code calls something other than what the map would spell.
 
 ```text
-Layout:
+## Layout
+
     typescript:
         module: index
         names:
@@ -375,7 +429,7 @@ Layout:
         module: lib
 ```
 
-With no `Layout:`, a topic file writes one module named after the topic, in each language's file style.
+With no layout, a topic file writes one module named after the topic, in each language's file style.
 
 A topic file's title and first paragraph are the feature's name and description. Its scenario blocks hold the topic's scenarios and an optional `Background`; the `Feature:` line and the language tags are written from the title and from the languages the game targets.
 
@@ -393,13 +447,19 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 | `f`, `fn`, `t`, `trans` and the kind words | The kind's symbol |
 | `:` in a pair | `->` |
 | A capitalised sentence word (`Let`, `Set`) | Lowercase |
+| `And` before a sentence of the logic | Nothing |
+| A label under a heading that already says it (`Shape:` under `(*)`, `Steps` under `## Steps`) | Nothing |
+| `## coin value (=)` with a `Value: 5` block | `## coin value = 5` |
+| `Where _direction_ is *direction*`, `status: status` | `Where _direction_`, `status` |
+| A quoted choice word that clashes with no name | The bare word |
+| `<field> of <thing>` where the field's name is the only one in scope | The bare field |
 
 ## Formatting
 
 `hyway format` will enforce these; write them by hand until it exists.
 
 - Front matter first, then the title, then the description.
-- An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, `Shape:`, `Choices:`, `Value:`, `Wraps`, native code. Then the file's `Steps`, scenarios and notes.
+- An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, fields or choice words, `Wraps`, native code. Then the file's layout, steps, scenarios and notes.
 - `Where` through `Then` are one block with no blank lines inside it.
 - Blocks are indented four spaces, and each level inside a block four more.
 - One blank line around headings and blocks.

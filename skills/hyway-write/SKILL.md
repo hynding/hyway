@@ -23,25 +23,27 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - No code fences and no headings below level 2. What the toolchain reads is indented four spaces, with a blank line before and after, and each level inside a block is four more.
 - A block is hyway unless it starts with `Scenario`, `Background` or a tag (Gherkin) or with a language's name in bold (`**rust**`, that language's code).
 - `_name_` wherever a name is introduced: an input, a `let`, the item of an `each` or `any`, a placeholder in a step sentence. `*type*` around a type.
-- Write the current words (`Where`, `Providing`, `Then`, `Shape:`, `Steps`, `->`), the kind's symbol in an item heading (`## tick (#)`), and sentence words in lowercase. The earlier words in the grammar's "Earlier words" table are read but not written.
+- Write the current words (`Where`, `Providing`, `Then`, `->`), the kind's symbol in an item heading (`## tick (#)`), and sentence words in lowercase.
+- Write the short forms: no label where the heading says it (fields straight under `## options (*)`, steps straight under `## Steps`), `## coin value = 5` for a constant, a name once when it is its type's own (`Where _direction_`, `status` as a field), bare choice words (`status is won`), a field by its bare name when nothing else in scope has one (`width`, not `width of options`), and no `And` after `Then`.
+- Leave early on one line with a guard: `give no unless on board of target`, `stop when spot is nothing`. Use `add ... to`, `take ... from`, `has` and `is empty` where they say it. The earlier words in the grammar's "Earlier words" table are read but not written.
 
 ## A wrapping
 
 1. Read the export in every language that has it. Note name, module, parameters, return type and anything idiomatic (a method, a borrowed argument, a constructor).
 2. Title it with the canonical phrase from `docs/naming.md`; add the phrase there if it is new. The file name is the phrase in kebab-case.
-3. One `Where _name_ is *type*` line per input (`And` for each after the first) and a `Providing` line, in hyway's types (`integer`, `count`, `list of`, `or nothing`), not a language's.
+3. One `Where _name_ is *type*` line per input (`And` for each after the first; `Where _random_` alone when the name is the type's own) and a `Providing` line, in hyway's types (`integer`, `count`, `list of`, `or nothing`), not a language's.
 4. `Wraps` gets one `In <language>, <export> from <module>` line per language that has the export. Add `called as` only when the use is not `export(inputs in order)`. Every `called as`, `written as`, `providing` or `changing` line is followed by a `because` line.
-5. `Steps` and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).
+5. The `Steps` block (labelled, since a wrapping has no `## Steps` heading) and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).
 6. Add the phrase to the table in `languages/hyway/README.md`.
 
 ## A game
 
 1. Read the game's TypeScript, Rust and features side by side. Where the two languages differ in structure, follow the one the newer games use and record the difference under `## Notes`.
-2. `game.hyway`: the display name as the title, the description the site shows, then `options (*)`, the choice items `(|)`, `event (!)` and `game state ($)`, each with a `Shape:` or `Choices:` block. Give a field a language key (`rust: u32`) only where that language's type is not what the map would pick, and list in `Layout:` every name the code spells differently from the map.
+2. `game.hyway`: the display name as the title, the description the site shows, then `options (*)`, the choice items `(|)`, `event (!)` and `game state ($)`, each followed by its fields or choice words with no label, then `## Layout` and `## Steps`. Give a field a language key (`rust: u32`) only where that language's type is not what the map would pick, and list in `Layout:` every name the code spells differently from the map.
 3. One topic file per feature file, with the feature's name and description as its title and first paragraph, and the feature's scenarios copied unchanged to the end of the file (no `Feature:` line, no language tags).
 4. Put each rule in the topic it belongs to as `## <phrase> (<symbol>)`. State changes are transitions `(#)` using `set`, `emit`, `do` and `stop`; pure values are functions `(%)` or predicates `(?)` ending in `give`. `~` before the symbol keeps an item private.
-5. Start the logic with `Then`, and write `And` before each following top-level sentence but never on an indented line or before `otherwise`.
-6. Every step sentence any scenario uses gets its meaning once, in the `Steps` block of `game.hyway`. Use `native` only when hyway cannot say it.
+5. Start the logic with `Then` on its first sentence only; the sentences after it start with their own word.
+6. Every step sentence any scenario uses gets its meaning once, under `## Steps` in `game.hyway`. Use `native` only when hyway cannot say it.
 
 ## Check by hand
 
@@ -49,7 +51,8 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - Every name resolves: an input, a `let`, a state field or a known phrase. No name starts or ends with a reserved word (grammar, Names).
 - Every path of a function ends in `give`; a transition changes state only with `set`.
 - At most 3 inputs, no boolean flag inputs, no numbers other than -1, 0, 1 and 2 without a name, at most 40 lines of logic.
-- Scenario text matches a step in a `Steps` block exactly.
+- Scenario text matches a defined step exactly.
+- No bare field name is shared by two things in scope, and no bare choice word is also a name in scope; where one is, write `of` or quote the word.
 - The file follows the block order in `docs/hyway/grammar.md`, Formatting.
 
 ## Rules

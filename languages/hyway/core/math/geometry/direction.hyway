@@ -7,11 +7,10 @@ kind: choice
 
 One of the four grid directions; y grows downward.
 
-    Choices:
-        up: Toward smaller y.
-        down: Toward larger y.
-        left: Toward smaller x.
-        right: Toward larger x.
+    up: Toward smaller y.
+    down: Toward larger y.
+    left: Toward smaller x.
+    right: Toward larger x.
 
     Wraps
         In typescript, Direction from hyway/core

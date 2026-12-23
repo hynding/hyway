@@ -26,8 +26,7 @@ empty) are rejected, as is a queue already holding `limit` turns.
             let _queue_ be no directions
         When I queue the directions _directions_ with a limit of _limit_
             each _next_ in directions
-                when direction queueable of queue, current, next, limit
-                    set queue to queue followed by next
+                add next to queue when direction queueable of queue, current, next, limit
         Then the direction queue should be _directions_
             expect queue is directions
 

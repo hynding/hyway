@@ -16,13 +16,11 @@ Provides whether the turn was accepted.
 
     Where _turn_ is *direction*
     Providing *boolean*
-    Then when status is not "ready" and status is not "playing"
-        give no
-    And when not direction queueable of input queue, direction, turn, input buffer of options
-        give no
-    And set input queue to input queue followed by turn
-    And set status to "playing"
-    And give yes
+    Then give no unless status is ready or status is playing
+    give no unless direction queueable of input queue, direction, turn, input buffer
+    add turn to input queue
+    set status to playing
+    give yes
 
 ## Scenarios
 

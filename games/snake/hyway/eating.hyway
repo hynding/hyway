@@ -12,21 +12,20 @@ Eating food grows the snake, scores points, places new food and speeds the game 
 Milliseconds between ticks; speeds up as food is eaten.
 
     Providing *count*
-    Then give ramped number of base interval ms of options, min interval ms of options, -speedup ms of options, food eaten
+    Then give ramped number of base interval ms, min interval ms, -speedup ms, food eaten
 
 ## empty cells (%)
 
 Cells the snake does not cover, row by row.
 
     Providing list of *grid point*
-    Then let _columns_ be width of options
-    And let _occupied_ be each _part_ in snake as y of part * columns + x of part
-    And let _free_ be unoccupied indices of columns * height of options, occupied
-    And give each _index_ in free as a grid point with x -> index modulo columns, y -> index divided down by columns
+    Then let _occupied_ be each _part_ in snake as y of part * width + x of part
+    let _free_ be unoccupied indices of width * height, occupied
+    give each _index_ in free as a grid point with x -> index modulo width, y -> index divided down by width
 
 ## place food (~%)
 
-    Where _random_ is *random*
+    Where _random_
     Providing *grid point* or nothing
     Then give random item of empty cells, random
 
@@ -34,18 +33,18 @@ Cells the snake does not cover, row by row.
 
 Scores the food under the head and places the next one; the game is won when no cell is left.
 
-    Where _random_ is *random*
-    Then set score to score + points per food of options
-    And set food eaten to food eaten + 1
-    And set food to nothing
-    And emit eat with at -> first of snake, score
-    And let _spot_ be place food of random
-    And when spot is nothing
-        set status to "won"
+    Where _random_
+    Then add points per food to score
+    add 1 to food eaten
+    set food to nothing
+    emit eat with at -> first of snake, score
+    let _spot_ be place food of random
+    when spot is nothing
+        set status to won
         emit win
         stop
-    And set food to spot
-    And emit spawn food with at -> spot
+    set food to spot
+    emit spawn food with at -> spot
 
 ## Scenarios
 

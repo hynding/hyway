@@ -8,7 +8,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 | YAML | Shape: fields, choices, options, written as indented `key: value` lines |
 | Gherkin | Behavior: the scenarios every language must pass, and the look of everything else |
 
-The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing`, `Then` and `And` in place of `Given`, `When` and `Then`.
+The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
 **Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's front matter and blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout.
 
@@ -84,27 +84,38 @@ A game is one `game.hyway` plus one file per topic. This is snake's speed rule, 
 Milliseconds between ticks; speeds up as food is eaten.
 
     Providing *count*
-    Then give ramped number of base interval ms of options, min interval ms of options, -speedup ms of options, food eaten
+    Then give ramped number of base interval ms, min interval ms, -speedup ms, food eaten
 ```
 
-`(%)` says the item is a function. `ramped number` is looked up in its wrapping, so the same line becomes `getRampedNumber(...)` in TypeScript and `ramped_number(...)` in Rust, each with its own import.
+`(%)` says the item is a function. `base interval ms` is a field of the options, and its bare name is enough because nothing else in scope has one. `ramped number` is looked up in its wrapping, so the same line becomes `getRampedNumber(...)` in TypeScript and `ramped_number(...)` in Rust, each with its own import.
 
 Rules that change the game are **transitions**, marked `(#)`. They read like the rule you would say out loud:
 
 ```text
 ## tick (#)
 
-    Where _random_ is *random*
-    Then when status is not "playing"
+    Where _random_
+    Then stop unless status is playing
+    do take queued direction
+    let _next_ be next head
+    when next is nothing
+        do die with wall
         stop
-    And do take queued direction
-    And let _next_ be next head
-    And when next is nothing
-        do die with "wall"
+    let _eating_ be next is food
+    let _body_ be snake when eating, otherwise snake without its last
+    when body has next
+        do die with self
         stop
+    let _tail_ be nothing when eating, otherwise last of snake
+    set snake to next followed by body
+    emit move with head -> next, tail
+    do eat with random when eating
 ```
 
-- `set` changes a field of the state, `emit` adds an event, `do` runs another transition, `stop` ends this one.
+- Only the first sentence takes `Then`. `Where _random_` needs no type, because the name is the type's own.
+- `set` changes a field of the state, `add ... to` and `take ... from` grow and shrink one, `emit` adds an event, `do` runs another transition, `stop` ends this one.
+- A sentence may end in `when` or `unless`, which is how a rule leaves early on one line.
+- Choice words are bare (`playing`, `wall`), and a list answers `has` and `is empty`.
 - A field gets its value with an arrow, `emit move with head -> next, tail`, and a pair whose two sides are the same name is written once.
 - TypeScript writes a transition as a function returning a new state and its events; Rust writes it as a method that changes the state and returns the events. The hyway file says what changes, not how.
 
@@ -119,6 +130,23 @@ The kinds and their symbols:
 | `!` | events | `~` | private, before another symbol |
 
 The word works too (`## tick (transition)`); `hyway format` will write the symbol.
+
+The kinds that hold data need no label, because the heading has said what follows, and a constant is its heading alone:
+
+```text
+## status (|)
+
+    ready: A new game that has not started.
+    playing: The snake moves on every tick.
+
+## game state ($)
+
+    options
+    food: grid point or nothing
+    status
+
+## coin value = 5
+```
 
 ## Names are plain words
 
@@ -138,7 +166,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 1. Find or choose the canonical phrase (`docs/naming.md`). It is the title and the file name.
 2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature.
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
-4. Put the topic's scenarios at the end of its file and any new step sentence in a `Steps` block (in `game.hyway` when more than one topic uses it).
+4. Put the topic's scenarios at the end of its file and any new step sentence under `## Steps` in `game.hyway`.
 5. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
 
 ## What comes next

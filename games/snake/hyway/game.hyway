@@ -10,162 +10,155 @@ on its own timer (see `tick interval ms`) and renders the resulting state.
 
 ## options (*)
 
-    Shape:
-        width: { type: count, default: 20, rust: i32 }
-        height: { type: count, default: 20, rust: i32 }
-        wrap:
-            type: boolean
-            default: no
-            about: Wrap around edges instead of dying on walls.
-        initial length: { type: count, default: 3, rust: i32 }
-        points per food: { type: count, default: 10, rust: u32 }
-        input buffer:
-            type: count
-            default: 2
-            about: Max queued direction inputs, so quick key sequences aren't lost.
-            rust: usize
-        base interval ms: { type: count, default: 140, rust: u32 }
-        min interval ms: { type: count, default: 60, rust: u32 }
-        speedup ms:
-            type: count
-            default: 4
-            about: Interval reduction per food eaten.
-            rust: u32
+    width: { type: count, default: 20, rust: i32 }
+    height: { type: count, default: 20, rust: i32 }
+    wrap:
+        type: boolean
+        default: no
+        about: Wrap around edges instead of dying on walls.
+    initial length: { type: count, default: 3, rust: i32 }
+    points per food: { type: count, default: 10, rust: u32 }
+    input buffer:
+        type: count
+        default: 2
+        about: Max queued direction inputs, so quick key sequences aren't lost.
+        rust: usize
+    base interval ms: { type: count, default: 140, rust: u32 }
+    min interval ms: { type: count, default: 60, rust: u32 }
+    speedup ms:
+        type: count
+        default: 4
+        about: Interval reduction per food eaten.
+        rust: u32
 
 ## status (|)
 
-    Choices:
-        ready: A new game that has not started.
-        playing: The snake moves on every tick.
-        paused: Ticks do nothing until the game is resumed.
-        won: The snake fills the board.
-        lost: The snake hit a wall or itself.
+    ready: A new game that has not started.
+    playing: The snake moves on every tick.
+    paused: Ticks do nothing until the game is resumed.
+    won: The snake fills the board.
+    lost: The snake hit a wall or itself.
 
 ## death reason (|)
 
-    Choices:
-        wall: The snake left a board that does not wrap.
-        self:
-            about: The snake ran into its own body.
-            rust: SelfCollision
-            why: Self is reserved in Rust
+    wall: The snake left a board that does not wrap.
+    self:
+        about: The snake ran into its own body.
+        rust: SelfCollision
+        why: Self is reserved in Rust
 
 ## event (!)
 
 What a transition reports, for the renderer to animate.
 
-    Shape:
-        move:
-            head: grid point
-            tail: grid point or nothing
-        eat:
-            at: grid point
-            score: { type: count, rust: u32 }
-        spawn food:
-            at: grid point
-        die:
-            reason: death reason
-        win: {}
+    move:
+        head: grid point
+        tail: grid point or nothing
+    eat:
+        at: grid point
+        score: { type: count, rust: u32 }
+    spawn food:
+        at: grid point
+    die:
+        reason: death reason
+    win: {}
 
 ## game state ($)
 
-    Shape:
-        options: options
-        snake:
-            type: list of grid point
-            about: Head first.
-            rust: VecDeque<Point>
-        direction: direction
-        input queue:
-            type: list of direction
-            about: Pending turns, applied one per tick.
-            rust: VecDeque<Direction>
-        food: grid point or nothing
-        score: { type: count, rust: u32 }
-        food eaten: { type: count, rust: u32 }
-        status: status
-        death reason: death reason or nothing
+    options
+    snake:
+        type: list of grid point
+        about: Head first.
+        rust: VecDeque<Point>
+    direction
+    input queue:
+        type: list of direction
+        about: Pending turns, applied one per tick.
+        rust: VecDeque<Direction>
+    food: grid point or nothing
+    score: { type: count, rust: u32 }
+    food eaten: { type: count, rust: u32 }
+    status
+    death reason: death reason or nothing
 
 ## Layout
 
-    Layout:
-        typescript:
-            module: index
-            names:
-                grid point: Point
-                status: GameStatus
-                event: GameEvent
-                random: Rng
-                tick interval ms: tickIntervalMs
-                empty cells: emptyCells
-                place food: placeFood
-        rust:
-            module: lib
-            names:
-                grid point: Point
-                event: Event
+    typescript:
+        module: index
+        names:
+            grid point: Point
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            tick interval ms: tickIntervalMs
+            empty cells: emptyCells
+            place food: placeFood
+    rust:
+        module: lib
+        names:
+            grid point: Point
+            event: Event
 
 ## Steps
 
-    Steps
-        Given the options
-            fill options from the table
-        Given a new game with seed _seed_
-            let _random_ be seeded random of seed
-            do new game with options, random
-        Given the game has started
-            do start
-        Given the game is paused
-            do toggle pause
-        When I toggle pause
-            do toggle pause
-        When the game ticks
+    Given the options
+        fill options from the table
+    Given a new game with seed _seed_
+        let _random_ be seeded random of seed
+        do new game with options, random
+    Given the game has started
+        do start
+    Given the game is paused
+        do toggle pause
+    When I toggle pause
+        do toggle pause
+    When the game ticks
+        do tick with random
+    When the game ticks _times_ times
+        each _turn_ in 0 up to times
             do tick with random
-        When the game ticks _times_ times
-            each _turn_ in 0 up to times
-                do tick with random
-        When I turn _directions_
-            each _turn_ in directions
-                do set direction with turn
-        Given I have turned _directions_
-            each _turn_ in directions
-                do set direction with turn
-        Given the snake is at _points_
-            where _points_ is list of *grid point* written "x,y"
-            set snake to points
-        Given the food is at _x_,_y_
-            set food to a grid point with x, y
-        Given the tick interval is _expected_ ms
-            expect tick interval ms is expected
-        Then the tick interval should be _expected_ ms
-            expect tick interval ms is expected
-        Then the status should be _expected_
-            expect status is expected
-        Then the death reason should be _expected_
-            expect death reason is expected
-        Then the score should be _expected_
-            expect score is expected
-        Then the direction should be _expected_
-            expect direction is expected
-        Then the snake should be at _points_
-            where _points_ is list of *grid point* written "x,y"
-            expect snake is points
-        Then the food should not be on the snake
-            expect food is not nothing and not any _part_ in snake where part is food
-        Then the queued turns should be _directions_
-            expect input queue is directions
-        Then no turn should be queued
-            expect length of input queue is 0
-        Then the events should be _expected_
-            expect (each _event_ in events as kind of event) is expected
-        Then the events should include _expected_
-            expect any _event_ in events where kind of event is expected
-        Then there should be no events
-            expect length of events is 0
+    When I turn _directions_
+        each _turn_ in directions
+            do set direction with turn
+    Given I have turned _directions_
+        each _turn_ in directions
+            do set direction with turn
+    Given the snake is at _points_
+        where _points_ is list of *grid point* written "x,y"
+        set snake to points
+    Given the food is at _x_,_y_
+        set food to a grid point with x, y
+    Given the tick interval is _expected_ ms
+        expect tick interval ms is expected
+    Then the tick interval should be _expected_ ms
+        expect tick interval ms is expected
+    Then the status should be _expected_
+        expect status is expected
+    Then the death reason should be _expected_
+        expect death reason is expected
+    Then the score should be _expected_
+        expect score is expected
+    Then the direction should be _expected_
+        expect direction is expected
+    Then the snake should be at _points_
+        where _points_ is list of *grid point* written "x,y"
+        expect snake is points
+    Then the food should not be on the snake
+        expect food is not nothing and not snake has food
+    Then the queued turns should be _directions_
+        expect input queue is directions
+    Then no turn should be queued
+        expect input queue is empty
+    Then the events should be _expected_
+        expect (each _event_ in events as kind of event) is expected
+    Then the events should include _expected_
+        expect any _event_ in events where kind of event is expected
+    Then there should be no events
+        expect events is empty
 
 ## Notes
 
-- The TypeScript state also copies `width`, `height` and `wrap` out of the options; the Rust state reads them from `options`. This file follows Rust. The two must agree before either is written out from here.
+- The TypeScript state also copies `width`, `height` and `wrap` out of the options; the Rust state reads them from `options`. This file follows Rust, and the logic writes the bare `width`, which is the options' field either way. The two must agree before either is written out from here.
 - `set direction` provides nothing in TypeScript and a boolean (whether the turn was accepted) in Rust. The engine adapters need the boolean, so the transition provides it.
 - `new game` takes the random before the options in both languages today (`newGame(rng, options)`, `GameState::new(rng, options)`), and TypeScript gives both a default. `movement.hyway` puts the random last, as the code rules ask. The code and this file must agree before either is written out from here.
-- TypeScript spells the functions `tickIntervalMs`, `emptyCells` and `placeFood` without the `get` its map would add, so `Layout:` names them.
+- TypeScript spells the functions `tickIntervalMs`, `emptyCells` and `placeFood` without the `get` its map would add, so the layout names them.

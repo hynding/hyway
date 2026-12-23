@@ -43,7 +43,13 @@ operations:
   those {item} in {list} where {condition}: "{list}.iter().filter(|{item}| {condition}).collect()"
   any {item} in {list} where {condition}: "{list}.iter().any(|{item}| {condition})"
   every {item} in {list} where {condition}: "{list}.iter().all(|{item}| {condition})"
-  # `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
+  "{list} has {item}": "{list}.contains(&{item})"
+  "{list} is empty": "{list}.is_empty()"
+  # `add` and `take` go by the field's type: a number adds or subtracts, a list gains or loses the item.
+  add {number} to {field}: "{field} += {number};"
+  take {number} from {field}: "{field} -= {number};"
+  take {item} from {list}: "{list}.retain(|each| each != &{item});"
+  # `add {item} to {list}`, `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
   # see open point 3 in docs/hyway/grammar.md.
 
 transition:

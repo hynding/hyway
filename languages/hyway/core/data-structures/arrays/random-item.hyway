@@ -8,7 +8,7 @@ kind: function
 A uniformly random item of `items`, or nothing when there are none.
 
     Where _items_ is list of <item>
-    And _random_ is *random*
+    And _random_
     Providing <item> or nothing
 
     Wraps

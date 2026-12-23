@@ -8,7 +8,7 @@ kind: function
 The point one step from `point` in `direction`.
 
     Where _point_ is *grid point*
-    And _direction_ is *direction*
+    And _direction_
     Providing *grid point*
 
     Wraps

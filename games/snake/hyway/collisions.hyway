@@ -11,9 +11,9 @@ It wins when it fills the board.
 ## die (~#)
 
     Where _reason_ is *death reason*
-    Then set status to "lost"
-    And set death reason to reason
-    And emit die with reason
+    Then set status to lost
+    set death reason to reason
+    emit die with reason
 
 ## Scenarios
 
