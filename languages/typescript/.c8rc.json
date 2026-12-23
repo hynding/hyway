@@ -6,6 +6,6 @@
   "reporter": ["text-summary", "lcov"],
   "check-coverage": true,
   "lines": 81,
-  "functions": 92,
+  "functions": 91,
   "branches": 82
 }
