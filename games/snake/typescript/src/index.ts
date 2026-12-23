@@ -12,6 +12,7 @@ import {
   getWrappedPoint,
   isDirectionQueueable,
   isPointInGrid,
+  isSameGridPoint,
 } from "hyway/core";
 import type { Direction } from "hyway/core";
 
@@ -153,8 +154,6 @@ function placeFood(state: GameState, rng: Rng): Point | null {
   return getRandomItem(emptyCells(state), rng);
 }
 
-const isSamePoint = (a: Point, b: Point | null): boolean => b?.x === a.x && b.y === a.y;
-
 /** Takes the next queued direction, if any, as the direction of travel. */
 function takeQueuedDirection(state: GameState): GameState {
   const direction = state.inputQueue[0] ?? state.direction;
@@ -187,10 +186,10 @@ export function tick(state: GameState, rng: Rng = Math.random): TickResult {
   const head = getNextHead(turned);
   if (head === null) return die(turned, "wall");
 
-  const isEating = isSamePoint(head, state.food);
+  const isEating = state.food !== null && isSameGridPoint(head, state.food);
   // The tail vacates its cell this tick unless we are growing.
   const body = isEating ? state.snake : state.snake.slice(0, -1);
-  if (body.some((p) => isSamePoint(head, p))) return die(turned, "self");
+  if (body.some((p) => isSameGridPoint(head, p))) return die(turned, "self");
 
   const moved: GameState = { ...turned, snake: [head, ...body] };
   const tail = isEating ? null : getRequiredItem(state.snake, state.snake.length - 1);

@@ -35,6 +35,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | wrapped point | `getWrappedPoint` | `wrapped_point` | matches |
 | point in grid | `isPointInGrid` | `is_point_in_grid` | matches |
 | grid point | `GridPoint` | `GridPoint` | matches |
+| same grid point | `isSameGridPoint` | `==` on `GridPoint` (`PartialEq`) | idiom |
 | merged line entry | `MergedLineEntry` | `MergedLineEntry` | matches |
 | direction | `Direction` (string union) | `Direction` (enum) | idiom |
 | opposite direction | `getOppositeDirection` | `Direction::opposite` | idiom |
