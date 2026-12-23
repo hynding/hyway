@@ -85,6 +85,7 @@ What a transition reports, for the renderer to animate.
             status: GameStatus
             event: GameEvent
             random: Rng
+            result: TickResult
             tick interval ms: tickIntervalMs
             empty cells: emptyCells
             place food: placeFood
@@ -93,6 +94,7 @@ What a transition reports, for the renderer to animate.
         names:
             grid point: Point
             event: Event
+            random: "&mut impl Rng"
 
 ## Steps
 
@@ -153,7 +155,8 @@ What a transition reports, for the renderer to animate.
 
 ## Notes
 
-- The TypeScript state also copies `width`, `height` and `wrap` out of the options; the Rust state reads them from `options`. This file follows Rust, and the logic writes the bare `width`, which is the options' field either way. The two must agree before either is written out from here.
+- The TypeScript state also copies `width`, `height` and `wrap` out of the options; the Rust state reads them from `options`. This file follows Rust, and the logic writes the bare `width`, which is the options' field either way: what is written from `movement.hyway` reads `state.options.width` in TypeScript too. The copies stay until `new game` and `empty cells` are written from here.
+- `tick` and the rules it calls are written from `movement.hyway` in both languages (see "What is written out so far" in `docs/hyway/grammar.md`). The layout names `result` (what a TypeScript transition with events returns) and Rust's `random` for that.
 - `set direction` provides a yes or no (whether the turn was accepted). Rust returns it; TypeScript returns the state alone, and the engine adapter reads the answer as whether the state changed.
 - `new game` takes the random before the options in both languages today (`newGame(rng, options)`, `GameState::new(rng, options)`), and TypeScript gives both a default. `movement.hyway` puts the random last, as the code rules ask. The code and this file must agree before either is written out from here.
 - TypeScript spells the functions `tickIntervalMs`, `emptyCells` and `placeFood` without the `get` its map would add, so the layout names them.

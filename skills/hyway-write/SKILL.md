@@ -32,8 +32,9 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 ## What is checked
 
-- `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (snake's steering feature and `set direction` are written out and compared with the code in `games/snake`).
-- Change `games/snake/hyway/steering.hyway`, `game.hyway`, a wrapping it calls, or snake's `setDirection` / `set_direction`, and you change the others in the same commit.
+- `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (snake's four feature files, `set direction` and movement's `start`, `toggle pause`, `take queued direction`, `next head` and `tick` are written out and compared with the code in `games/snake`).
+- Change a file in `games/snake/hyway`, a wrapping it calls, or one of those functions in snake's TypeScript or Rust, and you change the others in the same commit. Run `npm run lint:fix` and `cargo fmt` on the code: the comparison leaves layout to the formatters.
+- A transition is written step by step (`let game = state;` in TypeScript, `self` in Rust) unless its changes all come at its end. Write a game's code in that pattern before its hyway file is expected to write it; "What is written out so far" in `docs/hyway/grammar.md` lists what each sentence becomes and what is not read yet.
 
 ## A wrapping
 

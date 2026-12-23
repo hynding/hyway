@@ -497,23 +497,45 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 
 ## What is written out so far
 
-One slice runs end to end, as the first test of the syntax against real code. `getHywayFeatureText` and `getHywayItemCode` in the TypeScript library (`hyway/core`) read `games/snake/hyway/steering.hyway`, `game.hyway` and the wrappings, and write:
+Two slices run end to end, as tests of the syntax against real code. `getHywayFeatureText` and `getHywayItemCode` in the TypeScript library (`hyway/core`) read snake's hyway files (`games/snake/hyway`) and the wrappings, and write:
 
-- `features/games/snake/steering.feature`, whole and byte for byte;
-- `setDirection` as it stands in `games/snake/typescript/src/index.ts`;
-- `set_direction` as it stands in `games/snake/rust/src/lib.rs`.
+- all four of snake's feature files (`steering`, `movement`, `eating`, `collisions`), whole and byte for byte;
+- from `steering.hyway`: `setDirection` / `set_direction`;
+- from `movement.hyway`: `start`, `togglePause` / `toggle_pause`, `takeQueuedDirection` / `take_queued_direction`, `getNextHead` / `next_head` and `tick`, each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`.
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The slice reads fields, choice words, `Where`, `Providing`, `Wraps` and layout names, and writes a transition made of `give`, `add` and `set` sentences, with `when` or `unless` after a `give`. Anything else fails by name (`hyway cannot read this sentence yet`). There is no Rust twin of the writer yet.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. `new game`, and the items of `eating.hyway` and `collisions.hyway`, are not written yet. There is no Rust twin of the writer yet.
 
-What the slice settled about how a transition is written:
+**What is read.** Fields, choice words, events, `Where`, `Providing`, `Wraps` (with `called as` and `equal by`) and layout names. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, `is`, `or`, `has`, a call with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, and `followed by`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Numbers, arithmetic, `each ... as` and parentheses are not read as values yet.
 
-- **TypeScript gives the state alone.** A transition is a function from one state to the next. A `give` under a guard returns the state as it was, the end returns it with every `add` and `set` applied in one object, and a caller reads a yes or no as whether the state changed (`next !== state`). So `Providing yes or no` on a transition costs TypeScript nothing and needs no layout entry.
-- **Rust changes the state in place.** A transition is a `&mut self` method that returns what the item provides: `return false;` under a guard, `true` as the last line.
+**What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
+
+**How each kind of item is written.**
+
+- **A function (`%`) or predicate (`?`)** reads the state: a TypeScript function of the state named `get...` or `is...`, a Rust `&self` method. A `give` under a guard returns early and the last `give` is the result.
+- **A transition whose changes all come at its end** (guards that leave, then changes that do not read or repeat one another) is one next state built once in TypeScript: `return { ...state, a, b };`, with `return state;` under each guard. This is how `setDirection` and `takeQueuedDirection` are written.
+- **Any other transition is written step by step.** TypeScript keeps the state in a variable named for it (`let game = state;` for `game state`), and each change replaces it (`game = { ...game, status: "paused" };`), so a later sentence reads what an earlier one changed, exactly as in Rust, where each change is made to `self` in place. The parameter is never changed and the function stays pure.
+- **A transition that reports events** (it has an `emit`, or does an item that has) collects them in `events` and returns them with the state in TypeScript (`{ state: game, events }`, typed by the layout name `result`) and alone in Rust (`Vec<Event>`). `do` of such an item hands its events on (`events.push(...dieResult.events)`, `events.extend(self.die(...))`).
+- **TypeScript gives the state alone** when a transition provides a yes or no: a caller reads it as whether the state changed (`next !== state`). Rust returns the value. Rust cannot write a transition that both gives and reports events yet.
+
+**How the values are written.**
+
+- **A name a sentence introduces** (`let _eating_ be ...`) is a `const` / `let`. A yes or no that does not read as a question gains `is` (`isEating`, `is_eating`), as the naming rules ask.
 - **`unless a or b`** is `!a && !b` in TypeScript. In Rust, several words of one choice for one value become `!matches!(value, A | B)`.
-- **A wrapping's `called as`** is filled in by input name, which is how Rust's `&self.input_queue` is written.
-- **Layout comes from the formatter's rules, not the file.** A guard goes on one line when it fits in 100 columns, and otherwise opens a block (TypeScript) or puts each input of the call on its own line (Rust). A line that neither rule fits fails instead of being written badly.
+- **A wrapping's `called as`** is filled in by input name, which is how Rust's `&self.input_queue` is written. One of the game's own items is called with the state (`getNextHead(game)`, `self.next_head()`).
+- **Nothing.** `x is nothing` is `x === null` / `x.is_none()`. A value put where nothing is allowed is wrapped for Rust (`Some(reason)`). When only one side of `is` may be nothing, TypeScript checks it first (`game.food !== null && isSameGridPoint(next, game.food)`) and Rust wraps the other (`self.food == Some(next)`).
+- **A `when name is nothing` block that always leaves** proves the name is there afterwards. TypeScript narrows by itself; Rust writes `let Some(next) = next else { ... };`.
+- **Equality** is `===` / `==`, or the export a type wrapping names with `equal by` (TypeScript's `isSameGridPoint`); `list has item` is `includes` or `some((each) => equal)` in TypeScript and `contains(&item)` in Rust.
+- **Lists.** `first of` and `last of` are `getRequiredItem(list, 0)` and an index in Rust. `without its last` is `slice(0, -1)` / `iter().take(len - 1).copied().collect()`, and `item followed by list` is `[item, ...list]` / `std::iter::once(item).chain(list).collect()`. Setting a field to itself `without its first` is `pop_front()` on a Rust deque. A list of the state that is kept is cloned in Rust.
 
-What had to change in snake so that one source could write both languages: the input is `turn` in both (it was `dir`, an abbreviation the naming rules forbid), and Rust's doc comment says `"ready"` as TypeScript's does, since one description writes both.
+**Layout is the formatter's.** The writer breaks the lines the first slice needed (a guard goes on one line when it fits in 100 columns, and otherwise opens a block in TypeScript or puts each input of the call on its own line in Rust). Everything else it writes on one line and leaves to Prettier and rustfmt, as the build will: the scenarios for the second slice compare code with its layout taken out (no white space, no comma before a closing bracket).
+
+**What had to change in snake** so that one source could write both languages:
+
+- The input is `turn` in both (it was `dir`, an abbreviation the naming rules forbid), and one description writes both doc comments.
+- `tick`, `start`, `togglePause`, `takeQueuedDirection` and `getNextHead` in TypeScript, and `tick` and `toggle_pause` in Rust, were rewritten to the step-by-step pattern above. TypeScript's `tick` no longer names in-between states (`turned`, `moved`, `fed`), and Rust has `take_queued_direction` and `next_head` as methods of their own, as TypeScript had.
+- `tick` takes `random` with no default in TypeScript, since a hyway input has none; the engine passes `Math.random`.
+- Rust's `eat` reads the head from the snake instead of taking it as an input, as TypeScript's does.
+- Rust's `tick` now builds the body as a list (`snake.clone()` or all but its last) instead of counting cells, because that is what `let _body_ be snake when eating, otherwise snake without its last` says. It copies the snake once a tick.
 
 ## Open points from the snake pilot
 
@@ -521,8 +543,8 @@ Writing snake by hand showed what version 1 does not settle. Each needs an answe
 
 1. **Numeric width in Rust.** Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter. The `expect` message has no source in the hyway file yet.
 2. **Borrowing and copying.** `random_item` returns `Option<&T>` in Rust and snake calls `.copied()`. The wrapping states that with `providing`; when to copy is the emitter's decision and needs a rule.
-3. **Collections.** Rust's snake and input queue are `VecDeque`; `list of` maps to `Vec`. The pilot overrides the type per field. `followed by`, `without its last` and `first of` must then be written as `push_front`, `pop_back` and `front` for that field.
-4. **Private helpers differ between the languages.** TypeScript names `takeQueuedDirection` and `getNextHead`; Rust inlines them, and its `eat` takes the head as an input. One source can only write one shape, so the two must be brought to the same set of helpers first (see the plan, "What exactly the same code means").
+3. **Collections.** Rust's snake and input queue are `VecDeque`; `list of` maps to `Vec`. The pilot overrides the type per field. `followed by`, `without its last` and `first of` could then be written as `push_front`, `pop_back` and `front` for that field. The movement slice writes them as values instead (see "What is written out so far"), which copies the list; only a field set to itself `without its first` or `last` is a `pop`.
+4. **Private helpers differ between the languages.** Settled for movement: Rust now has `take_queued_direction` and `next_head` as TypeScript had, and its `eat` reads the head as TypeScript's does. One source can only write one shape, so each topic's helpers must be brought to the same set first (see the plan, "What exactly the same code means").
 5. **Constructors.** `new game` is a function returning a state and events in TypeScript and `GameState::new` returning a tuple in Rust, and both take the random before the options, against the rule that injected randomness is last. The pilot marks it as a transition that starts from a new state; the `Layout:` or the map must say which form each language takes.
 6. **Queries on the state.** `tick interval ms` and `empty cells` are functions of the state in TypeScript and methods in Rust. The pilot writes them as functions that read state fields by name.
 7. **Step files.** Snake's step definitions are grouped into `board`, `game` and `tick` files, not by topic. `Steps` does not yet say which step file a sentence is written to.

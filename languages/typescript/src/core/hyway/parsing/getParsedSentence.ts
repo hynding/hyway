@@ -9,9 +9,17 @@ type Body<Sentence = HywaySentence> = Sentence extends unknown
   : never;
 
 const GUARDED = /^(.+) (when|unless) (.+)$/;
+/** A value that is one of two (`a when c, otherwise b`): its `when` is not a guard. */
+const OTHERWISE = ", otherwise ";
 const GIVE = /^give (.+)$/;
 const ADD = /^add (.+) to (.+)$/;
 const SET = /^set (.+) to (.+)$/;
+const STOP = "stop";
+const LET = /^let _([^_]+)_ be (.+)$/;
+const DO = /^do (.+?)(?: with (.+))?$/;
+const EMIT = /^emit (.+?)(?: with (.+))?$/;
+const PAIR = /^(.+?) -> (.+)$/;
+const SEPARATOR = ", ";
 
 const getExpressions = (pattern: RegExp, text: string): HywayExpression[] | null =>
   getCaptures(pattern, text)?.map(getParsedExpression) ?? null;
@@ -20,8 +28,8 @@ const getExpressions = (pattern: RegExp, text: string): HywayExpression[] | null
 const getFieldName = (field: HywayExpression | undefined): string =>
   field?.kind === "name" ? field.name : "";
 
-/** Reads a sentence without its guard; null for one this reader does not know yet. */
-const findBody = (text: string): Body | null => {
+/** Reads `give`, `add` and `set` without their guard; null for any other sentence. */
+const findChange = (text: string): Body | null => {
   const [given] = getExpressions(GIVE, text) ?? [];
   if (given !== undefined) return { kind: "give", value: given };
   const [added, list] = getExpressions(ADD, text) ?? [];
@@ -31,14 +39,43 @@ const findBody = (text: string): Body | null => {
   return null;
 };
 
+/** One `name -> value` of an event, or a bare name that is its own value. */
+const getPair = (text: string): { name: string; value: HywayExpression } => {
+  const [name = text, value = text] = getCaptures(PAIR, text) ?? [];
+  return { name, value: getParsedExpression(value) };
+};
+
+/** The parts of a list written with commas; none when the text is empty. */
+const getParts = (text: string): string[] => (text === "" ? [] : text.split(SEPARATOR));
+
+const findLet = (text: string): Body | null => {
+  const [name = "", value = ""] = getCaptures(LET, text) ?? [];
+  return name === "" ? null : { kind: "let", name, value: getParsedExpression(value) };
+};
+
+const findDo = (text: string): Body | null => {
+  const [phrase = "", inputs = ""] = getCaptures(DO, text) ?? [];
+  if (phrase === "") return null;
+  return { kind: "do", phrase, inputs: getParts(inputs).map(getParsedExpression) };
+};
+
+const findEmit = (text: string): Body | null => {
+  const [event = "", pairs = ""] = getCaptures(EMIT, text) ?? [];
+  return event === "" ? null : { kind: "emit", event, pairs: getParts(pairs).map(getPair) };
+};
+
+/** Reads `stop`, `let`, `do` and `emit` without their guard; null for any other sentence. */
+const findAction = (text: string): Body | null =>
+  text === STOP ? { kind: "stop" } : (findLet(text) ?? findDo(text) ?? findEmit(text));
+
 /**
- * Reads one sentence of logic, with its trailing `when` or `unless` if it has one.
- * Throws a RangeError for a sentence this reader does not know yet.
+ * Reads one sentence of logic, with its trailing `when` or `unless` if it has one. A sentence
+ * this reader does not know yet is read as `unknown`.
  */
 export function getParsedSentence(line: string): HywaySentence {
-  const [text = line, word = "", condition = ""] = getCaptures(GUARDED, line) ?? [];
-  const body = findBody(text);
-  if (body === null) throw new RangeError(`hyway cannot read this sentence yet: "${line}"`);
+  const guarded = line.includes(OTHERWISE) ? null : getCaptures(GUARDED, line);
+  const [text = line, word = "", condition = ""] = guarded ?? [];
+  const body = findChange(text) ?? findAction(text) ?? { kind: "unknown" };
   if (word !== "when" && word !== "unless") return { ...body, text: line, guard: null };
   return { ...body, text: line, guard: { word, condition: getParsedExpression(condition) } };
 }

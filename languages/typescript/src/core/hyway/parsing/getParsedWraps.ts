@@ -1,27 +1,45 @@
 import type { HywayExport } from "../HywayExport.js";
 import { getCaptures } from "./getCaptures.js";
 
+type Wraps = Map<string, HywayExport>;
+
 const REACHED = /^In (\w+), (\S+) from (\S+)$/;
+const EQUAL_BY = /^In (\w+), equal by (\S+) from \S+$/;
 const CALLED_AS = /^called as (.+)$/;
 
+/** Reads `In language, export from module`; the language it names, or null for another line. */
+const readExport = (wraps: Wraps, line: string): string | null => {
+  const [language = "", name = "", module = ""] = getCaptures(REACHED, line) ?? [];
+  if (language === "") return null;
+  wraps.set(language, { name, module, calledAs: null, equalBy: null });
+  return language;
+};
+
+/** Reads `In language, equal by export from module` onto that language's export. */
+const readEquality = (wraps: Wraps, line: string): void => {
+  const [language = "", equalBy = ""] = getCaptures(EQUAL_BY, line) ?? [];
+  const wrapped = wraps.get(language);
+  if (wrapped !== undefined) wraps.set(language, { ...wrapped, equalBy });
+};
+
+/** Reads `called as code` onto the export of the language named last. */
+const readCall = (wraps: Wraps, language: string, line: string): void => {
+  const [calledAs = ""] = getCaptures(CALLED_AS, line) ?? [];
+  const wrapped = wraps.get(language);
+  if (calledAs !== "" && wrapped !== undefined) wraps.set(language, { ...wrapped, calledAs });
+};
+
 /**
- * Reads the lines under `Wraps`: one export per language, with its `called as` line if any.
- * The other lines (`because`, `written as`, `equal by`) say nothing a call needs.
+ * Reads the lines under `Wraps`: one export per language, with its `called as` and
+ * `equal by` lines if any. The other lines (`because`, `written as`) say nothing a call needs.
  */
 export function getParsedWraps(lines: readonly string[]): Record<string, HywayExport> {
-  const wraps = new Map<string, HywayExport>();
+  const wraps: Wraps = new Map();
   let latest = "";
   for (const line of lines.map((indented) => indented.trim())) {
-    const reached = getCaptures(REACHED, line);
-    const calledAs = getCaptures(CALLED_AS, line)?.[0];
-    const wrapped = wraps.get(latest);
-    if (reached !== null) {
-      const [language = "", name = "", module = ""] = reached;
-      wraps.set(language, { name, module, calledAs: null });
-      latest = language;
-    } else if (calledAs !== undefined && wrapped !== undefined) {
-      wraps.set(latest, { ...wrapped, calledAs });
-    }
+    latest = readExport(wraps, line) ?? latest;
+    readEquality(wraps, line);
+    readCall(wraps, latest, line);
   }
   return Object.fromEntries(wraps);
 }
