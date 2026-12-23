@@ -32,7 +32,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 1. Read the export in every language that has it. Note name, module, parameters, return type and anything idiomatic (a method, a borrowed argument, a constructor).
 2. Title it with the canonical phrase from `docs/naming.md`; add the phrase there if it is new. The file name is the phrase in kebab-case.
 3. One `Where _name_ is *type*` line per input (`And` for each after the first; `Where _random_` alone when the name is the type's own) and a `Providing` line, in hyway's types (`integer`, `count`, `list of`, `or nothing`), not a language's.
-4. `Wraps` gets one `In <language>, <export> from <module>` line per language that has the export. Add `called as` only when the use is not `export(inputs in order)`. Every `called as`, `written as`, `providing` or `changing` line is followed by a `because` line.
+4. `Wraps` gets one `In <language>, <export> from <module>` line per language that has the export. A type whose language needs an export to compare two values gets an `In <language>, equal by <export> from <module>` line. Add `called as` only when the use is not `export(inputs in order)`. Every `called as`, `written as`, `providing` or `changing` line is followed by a `because` line.
 5. The `Steps` block (labelled, since a wrapping has no `## Steps` heading) and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).
 6. Add the phrase to the table in `languages/hyway/README.md`.
 

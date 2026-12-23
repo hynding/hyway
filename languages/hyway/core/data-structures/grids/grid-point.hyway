@@ -12,4 +12,5 @@ A cell position on a grid; y grows downward.
 
     Wraps
         In typescript, GridPoint from hyway/core
+        In typescript, equal by isSameGridPoint from hyway/core
         In rust, GridPoint from hyway_core::data_structures::grids

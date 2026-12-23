@@ -214,6 +214,7 @@ Wraps
 | --- | --- |
 | `In <language>, <export> from <module>` | The exported name and the package entry point or module to import it from |
 | `In <language>, written as <type>` | For a `type` wrapping with nothing to import: the type in that language's words |
+| `In <language>, equal by <export> from <module>` | In a `type` wrapping: the export that says whether two values are equal, where the language's own way is not wanted (see Equality) |
 | `called as <code>` | How to write the use, when it is not `export(inputs in order)`. Inputs appear as `_name_` |
 | `written as <type>` | Under an export line: how the type is written where it is used (`&mut impl Rng`) |
 | `providing <type>` | What the export really returns, in that language's words, when it differs from what `Providing` maps to |
@@ -363,6 +364,14 @@ Lists:
 
 The logic has no loops, no reassignment and no I/O. What needs them belongs in a library, behind a wrapping.
 
+### Equality
+
+Two values are equal when every field is equal. `is`, `is not`, `has` and `take ... from` a list all use that one meaning, and a definition never says how.
+
+Each language's map says how it spells equality (its `equality` entry): Rust derives `PartialEq` on every written-out type and writes `==`; TypeScript writes `===` for words and numbers and compares a type's fields one by one. A `type` wrapping names an export in its place with `In <language>, equal by <export> from <module>`, as `grid point` does for TypeScript's `isSameGridPoint`. The line is left out wherever the language's own way is right.
+
+A value that may be `nothing` is never equal to a value that is there, so `next is food` needs no check for a missing `food`.
+
 ### Native code
 
 A block whose first line is a language's name or file extension in bold is code in that language, written out as it stands in place of the item's `Then` for that language. It is the last resort for what the logic cannot say, and each one needs a sentence of prose above it saying why.
@@ -472,7 +481,7 @@ Writing snake by hand showed what version 1 does not settle. Each needs an answe
 1. **Numeric width in Rust.** Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter. The `expect` message has no source in the hyway file yet.
 2. **Borrowing and copying.** `random_item` returns `Option<&T>` in Rust and snake calls `.copied()`. The wrapping states that with `providing`; when to copy is the emitter's decision and needs a rule.
 3. **Collections.** Rust's snake and input queue are `VecDeque`; `list of` maps to `Vec`. The pilot overrides the type per field. `followed by`, `without its last` and `first of` must then be written as `push_front`, `pop_back` and `front` for that field.
-4. **Private helpers differ between the languages.** TypeScript names `takeQueuedDirection`, `getNextHead` and `isSamePoint`; Rust inlines them, and its `eat` takes the head as an input. One source can only write one shape, so the two must be brought to the same set of helpers first (see the plan, "What exactly the same code means").
+4. **Private helpers differ between the languages.** TypeScript names `takeQueuedDirection` and `getNextHead`; Rust inlines them, and its `eat` takes the head as an input. One source can only write one shape, so the two must be brought to the same set of helpers first (see the plan, "What exactly the same code means").
 5. **Constructors.** `new game` is a function returning a state and events in TypeScript and `GameState::new` returning a tuple in Rust, and both take the random before the options, against the rule that injected randomness is last. The pilot marks it as a transition that starts from a new state; the `Layout:` or the map must say which form each language takes.
 6. **Queries on the state.** `tick interval ms` and `empty cells` are functions of the state in TypeScript and methods in Rust. The pilot writes them as functions that read state fields by name.
 7. **Step files.** Snake's step definitions are grouped into `board`, `game` and `tick` files, not by topic. `Steps` does not yet say which step file a sentence is written to.

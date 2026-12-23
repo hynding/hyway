@@ -52,6 +52,11 @@ operations:
   # `add {item} to {list}`, `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
   # see open point 3 in docs/hyway/grammar.md.
 
+# How `is`, `has` and `take from` a list compare two values. Every written-out type derives PartialEq.
+equality:
+  values: "{a} == {b}"
+  nothing: "{a} == Some({b})" # when one side may be nothing
+
 transition:
   shape: method
   state: "&mut self"
