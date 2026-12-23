@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout.
+**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout. One slice is also written out, to test the syntax on real code: `games/snake/hyway/steering.hyway` gives snake's steering feature file and its `setDirection` and `set_direction` exactly as they stand, and a scenario fails when they part ways (see "What is written out so far" in `grammar.md`).
 
 ## The two sorts of file
 

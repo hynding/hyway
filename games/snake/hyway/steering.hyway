@@ -5,9 +5,8 @@ A turn back onto the snake, a repeat, or a turn past the input buffer is ignored
 
 ## set direction (#)
 
-Queues a direction change. Reversals and repeats (relative to the last
+Queue a direction change. Reversals and repeats (relative to the last
 queued direction) are ignored. Input while "ready" also starts the game.
-Provides whether the turn was accepted.
 
     Where _turn_ is *direction*
     Providing yes or no
