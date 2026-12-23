@@ -128,20 +128,20 @@ impl GameState {
     }
 
     /// Queue a direction change. Reversals and repeats (relative to the last
-    /// queued direction) are ignored. Input while `Ready` also starts the game.
-    pub fn set_direction(&mut self, dir: Direction) -> bool {
+    /// queued direction) are ignored. Input while "ready" also starts the game.
+    pub fn set_direction(&mut self, turn: Direction) -> bool {
         if !matches!(self.status, Status::Ready | Status::Playing) {
             return false;
         }
         if !is_direction_queueable(
             &self.input_queue,
             self.direction,
-            dir,
+            turn,
             self.options.input_buffer,
         ) {
             return false;
         }
-        self.input_queue.push_back(dir);
+        self.input_queue.push_back(turn);
         self.status = Status::Playing;
         true
     }

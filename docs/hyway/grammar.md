@@ -495,6 +495,26 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 - One blank line around headings and blocks.
 - A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
 
+## What is written out so far
+
+One slice runs end to end, as the first test of the syntax against real code. `getHywayFeatureText` and `getHywayItemCode` in the TypeScript library (`hyway/core`) read `games/snake/hyway/steering.hyway`, `game.hyway` and the wrappings, and write:
+
+- `features/games/snake/steering.feature`, whole and byte for byte;
+- `setDirection` as it stands in `games/snake/typescript/src/index.ts`;
+- `set_direction` as it stands in `games/snake/rust/src/lib.rs`.
+
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The slice reads fields, choice words, `Where`, `Providing`, `Wraps` and layout names, and writes a transition made of `give`, `add` and `set` sentences, with `when` or `unless` after a `give`. Anything else fails by name (`hyway cannot read this sentence yet`). There is no Rust twin of the writer yet.
+
+What the slice settled about how a transition is written:
+
+- **TypeScript gives the state alone.** A transition is a function from one state to the next. A `give` under a guard returns the state as it was, the end returns it with every `add` and `set` applied in one object, and a caller reads a yes or no as whether the state changed (`next !== state`). So `Providing yes or no` on a transition costs TypeScript nothing and needs no layout entry.
+- **Rust changes the state in place.** A transition is a `&mut self` method that returns what the item provides: `return false;` under a guard, `true` as the last line.
+- **`unless a or b`** is `!a && !b` in TypeScript. In Rust, several words of one choice for one value become `!matches!(value, A | B)`.
+- **A wrapping's `called as`** is filled in by input name, which is how Rust's `&self.input_queue` is written.
+- **Layout comes from the formatter's rules, not the file.** A guard goes on one line when it fits in 100 columns, and otherwise opens a block (TypeScript) or puts each input of the call on its own line (Rust). A line that neither rule fits fails instead of being written badly.
+
+What had to change in snake so that one source could write both languages: the input is `turn` in both (it was `dir`, an abbreviation the naming rules forbid), and Rust's doc comment says `"ready"` as TypeScript's does, since one description writes both.
+
 ## Open points from the snake pilot
 
 Writing snake by hand showed what version 1 does not settle. Each needs an answer before the emitters are built.

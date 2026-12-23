@@ -13,6 +13,7 @@ import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
 import type { Iteration } from "@/web/components/directives/Iteration";
 import type { NodeChild } from "@/web/renderers/NodeChild";
 import type { DataFormatsState } from "./data-formats/world";
+import { getHywayState, type HywayState } from "./hyway/world";
 import { getMachineLearningState, type MachineLearningState } from "./machine-learning/world";
 
 /** A float table row: the values to combine and the expected answer. */
@@ -75,6 +76,8 @@ export class LibraryWorld extends World {
   dataFormats: DataFormatsState = { options: [], outcome: null };
   /** The Markdown document a scenario parsed. */
   markdown: MarkdownDocument | undefined;
+  /** The hyway files a scenario writes code from. */
+  hyway: HywayState = getHywayState();
   /** The sampling and machine learning scenarios' random, data and models. */
   machineLearning: MachineLearningState = getMachineLearningState();
   /** What an attempted action returned, or the error it threw. */

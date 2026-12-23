@@ -1,0 +1,19 @@
+import type { HywayExport } from "./HywayExport.js";
+import type { HywayField } from "./HywayField.js";
+import type { HywaySentence } from "./HywaySentence.js";
+
+/**
+ * One item of a hyway file: a heading with a kind, and what its blocks say. `kind` is the
+ * kind's symbol (`#`, `%`, `?`, `@`, `|`, `*`, `$`, `!`); `wraps` is keyed by language.
+ */
+export interface HywayItem {
+  readonly phrase: string;
+  readonly kind: string;
+  readonly isPrivate: boolean;
+  readonly description: readonly string[];
+  readonly inputs: readonly { readonly name: string; readonly type: string }[];
+  readonly provides: string | null;
+  readonly sentences: readonly HywaySentence[];
+  readonly fields: readonly HywayField[];
+  readonly wraps: Readonly<Record<string, HywayExport>>;
+}

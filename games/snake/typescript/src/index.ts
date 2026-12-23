@@ -125,12 +125,12 @@ export function togglePause(state: GameState): GameState {
  * Queue a direction change. Reversals and repeats (relative to the last
  * queued direction) are ignored. Input while "ready" also starts the game.
  */
-export function setDirection(state: GameState, dir: Direction): GameState {
+export function setDirection(state: GameState, turn: Direction): GameState {
   if (state.status !== "ready" && state.status !== "playing") return state;
-  if (!isDirectionQueueable(state.inputQueue, state.direction, dir, state.options.inputBuffer)) {
+  if (!isDirectionQueueable(state.inputQueue, state.direction, turn, state.options.inputBuffer)) {
     return state;
   }
-  return { ...state, inputQueue: [...state.inputQueue, dir], status: "playing" };
+  return { ...state, inputQueue: [...state.inputQueue, turn], status: "playing" };
 }
 
 /** Milliseconds between ticks for the current progress; speeds up as food is eaten. */

@@ -30,6 +30,11 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - A yes or no is `Providing yes or no` and `type: yes or no`, never `boolean`.
 - A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. The earlier words in the grammar's "Earlier words" table are read but not written.
 
+## What is checked
+
+- `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (snake's steering feature and `set direction` are written out and compared with the code in `games/snake`).
+- Change `games/snake/hyway/steering.hyway`, `game.hyway`, a wrapping it calls, or snake's `setDirection` / `set_direction`, and you change the others in the same commit.
+
 ## A wrapping
 
 1. Read the export in every language that has it. Note name, module, parameters, return type and anything idiomatic (a method, a borrowed argument, a constructor).
