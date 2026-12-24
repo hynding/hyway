@@ -55,7 +55,8 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 3. One topic file per feature file, with the feature's name and description as its title and first paragraph, and the feature's scenarios copied unchanged to the end of the file (no `Feature:` line, no language tags).
 4. Put each rule in the topic it belongs to as `## <phrase> (<symbol>)`. State changes are transitions `(#)` using `set`, `emit`, `do` and `stop`; pure values are functions `(%)` or predicates `(?)` ending in `give`. `~` before the symbol keeps an item private.
 5. Start the logic with `Then` on its first sentence only; the sentences after it start with their own word.
-6. Every step sentence any scenario uses gets its meaning once, under `## Steps` in `game.hyway`. Use `native` only when hyway cannot say it.
+6. Every step sentence any scenario uses gets its meaning once, under `## Steps` in `game.hyway`. Use `native` only when hyway cannot say it: a game with a `native` step cannot have its step file written yet. Each placeholder needs one line that fixes its type (an input it is handed to, a field it is put in, a value an `expect` compares it with, or a `where ... written` line). Give an item's input a name of its own, not a state field's (`Where _wanted_ is *mood*`, not `Where _mood_`): an item that takes a field of the state is read as one that starts a new state.
+7. For snake, whose test files are written from its hyway files, change `## Steps` and the test files together: write `getHywayStepsCode`, `getHywayParsingCode` and `getHywayWorldCode` over `games/snake/typescript/tests/` (`game-steps.ts`, `parsing.ts`, `world.ts`) and `games/snake/rust/tests/cucumber/` (`steps/game.rs`, `parsing.rs`, `world.rs`), then run Prettier and rustfmt. `features/library/hyway-steps.feature` fails when they part ways.
 
 ## Check by hand
 

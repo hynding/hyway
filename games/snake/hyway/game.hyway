@@ -144,21 +144,23 @@ What a transition reports, for the renderer to animate.
         where _points_ is list of *grid point* written "x,y"
         expect snake is points
     Then the food should not be on the snake
-        expect food is not nothing and not snake has food
+        expect food is not nothing
+        expect not snake has food
     Then the queued turns should be _directions_
         expect input queue is directions
     Then no turn should be queued
         expect input queue is empty
     Then the events should be _expected_
-        expect (each _event_ in events as kind of event) is expected
+        expect events is expected
     Then the events should include _expected_
-        expect any _event_ in events where kind of event is expected
+        expect events has expected
     Then there should be no events
         expect events is empty
 
 ## Notes
 
-- Snake's `index.ts` and `lib.rs` are written whole from this file and the topic files (see "What is written out so far" in `docs/hyway/grammar.md`): the description above, the imports the code names, the types here in this order with the options' defaults, then every item of the topics, topic by topic in the order of their file names. The steps and the adapters are still written by hand.
+- Snake's `index.ts` and `lib.rs` are written whole from this file and the topic files (see "What is written out so far" in `docs/hyway/grammar.md`): the description above, the imports the code names, the types here in this order with the options' defaults, then every item of the topics, topic by topic in the order of their file names. The adapters are still written by hand.
+- Snake's step definitions, parsing module and world are written from the steps above, in both languages. `random` is kept by the step that starts a game and read by the steps that tick, and `points` is a list of grid points written `x,y`.
 - Rust lets its hand-written adapter in with the layout's `features` (`wasm: wasm`).
 - The logic writes the bare `width`, which is the options' field: both languages read it from the state's `options` (`state.options.width`, `self.options.width`).
 - The layout names `result` (what a TypeScript transition with events returns), Rust's `random`, and `new` for `new game` in Rust.

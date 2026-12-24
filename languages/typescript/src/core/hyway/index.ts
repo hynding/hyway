@@ -1,6 +1,9 @@
 export * from "./getHywayFeatureText.js";
 export * from "./getHywayFileCode.js";
 export * from "./getHywayItemCode.js";
+export * from "./getHywayParsingCode.js";
+export * from "./getHywayStepsCode.js";
+export * from "./getHywayWorldCode.js";
 export * from "./getParsedHyway.js";
 export type * from "./HywayExport.js";
 export type * from "./HywayExpression.js";
@@ -10,3 +13,5 @@ export type * from "./HywayItem.js";
 export type * from "./HywayLanguage.js";
 export type * from "./HywaySentence.js";
 export type * from "./HywaySources.js";
+export type * from "./HywayStep.js";
+export type * from "./HywayStepLine.js";

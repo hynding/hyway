@@ -1,0 +1,173 @@
+import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayField } from "../../HywayField.js";
+import type { HywayItem } from "../../HywayItem.js";
+import type { HywayGame } from "../HywayGame.js";
+import type { RustExpressions } from "../RustExpressions.js";
+import { typeNames } from "../typeNames.js";
+import { getPatternParts } from "./getPatternParts.js";
+import { getWithArticle } from "./getWithArticle.js";
+import { getWrittenPatterns } from "./getWrittenPatterns.js";
+import type { HywayParsingEntry } from "./HywayParsingEntry.js";
+import { rustParsingNames } from "./rustParsingNames.js";
+
+const CHOICE = "|";
+const EVENTS = "!";
+const LANGUAGE = "rust";
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+const getVariant = (word: HywayField): string => word.keys[LANGUAGE] ?? toPascalCase(word.name);
+
+/** How an option's value is read from the text a table holds it as. */
+const getOptionValue = (field: HywayField): string => {
+  if (typeNames.isNumber(field.type)) return `value.parse().expect("${field.name}")`;
+  if (field.type === typeNames.yesOrNo) return 'value == "true"';
+  throw new RangeError(`hyway cannot read the option "${field.name}" from a table yet`);
+};
+
+/**
+ * Writes what a game's Rust parsing module may hold: a reader of the options table, a
+ * reader and a writer for each choice, a writer for the events, and a reader and a writer
+ * for each type a step says how to write.
+ */
+export class RustParsing {
+  private readonly game: HywayGame;
+  private readonly expressions: RustExpressions;
+
+  constructor(game: HywayGame, expressions: RustExpressions) {
+    this.game = game;
+    this.expressions = expressions;
+  }
+
+  getEntries(): HywayParsingEntry[] {
+    const items = [...this.game.items.values()];
+    return [
+      this.getOptions(),
+      ...items.filter((item) => item.kind === CHOICE).flatMap((item) => this.getChoice(item)),
+      ...items.filter((item) => item.kind === EVENTS).map((item) => this.getEvents(item)),
+      ...[...getWrittenPatterns(this.game)].flatMap(([type, pattern]) =>
+        this.getPatterned(type, pattern),
+      ),
+    ];
+  }
+
+  private getOptions(): HywayParsingEntry {
+    const { options } = this.game;
+    const type = this.expressions.getTypeName(options.phrase);
+    const getArms = (): string[] =>
+      options.fields.map(
+        (field) =>
+          `"${field.name}" => options.${toSnakeCase(field.name)} = ${getOptionValue(field)},`,
+      );
+    return {
+      name: rustParsingNames.options,
+      getLines: () => [
+        "/// Reads a two-column table of option names and values; the rest keep their defaults.",
+        `pub fn ${rustParsingNames.options}(step: &Step) -> ${type} {`,
+        `let mut options = ${type}::default();`,
+        'for row in &step.table.as_ref().expect("the step has a table").rows {',
+        "read_option(&mut options, &row[0], &row[1]);",
+        "}",
+        "options",
+        "}",
+        "",
+        `fn read_option(options: &mut ${type}, name: &str, value: &str) {`,
+        "match name {",
+        ...getArms(),
+        'other => panic!("unknown option {other:?}"),',
+        "}",
+        "}",
+      ],
+    };
+  }
+
+  private getChoice(item: HywayItem): HywayParsingEntry[] {
+    const type = this.expressions.getTypeName(item.phrase);
+    const reader = rustParsingNames.getReaderName(item.phrase);
+    return [
+      {
+        name: reader,
+        getLines: () => [
+          `/// Reads ${getWithArticle(item.phrase)} as a scenario writes it.`,
+          `pub fn ${reader}(text: &str) -> ${type} {`,
+          "match text {",
+          ...item.fields.map((word) => `"${word.name}" => ${type}::${getVariant(word)},`),
+          `other => panic!("unknown ${item.phrase} {other:?}"),`,
+          "}",
+          "}",
+        ],
+      },
+      this.getNamed(item, (word) => getVariant(word)),
+    ];
+  }
+
+  /** The writer of a choice's words, each written the way `getPattern` matches it. */
+  private getNamed(item: HywayItem, getPattern: (word: HywayField) => string): HywayParsingEntry {
+    const type = this.expressions.getTypeName(item.phrase);
+    const value = toSnakeCase(item.phrase);
+    const writer = rustParsingNames.getWriterName({ base: item.phrase, kind: "choice" });
+    return {
+      name: writer,
+      getLines: () => [
+        `/// Writes ${getWithArticle(item.phrase)} as a scenario writes it.`,
+        `pub fn ${writer}(${value}: ${type}) -> &'static str {`,
+        `match ${value} {`,
+        ...item.fields.map((word) => `${type}::${getPattern(word)} => "${word.name}",`),
+        "}",
+        "}",
+      ],
+    };
+  }
+
+  /** An event is written by its kind, whatever it carries. */
+  private getEvents(item: HywayItem): HywayParsingEntry {
+    return this.getNamed(item, (event) =>
+      event.fields.length === 0 ? getVariant(event) : `${getVariant(event)} { .. }`,
+    );
+  }
+
+  /** The reader and the writer of a patterned type; a pattern that cannot be read fails when written. */
+  private getPatterned(base: string, pattern: string): HywayParsingEntry[] {
+    const names = [
+      rustParsingNames.getReaderName(base),
+      rustParsingNames.getWriterName({ base, kind: "pattern" }),
+    ];
+    return names.map((name, index) => ({
+      name,
+      getLines: () => this.getPatternedNow(base, pattern)[index]?.getLines() ?? [],
+    }));
+  }
+
+  private getPatternedNow(base: string, pattern: string): HywayParsingEntry[] {
+    const type = this.expressions.getTypeName(base);
+    const { names, separator } = getPatternParts(pattern);
+    const fields = names.map(toSnakeCase);
+    const value = toSnakeCase(base);
+    const reader = rustParsingNames.getReaderName(base);
+    const writer = rustParsingNames.getWriterName({ base, kind: "pattern" });
+    return [
+      {
+        name: reader,
+        getLines: () => [
+          `/// Reads ${getWithArticle(base)} written as "${pattern}".`,
+          `pub fn ${reader}(text: &str) -> ${type} {`,
+          `let mut parts = text.split(${rustParsingNames.getSplitter(separator)});`,
+          `${type} {`,
+          ...fields.map(
+            (field) => `${field}: parts.next().expect("${field}").parse().expect("${field}"),`,
+          ),
+          "}",
+          "}",
+        ],
+      },
+      {
+        name: writer,
+        getLines: () => [
+          `/// Writes ${getWithArticle(base)} as "${pattern}".`,
+          `pub fn ${writer}(${value}: ${type}) -> String {`,
+          `format!("${fields.map(() => "{}").join(separator)}", ${fields.map((field) => `${value}.${field}`).join(", ")})`,
+          "}",
+        ],
+      },
+    ];
+  }
+}
