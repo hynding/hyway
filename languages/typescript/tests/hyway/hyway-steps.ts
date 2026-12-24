@@ -2,6 +2,8 @@ import assert from "assert";
 import { readdirSync, readFileSync } from "fs";
 import { join, resolve } from "path";
 import { Given, Then, When } from "@cucumber/cucumber";
+import { getHywayBindingsCode } from "@/core/hyway/getHywayBindingsCode";
+import { getHywayEngineCode } from "@/core/hyway/getHywayEngineCode";
 import { getHywayFeatureText } from "@/core/hyway/getHywayFeatureText";
 import { getHywayFileCode } from "@/core/hyway/getHywayFileCode";
 import { getHywayItemCode } from "@/core/hyway/getHywayItemCode";
@@ -110,11 +112,14 @@ Then(
   },
 );
 
-/** The writers of a game's test files, by the part a scenario names. */
+/** The writers of a game's test files and adapters, by the part a scenario names. */
 const TEST_WRITERS: Partial<Record<string, typeof getHywayStepsCode>> = {
   steps: getHywayStepsCode,
   parsing: getHywayParsingCode,
   world: getHywayWorldCode,
+  engine: getHywayEngineCode,
+  // The bindings are Rust's alone, so the language a scenario names is not passed on.
+  bindings: (sources) => getHywayBindingsCode(sources),
 };
 
 const writeTestPart = (world: LibraryWorld, part: string, language: string): string => {

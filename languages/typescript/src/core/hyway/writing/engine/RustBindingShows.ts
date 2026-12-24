@@ -1,0 +1,113 @@
+import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayItem } from "../../HywayItem.js";
+import { getFound } from "../getFound.js";
+import type { HywayGame } from "../HywayGame.js";
+import type { RustExpressions } from "../RustExpressions.js";
+import { typeNames } from "../typeNames.js";
+import type { HywayShown } from "./HywayShown.js";
+
+type Kind = HywayShown["kind"];
+
+const LANGUAGE = "rust";
+const EACH = "each";
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+
+/** `"a"`, `"b"` or `"c"`: the words as a sentence lists them. */
+const getListed = (words: readonly string[]): string => {
+  const quoted = words.map((word) => `\`"${word}"\``);
+  const last = quoted.pop() ?? "";
+  return quoted.length === 0 ? last : `${quoted.join(", ")} or ${last}`;
+};
+
+/** Writes what a game's Rust bindings show a host: one method with no input per value. */
+export class RustBindingShows {
+  private readonly game: HywayGame;
+  private readonly expressions: RustExpressions;
+  private readonly values: Readonly<Record<Kind, (shown: HywayShown) => string>>;
+  private readonly notes: Readonly<Record<Kind, (shown: HywayShown) => string>>;
+
+  constructor(game: HywayGame, expressions: RustExpressions) {
+    this.game = game;
+    this.expressions = expressions;
+    this.values = {
+      plain: (shown) => this.getPath(shown),
+      choice: (shown) => this.getWord(shown),
+      shape: (shown) => `vec![${this.getMembers(shown, this.getPath(shown))}]`,
+      shapes: (shown) =>
+        `${this.getPath(shown)}.iter().flat_map(|${EACH}| [${this.getMembers(shown, EACH)}]).collect()`,
+      optionalShape: (shown) =>
+        `${this.getPath(shown)}.map_or_else(Vec::new, |${EACH}| vec![${this.getMembers(shown, EACH)}])`,
+    };
+    this.notes = {
+      plain: () => "",
+      choice: (shown) => `${getListed(this.getItem(shown.type).fields.map(({ name }) => name))}.`,
+      shape: (shown) => `\`[${this.getNames(shown)}]\`.`,
+      shapes: (shown) => `Flat \`[${this.getNames(shown)}, ...]\`.`,
+      optionalShape: (shown) => `\`[${this.getNames(shown)}]\`, or empty when there is none.`,
+    };
+  }
+
+  /** The method that shows one value, under what a host should know of it. */
+  getLines(shown: HywayShown): string[] {
+    const note = [this.notes[shown.kind](shown), shown.about].filter((part) => part !== "");
+    return [
+      ...(note.length === 0 ? [] : [`/// ${note.join(" ")}`]),
+      "#[must_use]",
+      `pub fn ${toSnakeCase(shown.name)}(&self) -> ${this.getType(shown)} {`,
+      this.values[shown.kind](shown),
+      "}",
+    ];
+  }
+
+  /** The type the method gives: the value's own, a text for a word, numbers for a shape. */
+  getType(shown: HywayShown): string {
+    if (shown.kind === "choice") return "String";
+    if (shown.kind !== "plain") return `Vec<${this.getNumberType(shown)}>`;
+    return shown.type === typeNames.yesOrNo ? "bool" : this.getNumberType(shown);
+  }
+
+  /** The number type the value, or each field of its shape, is kept in. */
+  getNumberType(shown: HywayShown): string {
+    const { numbers } = this.expressions;
+    if (shown.kind !== "plain") {
+      const shape = this.getItem(shown.shape);
+      return numbers.getMember(shape, shape.fields[0]?.name ?? "");
+    }
+    if (shown.owner === "item") return numbers.getProvided(this.getItem(shown.source));
+    const owner = shown.owner === "state" ? this.game.state : this.game.options;
+    return numbers.getMember(owner, shown.source);
+  }
+
+  private getItem(phrase: string): HywayItem {
+    return getFound(this.game.items.get(phrase), `an item called "${phrase}"`);
+  }
+
+  private getPath(shown: HywayShown): string {
+    if (shown.owner === "item") {
+      return `self.state.${this.expressions.getItemName(this.getItem(shown.source))}()`;
+    }
+    return `self.${shown.owner}.${toSnakeCase(shown.source)}`;
+  }
+
+  private getNames(shown: HywayShown): string {
+    return this.getItem(shown.shape)
+      .fields.map(({ name }) => toSnakeCase(name))
+      .join(", ");
+  }
+
+  /** The fields of the shape of `owner`, in order. */
+  private getMembers(shown: HywayShown, owner: string): string {
+    return this.getItem(shown.shape)
+      .fields.map(({ name }) => `${owner}.${toSnakeCase(name)}`)
+      .join(", ");
+  }
+
+  private getWord(shown: HywayShown): string {
+    const type = this.expressions.getTypeName(shown.type);
+    const arms = this.getItem(shown.type).fields.map(
+      (word) => `${type}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)} => "${word.name}",`,
+    );
+    return [`match ${this.getPath(shown)} {`, ...arms, "}", ".to_string()"].join("\n");
+  }
+}

@@ -99,6 +99,27 @@ What a transition reports, for the renderer to animate.
             random: "&mut impl Rng"
             new game: new
 
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    options: width, height, wrap
+    random: seeded random
+    shows:
+        width
+        height
+        snake
+        food
+        direction
+        score
+        status
+        interval ms: tick interval ms
+    does:
+        set direction
+        toggle pause
+        tick
+        restart: new game
+
 ## Steps
 
     Given the options
@@ -159,9 +180,8 @@ What a transition reports, for the renderer to animate.
 
 ## Notes
 
-- Snake's `index.ts` and `lib.rs` are written whole from this file and the topic files (see "What is written out so far" in `docs/hyway/grammar.md`): the description above, the imports the code names, the types here in this order with the options' defaults, then every item of the topics, topic by topic in the order of their file names. The adapters are still written by hand.
-- Snake's step definitions, parsing module and world are written from the steps above, in both languages. `random` is kept by the step that starts a game and read by the steps that tick, and `points` is a list of grid points written `x,y`.
-- Rust lets its hand-written adapter in with the layout's `features` (`wasm: wasm`).
+- Snake's `index.ts` and `lib.rs` are written whole from this file and the topic files (see "What is written out so far" in `docs/hyway/grammar.md`): the description above, the imports the code names, the types here in this order with the options' defaults, then every item of the topics, topic by topic in the order of their file names.- Snake's step definitions, parsing module and world are written from the steps above, in both languages. `random` is kept by the step that starts a game and read by the steps that tick, and `points` is a list of grid points written `x,y`.
+- Snake's adapters are written from the engine above: Rust's WebAssembly bindings (`rust/src/wasm.rs`, let in with the layout's `features`, `wasm: wasm`) and the two engines the renderers drive (`ui/engine-typescript.ts`, `ui/engine-rust.ts`). The bindings take `width`, `height` and `wrap` one by one; the other options keep their defaults there. `ui/engine.ts`, which says what a renderer sees, is written by hand and must match.
 - The logic writes the bare `width`, which is the options' field: both languages read it from the state's `options` (`state.options.width`, `self.options.width`).
 - The layout names `result` (what a TypeScript transition with events returns), Rust's `random`, and `new` for `new game` in Rust.
 - `set direction` provides a yes or no (whether the turn was accepted). Rust returns it; TypeScript returns the state alone, and the engine adapter reads the answer as whether the state changed.

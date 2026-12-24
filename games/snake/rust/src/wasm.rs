@@ -9,7 +9,7 @@
 use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{DeathReason, Direction, GameState, Options, Status};
+use crate::{Direction, GameState, Options, Status};
 
 fn parse_direction(name: &str) -> Option<Direction> {
     match name {
@@ -58,19 +58,25 @@ impl Game {
         self.options.height
     }
 
-    /// Flat `[x, y, ...]`, head first.
+    /// Flat `[x, y, ...]`. Head first.
     #[must_use]
     pub fn snake(&self) -> Vec<i32> {
-        self.state.snake.iter().flat_map(|p| [p.x, p.y]).collect()
+        self.state
+            .snake
+            .iter()
+            .flat_map(|each| [each.x, each.y])
+            .collect()
     }
 
-    /// `[x, y]`, or empty when there is no food (board full).
+    /// `[x, y]`, or empty when there is none.
     #[must_use]
     pub fn food(&self) -> Vec<i32> {
-        self.state.food.map_or_else(Vec::new, |p| vec![p.x, p.y])
+        self.state
+            .food
+            .map_or_else(Vec::new, |each| vec![each.x, each.y])
     }
 
-    /// `"up"`, `"down"`, `"left"` or `"right"`: the direction of the last step.
+    /// `"up"`, `"down"`, `"left"` or `"right"`.
     #[must_use]
     pub fn direction(&self) -> String {
         match self.state.direction {
@@ -100,31 +106,22 @@ impl Game {
         .to_string()
     }
 
-    /// `"wall"`, `"self"` or empty when still alive.
-    #[must_use]
-    pub fn death_reason(&self) -> String {
-        match self.state.death_reason {
-            Some(DeathReason::Wall) => "wall",
-            Some(DeathReason::SelfCollision) => "self",
-            None => "",
-        }
-        .to_string()
-    }
-
     #[must_use]
     pub fn interval_ms(&self) -> u32 {
         self.state.tick_interval_ms()
     }
 
-    /// Queues a turn; returns false if it was ignored (reversal, repeat, full buffer, bad name).
-    pub fn set_direction(&mut self, direction: &str) -> bool {
-        parse_direction(direction).is_some_and(|d| self.state.set_direction(d))
+    /// Queue a direction change. Reversals and repeats (relative to the last
+    /// queued direction) are ignored. Input while "ready" also starts the game.
+    pub fn set_direction(&mut self, turn: &str) -> bool {
+        parse_direction(turn).is_some_and(|read| self.state.set_direction(read))
     }
 
     pub fn toggle_pause(&mut self) {
         self.state.toggle_pause();
     }
 
+    /// Advances the game one step. Does nothing unless the status is "playing".
     pub fn tick(&mut self) {
         self.state.tick(&mut self.rng);
     }

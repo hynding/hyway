@@ -1,6 +1,12 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
+import { DEFAULT_OPTIONS } from "../../typescript/src/index.ts";
 import { startGame } from "../app.ts";
+import { BOARD_HEIGHT, BOARD_WIDTH } from "../constants.ts";
 import { createTypeScriptEngine } from "../engine-typescript.ts";
 import { createDomRenderer } from "./render.ts";
 
-startGame(createTypeScriptEngine(), createDomRenderer(getRequiredElement("board", HTMLElement)));
+const options = { ...DEFAULT_OPTIONS, width: BOARD_WIDTH, height: BOARD_HEIGHT };
+startGame(
+  createTypeScriptEngine(options, Math.random),
+  createDomRenderer(getRequiredElement("board", HTMLElement)),
+);
