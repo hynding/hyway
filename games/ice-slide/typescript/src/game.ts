@@ -1,5 +1,5 @@
-import { getRequiredItem } from "hyway/core";
-import { isSameCell, slidePath } from "./board.ts";
+import { getRequiredItem, isSameGridPoint } from "hyway/core";
+import { slidePath } from "./board.ts";
 import { generateLevel } from "./generating.ts";
 import { resolveOptions } from "./options.ts";
 import { solve } from "./solving.ts";
@@ -76,8 +76,8 @@ export function slide(state: GameState, direction: Direction): SlideResult {
   const path = slidePath(state.level, state.piece, direction);
   const to = path[path.length - 1];
   if (to === undefined) return unmoved(state);
-  const collected = path.filter((point) => state.gems.some((gem) => isSameCell(gem, point)));
-  const gems = state.gems.filter((gem) => !collected.some((point) => isSameCell(gem, point)));
+  const collected = path.filter((point) => state.gems.some((gem) => isSameGridPoint(gem, point)));
+  const gems = state.gems.filter((gem) => !collected.some((point) => isSameGridPoint(gem, point)));
   // A level with no gems to begin with is only for trying out slides, so it is never won.
   const status: GameStatus = collected.length > 0 && gems.length === 0 ? "won" : "playing";
   const events: GameEvent[] = [

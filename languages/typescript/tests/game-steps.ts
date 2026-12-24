@@ -14,17 +14,10 @@ import { isRectOverlapping } from "@/core/math/geometry/isRectOverlapping";
 import type { Rect } from "@/core/math/geometry/Rect";
 import { getSeededRandom } from "@/core/math/random/getSeededRandom";
 import { getRampedNumber } from "@/core/math/ramp/getRampedNumber";
+import { parseDirection } from "./parseDirection";
 import type { LibraryWorld } from "./world";
 
-const DIRECTIONS: readonly Direction[] = ["up", "down", "left", "right"];
 const SEQUENCE_LENGTH = 100;
-
-/** Reads a canonical direction word. */
-const parseDirection = (word: string): Direction => {
-  const direction = DIRECTIONS.find((candidate) => candidate === word);
-  if (direction === undefined) throw new TypeError(`unknown direction "${word}"`);
-  return direction;
-};
 
 /** Reads a rect written as "x,y,width,height". */
 const parseRect = (text: string): Rect => {

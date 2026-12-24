@@ -22,11 +22,7 @@ A tick runs once every 60 to 140 milliseconds, so none of this can be felt in sn
 
 ## Planned
 
-**Stage 1: with Ice slide's move to hyway.** Its solver is the first logic in the games where speed can be felt.
-
-| Cost | Where it shows | Instead |
-| --- | --- | --- |
-| A search written as plain logic would copy its queue and its marks at every step | Ice slide's `solve` | A search belongs in the library, behind a wrapping, where each language writes it with arrays it changes in place |
+**Stage 1: with Ice slide's move to hyway.** Done, see below.
 
 **Stage 2: straight after Ice slide, before a third game.** First a benchmark (`tools/benchmark`, run by hand and not in CI, over each game's engine), then:
 
@@ -55,5 +51,6 @@ A tick runs once every 60 to 140 milliseconds, so none of this can be felt in sn
 
 ## Done
 
+- **A search is a library export.** Written as plain logic, Ice slide's solver would copy its queue and its marks at every step. `shortest steps` keeps them in arrays it changes in place, and Ice slide's `solve` calls it as fast as the search it replaced (TypeScript: about 0.1 ms on the default board, under 2 ms on the largest).
 - **Changes that do not depend on one another are made at once.** TypeScript copied the state once per `set` or `add`; a run of them that neither read nor repeat one another is now one copy (`game = { ...game, score: ..., foodEaten: ..., food: null };`).
 - **Events cross from Rust as one flat array of numbers.** With `reports: events` an engine hands over one `Float64Array` per call, with no text and no JSON. Events are left out, and cost nothing, unless the game's `## Engine` asks for them.

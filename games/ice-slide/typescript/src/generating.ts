@@ -1,17 +1,7 @@
-import { getRandomInteger, getRandomItem, getRequiredItem } from "hyway/core";
+import { getRandomItem, getRandomSubset, getRequiredItem } from "hyway/core";
 import { cellAt, cellIndex, slidePath } from "./board.ts";
 import { DIRECTIONS, GENERATION_ATTEMPTS, SLIDES_PER_GEM } from "./constants.ts";
 import type { GridPoint, Level, Options, Rng } from "./types.ts";
-
-/** Takes `count` different items from `candidates` at random, in the order they were taken. */
-function pickCells(candidates: readonly number[], count: number, random: Rng): number[] {
-  const left = [...candidates];
-  const picked: number[] = [];
-  for (let taken = 0; taken < count; taken++) {
-    picked.push(...left.splice(getRandomInteger(0, left.length - 1, random), 1));
-  }
-  return picked;
-}
 
 /**
  * Slides the piece at random from the level's start and lists the cells it passed, each once and
@@ -39,7 +29,7 @@ function walkedCells(level: Level, slides: number, random: Rng): number[] {
 function tryLevel(options: Required<Options>, random: Rng): Level | null {
   const { width, height } = options;
   const allCells = Array.from({ length: width * height }, (_, index) => index);
-  const placed = pickCells(allCells, options.rocks + 1, random);
+  const placed = getRandomSubset(allCells, options.rocks + 1, random);
   const toPoint = (index: number): GridPoint => cellAt(index, width);
   const start = toPoint(getRequiredItem(placed, options.rocks));
   const rocks = placed.slice(0, options.rocks).map(toPoint);
@@ -49,7 +39,7 @@ function tryLevel(options: Required<Options>, random: Rng): Level | null {
     random,
   );
   if (walked.length < options.gems) return null;
-  const gems = pickCells(walked, options.gems, random).map(toPoint);
+  const gems = getRandomSubset(walked, options.gems, random).map(toPoint);
   return { width, height, rocks, gems, start };
 }
 

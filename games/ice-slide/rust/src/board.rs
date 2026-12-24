@@ -5,7 +5,7 @@
     reason = "board sides are at most MAX_BOARD_LENGTH and on-board points are never negative"
 )]
 
-use hyway_core::data_structures::grids::{is_point_in_grid, stepped_point, GridPoint};
+use hyway_core::data_structures::grids::{is_point_in_grid, open_path, GridPoint};
 use hyway_core::math::geometry::Direction;
 
 use crate::Level;
@@ -31,11 +31,5 @@ fn is_ice(level: &Level, point: GridPoint) -> bool {
 /// The cells a piece passes on a slide from `from`, ending where it stops: before a rock or at the
 /// edge. Gems never stop it. Empty when the first cell is already blocked.
 pub fn slide_path(level: &Level, from: GridPoint, direction: Direction) -> Vec<GridPoint> {
-    let mut path = Vec::new();
-    let mut next = stepped_point(from, direction);
-    while is_ice(level, next) {
-        path.push(next);
-        next = stepped_point(next, direction);
-    }
-    path
+    open_path(from, direction, |point| is_ice(level, point))
 }

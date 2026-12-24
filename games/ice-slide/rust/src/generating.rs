@@ -1,24 +1,9 @@
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    reason = "indices are below the cell count, which is at most MAX_BOARD_LENGTH squared"
-)]
-
-use hyway_core::data_structures::arrays::random_item;
-use hyway_core::math::random::{random_integer, Rng};
+use hyway_core::data_structures::arrays::{random_item, random_subset};
+use hyway_core::math::random::Rng;
 
 use crate::board::{cell_at, cell_index, slide_path};
 use crate::constants::{DIRECTIONS, GENERATION_ATTEMPTS, SLIDES_PER_GEM};
 use crate::{Level, Options};
-
-/// Takes `count` different items from `candidates` at random, in the order they were taken.
-fn pick_cells(candidates: &[usize], count: usize, rng: &mut impl Rng) -> Vec<usize> {
-    let mut left = candidates.to_vec();
-    (0..count)
-        .map(|_| left.remove(random_integer(0, left.len() as i64 - 1, rng) as usize))
-        .collect()
-}
 
 /// Slides the piece at random from the level's start and lists the cells it passed, each once and
 /// without the start, in the order it first reached them. Stops early if the piece is boxed in.
@@ -49,7 +34,7 @@ fn walked_cells(level: &Level, slides: usize, rng: &mut impl Rng) -> Vec<usize> 
 fn try_level(options: Options, rng: &mut impl Rng) -> Option<Level> {
     let Options { width, height, .. } = options;
     let all_cells: Vec<usize> = (0..width * height).collect();
-    let placed = pick_cells(&all_cells, options.rocks + 1, rng);
+    let placed = random_subset(&all_cells, options.rocks + 1, rng);
     let to_point = |&index: &usize| cell_at(index, width);
     let mut level = Level {
         width,
@@ -62,7 +47,7 @@ fn try_level(options: Options, rng: &mut impl Rng) -> Option<Level> {
     if walked.len() < options.gems {
         return None;
     }
-    level.gems = pick_cells(&walked, options.gems, rng)
+    level.gems = random_subset(&walked, options.gems, rng)
         .iter()
         .map(to_point)
         .collect();
