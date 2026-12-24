@@ -155,35 +155,44 @@ impl GameState {
     ///
     /// # Panics
     ///
-    /// Never: the ramp stays between two `u32` intervals.
+    /// When a number does not fit in the type it is turned into.
     #[must_use]
     pub fn tick_interval_ms(&self) -> u32 {
-        let o = &self.options;
-        let interval = ramped_number(
-            i64::from(o.base_interval_ms),
-            i64::from(o.min_interval_ms),
-            -i64::from(o.speedup_ms),
+        u32::try_from(ramped_number(
+            i64::from(self.options.base_interval_ms),
+            i64::from(self.options.min_interval_ms),
+            -i64::from(self.options.speedup_ms),
             i64::from(self.food_eaten),
-        );
-        u32::try_from(interval).expect("the ramp stays between two u32 intervals")
+        ))
+        .expect("the number fits in a u32")
     }
 
     /// Cells the snake does not cover, row by row.
+    ///
+    /// # Panics
+    ///
+    /// When a number does not fit in the type it is turned into.
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_possible_wrap,
-        clippy::cast_sign_loss,
-        reason = "board cells have non-negative coordinates and the board's area fits in i32"
-    )]
     pub fn empty_cells(&self) -> Vec<Point> {
-        let w = self.options.width;
-        let occupied = self.snake.iter().map(|p| (p.y * w + p.x) as usize);
-        unoccupied_indices((w * self.options.height) as usize, occupied)
-            .into_iter()
-            .map(|i| Point {
-                x: i as i32 % w,
-                y: i as i32 / w,
+        let occupied: Vec<_> = self
+            .snake
+            .iter()
+            .copied()
+            .map(|part| part.y * self.options.width + part.x)
+            .collect();
+        let free = unoccupied_indices(
+            usize::try_from(self.options.width * self.options.height)
+                .expect("the number fits in a usize"),
+            occupied
+                .iter()
+                .map(|&item| usize::try_from(item).expect("the number fits in a usize"))
+                .collect::<Vec<_>>(),
+        );
+        free.iter()
+            .copied()
+            .map(|index| Point {
+                x: i32::try_from(index).expect("the number fits in an i32") % self.options.width,
+                y: i32::try_from(index).expect("the number fits in an i32") / self.options.width,
             })
             .collect()
     }

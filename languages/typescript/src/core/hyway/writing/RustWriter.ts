@@ -7,6 +7,7 @@ import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getChange } from "./getChange.js";
 import { getFound } from "./getFound.js";
+import { getRustPanicsSection } from "./getRustPanicsSection.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayChange } from "./HywayChange.js";
 import type { HywayCreation } from "./HywayCreation.js";
@@ -70,7 +71,10 @@ export class RustWriter {
   writeItem(): string {
     const { item } = this.scope;
     const lines = item.native.rust ?? this.getItemLines();
-    return [...item.description.map((line) => `/// ${line}`), ...lines]
+    // Code written by hand says for itself when it panics.
+    const panics =
+      item.native.rust === undefined ? getRustPanicsSection(lines, item.description) : [];
+    return [...item.description.map((line) => `/// ${line}`), ...panics, ...lines]
       .map((line) => (line === "" ? line : `${INDENT}${line}`))
       .join("\n");
   }
@@ -86,7 +90,10 @@ export class RustWriter {
     const providedType = this.getProvidedType();
     const provided = providedType === "" ? "" : ` -> ${providedType}`;
     const signature = `fn ${this.expressions.getItemName(item)}(${parameters.join(", ")})`;
+    // A public method that only hands back a value is of no use to a caller who drops it.
+    const isValueOnly = !this.isTransition && !item.isPrivate;
     return [
+      ...(isValueOnly ? ["#[must_use]"] : []),
       `${item.isPrivate ? "" : "pub "}${signature}${provided} {`,
       ...this.getBodyLines().map((line) => line.slice(INDENT.length)),
       "}",
@@ -101,7 +108,8 @@ export class RustWriter {
     if (this.creation !== null) return this.isEventful ? `(Self, ${events})` : "Self";
     if (this.isEventful) return events;
     if (item.kind === PREDICATE) return this.expressions.getTypeName(typeNames.yesOrNo);
-    return item.provides === null ? "" : this.expressions.getTypeName(item.provides);
+    if (item.provides === null) return "";
+    return item.providedAs.rust ?? this.expressions.getTypeName(item.provides);
   }
 
   private getEvents(): HywayItem {
@@ -155,8 +163,13 @@ export class RustWriter {
   private getFirstValue(sentence: Sentence<"set">): string {
     const change = getChange(this.scope, sentence);
     if (change.value.kind === "none" && this.isDeque(change.field)) return `${DEQUE}::new()`;
-    const given = this.expressions.getGiven(change.value, change.type);
+    const given = this.expressions.getGiven(change.value, change.type, this.getKept(change));
     return change.isOptional ? `Some(${given})` : given;
+  }
+
+  /** The Rust number type the state keeps the changed field in. */
+  private getKept(change: HywayChange): string {
+    return this.expressions.numbers.getMember(this.scope.state, change.field);
   }
 
   private isDeque(field: string): boolean {
@@ -247,7 +260,7 @@ export class RustWriter {
   private getStatements(sentence: Exclude<HywaySentence, { kind: "when" }>): string[] {
     switch (sentence.kind) {
       case "give":
-        return [`return ${this.expressions.getGiven(sentence.value, this.getGivenType())};`];
+        return [`return ${this.getGivenValue(sentence)};`];
       case "stop":
         return [this.getResult() === "" ? "return;" : `return ${this.getResult()};`];
       case "let":
@@ -264,13 +277,15 @@ export class RustWriter {
     }
   }
 
-  /** The type a `give` hands back; a transition that reports events gives nothing else. */
-  private getGivenType(): string {
+  /** What a `give` hands back, as the item provides it; a transition that reports events gives nothing else. */
+  private getGivenValue(sentence: Sentence<"give">): string {
     const { item } = this.scope;
     if (this.isEventful) {
       throw new RangeError(`hyway cannot write "${item.phrase}" yet: it gives and reports events`);
     }
-    return item.kind === PREDICATE ? typeNames.yesOrNo : (item.provides ?? "");
+    const type = item.kind === PREDICATE ? typeNames.yesOrNo : (item.provides ?? "");
+    const wanted = this.expressions.numbers.getProvided(item);
+    return this.expressions.getGiven(sentence.value, type, wanted);
   }
 
   private getChangeStatement(change: HywayChange): string {
@@ -288,9 +303,9 @@ export class RustWriter {
       return `${path}.${this.getEndMethod(change.field, "push", "last")}(${item});`;
     }
     if (change.kind === "increase") {
-      return `${path} += ${this.expressions.getValue(value, change.type)};`;
+      return `${path} += ${this.expressions.getFitted(value, change.type, this.getKept(change))};`;
     }
-    const given = this.expressions.getGiven(value, change.type);
+    const given = this.expressions.getGiven(value, change.type, this.getKept(change));
     return `${path} = ${change.isOptional ? `Some(${given})` : given};`;
   }
 
@@ -302,10 +317,17 @@ export class RustWriter {
   }
 
   private getDeclaration(sentence: Sentence<"let">): string {
+    const { numbers } = this.expressions;
     const type = getTypeOf(this.scope, sentence.value);
-    const value = this.expressions.getGiven(sentence.value, type);
+    const value = this.expressions.getGiven(sentence.value, type, "");
+    numbers.locals.set(sentence.name, numbers.getNatural(sentence.value));
+    if (typeNames.isList(type)) {
+      numbers.localItems.set(sentence.name, numbers.getItemType(sentence.value));
+    }
     this.scope.locals.set(sentence.name, type);
-    return `let ${this.expressions.getPath(sentence.name)} = ${value};`;
+    // A list made item by item does not say what it is collected into, so the name says it.
+    const kept = sentence.value.kind === "each" ? ": Vec<_>" : "";
+    return `let ${this.expressions.getPath(sentence.name)}${kept} = ${value};`;
   }
 
   /** Another transition done to the state; one that reports events hands them on. */

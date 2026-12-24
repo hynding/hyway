@@ -8,6 +8,8 @@ type Branch = Extract<HywaySentence, { kind: "when" }>["branches"][number];
 
 const INPUT = /^(?:Where|And) _([^_]+)_(?: is (.+))?$/;
 const PROVIDING = /^Providing (.+)$/;
+/** Under `Providing`: the type one language keeps what is provided in. */
+const WRITTEN_AS = /^\s+In (\w+), written as (.+)$/;
 const THEN = /^Then /;
 /** The head of a block: `when c`, `otherwise when c` or `otherwise`, alone on its line. */
 const BLOCK_HEAD = /^(when|otherwise when|otherwise)(?: (.+))?$/;
@@ -57,14 +59,23 @@ const getSentences = (lines: readonly string[]): HywaySentence[] => {
   return sentences;
 };
 
-/** Reads an item's `Where`, `Providing` and `Then` lines; an input with no type takes its name's. */
+/** The language and type of an `In language, written as type` line; nothing for another line. */
+const getWrittenAs = (line: string): [string, string][] => {
+  const [language = "", written = ""] = getCaptures(WRITTEN_AS, line) ?? [];
+  return language === "" ? [] : [[language, written]];
+};
+
+/**
+ * Reads an item's `Where`, `Providing` and `Then` lines, and the `In language, written as
+ * type` lines under `Providing`; an input with no type takes its name's.
+ */
 export function getParsedLogic(
   lines: readonly string[],
-): Pick<HywayItem, "inputs" | "provides" | "sentences"> {
+): Pick<HywayItem, "inputs" | "provides" | "providedAs" | "sentences"> {
   const inputs: { name: string; type: string }[] = [];
   const logic: string[] = [];
   let provides: string | null = null;
-  for (const line of lines) {
+  for (const line of lines.filter((candidate) => !WRITTEN_AS.test(candidate))) {
     const input = logic.length === 0 ? getCaptures(INPUT, line) : null;
     const providing = getCaptures(PROVIDING, line);
     if (input !== null) {
@@ -76,5 +87,6 @@ export function getParsedLogic(
       logic.push(line.replace(THEN, ""));
     }
   }
-  return { inputs, provides, sentences: getSentences(logic) };
+  const providedAs = Object.fromEntries(lines.flatMap(getWrittenAs));
+  return { inputs, provides, providedAs, sentences: getSentences(logic) };
 }

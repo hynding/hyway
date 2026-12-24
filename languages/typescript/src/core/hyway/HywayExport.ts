@@ -9,5 +9,7 @@ export interface HywayExport {
   readonly module: string;
   readonly calledAs: string | null;
   readonly provides: string | null;
+  /** By input: the type the export takes it as, where a `taking` line says one. */
+  readonly taking: Readonly<Record<string, string>>;
   readonly equalBy: string | null;
 }

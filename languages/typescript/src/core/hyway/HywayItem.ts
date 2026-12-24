@@ -15,6 +15,8 @@ export interface HywayItem {
   readonly description: readonly string[];
   readonly inputs: readonly { readonly name: string; readonly type: string }[];
   readonly provides: string | null;
+  /** By language: the type it keeps what the item provides in, where `Providing` says one. */
+  readonly providedAs: Readonly<Record<string, string>>;
   readonly sentences: readonly HywaySentence[];
   readonly fields: readonly HywayField[];
   readonly wraps: Readonly<Record<string, HywayExport>>;
