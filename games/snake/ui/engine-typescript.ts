@@ -1,4 +1,5 @@
 import {
+  DEFAULT_OPTIONS,
   newGame,
   setDirection,
   tick,
@@ -10,14 +11,14 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from "./constants.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
 /** Wraps the TypeScript game as an Engine, on the shared board size unless `options` say otherwise. */
-export function createTypeScriptEngine(options: Options = {}): Engine {
-  const create = () =>
-    newGame(Math.random, { width: BOARD_WIDTH, height: BOARD_HEIGHT, ...options }).state;
+export function createTypeScriptEngine(options: Partial<Options> = {}): Engine {
+  const board = { ...DEFAULT_OPTIONS, width: BOARD_WIDTH, height: BOARD_HEIGHT, ...options };
+  const create = () => newGame(board, Math.random).state;
   let state: GameState = create();
   return {
     snapshot: (): Snapshot => ({
-      width: state.width,
-      height: state.height,
+      width: state.options.width,
+      height: state.options.height,
       snake: state.snake.map(({ x, y }) => ({ x, y })),
       food: state.food ? { x: state.food.x, y: state.food.y } : null,
       direction: state.direction,

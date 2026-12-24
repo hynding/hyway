@@ -15,7 +15,7 @@ A block is known by how it starts:
 | `Shape:`, `Choices:`, `Layout:` | hyway: a shape, written as indented `key: value` lines |
 | a `name: ...` line, under a heading that says what the block is | The same shape with its label left out (see Labels a heading already says) |
 | `Scenario`, `Scenario Outline`, `Background`, `Rule` or a `@tag` | Gherkin, exactly as in a feature file |
-| a language's name or file extension in bold: `**rust**`, `**.rs**` | Code in that language, kept as written (see Native code) |
+| a language's name in bold: `**rust**` | The item in that language, kept as written (see Native code) |
 
 Anything else that is indented is hyway. Markdown shows an indented block as plain code, so a file reads sensibly on GitHub; the site and the editor add the styling (see Marks).
 
@@ -303,6 +303,29 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 
 A transition is the only place state changes. Each language applies `set` in its own idiom: TypeScript returns a new state, Rust changes the one it was given.
 
+### A transition that starts a new state
+
+A transition that takes one of the state's fields as an input has no state to change: it starts one. `new game` takes the `options`, which the state keeps, so it is the game's constructor.
+
+```text
+## new game (#)
+
+    Where _options_
+    And _random_
+    Then let _row_ be height divided down by 2
+    set snake to each _offset_ in 0 up to initial length as a grid point with x -> offset, y -> row
+    set direction to right
+    ...
+    let _spot_ be place food of random
+    stop when spot is nothing
+    set food to spot
+    emit spawn food with at -> spot
+```
+
+- Its first sentences are `let` and `set` lines, and by the last `set` of that run every field of the state is set or is an input. Nothing before that may read the state; a field left unset fails by name.
+- From then on it is a transition like any other: it reads and changes the new state, does other items and emits.
+- It provides the new state, with its events when it reports any.
+
 ### Guards
 
 Any sentence but `let` and `when` may end in `when <condition>` or `unless <condition>`, and then runs only if the condition holds, or only if it does not. It is the one-line form of a `when` with a single line beneath it, and the usual way to leave early:
@@ -349,6 +372,8 @@ From loosest to tightest binding:
 | `<phrase> of <a>, <b>, ...` | A call to a wrapping or a function, inputs in order |
 | `( ... )` | Grouping |
 
+A call with several inputs runs to the end of its expression: the commas are its own, so each input is a whole expression (`unoccupied indices of width * height, occupied` takes the product and the list). `smaller of <a> and <b>` runs to the end the same way. A call with one input and a field's `of` bind tightest (`y of part * width` is the field times the width).
+
 Values:
 
 | Form | Meaning |
@@ -391,12 +416,24 @@ A value that may be `nothing` is never equal to a value that is there, so `next 
 
 ### Native code
 
-A block whose first line is a language's name or file extension in bold is code in that language, written out as it stands in place of the item's `Then` for that language. It is the last resort for what the logic cannot say, and each one needs a sentence of prose above it saying why.
+A block whose first line is a language's name in bold is the item in that language, written out as it stands in place of what the item's `Then` would write: its attributes, its signature and its body, under the doc comment the item's description gives. It is the last resort for what the logic cannot say, and each one needs a sentence of prose above it saying why.
 
 ```text
+## turn over (#)
+
+Brings the tail to the front.
+
+    Then set snake to last of snake followed by snake without its last
+
+Rust turns the deque in place, which the logic cannot say.
+
     **rust**
-    self.snake.rotate_left(1);
+    pub fn turn_over(&mut self) {
+        self.snake.rotate_right(1);
+    }
 ```
+
+The code runs to the end of its block, blank lines and all, or to the next language's name in bold. The item keeps its `Then`: the other languages are written from it, and it says what the native code must do. Snake's `tick interval ms` and `empty cells` are native in Rust (see open point 1).
 
 ## Steps
 
@@ -497,15 +534,19 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 
 ## What is written out so far
 
-Two slices run end to end, as tests of the syntax against real code. `getHywayFeatureText` and `getHywayItemCode` in the TypeScript library (`hyway/core`) read snake's hyway files (`games/snake/hyway`) and the wrappings, and write:
+Every function and method of snake is written from its hyway files, as a test of the syntax against real code. `getHywayFeatureText` and `getHywayItemCode` in the TypeScript library (`hyway/core`) read snake's hyway files (`games/snake/hyway`) and the wrappings, and write:
 
 - all four of snake's feature files (`steering`, `movement`, `eating`, `collisions`), whole and byte for byte;
 - from `steering.hyway`: `setDirection` / `set_direction`;
-- from `movement.hyway`: `start`, `togglePause` / `toggle_pause`, `takeQueuedDirection` / `take_queued_direction`, `getNextHead` / `next_head` and `tick`, each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`.
+- from `movement.hyway`: `newGame` / `GameState::new`, `start`, `togglePause` / `toggle_pause`, `takeQueuedDirection` / `take_queued_direction`, `getNextHead` / `next_head` and `tick`;
+- from `eating.hyway`: `tickIntervalMs` / `tick_interval_ms`, `emptyCells` / `empty_cells`, `placeFood` / `place_food` and `eat`;
+- from `collisions.hyway`: `die`;
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. `new game`, and the items of `eating.hyway` and `collisions.hyway`, are not written yet. There is no Rust twin of the writer yet.
+each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`. Two of the Rust methods, `tick_interval_ms` and `empty_cells`, are native blocks: hand-written Rust kept in the hyway file (see open point 1).
 
-**What is read.** Fields, choice words, events, `Where`, `Providing`, `Wraps` (with `called as` and `equal by`) and layout names. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, `is`, `or`, `has`, a call with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, and `followed by`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Numbers, arithmetic, `each ... as` and parentheses are not read as values yet.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. Not written yet: the types, the options' defaults and the imports at the top of each file, the step definitions, and the engine adapters. There is no Rust twin of the writer yet.
+
+**What is read.** Fields, choice words, events, `Where`, `Providing`, `Wraps` (with `called as`, `providing` and `equal by`), layout names and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `or`, `has`, a call with `of`, a field with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `and`, `not`, `is not`, the other comparisons, `those`, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 
@@ -516,6 +557,8 @@ Two slices run end to end, as tests of the syntax against real code. `getHywayFe
 - **Any other transition is written step by step.** TypeScript keeps the state in a variable named for it (`let game = state;` for `game state`), and each change replaces it (`game = { ...game, status: "paused" };`), so a later sentence reads what an earlier one changed, exactly as in Rust, where each change is made to `self` in place. The parameter is never changed and the function stays pure.
 - **A transition that reports events** (it has an `emit`, or does an item that has) collects them in `events` and returns them with the state in TypeScript (`{ state: game, events }`, typed by the layout name `result`) and alone in Rust (`Vec<Event>`). `do` of such an item hands its events on (`events.push(...dieResult.events)`, `events.extend(self.die(...))`).
 - **TypeScript gives the state alone** when a transition provides a yes or no: a caller reads it as whether the state changed (`next !== state`). Rust returns the value. Rust cannot write a transition that both gives and reports events yet.
+- **A transition that starts a new state** (see "A transition that starts a new state") takes no state. Its first `let` lines come first, then the state is built once with every field (`let game: GameState = { options, snake: ..., ... };` in TypeScript, `let mut state = Self { options, snake: ..., ... };` in Rust), and the rest is written step by step on that variable. It returns the state with its events: `{ state: game, events }`, and `(state, events)` from a Rust function with no `self`, named by the layout (`new game: new`). Before the state exists, an option is read from the input (`options.width`).
+- **An item with a native block** for a language is that block, under the doc comment its description gives. The other languages are written from its `Then`.
 
 **How the values are written.**
 
@@ -523,7 +566,11 @@ Two slices run end to end, as tests of the syntax against real code. `getHywayFe
 - **`unless a or b`** is `!a && !b` in TypeScript. In Rust, several words of one choice for one value become `!matches!(value, A | B)`.
 - **A wrapping's `called as`** is filled in by input name, which is how Rust's `&self.input_queue` is written. One of the game's own items is called with the state (`getNextHead(game)`, `self.next_head()`).
 - **Nothing.** `x is nothing` is `x === null` / `x.is_none()`. A value put where nothing is allowed is wrapped for Rust (`Some(reason)`). When only one side of `is` may be nothing, TypeScript checks it first (`game.food !== null && isSameGridPoint(next, game.food)`) and Rust wraps the other (`self.food == Some(next)`).
-- **A `when name is nothing` block that always leaves** proves the name is there afterwards. TypeScript narrows by itself; Rust writes `let Some(next) = next else { ... };`.
+- **A `when name is nothing` block that always leaves**, or `stop when name is nothing`, proves the name is there afterwards. TypeScript narrows by itself; Rust writes `let Some(next) = next else { ... };`.
+- **Numbers.** `+`, `-`, `*` and `/` are themselves. `divided down by` is `Math.floor(a / b)` and `modulo` is `%` in TypeScript. In Rust both are `/` and `%`, which round toward zero, so they are written for two counts only and refused by name for an integer. `smaller of a and b` is `Math.min(a, b)` / `a.min(b)`.
+- **A field of a value** (`x of part`) is `part.x` in both. `a grid point with x -> 1, y -> row` is `{ x: 1, y: row }` / `Point { x: 1, y: row }`, and `no directions` is `[]` / `Vec::new()` (`VecDeque::new()` for a field kept as a deque).
+- **`each _name_ in list as value`** is `list.map((name) => value)` in TypeScript. Over `0 up to count` it is `Array.from({ length: count }, (_, name) => value)` / `(0..count).map(|name| value).collect()`. Rust writes `each` over a run only, and TypeScript a run from 0 only; `up to` by itself is not written yet.
+- **An export that lends its result** (a wrapping whose Rust line says `providing Option<&<item>>`) is given `.copied()`, as `random_item(&self.empty_cells(), random).copied()`.
 - **Equality** is `===` / `==`, or the export a type wrapping names with `equal by` (TypeScript's `isSameGridPoint`); `list has item` is `includes` or `some((each) => equal)` in TypeScript and `contains(&item)` in Rust.
 - **Lists.** `first of` and `last of` are `getRequiredItem(list, 0)` and an index in Rust. `without its last` is `slice(0, -1)` / `iter().take(len - 1).copied().collect()`, and `item followed by list` is `[item, ...list]` / `std::iter::once(item).chain(list).collect()`. Setting a field to itself `without its first` is `pop_front()` on a Rust deque. A list of the state that is kept is cloned in Rust.
 
@@ -536,17 +583,21 @@ Two slices run end to end, as tests of the syntax against real code. `getHywayFe
 - `tick` takes `random` with no default in TypeScript, since a hyway input has none; the engine passes `Math.random`.
 - Rust's `eat` reads the head from the snake instead of taking it as an input, as TypeScript's does.
 - Rust's `tick` now builds the body as a list (`snake.clone()` or all but its last) instead of counting cells, because that is what `let _body_ be snake when eating, otherwise snake without its last` says. It copies the snake once a tick.
+- `new game` takes the options first and the random last in both languages (`newGame(options, random)`, `GameState::new(options, random)`), as the code rules ask; both took the random first.
+- TypeScript's `Options` has every field, as Rust's struct has, and the defaults are the exported `DEFAULT_OPTIONS` (Rust's `Options::default()`): a caller spreads them under the options it changes. `newGame` no longer fills in defaults or takes a default random.
+- TypeScript's state no longer copies `width`, `height` and `wrap` out of the options; everything reads `state.options`, as Rust does.
+- `eat` and `die` collect their events step by step in both languages, and the random input is `random` everywhere (it was `rng` in places).
 
 ## Open points from the snake pilot
 
 Writing snake by hand showed what version 1 does not settle. Each needs an answer before the emitters are built.
 
-1. **Numeric width in Rust.** Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter. The `expect` message has no source in the hyway file yet.
-2. **Borrowing and copying.** `random_item` returns `Option<&T>` in Rust and snake calls `.copied()`. The wrapping states that with `providing`; when to copy is the emitter's decision and needs a rule.
+1. **Numeric width in Rust.** Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter. The `expect` message has no source in the hyway file yet. Until this is settled the two items that need a conversion, `tick interval ms` and `empty cells`, are native blocks in Rust; they are the only hand-written logic left in snake.
+2. **Borrowing and copying.** `random_item` returns `Option<&T>` in Rust and snake calls `.copied()`. The wrapping states that with `providing`. The rule so far: an export whose `providing` is `Option<&...>` is given `.copied()` wherever it is called. A caller that only looks at the item would not need the copy; none exists yet.
 3. **Collections.** Rust's snake and input queue are `VecDeque`; `list of` maps to `Vec`. The pilot overrides the type per field. `followed by`, `without its last` and `first of` could then be written as `push_front`, `pop_back` and `front` for that field. The movement slice writes them as values instead (see "What is written out so far"), which copies the list; only a field set to itself `without its first` or `last` is a `pop`.
 4. **Private helpers differ between the languages.** Settled for movement: Rust now has `take_queued_direction` and `next_head` as TypeScript had, and its `eat` reads the head as TypeScript's does. One source can only write one shape, so each topic's helpers must be brought to the same set first (see the plan, "What exactly the same code means").
-5. **Constructors.** `new game` is a function returning a state and events in TypeScript and `GameState::new` returning a tuple in Rust, and both take the random before the options, against the rule that injected randomness is last. The pilot marks it as a transition that starts from a new state; the `Layout:` or the map must say which form each language takes.
-6. **Queries on the state.** `tick interval ms` and `empty cells` are functions of the state in TypeScript and methods in Rust. The pilot writes them as functions that read state fields by name.
+5. **Constructors.** `new game` is a function returning a state and events in TypeScript and `GameState::new` returning a tuple in Rust, and both take the random before the options, against the rule that injected randomness is last. The pilot marks it as a transition that starts from a new state; the `Layout:` or the map must say which form each language takes. Tried one way and written out (see "A transition that starts a new state"): a transition that takes a field of the state as an input starts a state, the layout gives Rust's name (`new game: new`), and both languages now take the options first and the random last. Still open: whether taking a field is the right sign, or a kind of its own would say it better.
+6. **Queries on the state.** `tick interval ms` and `empty cells` are functions of the state in TypeScript and methods in Rust. The pilot writes them as functions that read state fields by name, and that is how they are written out.
 7. **Step files.** Snake's step definitions are grouped into `board`, `game` and `tick` files, not by topic. `Steps` does not yet say which step file a sentence is written to.
 8. **Steps that only one test needs.** `the food should not be on the snake` and `the events should include _kind_` assert through helper code in the step files. `expect` covers them as conditions, but the written-out step will not match the hand-written one until those are normalised.
 9. **Scenarios shared by two exports.** `features/library/game-primitives.feature` checks `wrapped point` and `ramped number` in one scenario. Each wrapping holds its own half under a new scenario name, so the written-out feature will differ from today's until the feature is split the same way.

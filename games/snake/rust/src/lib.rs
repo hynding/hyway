@@ -87,16 +87,20 @@ pub struct GameState {
 }
 
 impl GameState {
-    /// Creates a game in `Status::Ready`; call `start` (or `set_direction`) to begin.
-    pub fn new(rng: &mut impl Rng, options: Options) -> (Self, Vec<Event>) {
-        let y = options.height / 2;
-        let head_x = (options.width - 1).min(options.width / 2 + options.initial_length / 2);
-        let snake = (0..options.initial_length)
-            .map(|i| Point { x: head_x - i, y })
-            .collect();
+    /// Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
+    pub fn new(options: Options, random: &mut impl Rng) -> (Self, Vec<Event>) {
+        let mut events = Vec::new();
+        let row = options.height / 2;
+        let middle = options.width / 2 + options.initial_length / 2;
+        let head_column = (options.width - 1).min(middle);
         let mut state = Self {
             options,
-            snake,
+            snake: (0..options.initial_length)
+                .map(|offset| Point {
+                    x: head_column - offset,
+                    y: row,
+                })
+                .collect(),
             direction: Direction::Right,
             input_queue: VecDeque::new(),
             food: None,
@@ -105,11 +109,12 @@ impl GameState {
             status: Status::Ready,
             death_reason: None,
         };
-        let mut events = Vec::new();
-        if let Some(at) = state.place_food(rng) {
-            state.food = Some(at);
-            events.push(Event::SpawnFood { at });
-        }
+        let spot = state.place_food(random);
+        let Some(spot) = spot else {
+            return (state, events);
+        };
+        state.food = Some(spot);
+        events.push(Event::SpawnFood { at: spot });
         (state, events)
     }
 
@@ -183,8 +188,8 @@ impl GameState {
             .collect()
     }
 
-    fn place_food(&self, rng: &mut impl Rng) -> Option<Point> {
-        random_item(&self.empty_cells(), rng).copied()
+    fn place_food(&self, random: &mut impl Rng) -> Option<Point> {
+        random_item(&self.empty_cells(), random).copied()
     }
 
     /// Takes the next queued direction, if any, as the direction of travel.
@@ -252,25 +257,31 @@ impl GameState {
     }
 
     /// Scores the food under the head and places the next one; the game is won when no cell is left.
-    fn eat(&mut self, rng: &mut impl Rng) -> Vec<Event> {
+    fn eat(&mut self, random: &mut impl Rng) -> Vec<Event> {
+        let mut events = Vec::new();
         self.score += self.options.points_per_food;
         self.food_eaten += 1;
         self.food = None;
-        let eaten = Event::Eat {
+        events.push(Event::Eat {
             at: self.snake[0],
             score: self.score,
-        };
-        let Some(at) = self.place_food(rng) else {
+        });
+        let spot = self.place_food(random);
+        let Some(spot) = spot else {
             self.status = Status::Won;
-            return vec![eaten, Event::Win];
+            events.push(Event::Win);
+            return events;
         };
-        self.food = Some(at);
-        vec![eaten, Event::SpawnFood { at }]
+        self.food = Some(spot);
+        events.push(Event::SpawnFood { at: spot });
+        events
     }
 
     fn die(&mut self, reason: DeathReason) -> Vec<Event> {
+        let mut events = Vec::new();
         self.status = Status::Lost;
         self.death_reason = Some(reason);
-        vec![Event::Die { reason }]
+        events.push(Event::Die { reason });
+        events
     }
 }

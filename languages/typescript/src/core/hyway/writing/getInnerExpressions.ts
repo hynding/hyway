@@ -1,0 +1,34 @@
+import type { HywayExpression } from "../HywayExpression.js";
+import type { ExpressionHandlers } from "./ExpressionHandlers.js";
+import { getHandledExpression } from "./getHandledExpression.js";
+
+type Inner = readonly HywayExpression[];
+
+const getSides = (expression: { left: HywayExpression; right: HywayExpression }): Inner => [
+  expression.left,
+  expression.right,
+];
+
+const INNER: ExpressionHandlers<Inner> = {
+  name: () => [],
+  number: () => [],
+  none: () => [],
+  is: getSides,
+  math: getSides,
+  pick: getSides,
+  or: (expression) => expression.terms,
+  call: (expression) => expression.inputs,
+  choose: (expression) => [expression.condition, expression.chosen, expression.otherwise],
+  has: (expression) => [expression.list, expression.item],
+  without: (expression) => [expression.list],
+  followed: (expression) => [expression.first, expression.rest],
+  negate: (expression) => [expression.value],
+  range: (expression) => [expression.from, expression.to],
+  each: (expression) => [expression.list, expression.value],
+  make: (expression) => expression.pairs.map((pair) => pair.value),
+};
+
+/** The expressions that stand directly inside `expression`; none for a name, a number or an empty list. */
+export function getInnerExpressions(expression: HywayExpression): Inner {
+  return getHandledExpression(expression, INNER);
+}

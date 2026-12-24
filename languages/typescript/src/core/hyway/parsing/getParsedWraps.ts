@@ -6,12 +6,13 @@ type Wraps = Map<string, HywayExport>;
 const REACHED = /^In (\w+), (\S+) from (\S+)$/;
 const EQUAL_BY = /^In (\w+), equal by (\S+) from \S+$/;
 const CALLED_AS = /^called as (.+)$/;
+const PROVIDING = /^providing (.+)$/;
 
 /** Reads `In language, export from module`; the language it names, or null for another line. */
 const readExport = (wraps: Wraps, line: string): string | null => {
   const [language = "", name = "", module = ""] = getCaptures(REACHED, line) ?? [];
   if (language === "") return null;
-  wraps.set(language, { name, module, calledAs: null, equalBy: null });
+  wraps.set(language, { name, module, calledAs: null, provides: null, equalBy: null });
   return language;
 };
 
@@ -22,16 +23,19 @@ const readEquality = (wraps: Wraps, line: string): void => {
   if (wrapped !== undefined) wraps.set(language, { ...wrapped, equalBy });
 };
 
-/** Reads `called as code` onto the export of the language named last. */
+/** Reads `called as code` and `providing type` onto the export of the language named last. */
 const readCall = (wraps: Wraps, language: string, line: string): void => {
   const [calledAs = ""] = getCaptures(CALLED_AS, line) ?? [];
+  const [provides = ""] = getCaptures(PROVIDING, line) ?? [];
   const wrapped = wraps.get(language);
-  if (calledAs !== "" && wrapped !== undefined) wraps.set(language, { ...wrapped, calledAs });
+  if (wrapped === undefined) return;
+  if (calledAs !== "") wraps.set(language, { ...wrapped, calledAs });
+  if (provides !== "") wraps.set(language, { ...wrapped, provides });
 };
 
 /**
- * Reads the lines under `Wraps`: one export per language, with its `called as` and
- * `equal by` lines if any. The other lines (`because`, `written as`) say nothing a call needs.
+ * Reads the lines under `Wraps`: one export per language, with its `called as`, `providing`
+ * and `equal by` lines if any. The other lines (`because`, `written as`) say nothing a call needs.
  */
 export function getParsedWraps(lines: readonly string[]): Record<string, HywayExport> {
   const wraps: Wraps = new Map();

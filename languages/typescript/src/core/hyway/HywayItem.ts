@@ -4,7 +4,9 @@ import type { HywaySentence } from "./HywaySentence.js";
 
 /**
  * One item of a hyway file: a heading with a kind, and what its blocks say. `kind` is the
- * kind's symbol (`#`, `%`, `?`, `@`, `|`, `*`, `$`, `!`); `wraps` is keyed by language.
+ * kind's symbol (`#`, `%`, `?`, `@`, `|`, `*`, `$`, `!`); `wraps` is keyed by language, and so
+ * is `native`: the item as one language writes it by hand, line by line, where it has a
+ * native block.
  */
 export interface HywayItem {
   readonly phrase: string;
@@ -16,4 +18,5 @@ export interface HywayItem {
   readonly sentences: readonly HywaySentence[];
   readonly fields: readonly HywayField[];
   readonly wraps: Readonly<Record<string, HywayExport>>;
+  readonly native: Readonly<Record<string, readonly string[]>>;
 }

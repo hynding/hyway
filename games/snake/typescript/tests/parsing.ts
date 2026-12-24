@@ -1,6 +1,7 @@
 import type { DataTable } from "@cucumber/cucumber";
 import { getRequiredItems } from "hyway/core";
 import type { Direction } from "hyway/core";
+import { DEFAULT_OPTIONS } from "../src/index.ts";
 import type { DeathReason, GameEvent, Options, Point } from "../src/index.ts";
 
 const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>>> = {
@@ -12,14 +13,14 @@ const OPTION_PARSERS: Partial<Record<string, (value: string) => Partial<Options>
   "input buffer": (value) => ({ inputBuffer: Number(value) }),
 };
 
-/** Reads a two-column table of canonical option names and values. */
+/** Reads a two-column table of canonical option names and values; the rest keep their defaults. */
 export function parseOptions(table: DataTable): Options {
   return table.raw().reduce<Options>((options, row) => {
     const [name, value] = getRequiredItems(row, 0, 2);
     const parse = OPTION_PARSERS[name];
     if (parse === undefined) throw new Error(`unknown snake option "${name}"`);
     return { ...options, ...parse(value) };
-  }, {});
+  }, DEFAULT_OPTIONS);
 }
 
 /** Reads points written as "x,y x,y". */

@@ -3,16 +3,20 @@ import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js"
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
+import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getFound } from "./getFound.js";
+import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
-type Comparison = Extract<HywayExpression, { kind: "is" }>;
+type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
+type Comparison = Of<"is">;
 /** The code and the type of each side of a comparison. */
 type Side = "left" | "leftType" | "right" | "rightType";
 
@@ -32,15 +36,22 @@ const EMPTY = "empty";
 const SLICES = { first: "1", last: "0, -1" };
 /** The name a search gives each item of the list it looks through. */
 const EACH = "each";
+/** The `Math` functions that take the lesser and the greater of two numbers. */
+const PICKS = { smaller: "min", larger: "max" };
 
-/** Writes hyway expressions as TypeScript, reading the state through the variable `stateName`. */
+/**
+ * Writes hyway expressions as TypeScript, reading the state through the variable `stateName`
+ * and the options through `optionsPath`.
+ */
 export class TypeScriptExpressions {
   private readonly scope: HywayScope;
   private readonly stateName: string;
+  private readonly optionsPath: string;
 
-  constructor(scope: HywayScope, stateName: string) {
+  constructor(scope: HywayScope, stateName: string, optionsPath: string) {
     this.scope = scope;
     this.stateName = stateName;
+    this.optionsPath = optionsPath;
   }
 
   getTypeName(type: string): string {
@@ -59,33 +70,86 @@ export class TypeScriptExpressions {
     const reference = getFound(findReference(this.scope, name), `the name "${name}"`);
     if (reference.owner === "local") return toCamelCase(getLocalWords(name, reference.type));
     if (reference.owner === "input") return toCamelCase(name);
-    const owner = reference.owner === "state" ? "" : "options.";
-    return `${this.stateName}.${owner}${toCamelCase(name)}`;
+    const owner = reference.owner === "state" ? this.stateName : this.optionsPath;
+    return `${owner}.${toCamelCase(name)}`;
   }
 
   /** A value where a `type` is expected: one of the type's choice words, or any expression. */
   getValue(expression: HywayExpression, type: string): string {
     const word = findChoiceWord(this.scope, expression, typeNames.getPresent(type));
     if (word !== null) return `"${toCamelCase(word.name)}"`;
-    switch (expression.kind) {
-      case "name":
-        return this.getNamed(expression.name);
-      case "call":
-        return this.getCall(expression.phrase, expression.inputs);
-      case "choose": {
-        const condition = this.getCondition(expression.condition, "when");
+    return getHandledExpression(expression, this.getHandlers(type));
+  }
+
+  private getHandlers(type: string): ExpressionHandlers<string> {
+    const getCondition = (expression: HywayExpression): string =>
+      this.getCondition(expression, "when");
+    return {
+      name: (expression) => this.getNamed(expression.name),
+      number: (expression) => expression.text,
+      call: (expression) => this.getCall(expression.phrase, expression.inputs),
+      choose: (expression) => {
         const chosen = this.getValue(expression.chosen, type);
-        return `${condition} ? ${chosen} : ${this.getValue(expression.otherwise, type)}`;
-      }
-      case "without":
-        return `${this.getValue(expression.list, "")}.slice(${SLICES[expression.end]})`;
-      case "followed":
-        return `[${this.getValue(expression.first, "")}, ...${this.getValue(expression.rest, "")}]`;
-      case "is":
-      case "or":
-      case "has":
-        return this.getCondition(expression, "when");
+        const otherwise = this.getValue(expression.otherwise, type);
+        return `${getCondition(expression.condition)} ? ${chosen} : ${otherwise}`;
+      },
+      without: (expression) =>
+        `${this.getValue(expression.list, "")}.slice(${SLICES[expression.end]})`,
+      followed: (expression) =>
+        `[${this.getValue(expression.first, "")}, ...${this.getValue(expression.rest, "")}]`,
+      is: getCondition,
+      or: getCondition,
+      has: getCondition,
+      math: (expression) => this.getMath(expression),
+      negate: (expression) => `-${this.getValue(expression.value, "")}`,
+      pick: (expression) => {
+        const sides = `${this.getValue(expression.left, "")}, ${this.getValue(expression.right, "")}`;
+        return `Math.${PICKS[expression.end]}(${sides})`;
+      },
+      range: () => {
+        throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
+      },
+      each: (expression) => this.getEach(expression),
+      make: (expression) => this.getMade(expression),
+      none: () => "[]",
+    };
+  }
+
+  private getMath(expression: Of<"math">): string {
+    const left = this.getValue(expression.left, "");
+    const right = this.getValue(expression.right, "");
+    if (expression.operator === "divided down by") return `Math.floor(${left} / ${right})`;
+    return `${left} ${expression.operator === "modulo" ? "%" : expression.operator} ${right}`;
+  }
+
+  /**
+   * A list made from another with `map`, or from the whole numbers below a count with
+   * `Array.from`. The item's name holds its type while the value is written.
+   */
+  private getEach(expression: Of<"each">): string {
+    const { name, list, value } = expression;
+    const itemType = typeNames.getItem(getTypeOf(this.scope, list));
+    this.scope.locals.set(name, itemType);
+    const item = this.getPath(name);
+    const made = this.getValue(value, "");
+    this.scope.locals.delete(name);
+    const body = value.kind === "make" ? `(${made})` : made;
+    if (list.kind !== "range") return `${this.getValue(list, "")}.map((${item}) => ${body})`;
+    if (list.from.kind !== "number" || list.from.text !== "0") {
+      throw new RangeError('hyway cannot write "up to" yet, but from 0');
     }
+    return `Array.from({ length: ${this.getValue(list.to, "")} }, (_, ${item}) => ${body})`;
+  }
+
+  /** A new value of a type: an object with a key for each pair. */
+  private getMade(expression: Of<"make">): string {
+    const pairs = expression.pairs.map((pair) => {
+      const fieldType = findFieldType(this.scope, expression.type, pair.name) ?? "";
+      const key = toCamelCase(pair.name);
+      const value = this.getValue(pair.value, fieldType);
+      return key === value ? key : `${key}: ${value}`;
+    });
+    return `{ ${pairs.join(", ")} }`;
   }
 
   /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
@@ -117,15 +181,20 @@ export class TypeScriptExpressions {
     return isItem ? this.getCall(name, []) : this.getPath(name);
   }
 
+  /** `first of list`, `last of list` and a field of a value; null for any other call. */
+  private findMember(phrase: string, inputs: readonly HywayExpression[]): string | null {
+    const [owner, ...others] = inputs;
+    if (owner === undefined || others.length > 0) return null;
+    const value = this.getValue(owner, "");
+    if (phrase === "first") return `getRequiredItem(${value}, 0)`;
+    if (phrase === "last") return `getRequiredItem(${value}, ${value}.length - 1)`;
+    const fieldType = findFieldType(this.scope, getTypeOf(this.scope, owner), phrase);
+    return fieldType === null ? null : `${value}.${toCamelCase(phrase)}`;
+  }
+
   private getCall(phrase: string, inputs: readonly HywayExpression[]): string {
-    const [list] = inputs;
-    if (phrase === "first" && list !== undefined) {
-      return `getRequiredItem(${this.getValue(list, "")}, 0)`;
-    }
-    if (phrase === "last" && list !== undefined) {
-      const items = this.getValue(list, "");
-      return `getRequiredItem(${items}, ${items}.length - 1)`;
-    }
+    const member = this.findMember(phrase, inputs);
+    if (member !== null) return member;
     const item = this.scope.items.get(phrase);
     const values = this.getInputs(phrase, inputs);
     if (item !== undefined && item.sentences.length > 0) {

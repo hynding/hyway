@@ -12,7 +12,7 @@ fn the_options(world: &mut SnakeWorld, step: &Step) {
 
 #[given(expr = "a new game with seed {int}")]
 fn new_game(world: &mut SnakeWorld, seed: u64) {
-    world.state = Some(GameState::new(&mut SeededRng::new(seed), world.options).0);
+    world.state = Some(GameState::new(world.options, &mut SeededRng::new(seed)).0);
 }
 
 #[given("the game has started")]
