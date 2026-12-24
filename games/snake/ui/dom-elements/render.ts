@@ -1,5 +1,7 @@
 import { ASSETS, HEAD_ROTATION, assetUrl, cellAsset } from "../assets.ts";
-import type { BoardRenderer, Point, Snapshot } from "../engine.ts";
+import type { Point } from "../../typescript/src/index.ts";
+import type { Snapshot } from "../engine.ts";
+import type { BoardRenderer } from "../renderer.ts";
 
 /** An <img> sized and placed on one cell by CSS (`--x`, `--y`). */
 function cellImage(url: string, at: Point): HTMLImageElement {

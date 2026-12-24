@@ -1,6 +1,8 @@
 import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { ASSETS, HEAD_ROTATION, assetUrl, cellAsset } from "../assets.ts";
-import type { BoardRenderer, Point, Snapshot } from "../engine.ts";
+import type { Point } from "../../typescript/src/index.ts";
+import type { Snapshot } from "../engine.ts";
+import type { BoardRenderer } from "../renderer.ts";
 
 const CELL_PX = 32;
 const HALF_CELL = 0.5;

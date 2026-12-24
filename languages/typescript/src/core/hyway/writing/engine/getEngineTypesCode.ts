@@ -1,0 +1,55 @@
+import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
+import type { HywayGame } from "../HywayGame.js";
+import { getTypeScriptDocLines } from "../getTypeScriptDocLines.js";
+import { getGameScope } from "../steps/getGameScope.js";
+import { getGameTypeNames } from "../steps/getGameTypeNames.js";
+import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
+import { getEnginePlan } from "./getEnginePlan.js";
+import type { HywayDone } from "./HywayDone.js";
+
+type GetTypeName = (phrase: string) => string;
+
+const STATE = "state";
+const GAME_MODULE = "../typescript/src/index.ts";
+
+/** One method of the engine, under the description of the transition it does. */
+const getDoneLines = (done: HywayDone, getTypeName: GetTypeName): string[] => {
+  const taken = done.inputs
+    .filter((input) => input.kind === "choice")
+    .map((input) => `${toCamelCase(input.name)}: ${getTypeName(input.type)}`);
+  return [
+    ...(done.isStarting ? [] : getTypeScriptDocLines(done.item.description, "")),
+    `${toCamelCase(done.name)}(${taken.join(", ")}): ${done.isAnswering ? "boolean" : "void"};`,
+  ];
+};
+
+/**
+ * What a game's renderers and engines share, from its `## Engine`: the snapshot a renderer
+ * reads, with each value in the game's own type, and the engine it drives.
+ */
+export function getEngineTypesCode(game: HywayGame): string {
+  const plan = getEnginePlan(game);
+  const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
+  const getTypeName: GetTypeName = (phrase) => expressions.getTypeName(phrase);
+  const snapshot = [
+    "/** What a renderer reads from a game, whichever language runs it. */",
+    "export interface Snapshot {",
+    ...plan.shows.flatMap((shown) => [
+      ...getTypeScriptDocLines(shown.about === "" ? [] : [shown.about], ""),
+      `${toCamelCase(shown.name)}: ${getTypeName(shown.type)};`,
+    ]),
+    "}",
+  ];
+  const engine = [
+    "/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */",
+    "export interface Engine {",
+    "snapshot(): Snapshot;",
+    ...plan.does.flatMap((done) => getDoneLines(done, getTypeName)),
+    "}",
+  ];
+  const code = [snapshot, engine].map((lines) => lines.join("\n"));
+  const types = getGameTypeNames(game, code.join("\n"), getTypeName);
+  const imports =
+    types.length === 0 ? [] : [`import type { ${types.join(", ")} } from "${GAME_MODULE}";`];
+  return [...imports, ...code].join("\n\n").concat("\n");
+}

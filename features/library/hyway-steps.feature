@@ -17,6 +17,34 @@ Feature: The hyway language's steps
                 | steps   | rust       | games/snake/rust/tests/cucumber/steps/game.rs  |
                 | parsing | rust       | games/snake/rust/tests/cucumber/parsing.rs     |
                 | world   | rust       | games/snake/rust/tests/cucumber/world.rs       |
+                | runner  | typescript | games/snake/typescript/cucumber.yaml           |
+                | runner  | rust       | games/snake/rust/tests/cucumber/main.rs        |
+
+        Scenario Outline: a runner in <language> reads the features folder named after the game's title
+            Given the hyway game:
+                """
+                # Ice pond
+
+                ## options (*)
+
+                    size: { type: count, default: 3 }
+
+                ## pond state ($)
+
+                    options
+                """
+            When I write the game's runner in <language>
+            Then the written text should hold:
+                """
+                <line>
+                """
+
+            Examples:
+                | language   | line                                                                                     |
+                | typescript | - "../../../features/games/ice-pond/**/*.feature"                                        |
+                | rust       | const FEATURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../features/games/ice-pond"); |
+                | rust       | IcePondWorld::cucumber()                                                                 |
+                | rust       | mod game;                                                                                |
 
     Rule: Each step is written in each language's own way
 
