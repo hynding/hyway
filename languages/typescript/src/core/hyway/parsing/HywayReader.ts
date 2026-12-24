@@ -99,6 +99,7 @@ export class HywayReader {
       description: [],
       inputs: [],
       provides: null,
+      providedAs: {},
       sentences: [],
       fields: [],
       wraps: {},

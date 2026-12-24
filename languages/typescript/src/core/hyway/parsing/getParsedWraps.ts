@@ -7,12 +7,13 @@ const REACHED = /^In (\w+), (\S+) from (\S+)$/;
 const EQUAL_BY = /^In (\w+), equal by (\S+) from \S+$/;
 const CALLED_AS = /^called as (.+)$/;
 const PROVIDING = /^providing (.+)$/;
+const TAKING = /^taking _([^_]+)_ as (.+)$/;
 
 /** Reads `In language, export from module`; the language it names, or null for another line. */
 const readExport = (wraps: Wraps, line: string): string | null => {
   const [language = "", name = "", module = ""] = getCaptures(REACHED, line) ?? [];
   if (language === "") return null;
-  wraps.set(language, { name, module, calledAs: null, provides: null, equalBy: null });
+  wraps.set(language, { name, module, calledAs: null, provides: null, taking: {}, equalBy: null });
   return language;
 };
 
@@ -33,9 +34,17 @@ const readCall = (wraps: Wraps, language: string, line: string): void => {
   if (provides !== "") wraps.set(language, { ...wrapped, provides });
 };
 
+/** Reads `taking _input_ as type` onto the export of the language named last. */
+const readTaking = (wraps: Wraps, language: string, line: string): void => {
+  const [input = "", type = ""] = getCaptures(TAKING, line) ?? [];
+  const wrapped = wraps.get(language);
+  if (input === "" || wrapped === undefined) return;
+  wraps.set(language, { ...wrapped, taking: { ...wrapped.taking, [input]: type } });
+};
+
 /**
- * Reads the lines under `Wraps`: one export per language, with its `called as`, `providing`
- * and `equal by` lines if any. The other lines (`because`, `written as`) say nothing a call needs.
+ * Reads the lines under `Wraps`: one export per language, with its `called as`, `providing`,
+ * `taking` and `equal by` lines if any. The other lines (`because`, `written as`) say nothing a call needs.
  */
 export function getParsedWraps(lines: readonly string[]): Record<string, HywayExport> {
   const wraps: Wraps = new Map();
@@ -44,6 +53,7 @@ export function getParsedWraps(lines: readonly string[]): Record<string, HywayEx
     latest = readExport(wraps, line) ?? latest;
     readEquality(wraps, line);
     readCall(wraps, latest, line);
+    readTaking(wraps, latest, line);
   }
   return Object.fromEntries(wraps);
 }

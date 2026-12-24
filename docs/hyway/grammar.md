@@ -158,6 +158,13 @@ Providing:
     events: list of event
 ```
 
+A language that keeps the output in a type of its own says so on a line indented beneath, as a field says it with a language key:
+
+```text
+Providing *count*
+    In rust, written as u32
+```
+
 A predicate has no `Providing`; it provides a `yes or no`. A function or transition that answers a question says `Providing yes or no`, with no stars: the words are the values it gives (`give yes`, `give no`). A transition changes the state and provides the events it emitted; it has a `Providing` only when it also answers a question, as `set direction` says whether the turn was accepted.
 
 ### But refuses
@@ -234,6 +241,7 @@ Wraps
 | `called as <code>` | How to write the use, when it is not `export(inputs in order)`. Inputs appear as `_name_` |
 | `written as <type>` | Under an export line: how the type is written where it is used (`&mut impl Rng`) |
 | `providing <type>` | What the export really returns, in that language's words, when it differs from what `Providing` maps to |
+| `taking _input_ as <type>` | The type the export takes an input as, when it differs from what the input's type maps to (`taking _width_ as i32`). A caller's number is turned into it (see Number types in Rust) |
 | `changing _input_` | For an export that changes an input in place |
 | `because <reason>` | Required with any line above, or with a name that breaks the language's naming rule |
 
@@ -433,7 +441,19 @@ Rust turns the deque in place, which the logic cannot say.
     }
 ```
 
-The code runs to the end of its block, blank lines and all, or to the next language's name in bold. The item keeps its `Then`: the other languages are written from it, and it says what the native code must do. Snake's `tick interval ms` and `empty cells` are native in Rust (see open point 1).
+The code runs to the end of its block, blank lines and all, or to the next language's name in bold. The item keeps its `Then`: the other languages are written from it, and it says what the native code must do. Snake has none: its last two, `tick interval ms` and `empty cells` in Rust, are written from their `Then` now that numbers are turned from one Rust type into another (see Number types in Rust).
+
+### Number types in Rust
+
+hyway has three kinds of number (`count`, `integer`, `number`) and Rust has many types for them. Nothing in the logic says how one becomes another: the writer works it out from where each number is kept and where it is put.
+
+- **Where a number is kept.** A field, an option or a type's field is kept in the type its `rust:` key gives (`score: { type: count, rust: u32 }`), and otherwise in the one the map gives its hyway type (`usize`, `i64`, `f64`). An item provides the type under its `Providing` (`In rust, written as u32`) or the map's. A name a sentence introduces has the type of its value, and the name of an `each` the type of the list's items. A number written in digits takes whatever type is wanted.
+- **Where a number is put.** An input of a call wants the type the called item's input maps to, or the one its wrapping says with `taking`. A `give` wants what the item provides, `set` and `add` what the field is kept in, and a pair of a new value what that field is kept in. The values of an `each` handed to a call want the type of that input's items.
+- **How it is turned.** Where the two differ, the number is turned with `from` when every value fits (`i64::from(self.food_eaten)` for a `u32`) and with `try_from` when one might not (`usize::try_from(n).expect("the number fits in a usize")`). A number that does not fit panics; it is never cut short, and no `as` is written. The method's doc comment gains a `# Panics` section when it holds a `try_from`.
+- **Sums and products.** Sides of one type are worked out in it and turned as a whole (`usize::try_from(part.y * self.options.width + part.x)`). Sides of different types are each turned into the wanted type first (`i32::try_from(index).expect(...) % self.options.width`), or into the left side's when no type is wanted. A negated number is turned before it is negated (`-i64::from(self.options.speedup_ms)`).
+- **Lists.** A list whose items are of another type than the export takes is made anew, item by item (`occupied.iter().map(|&item| usize::try_from(item).expect(...)).collect::<Vec<_>>()`).
+
+Whole numbers only: a whole number wanted as an `f64`, or the other way, fails by name (`hyway cannot turn i32 into f64 in rust yet`). Numbers that are compared (`is`) or handed to an `emit` are not turned yet.
 
 ## Steps
 
@@ -542,17 +562,17 @@ Every function and method of snake is written from its hyway files, as a test of
 - from `eating.hyway`: `tickIntervalMs` / `tick_interval_ms`, `emptyCells` / `empty_cells`, `placeFood` / `place_food` and `eat`;
 - from `collisions.hyway`: `die`;
 
-each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`. Two of the Rust methods, `tick_interval_ms` and `empty_cells`, are native blocks: hand-written Rust kept in the hyway file (see open point 1).
+each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`. None of them is a native block: all of snake's logic is written from its `Then` lines in both languages.
 
 `features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. Not written yet: the types, the options' defaults and the imports at the top of each file, the step definitions, and the engine adapters. There is no Rust twin of the writer yet.
 
-**What is read.** Fields, choice words, events, `Where`, `Providing`, `Wraps` (with `called as`, `providing` and `equal by`), layout names and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `or`, `has`, a call with `of`, a field with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `and`, `not`, `is not`, the other comparisons, `those`, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
+**What is read.** Fields, choice words, events, `Where`, `Providing` with its `In <language>, written as` lines, `Wraps` (with `called as`, `providing`, `taking` and `equal by`), layout names and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `or`, `has`, a call with `of`, a field with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `and`, `not`, `is not`, the other comparisons, `those`, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 
 **How each kind of item is written.**
 
-- **A function (`%`) or predicate (`?`)** reads the state: a TypeScript function of the state named `get...` or `is...`, a Rust `&self` method. A `give` under a guard returns early and the last `give` is the result.
+- **A function (`%`) or predicate (`?`)** reads the state: a TypeScript function of the state named `get...` or `is...`, a Rust `&self` method, marked `#[must_use]` when it is public. A `give` under a guard returns early and the last `give` is the result.
 - **A transition whose changes all come at its end** (guards that leave, then changes that do not read or repeat one another) is one next state built once in TypeScript: `return { ...state, a, b };`, with `return state;` under each guard. This is how `setDirection` and `takeQueuedDirection` are written.
 - **Any other transition is written step by step.** TypeScript keeps the state in a variable named for it (`let game = state;` for `game state`), and each change replaces it (`game = { ...game, status: "paused" };`), so a later sentence reads what an earlier one changed, exactly as in Rust, where each change is made to `self` in place. The parameter is never changed and the function stays pure.
 - **A transition that reports events** (it has an `emit`, or does an item that has) collects them in `events` and returns them with the state in TypeScript (`{ state: game, events }`, typed by the layout name `result`) and alone in Rust (`Vec<Event>`). `do` of such an item hands its events on (`events.push(...dieResult.events)`, `events.extend(self.die(...))`).
@@ -567,9 +587,9 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 - **A wrapping's `called as`** is filled in by input name, which is how Rust's `&self.input_queue` is written. One of the game's own items is called with the state (`getNextHead(game)`, `self.next_head()`).
 - **Nothing.** `x is nothing` is `x === null` / `x.is_none()`. A value put where nothing is allowed is wrapped for Rust (`Some(reason)`). When only one side of `is` may be nothing, TypeScript checks it first (`game.food !== null && isSameGridPoint(next, game.food)`) and Rust wraps the other (`self.food == Some(next)`).
 - **A `when name is nothing` block that always leaves**, or `stop when name is nothing`, proves the name is there afterwards. TypeScript narrows by itself; Rust writes `let Some(next) = next else { ... };`.
-- **Numbers.** `+`, `-`, `*` and `/` are themselves. `divided down by` is `Math.floor(a / b)` and `modulo` is `%` in TypeScript. In Rust both are `/` and `%`, which round toward zero, so they are written for two counts only and refused by name for an integer. `smaller of a and b` is `Math.min(a, b)` / `a.min(b)`.
+- **Numbers.** `+`, `-`, `*` and `/` are themselves. `divided down by` is `Math.floor(a / b)` and `modulo` is `%` in TypeScript. In Rust both are `/` and `%`, which round toward zero, so they are written for two counts only and refused by name for an integer. `smaller of a and b` is `Math.min(a, b)` / `a.min(b)`. Rust turns a number into the type it is wanted in wherever it is kept in another (see Number types in Rust).
 - **A field of a value** (`x of part`) is `part.x` in both. `a grid point with x -> 1, y -> row` is `{ x: 1, y: row }` / `Point { x: 1, y: row }`, and `no directions` is `[]` / `Vec::new()` (`VecDeque::new()` for a field kept as a deque).
-- **`each _name_ in list as value`** is `list.map((name) => value)` in TypeScript. Over `0 up to count` it is `Array.from({ length: count }, (_, name) => value)` / `(0..count).map(|name| value).collect()`. Rust writes `each` over a run only, and TypeScript a run from 0 only; `up to` by itself is not written yet.
+- **`each _name_ in list as value`** is `list.map((name) => value)` in TypeScript and `list.iter().copied().map(|name| value).collect()` in Rust. Over `0 up to count` it is `Array.from({ length: count }, (_, name) => value)` / `(0..count).map(|name| value).collect()`. In Rust a name it is kept under says what it is collected into (`let occupied: Vec<_> = ...`), and as an input of a call it is `.collect::<Vec<_>>()`. TypeScript writes a run from 0 only; `up to` by itself is not written yet.
 - **An export that lends its result** (a wrapping whose Rust line says `providing Option<&<item>>`) is given `.copied()`, as `random_item(&self.empty_cells(), random).copied()`.
 - **Equality** is `===` / `==`, or the export a type wrapping names with `equal by` (TypeScript's `isSameGridPoint`); `list has item` is `includes` or `some((each) => equal)` in TypeScript and `contains(&item)` in Rust.
 - **Lists.** `first of` and `last of` are `getRequiredItem(list, 0)` and an index in Rust. `without its last` is `slice(0, -1)` / `iter().take(len - 1).copied().collect()`, and `item followed by list` is `[item, ...list]` / `std::iter::once(item).chain(list).collect()`. Setting a field to itself `without its first` is `pop_front()` on a Rust deque. A list of the state that is kept is cloned in Rust.
@@ -587,12 +607,13 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 - TypeScript's `Options` has every field, as Rust's struct has, and the defaults are the exported `DEFAULT_OPTIONS` (Rust's `Options::default()`): a caller spreads them under the options it changes. `newGame` no longer fills in defaults or takes a default random.
 - TypeScript's state no longer copies `width`, `height` and `wrap` out of the options; everything reads `state.options`, as Rust does.
 - `eat` and `die` collect their events step by step in both languages, and the random input is `random` everywhere (it was `rng` in places).
+- Rust's `tick_interval_ms` and `empty_cells` turn their numbers with `from` and `try_from` in place of `as` casts under a Clippy exception, and `empty_cells` collects the occupied indices into a list before it hands them on, as its `let` says.
 
 ## Open points from the snake pilot
 
 Writing snake by hand showed what version 1 does not settle. Each needs an answer before the emitters are built.
 
-1. **Numeric width in Rust.** Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter. The `expect` message has no source in the hyway file yet. Until this is settled the two items that need a conversion, `tick interval ms` and `empty cells`, are native blocks in Rust; they are the only hand-written logic left in snake.
+1. **Numeric width in Rust.** Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter. Tried one way and written out (see Number types in Rust): the writer turns a number wherever the type it is kept in differs from the type it is put into, with `from` or `try_from(...).expect("the number fits in a u32")`, and two new lines say the types the fields do not (`taking _width_ as i32` in a wrapping, `In rust, written as u32` under `Providing`). `tick interval ms` and `empty cells` are written this way, so snake has no native block left. Still open: every `expect` has the same message, where hand-written code would say why the number fits (`the ramp stays between two u32 intervals`); a `try_from` is written even where the author knows it cannot fail; and whole numbers and `f64` are not turned into one another.
 2. **Borrowing and copying.** `random_item` returns `Option<&T>` in Rust and snake calls `.copied()`. The wrapping states that with `providing`. The rule so far: an export whose `providing` is `Option<&...>` is given `.copied()` wherever it is called. A caller that only looks at the item would not need the copy; none exists yet.
 3. **Collections.** Rust's snake and input queue are `VecDeque`; `list of` maps to `Vec`. The pilot overrides the type per field. `followed by`, `without its last` and `first of` could then be written as `push_front`, `pop_back` and `front` for that field. The movement slice writes them as values instead (see "What is written out so far"), which copies the list; only a field set to itself `without its first` or `last` is a `pop`.
 4. **Private helpers differ between the languages.** Settled for movement: Rust now has `take_queued_direction` and `next_head` as TypeScript had, and its `eat` reads the head as TypeScript's does. One source can only write one shape, so each topic's helpers must be brought to the same set first (see the plan, "What exactly the same code means").

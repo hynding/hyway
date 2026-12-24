@@ -11,6 +11,8 @@ import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isOneRustTerm } from "./isOneRustTerm.js";
+import { RustNumbers } from "./RustNumbers.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
@@ -40,6 +42,8 @@ const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
  * (`self` in a method) and the options through `optionsPath`.
  */
 export class RustExpressions {
+  /** The Rust number type of each value, which a writer adds the names it introduces to. */
+  readonly numbers: RustNumbers;
   private readonly scope: HywayScope;
   private readonly stateName: string;
   private readonly ownerPaths: Readonly<Record<"local" | "input" | "state" | "options", string>>;
@@ -47,6 +51,7 @@ export class RustExpressions {
 
   constructor(scope: HywayScope, stateName: string, optionsPath: string) {
     this.scope = scope;
+    this.numbers = new RustNumbers(scope);
     this.stateName = stateName;
     this.ownerPaths = { local: "", input: "", state: `${stateName}.`, options: `${optionsPath}.` };
     this.handlers = this.getHandlers();
@@ -88,47 +93,67 @@ export class RustExpressions {
       call: (expression) => this.getCall(expression.phrase, expression.inputs),
       choose: (expression) => {
         const whole = getTypeOf(this.scope, expression);
-        const chosen = this.getGiven(expression.chosen, whole);
-        const otherwise = this.getGiven(expression.otherwise, whole);
+        const chosen = this.getGiven(expression.chosen, whole, "");
+        const otherwise = this.getGiven(expression.otherwise, whole, "");
         return `if ${getCondition(expression.condition)} { ${chosen} } else { ${otherwise} }`;
       },
       without: (expression) => this.getShortened(expression.list, expression.end),
       followed: (expression) => {
-        const rest = this.getGiven(expression.rest, "");
+        const rest = this.getGiven(expression.rest, "", "");
         return `std::iter::once(${this.getValue(expression.first, "")}).chain(${rest}).collect()`;
       },
       is: getCondition,
       or: getCondition,
       has: getCondition,
-      math: (expression) => this.getMath(expression),
+      math: (expression) => this.getMath(expression, this.numbers.getNatural(expression)),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
-      pick: (expression) => {
-        const left = this.getGrouped(expression.left);
-        return `${left}.${PICKS[expression.end]}(${this.getValue(expression.right, "")})`;
-      },
+      pick: (expression) => this.getPick(expression, this.numbers.getNatural(expression)),
       range: () => {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
-      each: (expression) => this.getEach(expression),
+      each: (expression) => `${this.getEach(expression, "")}.collect()`,
       make: (expression) => this.getMade(expression),
       none: () => "Vec::new()",
     };
   }
 
-  /** A value a method is called on: in parentheses unless it is one name or number. */
-  private getGrouped(expression: HywayExpression): string {
-    const value = this.getValue(expression, "");
-    return expression.kind === "name" || expression.kind === "number" ? value : `(${value})`;
+  /**
+   * A value where the Rust number type `wanted` is expected: turned into it where its own
+   * type is another. Sides of different types and a negated number are turned side by side
+   * (into the left side's type when none is wanted), and sides of one type as a whole. A
+   * number that does not fit panics; it is never cut short. "" wants no type.
+   */
+  getFitted(expression: HywayExpression, type: string, wanted: string): string {
+    const natural = this.numbers.getNatural(expression);
+    const target = wanted === "" ? natural : wanted;
+    if (natural === "") return this.getValue(expression, type);
+    if (expression.kind === "negate") return `-${this.getFitted(expression.value, type, target)}`;
+    const isMixed = this.numbers.isMixed(expression);
+    if (isMixed && expression.kind === "math") return this.getMath(expression, target);
+    if (isMixed && expression.kind === "pick") return this.getPick(expression, target);
+    return this.numbers.getConverted(this.getValue(expression, type), natural, target);
+  }
+
+  /** The side of a sum, product or pick as a `target`; sides of one type stay in it. */
+  private getSide(whole: Of<"math" | "pick">, side: HywayExpression, target: string): string {
+    return this.getFitted(side, "", this.numbers.isMixed(whole) ? target : "");
+  }
+
+  /** The lesser or greater of two numbers, as a method of the left one. */
+  private getPick(expression: Of<"pick">, target: string): string {
+    const left = this.getSide(expression, expression.left, target);
+    const right = this.getSide(expression, expression.right, target);
+    return `${isOneRustTerm(left) ? left : `(${left})`}.${PICKS[expression.end]}(${right})`;
   }
 
   /**
    * Two numbers worked into one. Rust's `/` and `%` round toward zero, which is rounding down
    * only where nothing is below zero, so only counts are divided down or taken modulo so far.
    */
-  private getMath(expression: Of<"math">): string {
+  private getMath(expression: Of<"math">, target: string): string {
     const { operator } = expression;
-    const left = this.getValue(expression.left, "");
-    const right = this.getValue(expression.right, "");
+    const left = this.getSide(expression, expression.left, target);
+    const right = this.getSide(expression, expression.right, target);
     if (operator !== "divided down by" && operator !== "modulo") {
       return `${left} ${operator} ${right}`;
     }
@@ -138,43 +163,50 @@ export class RustExpressions {
     return `${left} ${operator === "modulo" ? "%" : "/"} ${right}`;
   }
 
-  /** A list with one value per whole number of a run; the number's name holds its type meanwhile. */
-  private getEach(expression: Of<"each">): string {
+  /**
+   * One value per item of a list or whole number of a run, as an iterator whose items are
+   * `wanted`; the item's name holds its type meanwhile.
+   */
+  getEach(expression: Of<"each">, wanted: string): string {
     const { name, list, value } = expression;
-    if (list.kind !== "range") {
-      throw new RangeError('hyway cannot write "each" in rust yet, but over "up to"');
-    }
     this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
+    this.numbers.locals.set(name, this.numbers.getItemType(list));
     const item = this.getPath(name);
-    const made = this.getValue(value, "");
+    const made = this.getFitted(value, "", wanted);
     this.scope.locals.delete(name);
-    const run = `${this.getValue(list.from, "")}..${this.getValue(list.to, "")}`;
-    return `(${run}).map(|${item}| ${made}).collect()`;
+    this.numbers.locals.delete(name);
+    const items =
+      list.kind === "range"
+        ? `(${this.getValue(list.from, "")}..${this.getValue(list.to, "")})`
+        : `${this.getValue(list, "")}.iter().copied()`;
+    return `${items}.map(|${item}| ${made})`;
   }
 
   /** A new value of a type: the type's name with a field for each pair. */
   private getMade(expression: Of<"make">): string {
+    const made = this.scope.items.get(expression.type);
     const pairs = expression.pairs.map((pair) => {
       const fieldType = findFieldType(this.scope, expression.type, pair.name) ?? "";
       const key = toSnakeCase(pair.name);
-      const value = this.getValue(pair.value, fieldType);
+      const wanted = this.numbers.getMember(made, pair.name);
+      const value = this.getFitted(pair.value, fieldType, wanted);
       return key === value ? key : `${key}: ${value}`;
     });
     return `${this.getTypeName(expression.type)} { ${pairs.join(", ")} }`;
   }
 
   /**
-   * A value handed to something that keeps it and expects a `type`: wrapped in `Some` when the
-   * type may be nothing and the value is one that is there, and copied when it is a list of
-   * the state's.
+   * A value handed to something that keeps it as the Rust number type `wanted` and expects a
+   * `type`: wrapped in `Some` when the type may be nothing and the value is one that is
+   * there, and copied when it is a list of the state's.
    */
-  getGiven(expression: HywayExpression, type: string): string {
+  getGiven(expression: HywayExpression, type: string, wanted: string): string {
     const valueType = getTypeOf(this.scope, expression);
     const isWrapped =
       typeNames.isOptional(type) &&
       valueType !== typeNames.nothing &&
       !typeNames.isOptional(valueType);
-    const value = this.getValue(expression, type);
+    const value = this.getFitted(expression, type, wanted);
     if (isWrapped) return `Some(${value})`;
     const owner = expression.kind === "name" ? findReference(this.scope, expression.name) : null;
     return owner?.owner === "state" && typeNames.isList(owner.type) ? `${value}.clone()` : value;
@@ -194,7 +226,24 @@ export class RustExpressions {
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
   getInputs(phrase: string, inputs: readonly HywayExpression[]): string[] {
     const expected = this.scope.items.get(phrase)?.inputs ?? [];
-    return inputs.map((input, index) => this.getValue(input, expected[index]?.type ?? ""));
+    const taken = this.numbers.getTaken(phrase);
+    return inputs.map((input, index) => {
+      const wanted = taken[index] ?? "";
+      const type = expected[index]?.type ?? "";
+      if (input.kind === "each") return `${this.getEach(input, wanted)}.collect::<Vec<_>>()`;
+      return typeNames.isList(type)
+        ? this.getFittedList(input, wanted)
+        : this.getFitted(input, type, wanted);
+    });
+  }
+
+  /** A list where one of `wanted` numbers is expected: a new list when its items are of another type. */
+  private getFittedList(list: HywayExpression, wanted: string): string {
+    const kept = this.numbers.getItemType(list);
+    const items = this.getValue(list, "");
+    if (kept === "" || wanted === "" || kept === wanted) return items;
+    const item = this.numbers.getConverted("item", kept, wanted);
+    return `${items}.iter().map(|&item| ${item}).collect::<Vec<_>>()`;
   }
 
   /** The variant a word of the choice called `choice` is written as; null for anything else. */

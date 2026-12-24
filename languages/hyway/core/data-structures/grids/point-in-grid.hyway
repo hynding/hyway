@@ -9,6 +9,9 @@ Whether `point` lies inside a `width` by `height` grid whose corner is at 0,0.
     Wraps
         In typescript, isPointInGrid from hyway/core
         In rust, is_point_in_grid from hyway_core::data_structures::grids
+            taking _width_ as i32
+            taking _height_ as i32
+            because a grid point's fields are i32 and the sides are compared with them
 
     Steps
         Then the point _x_,_y_ in a _width_x_height_ grid should be inside

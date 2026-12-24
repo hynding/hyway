@@ -375,6 +375,7 @@ Feature: The hyway language
             When I write the hyway item "worn out" in rust
             Then the written text should be:
                 """
+                    #[must_use]
                     pub fn is_worn_out(&self) -> bool {
                         if self.last.is_none() {
                             return true;
@@ -684,6 +685,20 @@ Feature: The hyway language
                             providing Option<&<item>>
                             because it lends the item
                 """
+            And the hyway wrapping:
+                """
+                # free slots (%)
+
+                    Where _count_ is *count*
+                    And _taken_ is list of *count*
+                    Providing list of *count*
+
+                    Wraps
+                        In typescript, getFreeSlots from hyway/core
+                        In rust, free_slots from hyway_core::plots
+                            taking _count_ as u32
+                            because a plot never has more slots
+                """
             And the hyway topic:
                 """
                 # Plot sowing
@@ -747,6 +762,32 @@ Feature: The hyway language
                     Providing *integer*
                     Then give shift divided down by 2
 
+                ## pace (%)
+
+                    Providing *integer*
+                        In rust, written as u32
+                    Then give shift - rows
+
+                ## share (%)
+
+                    Providing *number*
+                    Then give width
+
+                ## open (%)
+
+                    Providing list of *count*
+                    Then let _taken_ be each _bed_ in beds as x of bed
+                    give free slots of width, taken
+
+                ## shut (%)
+
+                    Providing list of *count*
+                    Then give free slots of count, each _bed_ in beds as y of bed
+
+                ## grow (#)
+
+                    Then add rows to count
+
                 ## by hand (%)
 
                 Counts the beds.
@@ -790,10 +831,14 @@ Feature: The hyway language
             Then the written text should be:
                 """
                     /// Starts a plot.
+                    ///
+                    /// # Panics
+                    ///
+                    /// When a number does not fit in the type it is turned into.
                     pub fn new(options: Options) -> (Self, Vec<PlotEvent>) {
                         let mut events = Vec::new();
                         let half = options.width / 2;
-                        let mut state = Self { options, beds: (0..half).map(|column| Cell { x: column, y: options.rows - 1 }).collect(), queue: VecDeque::new(), picked: None, count: options.width.max(3) };
+                        let mut state = Self { options, beds: (0..half).map(|column| Cell { x: i64::from(column), y: i64::from(options.rows - 1) }).collect(), queue: VecDeque::new(), picked: None, count: usize::try_from(options.width.max(3)).expect("the number fits in a usize") };
                         events.push(PlotEvent::Sow { at: state.beds[0] });
                         let spot = spare_item(&state.beds).copied();
                         let Some(spot) = spot else {
@@ -824,15 +869,70 @@ Feature: The hyway language
             When I write the hyway item "<item>" in rust
             Then the written text should be:
                 """
+                    #[must_use]
                     pub fn <item>(&self) -> <type> {
                         <value>
                     }
                 """
 
             Examples:
-                | item  | case                               | type  | value                                                       |
-                | area  | sums, products and remainders      | usize | self.options.width * self.options.rows + self.count % 3 - 1 |
-                | reach | a negation, a field and the lesser | i64   | (-self.options.shift).min(self.beds[0].x)                   |
+                | item    | case                               | type     | value                                                   |
+                | reach   | a negation, a field and the lesser | i64      | (-self.options.shift).min(self.beds[0].x)               |
+                | columns | a list made from a list            | Vec<i64> | self.beds.iter().copied().map(\|bed\| bed.x / 2).collect() |
+
+        Scenario Outline: <item> in rust turns a number into the type it is wanted in: <case>
+            When I write the hyway item "<item>" in rust
+            Then the written text should be:
+                """
+                    /// # Panics
+                    ///
+                    /// When a number does not fit in the type it is turned into.
+                    #[must_use]
+                    pub fn <item>(&self) -> <type> {
+                        <value>
+                    }
+                """
+
+            Examples:
+                | item | case                                         | type       | value                                                                                                                                                                             |
+                | area | only the side of another type                | usize      | usize::try_from(self.options.width * self.options.rows).expect("the number fits in a usize") + self.count % 3 - 1                                                                 |
+                | pace | each side, into the type the item is written as | u32     | u32::try_from(self.options.shift).expect("the number fits in a u32") - u32::try_from(self.options.rows).expect("the number fits in a u32")                                        |
+                | shut | an input, and each item of a list made for one | Vec<usize> | free_slots(u32::try_from(self.count).expect("the number fits in a u32"), self.beds.iter().copied().map(\|bed\| usize::try_from(bed.y).expect("the number fits in a usize")).collect::<Vec<_>>()) |
+
+        Scenario: a list of another number type is made anew for the export that takes it, in rust
+            When I write the hyway item "open" in rust
+            Then the written text should be:
+                """
+                    /// # Panics
+                    ///
+                    /// When a number does not fit in the type it is turned into.
+                    #[must_use]
+                    pub fn open(&self) -> Vec<usize> {
+                        let taken: Vec<_> = self.beds.iter().copied().map(|bed| bed.x).collect();
+                        free_slots(u32::try_from(self.options.width).expect("the number fits in a u32"), taken.iter().map(|&item| usize::try_from(item).expect("the number fits in a usize")).collect::<Vec<_>>())
+                    }
+                """
+
+        Scenario: a number added to a field is turned into the field's type, in rust
+            When I write the hyway item "grow" in rust
+            Then the written text should be:
+                """
+                    /// # Panics
+                    ///
+                    /// When a number does not fit in the type it is turned into.
+                    pub fn grow(&mut self) {
+                        self.count += usize::try_from(self.options.rows).expect("the number fits in a usize");
+                    }
+                """
+
+        Scenario: the type one language writes a value as leaves the others as they were
+            When I write the hyway item "pace" in typescript
+            Then the written text should be:
+                """
+                export function getPace(state: PlotState): number {
+                  return state.options.shift - state.options.rows;
+                }
+                """
 
         Scenario: a list made from a run of numbers, each a new value, in typescript
             When I write the hyway item "spread" in typescript
@@ -848,9 +948,10 @@ Feature: The hyway language
             When I write the hyway item "spread" in rust
             Then the written text should be:
                 """
+                    #[must_use]
                     pub fn spread(&self) -> Vec<Cell> {
                         let row = 1;
-                        (0..self.options.width).map(|column| Cell { x: column, y: row }).collect()
+                        (0..self.options.width).map(|column| Cell { x: i64::from(column), y: row }).collect()
                     }
                 """
 
@@ -887,7 +988,7 @@ Feature: The hyway language
                 | a run of numbers that starts above 0    | late      | typescript | hyway cannot write "up to" yet, but from 0                                  |
                 | a run of numbers by itself              | run       | typescript | hyway cannot write "up to" yet, but as the list of an "each"                |
                 | a run of numbers by itself, in rust     | run       | rust       | hyway cannot write "up to" yet, but as the list of an "each"                |
-                | a list made from a list, in rust        | columns   | rust       | hyway cannot write "each" in rust yet, but over "up to"                     |
+                | a whole number as one with a fraction, in rust | share | rust     | hyway cannot turn i32 into f64 in rust yet                                  |
                 | an integer divided down, in rust        | halved    | rust       | hyway cannot write "divided down by" in rust yet, but for two counts        |
 
     Rule: What cannot be written yet fails by name

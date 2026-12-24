@@ -10,6 +10,9 @@
     Wraps
         In typescript, getWrappedPoint from hyway/core
         In rust, wrapped_point from hyway_core::data_structures::grids
+            taking _width_ as i32
+            taking _height_ as i32
+            because a grid point's fields are i32 and the sides wrap them
 
     Steps
         Then the point _x_,_y_ wrapped in a _width_x_height_ grid should be _wrapped x_,_wrapped y_
