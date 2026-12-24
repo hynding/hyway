@@ -1,38 +1,28 @@
-import type { Direction } from "hyway/core";
+import type { Direction, GameStatus, Point } from "../typescript/src/index.ts";
 
-export type { Direction };
-export type Status = "ready" | "playing" | "paused" | "won" | "lost";
-
-export interface Point {
-  x: number;
-  y: number;
-}
-
+/** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
   width: number;
   height: number;
   /** Head first. */
   snake: Point[];
   food: Point | null;
-  /** Direction of the last step; use it to orient the head sprite. */
   direction: Direction;
   score: number;
-  status: Status;
-  /** Delay before the next tick; shrinks as the snake eats. */
+  status: GameStatus;
   intervalMs: number;
 }
 
-/** Implemented by both the TypeScript and the Rust (WebAssembly) engine adapters. */
+/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
 export interface Engine {
   snapshot(): Snapshot;
-  /** Returns true when the turn was accepted. Input while "ready" starts the game. */
-  setDirection(direction: Direction): boolean;
+  /**
+   * Queue a direction change. Reversals and repeats (relative to the last
+   * queued direction) are ignored. Input while "ready" also starts the game.
+   */
+  setDirection(turn: Direction): boolean;
   togglePause(): void;
+  /** Advances the game one step. Does nothing unless the status is "playing". */
   tick(): void;
   restart(): void;
-}
-
-/** Implemented by the DOM-element and canvas renderers. */
-export interface BoardRenderer {
-  render(snapshot: Snapshot): void;
 }

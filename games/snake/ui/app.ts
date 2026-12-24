@@ -1,7 +1,8 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { ASSETS, assetUrl } from "./assets.ts";
-import type { BoardRenderer, Engine, Snapshot } from "./engine.ts";
+import type { Engine, Snapshot } from "./engine.ts";
+import type { BoardRenderer } from "./renderer.ts";
 
 const OVERLAYS = {
   ready: { icon: ASSETS.play, text: "Press an arrow key to start" },

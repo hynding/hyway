@@ -10,8 +10,9 @@ Feature: The hyway language's engine
             Then the file "<file>" should be the written text, whatever its layout
 
             Examples:
-                | part     | language   | file                                  |
-                | engine   | typescript | games/snake/ui/engine-typescript.ts   |
+                | part      | language   | file                                  |
+                | interface | typescript | games/snake/ui/engine.ts              |
+                | engine    | typescript | games/snake/ui/engine-typescript.ts   |
                 | engine   | rust       | games/snake/ui/engine-rust.ts         |
                 | bindings | rust       | games/snake/rust/src/wasm.rs          |
 
@@ -93,6 +94,30 @@ Feature: The hyway language's engine
                     does:
                         set mode
                         restart: new lamp
+                """
+
+        Scenario: what the engines share is the snapshot and the engine, in the game's own types
+            When I write the game's interface in typescript
+            Then the written text should hold:
+                """
+                import type { Mode, Spot } from "../typescript/src/index.ts";
+
+                /** What a renderer reads from a game, whichever language runs it. */
+                export interface Snapshot {
+                lit: boolean;
+                mode: Mode;
+                /** Where it stands. */
+                place: Spot;
+                brightness: number;
+                }
+
+                /** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
+                export interface Engine {
+                snapshot(): Snapshot;
+                /** Switches the light. */
+                setMode(next: Mode): void;
+                restart(): void;
+                }
                 """
 
         Scenario: the engine over the typescript game keeps the latest state

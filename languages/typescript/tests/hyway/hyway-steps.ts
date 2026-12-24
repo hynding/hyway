@@ -4,10 +4,12 @@ import { join, resolve } from "path";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { getHywayBindingsCode } from "@/core/hyway/getHywayBindingsCode";
 import { getHywayEngineCode } from "@/core/hyway/getHywayEngineCode";
+import { getHywayEngineTypesCode } from "@/core/hyway/getHywayEngineTypesCode";
 import { getHywayFeatureText } from "@/core/hyway/getHywayFeatureText";
 import { getHywayFileCode } from "@/core/hyway/getHywayFileCode";
 import { getHywayItemCode } from "@/core/hyway/getHywayItemCode";
 import { getHywayParsingCode } from "@/core/hyway/getHywayParsingCode";
+import { getHywayRunnerCode } from "@/core/hyway/getHywayRunnerCode";
 import { getHywayStepsCode } from "@/core/hyway/getHywayStepsCode";
 import { getHywayWorldCode } from "@/core/hyway/getHywayWorldCode";
 import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
@@ -117,7 +119,10 @@ const TEST_WRITERS: Partial<Record<string, typeof getHywayStepsCode>> = {
   steps: getHywayStepsCode,
   parsing: getHywayParsingCode,
   world: getHywayWorldCode,
+  runner: getHywayRunnerCode,
   engine: getHywayEngineCode,
+  // What the engines share is TypeScript's alone, as the bindings are Rust's.
+  interface: (sources) => getHywayEngineTypesCode(sources),
   // The bindings are Rust's alone, so the language a scenario names is not passed on.
   bindings: (sources) => getHywayBindingsCode(sources),
 };
