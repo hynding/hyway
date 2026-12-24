@@ -9,6 +9,7 @@ A deterministic random whose sequence is fixed by `seed`. Useful for tests and r
         In typescript, getSeededRandom from hyway/core
         In rust, SeededRng from hyway_core::math::random
             called as SeededRng::new(_seed_)
+            taking _seed_ as u64
             because it is a struct that implements Rng, built with its constructor
 
     Steps

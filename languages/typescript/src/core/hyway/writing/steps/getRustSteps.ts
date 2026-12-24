@@ -1,0 +1,95 @@
+import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayStep } from "../../HywayStep.js";
+import type { HywayGame } from "../HywayGame.js";
+import { typeNames } from "../typeNames.js";
+import { getKeptNames } from "./getKeptNames.js";
+import { getRustKeptType } from "./getRustKeptType.js";
+import { getStepBody } from "./getStepBody.js";
+import { getStepPlan } from "./getStepPlan.js";
+import { getWrittenForm } from "./getWrittenForm.js";
+import type { HywayPlaceholder } from "./HywayPlaceholder.js";
+import type { HywayWrittenStep } from "./HywayWrittenStep.js";
+import { rustParsingNames } from "./rustParsingNames.js";
+import { RustStepLines } from "./RustStepLines.js";
+
+type WorldNames = Parameters<typeof getStepBody>[1];
+
+const PLACEHOLDER = /_([^_]+)_/g;
+const NOT_A_WORD = /[^a-z0-9]+/g;
+const EDGE_UNDERSCORES = /^_+|_+$/g;
+const EVENTS = "events";
+const GAME = "game";
+/** A name no line starts with: nothing but a `let` puts a value of its own in the world. */
+const NEVER = "\n";
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+const isWhole = (type: string): boolean => typeNames.isNumber(type) && type !== typeNames.number;
+
+/** The sentence as a cucumber expression: a whole number, a number or a text per placeholder. */
+const getExpression = (sentence: string, placeholders: readonly HywayPlaceholder[]): string =>
+  sentence.replace(PLACEHOLDER, (_, name: string) => {
+    const type = placeholders.find((candidate) => candidate.name === name)?.type ?? "";
+    if (isWhole(type)) return "{int}";
+    return type === typeNames.number ? "{float}" : "{string}";
+  });
+
+/** The step's function is named after its sentence, placeholders and all. */
+const getFunctionName = (sentence: string): string =>
+  sentence.toLowerCase().replace(NOT_A_WORD, "_").replace(EDGE_UNDERSCORES, "");
+
+/** The names of the world a step may read as variables: what the steps keep, and the events. */
+const getWorldNames = (game: HywayGame): WorldNames => [
+  ...getKeptNames(game).map((kept) => {
+    const local = toSnakeCase(kept.name);
+    const borrow = getRustKeptType(game, kept, (phrase) => phrase).isChanged ? "as_mut" : "as_ref";
+    return {
+      name: local,
+      start: `world.${local} = `,
+      line: `let ${local} = world.${local}.${borrow}().expect("no ${kept.name}: add a step that sets it");`,
+    };
+  }),
+  { name: EVENTS, start: NEVER, line: `let ${EVENTS} = &world.${EVENTS};` },
+];
+
+const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
+  const plan = getStepPlan(game, step);
+  const writer = new RustStepLines(game, plan);
+  const hasTable = step.lines.some((line) => line.kind === "fill");
+  const parameters = [
+    `world: &mut ${toPascalCase(game.file.title)}World`,
+    ...plan.placeholders.map((placeholder) => {
+      const name = toSnakeCase(placeholder.name);
+      return `${name}${placeholder.use === "read" ? "_text" : ""}: ${writer.getParameterType(placeholder)}`;
+    }),
+    ...(hasTable ? ["step: &Step"] : []),
+  ];
+  const reads = plan.placeholders
+    .filter(({ use }) => use === "read")
+    .map(({ name, type }) => {
+      const local = toSnakeCase(name);
+      return `let ${local} = ${rustParsingNames.getRead(getWrittenForm(game, type), `${local}_text`)};`;
+    });
+  const lines = writer.getLines(step.lines);
+  const borrow = writer.isChanging ? "as_mut" : "as_ref";
+  const borrowed = {
+    name: GAME,
+    start: NEVER,
+    line: `let ${GAME} = world.state.${borrow}().expect("no game: add a step that creates a new game");`,
+  };
+  const expression = getExpression(step.sentence, plan.placeholders);
+  const word = step.word.toLowerCase();
+  return {
+    header: [
+      plan.placeholders.length === 0
+        ? `#[${word}("${expression}")]`
+        : `#[${word}(expr = "${expression}")]`,
+      `fn ${getFunctionName(step.sentence)}(${parameters.join(", ")}) {`,
+    ],
+    body: [...reads, ...getStepBody(lines, [...getWorldNames(game), borrowed])],
+  };
+};
+
+/** Every step of the game's `## Steps` as Rust, in the order the game file has them. */
+export function getRustSteps(game: HywayGame): HywayWrittenStep[] {
+  return game.file.steps.map((step) => getStep(game, step));
+}

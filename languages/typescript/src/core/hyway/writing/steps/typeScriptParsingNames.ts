@@ -1,0 +1,31 @@
+import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
+import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayWrittenForm } from "./HywayWrittenForm.js";
+
+/** What a scenario writes where a value may be nothing and is. */
+const NOTHING = '"none"';
+
+const getWriterName = (form: Pick<HywayWrittenForm, "base" | "kind">): string =>
+  `${toCamelCase(form.base)}${form.kind === "choice" ? "Name" : "Text"}`;
+
+/** How TypeScript's parsing module names its functions, and how step code calls them. */
+export const typeScriptParsingNames = {
+  options: "parseOptions",
+  /** The function that reads one value of the type `base` from its text. */
+  getReaderName: (base: string): string => `parse${toPascalCase(base)}`,
+  /** The function that writes one value as a scenario writes it. */
+  getWriterName,
+  /** The value the text in `code` stands for. */
+  getRead: (form: HywayWrittenForm, code: string): string => {
+    const reader = `parse${toPascalCase(form.base)}`;
+    return form.isList ? `${code}.split("${form.separator}").map(${reader})` : `${reader}(${code})`;
+  },
+  /** The value in `code` as a scenario writes it. */
+  getWritten: (form: HywayWrittenForm, code: string): string => {
+    const writer = getWriterName(form);
+    if (form.isList) return `${code}.map(${writer}).join("${form.separator}")`;
+    return form.isOptional
+      ? `${code} === null ? ${NOTHING} : ${writer}(${code})`
+      : `${writer}(${code})`;
+  },
+} as const;

@@ -1,0 +1,27 @@
+import type { HywayGame } from "../HywayGame.js";
+import { typeNames } from "../typeNames.js";
+import { getWrittenPatterns } from "./getWrittenPatterns.js";
+import type { HywayWrittenForm } from "./HywayWrittenForm.js";
+
+/** The kinds whose values a scenario writes as one of their words: a choice and the events. */
+const WORD_KINDS = "|!";
+const WORD_SEPARATOR = ",";
+const PATTERN_SEPARATOR = " ";
+
+/**
+ * How a scenario writes a value of `type` as text. Choice words of a list are parted by a
+ * comma, values that follow a pattern by a space. Throws a RangeError for a type that is
+ * neither a choice nor given a pattern by a `where ... written` line.
+ */
+export function getWrittenForm(game: HywayGame, type: string): HywayWrittenForm {
+  const present = typeNames.getPresent(type);
+  const base = typeNames.getItem(present);
+  const shape = { base, isList: typeNames.isList(present), isOptional: typeNames.isOptional(type) };
+  if (getWrittenPatterns(game).has(base)) {
+    return { ...shape, kind: "pattern", separator: PATTERN_SEPARATOR };
+  }
+  if (WORD_KINDS.includes(game.items.get(base)?.kind ?? " ")) {
+    return { ...shape, kind: "choice", separator: WORD_SEPARATOR };
+  }
+  throw new RangeError(`hyway cannot write "${type}" as a scenario writes it yet`);
+}

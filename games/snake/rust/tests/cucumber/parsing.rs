@@ -1,103 +1,31 @@
-use std::collections::VecDeque;
-
 use cucumber::gherkin::Step;
 use game_snake::{DeathReason, Direction, Event, Options, Point, Status};
 
-/// Reads a two-column table of canonical option names and values.
+/// Reads a two-column table of option names and values; the rest keep their defaults.
 pub fn parse_options(step: &Step) -> Options {
-    let rows = &step.table.as_ref().expect("step needs a table").rows;
-    rows.iter().fold(Options::default(), |options, row| {
-        apply_option(options, &row[0], &row[1])
-    })
+    let mut options = Options::default();
+    for row in &step.table.as_ref().expect("the step has a table").rows {
+        read_option(&mut options, &row[0], &row[1]);
+    }
+    options
 }
 
-fn apply_option(options: Options, name: &str, value: &str) -> Options {
+fn read_option(options: &mut Options, name: &str, value: &str) {
     match name {
-        "width" => Options {
-            width: value.parse().expect("width"),
-            ..options
-        },
-        "height" => Options {
-            height: value.parse().expect("height"),
-            ..options
-        },
-        "wrap" => Options {
-            wrap: value == "true",
-            ..options
-        },
-        "initial length" => Options {
-            initial_length: value.parse().expect("initial length"),
-            ..options
-        },
-        "points per food" => Options {
-            points_per_food: value.parse().expect("points per food"),
-            ..options
-        },
-        "input buffer" => Options {
-            input_buffer: value.parse().expect("input buffer"),
-            ..options
-        },
-        other => panic!("unknown snake option {other:?}"),
+        "width" => options.width = value.parse().expect("width"),
+        "height" => options.height = value.parse().expect("height"),
+        "wrap" => options.wrap = value == "true",
+        "initial length" => options.initial_length = value.parse().expect("initial length"),
+        "points per food" => options.points_per_food = value.parse().expect("points per food"),
+        "input buffer" => options.input_buffer = value.parse().expect("input buffer"),
+        "base interval ms" => options.base_interval_ms = value.parse().expect("base interval ms"),
+        "min interval ms" => options.min_interval_ms = value.parse().expect("min interval ms"),
+        "speedup ms" => options.speedup_ms = value.parse().expect("speedup ms"),
+        other => panic!("unknown option {other:?}"),
     }
 }
 
-/// Reads points written as "x,y x,y".
-pub fn parse_points(text: &str) -> VecDeque<Point> {
-    text.split(' ')
-        .map(|pair| {
-            let (x, y) = pair.split_once(',').expect("point as x,y");
-            Point {
-                x: x.parse().expect("x"),
-                y: y.parse().expect("y"),
-            }
-        })
-        .collect()
-}
-
-/// Writes points in the same notation as `parse_points`.
-pub fn format_points<'a>(points: impl IntoIterator<Item = &'a Point>) -> String {
-    points
-        .into_iter()
-        .map(|p| format!("{},{}", p.x, p.y))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-pub fn parse_directions(text: &str) -> Vec<Direction> {
-    text.split(',').map(parse_direction).collect()
-}
-
-fn parse_direction(name: &str) -> Direction {
-    match name {
-        "up" => Direction::Up,
-        "down" => Direction::Down,
-        "left" => Direction::Left,
-        "right" => Direction::Right,
-        other => panic!("unknown direction {other:?}"),
-    }
-}
-
-pub fn direction_name(direction: Direction) -> &'static str {
-    match direction {
-        Direction::Up => "up",
-        Direction::Down => "down",
-        Direction::Left => "left",
-        Direction::Right => "right",
-    }
-}
-
-/// Canonical event name used in scenarios, e.g. "spawn food".
-pub fn event_name(event: &Event) -> &'static str {
-    match event {
-        Event::Move { .. } => "move",
-        Event::Eat { .. } => "eat",
-        Event::SpawnFood { .. } => "spawn food",
-        Event::Die { .. } => "die",
-        Event::Win => "win",
-    }
-}
-
-/// Canonical status name used in scenarios.
+/// Writes a status as a scenario writes it.
 pub fn status_name(status: Status) -> &'static str {
     match status {
         Status::Ready => "ready",
@@ -108,11 +36,56 @@ pub fn status_name(status: Status) -> &'static str {
     }
 }
 
-/// Canonical death reason used in scenarios.
-pub fn death_reason_name(reason: Option<DeathReason>) -> &'static str {
-    match reason {
-        Some(DeathReason::Wall) => "wall",
-        Some(DeathReason::SelfCollision) => "self",
-        None => "none",
+/// Writes a death reason as a scenario writes it.
+pub fn death_reason_name(death_reason: DeathReason) -> &'static str {
+    match death_reason {
+        DeathReason::Wall => "wall",
+        DeathReason::SelfCollision => "self",
     }
+}
+
+/// Reads a direction as a scenario writes it.
+pub fn parse_direction(text: &str) -> Direction {
+    match text {
+        "up" => Direction::Up,
+        "down" => Direction::Down,
+        "left" => Direction::Left,
+        "right" => Direction::Right,
+        other => panic!("unknown direction {other:?}"),
+    }
+}
+
+/// Writes a direction as a scenario writes it.
+pub fn direction_name(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Up => "up",
+        Direction::Down => "down",
+        Direction::Left => "left",
+        Direction::Right => "right",
+    }
+}
+
+/// Writes an event as a scenario writes it.
+pub fn event_name(event: Event) -> &'static str {
+    match event {
+        Event::Move { .. } => "move",
+        Event::Eat { .. } => "eat",
+        Event::SpawnFood { .. } => "spawn food",
+        Event::Die { .. } => "die",
+        Event::Win => "win",
+    }
+}
+
+/// Reads a grid point written as "x,y".
+pub fn parse_grid_point(text: &str) -> Point {
+    let mut parts = text.split(',');
+    Point {
+        x: parts.next().expect("x").parse().expect("x"),
+        y: parts.next().expect("y").parse().expect("y"),
+    }
+}
+
+/// Writes a grid point as "x,y".
+pub fn grid_point_text(grid_point: Point) -> String {
+    format!("{},{}", grid_point.x, grid_point.y)
 }

@@ -2,10 +2,12 @@ import { getParsedMarkdown } from "../../data-formats/markdown/getParsedMarkdown
 import type { MarkdownBlock } from "../../data-formats/markdown/MarkdownBlock.js";
 import type { HywayFile } from "../HywayFile.js";
 import type { HywayItem } from "../HywayItem.js";
+import type { HywayStep } from "../HywayStep.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedFields } from "./getParsedFields.js";
 import { getParsedLayout } from "./getParsedLayout.js";
 import { getParsedLogic } from "./getParsedLogic.js";
+import { getParsedSteps } from "./getParsedSteps.js";
 import { getParsedWraps } from "./getParsedWraps.js";
 
 type ItemDraft = { -readonly [Key in keyof HywayItem]: HywayItem[Key] };
@@ -41,6 +43,7 @@ export class HywayReader {
   private readonly description: string[] = [];
   private readonly items: ItemDraft[] = [];
   private readonly scenarios: string[] = [];
+  private readonly steps: HywayStep[] = [];
 
   constructor(text: string) {
     this.text = text;
@@ -48,8 +51,8 @@ export class HywayReader {
 
   readFile(): HywayFile {
     for (const block of getParsedMarkdown(this.text).blocks) this.readBlock(block);
-    const { title, description, items, scenarios, names, features } = this;
-    return { title, description, items, scenarios, names, features };
+    const { title, description, items, scenarios, steps, names, features } = this;
+    return { title, description, items, scenarios, steps, names, features };
   }
 
   private readBlock(block: MarkdownBlock): void {
@@ -132,7 +135,7 @@ export class HywayReader {
       this.names = getParsedLayout(chunk, NAMES);
       this.features = getParsedLayout(chunk, FEATURES);
     } else if (this.section === STEPS) {
-      // Step meanings are not read yet: nothing is written from them so far.
+      this.steps.push(...getParsedSteps(chunk));
     } else if (this.item === null || SCENARIO_START.test(chunk)) {
       this.scenarios.push(chunk);
     } else {

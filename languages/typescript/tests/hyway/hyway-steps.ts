@@ -5,6 +5,9 @@ import { Given, Then, When } from "@cucumber/cucumber";
 import { getHywayFeatureText } from "@/core/hyway/getHywayFeatureText";
 import { getHywayFileCode } from "@/core/hyway/getHywayFileCode";
 import { getHywayItemCode } from "@/core/hyway/getHywayItemCode";
+import { getHywayParsingCode } from "@/core/hyway/getHywayParsingCode";
+import { getHywayStepsCode } from "@/core/hyway/getHywayStepsCode";
+import { getHywayWorldCode } from "@/core/hyway/getHywayWorldCode";
 import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
 import type { LibraryWorld } from "../world";
 import { getSources } from "./world";
@@ -106,6 +109,43 @@ Then(
     );
   },
 );
+
+/** The writers of a game's test files, by the part a scenario names. */
+const TEST_WRITERS: Partial<Record<string, typeof getHywayStepsCode>> = {
+  steps: getHywayStepsCode,
+  parsing: getHywayParsingCode,
+  world: getHywayWorldCode,
+};
+
+const writeTestPart = (world: LibraryWorld, part: string, language: string): string => {
+  const write = TEST_WRITERS[part];
+  if (write === undefined) throw new TypeError(`unknown part of a game's tests: ${part}`);
+  return write(getSources(world.hyway), getLanguage(language));
+};
+
+When(
+  "I write the game's {word} in {word}",
+  function (this: LibraryWorld, part: string, language: string) {
+    this.text = writeTestPart(this, part, language);
+  },
+);
+
+Then(
+  "writing the game's {word} in {word} should fail with {string}",
+  function (this: LibraryWorld, part: string, language: string, message: string) {
+    assert.throws(
+      () => writeTestPart(this, part, language),
+      (error: unknown) => error instanceof RangeError && error.message === message,
+    );
+  },
+);
+
+Then("the written text should hold:", function (this: LibraryWorld, text: string) {
+  assert.ok(
+    this.text.includes(text),
+    `the written text does not hold:\n${text}\nIt is:\n${this.text}`,
+  );
+});
 
 Then("the written text should be the file {string}", function (this: LibraryWorld, file: string) {
   assert.strictEqual(this.text, getFileText(file));

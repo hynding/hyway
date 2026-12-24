@@ -1,0 +1,69 @@
+import type { HywayExpression } from "../../HywayExpression.js";
+import type { HywaySentence } from "../../HywaySentence.js";
+import type { HywayStepLine } from "../../HywayStepLine.js";
+import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
+
+type Source = HywayPlaceholderSource | null;
+type Line<Kind extends HywayStepLine["kind"]> = Extract<HywayStepLine, { kind: Kind }>;
+
+const isNamed = (expression: HywayExpression, name: string): boolean =>
+  expression.kind === "name" && expression.name === name;
+
+/** The input of a call, or the field of a new value, that the name is handed to as it is. */
+const findInValue = (value: HywayExpression, name: string): Source => {
+  if (value.kind === "call") {
+    const index = value.inputs.findIndex((input) => isNamed(input, name));
+    return index < 0 ? null : { kind: "input", phrase: value.phrase, index };
+  }
+  if (value.kind !== "make") return null;
+  const pair = value.pairs.find((candidate) => isNamed(candidate.value, name));
+  return pair === undefined ? null : { kind: "field", owner: value.type, name: pair.name };
+};
+
+const findInSentence = (sentence: HywaySentence, name: string): Source => {
+  if (sentence.kind === "do") {
+    return findInValue({ kind: "call", phrase: sentence.phrase, inputs: sentence.inputs }, name);
+  }
+  if (sentence.kind === "let") return findInValue(sentence.value, name);
+  if (sentence.kind !== "set") return null;
+  if (isNamed(sentence.value, name)) return { kind: "field", owner: "", name: sentence.field };
+  return findInValue(sentence.value, name);
+};
+
+const findInEach = (line: Line<"each">, name: string): Source => {
+  const { list } = line;
+  if (isNamed(list, name)) {
+    const of = findPlaceholderSource(line.lines, line.name);
+    return of === null ? null : { kind: "items", of };
+  }
+  const isEnd = list.kind === "range" && (isNamed(list.from, name) || isNamed(list.to, name));
+  return isEnd ? { kind: "count" } : findPlaceholderSource(line.lines, name);
+};
+
+const findInExpect = (line: Line<"expect">, name: string): Source => {
+  const { condition } = line;
+  if (condition.kind === "is" && isNamed(condition.right, name)) {
+    return { kind: "like", expression: condition.left, isItem: false };
+  }
+  if (condition.kind === "has" && isNamed(condition.item, name)) {
+    return { kind: "like", expression: condition.list, isItem: true };
+  }
+  return null;
+};
+
+const findInLine = (line: HywayStepLine, name: string): Source => {
+  if (line.kind === "written") {
+    return line.name === name ? { kind: "written", type: line.type } : null;
+  }
+  if (line.kind === "each") return findInEach(line, name);
+  if (line.kind === "expect") return findInExpect(line, name);
+  return line.kind === "sentence" ? findInSentence(line.sentence, name) : null;
+};
+
+/**
+ * Where the lines of a step fix the type of the placeholder called `name`: the first line
+ * that says it or uses the name where one type is expected. Null when no line does.
+ */
+export function findPlaceholderSource(lines: readonly HywayStepLine[], name: string): Source {
+  return lines.reduce<Source>((found, line) => found ?? findInLine(line, name), null);
+}
