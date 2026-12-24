@@ -7,6 +7,7 @@ import { getAllSentences } from "./getAllSentences.js";
 import { getChange } from "./getChange.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
+import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
 import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isDirect } from "./isDirect.js";
@@ -93,12 +94,7 @@ export class TypeScriptWriter {
   }
 
   private getDocLines(): string[] {
-    const { description } = this.scope.item;
-    const [line = ""] = description;
-    const short = `/** ${line} */`;
-    if (description.length === 0) return [];
-    if (description.length === 1 && short.length <= MAX_LINE_LENGTH) return [short];
-    return ["/**", ...description.map((text) => ` * ${text}`), " */"];
+    return getTypeScriptDocLines(this.scope.item.description, "");
   }
 
   private getProvidedType(): string {

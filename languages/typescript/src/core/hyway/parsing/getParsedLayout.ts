@@ -4,12 +4,15 @@ import { getParsedYaml } from "../../data-formats/yaml/getParsedYaml.js";
 const getObjectEntries = (value: JsonValue | undefined): [string, JsonValue][] =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : [];
 
-/** Reads a layout block's `names`, by language: the phrases that language spells its own way. */
-export function getParsedLayout(text: string): Record<string, Record<string, string>> {
+/**
+ * Reads one key of a layout block, by language: under `names`, the phrases that language
+ * spells its own way; under `features`, the modules it builds only with a feature.
+ */
+export function getParsedLayout(text: string, key: string): Record<string, Record<string, string>> {
   return Object.fromEntries(
     getObjectEntries(getParsedYaml(text)).map(([language, layout]) => {
-      const names = getObjectEntries(Object.fromEntries(getObjectEntries(layout)).names);
-      const spelled = names.flatMap(([phrase, name]) =>
+      const pairs = getObjectEntries(Object.fromEntries(getObjectEntries(layout))[key]);
+      const spelled = pairs.flatMap(([phrase, name]) =>
         typeof name === "string" ? [[phrase, name]] : [],
       );
       return [language, Object.fromEntries(spelled)];

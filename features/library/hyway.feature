@@ -15,6 +15,19 @@ Feature: The hyway language
                 | eating     |
                 | collisions |
 
+    Rule: A game's hyway files write the whole file its game already has
+
+        Scenario Outline: snake's whole <language> file is written from its hyway files, whatever its layout
+            Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"
+            And the hyway wrappings under "languages/hyway"
+            When I write the hyway file in <language>
+            Then the file "<file>" should be the written text, whatever its layout
+
+            Examples:
+                | language   | file                                |
+                | typescript | games/snake/typescript/src/index.ts |
+                | rust       | games/snake/rust/src/lib.rs         |
+
     Rule: An item is written as the code its game already has
 
         Scenario Outline: set direction is written as snake's own <language>
@@ -990,6 +1003,379 @@ Feature: The hyway language
                 | a run of numbers by itself, in rust     | run       | rust       | hyway cannot write "up to" yet, but as the list of an "each"                |
                 | a whole number as one with a fraction, in rust | share | rust     | hyway cannot turn i32 into f64 in rust yet                                  |
                 | an integer divided down, in rust        | halved    | rust       | hyway cannot write "divided down by" in rust yet, but for two counts        |
+
+    Rule: A game's whole file is its description, its imports, its types and its items
+
+        Background:
+            Given the hyway game:
+                """
+                # Pond
+
+                A pond of fish.
+                Feed them and they gather.
+
+                ## options (*)
+
+                    size: { type: count, default: 3, rust: u32 }
+                    deep:
+                        type: yes or no
+                        default: yes
+                        about: Whether fish can hide.
+                    depth: { type: number, default: 1.5 }
+
+                ## mood (|)
+
+                    calm: Still water.
+                    wild:
+                        about: Waves.
+                        rust: Stormy
+
+                ## pond event (!)
+
+                What the pond reports.
+
+                    feed:
+                        at: spot
+                        left: { type: count, rust: u32 }
+                    drain: {}
+
+                ## pond state ($)
+
+                    options
+                    fish:
+                        type: list of spot
+                        about: Oldest first.
+                    mood
+                    last: spot or nothing
+
+                ## Layout
+
+                    typescript:
+                        names:
+                            result: PondResult
+                    rust:
+                        features:
+                            web: bindings
+                        names:
+                            chance: "&mut impl Chance"
+                """
+            And the hyway wrapping:
+                """
+                # spot (@)
+
+                    x: integer
+                    y: integer
+
+                    Wraps
+                        In typescript, GridSpot from pond/core
+                        In typescript, equal by isSameSpot from pond/core
+                        In rust, GridSpot from pond_core::spots
+                """
+            And the hyway wrapping:
+                """
+                # chance (@)
+
+                    Wraps
+                        In typescript, written as () => number
+                        In rust, Chance from pond_core::luck
+                            written as &mut impl Chance
+                """
+            And the hyway wrapping:
+                """
+                # near spot (%)
+
+                    Where _spot_
+                    Providing *spot*
+
+                    Wraps
+                        In typescript, getNearSpot from pond/core
+                        In rust, near_spot from pond_core::spots
+                """
+            And the hyway wrapping:
+                """
+                # far spot (%)
+
+                    Where _spot_
+                    Providing *spot*
+
+                    Wraps
+                        In typescript, getFarSpot from pond/core
+                        In rust, far_spot from pond_core::spots
+                """
+            And the hyway topic:
+                """
+                # Pond feeding
+
+                ## feed (#)
+
+                Feeds the fish at a spot.
+
+                    Where _spot_
+                    And _chance_
+                    Then stop when fish has spot
+                    add near spot of spot to fish
+                    emit feed with at -> spot, left -> size
+
+                ## empty (?)
+
+                    Then give last is nothing
+                """
+
+        Scenario: a whole file in typescript
+            When I write the hyway file in typescript
+            Then the written text should be:
+                """
+                /**
+                 * A pond of fish.
+                 * Feed them and they gather.
+                 */
+
+                import { getNearSpot, isSameSpot } from "pond/core";
+                import type { GridSpot as Spot } from "pond/core";
+
+                export type { Spot };
+                export type Chance = () => number;
+
+                export interface Options {
+                  size: number;
+                  /** Whether fish can hide. */
+                  deep: boolean;
+                  depth: number;
+                }
+
+                /** The options a game has unless told otherwise; spread them under the ones to change. */
+                export const DEFAULT_OPTIONS: Options = {
+                  size: 3,
+                  deep: true,
+                  depth: 1.5,
+                };
+
+                export type Mood = "calm" | "wild";
+
+                /** What the pond reports. */
+                export type PondEvent =
+                  | { type: "feed"; at: Spot; left: number }
+                  | { type: "drain" };
+
+                export interface PondState {
+                  options: Options;
+                  /** Oldest first. */
+                  fish: Spot[];
+                  mood: Mood;
+                  last: Spot | null;
+                }
+
+                export interface PondResult {
+                  state: PondState;
+                  events: PondEvent[];
+                }
+
+                /** Feeds the fish at a spot. */
+                export function feed(state: PondState, spot: Spot, chance: Chance): PondResult {
+                  const events: PondEvent[] = [];
+                  let pond = state;
+                  if (pond.fish.some((each) => isSameSpot(each, spot))) return { state: pond, events };
+                  pond = { ...pond, fish: [...pond.fish, getNearSpot(spot)] };
+                  events.push({ type: "feed", at: spot, left: pond.options.size });
+                  return { state: pond, events };
+                }
+
+                export function isEmpty(state: PondState): boolean {
+                  return state.last === null;
+                }
+
+                """
+
+        Scenario: a whole file in rust
+            When I write the hyway file in rust
+            Then the written text should be:
+                """
+                //! A pond of fish.
+                //! Feed them and they gather.
+
+                #[cfg(feature = "web")]
+                pub mod bindings;
+
+                use pond_core::spots::near_spot;
+
+                pub use pond_core::luck::Chance;
+                pub use pond_core::spots::GridSpot as Spot;
+
+                #[derive(Clone, Copy, Debug, PartialEq)]
+                pub struct Options {
+                    pub size: u32,
+                    /// Whether fish can hide.
+                    pub deep: bool,
+                    pub depth: f64,
+                }
+
+                impl Default for Options {
+                    fn default() -> Self {
+                        Self {
+                            size: 3,
+                            deep: true,
+                            depth: 1.5,
+                        }
+                    }
+                }
+
+                #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+                pub enum Mood {
+                    Calm,
+                    Stormy,
+                }
+
+                /// What the pond reports.
+                #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+                pub enum PondEvent {
+                    Feed { at: Spot, left: u32 },
+                    Drain,
+                }
+
+                #[derive(Clone, Debug, PartialEq)]
+                pub struct PondState {
+                    pub options: Options,
+                    /// Oldest first.
+                    pub fish: Vec<Spot>,
+                    pub mood: Mood,
+                    pub last: Option<Spot>,
+                }
+
+                impl PondState {
+                    /// Feeds the fish at a spot.
+                    pub fn feed(&mut self, spot: Spot, chance: &mut impl Chance) -> Vec<PondEvent> {
+                        let mut events = Vec::new();
+                        if self.fish.contains(&spot) {
+                            return events;
+                        }
+                        self.fish.push(near_spot(spot));
+                        events.push(PondEvent::Feed { at: spot, left: self.options.size });
+                        events
+                    }
+
+                    #[must_use]
+                    pub fn is_empty(&self) -> bool {
+                        self.last.is_none()
+                    }
+                }
+
+                """
+
+        Scenario Outline: an option with no default cannot be written in <language>
+            Given the hyway game:
+                """
+                # Pond
+
+                ## options (*)
+
+                    size: count
+
+                ## pond state ($)
+
+                    options
+                """
+            Then writing the hyway file in <language> should fail with 'hyway cannot write the option "size": it has no default'
+
+            Examples:
+                | language   |
+                | typescript |
+                | rust       |
+
+        Scenario: a game that names no wrapped export uses none, and a state that holds text is not copied, in rust
+            Given the hyway game:
+                """
+                # Sign
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+
+                ## sign state ($)
+
+                    options
+                    label: text
+                """
+            And the hyway topic:
+                """
+                # Sign reading
+
+                ## small (?)
+
+                    Then give size is 1
+                """
+            When I write the hyway file in rust
+            Then the written text should be:
+                """
+                #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+                pub struct Options {
+                    pub size: usize,
+                }
+
+                impl Default for Options {
+                    fn default() -> Self {
+                        Self {
+                            size: 1,
+                        }
+                    }
+                }
+
+                #[derive(Clone, Debug, PartialEq, Eq)]
+                pub struct SignState {
+                    pub options: Options,
+                    pub label: String,
+                }
+
+                impl SignState {
+                    #[must_use]
+                    pub fn is_small(&self) -> bool {
+                        self.options.size == 1
+                    }
+                }
+
+                """
+
+        Scenario: a game that reports nothing has no result in typescript
+            Given the hyway game:
+                """
+                # Sign
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+
+                ## sign state ($)
+
+                    options
+                """
+            And the hyway topic:
+                """
+                # Sign reading
+
+                ## small (?)
+
+                    Then give size is 1
+                """
+            When I write the hyway file in typescript
+            Then the written text should be:
+                """
+                export interface Options {
+                  size: number;
+                }
+
+                /** The options a game has unless told otherwise; spread them under the ones to change. */
+                export const DEFAULT_OPTIONS: Options = {
+                  size: 1,
+                };
+
+                export interface SignState {
+                  options: Options;
+                }
+
+                export function isSmall(state: SignState): boolean {
+                  return state.options.size === 1;
+                }
+
+                """
 
     Rule: What cannot be written yet fails by name
 

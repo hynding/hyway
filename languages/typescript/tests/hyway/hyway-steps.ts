@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join, resolve } from "path";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { getHywayFeatureText } from "@/core/hyway/getHywayFeatureText";
+import { getHywayFileCode } from "@/core/hyway/getHywayFileCode";
 import { getHywayItemCode } from "@/core/hyway/getHywayItemCode";
 import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
 import type { LibraryWorld } from "../world";
@@ -41,11 +42,20 @@ Given(
   },
 );
 
-/** The text of every hyway file under `folder`, at any depth. */
+/** The text of every hyway file under `folder`, at any depth, in the order of their paths. */
 const getHywayTexts = (folder: string): string[] =>
   readdirSync(join(REPOSITORY, folder), { recursive: true, encoding: "utf8" })
     .filter((name) => name.endsWith(EXTENSION))
+    .sort()
     .map((name) => getFileText(join(folder, name)));
+
+Given(
+  "the hyway game {string} with every topic under {string}",
+  function (this: LibraryWorld, game: string, folder: string) {
+    this.hyway.game = getFileText(game);
+    this.hyway.topics = getHywayTexts(folder).filter((text) => text !== this.hyway.game);
+  },
+);
 
 /**
  * Code with its layout taken out: no white space, and no comma before a closing bracket,
@@ -73,6 +83,27 @@ When(
   "I write the hyway item {string} in {word}",
   function (this: LibraryWorld, phrase: string, language: string) {
     this.text = getHywayItemCode(getSources(this.hyway), phrase, getLanguage(language));
+  },
+);
+
+When("I write the hyway file in {word}", function (this: LibraryWorld, language: string) {
+  this.text = getHywayFileCode(getSources(this.hyway), getLanguage(language));
+});
+
+Then(
+  "the file {string} should be the written text, whatever its layout",
+  function (this: LibraryWorld, file: string) {
+    assert.strictEqual(getUnlaidText(getFileText(file)), getUnlaidText(this.text));
+  },
+);
+
+Then(
+  "writing the hyway file in {word} should fail with {string}",
+  function (this: LibraryWorld, language: string, message: string) {
+    assert.throws(
+      () => getHywayFileCode(getSources(this.hyway), getLanguage(language)),
+      (error: unknown) => error instanceof RangeError && error.message === message,
+    );
   },
 );
 

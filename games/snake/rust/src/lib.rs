@@ -1,5 +1,5 @@
 //! Snake game logic. Tick-based, pure and UI-agnostic: the host calls `tick`
-//! on its own timer (see `tick_interval_ms`) and renders the resulting state.
+//! on its own timer (see `tick interval ms`) and renders the resulting state.
 
 #[cfg(feature = "wasm")]
 pub mod wasm;
@@ -13,24 +13,9 @@ use hyway_core::math::ramp::ramped_number;
 
 pub use hyway_core::data_structures::grids::GridPoint as Point;
 pub use hyway_core::math::geometry::Direction;
-pub use hyway_core::math::random::{Rng, SeededRng};
+pub use hyway_core::math::random::Rng;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Status {
-    Ready,
-    Playing,
-    Paused,
-    Won,
-    Lost,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DeathReason {
-    Wall,
-    SelfCollision,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
     pub width: i32,
     pub height: i32,
@@ -62,7 +47,23 @@ impl Default for Options {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Ready,
+    Playing,
+    Paused,
+    Won,
+    Lost,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeathReason {
+    Wall,
+    SelfCollision,
+}
+
+/// What a transition reports, for the renderer to animate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
     Move { head: Point, tail: Option<Point> },
     Eat { at: Point, score: u32 },
@@ -71,7 +72,7 @@ pub enum Event {
     Win,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameState {
     pub options: Options,
     /// Head first.
@@ -87,68 +88,12 @@ pub struct GameState {
 }
 
 impl GameState {
-    /// Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
-    pub fn new(options: Options, random: &mut impl Rng) -> (Self, Vec<Event>) {
+    fn die(&mut self, reason: DeathReason) -> Vec<Event> {
         let mut events = Vec::new();
-        let row = options.height / 2;
-        let middle = options.width / 2 + options.initial_length / 2;
-        let head_column = (options.width - 1).min(middle);
-        let mut state = Self {
-            options,
-            snake: (0..options.initial_length)
-                .map(|offset| Point {
-                    x: head_column - offset,
-                    y: row,
-                })
-                .collect(),
-            direction: Direction::Right,
-            input_queue: VecDeque::new(),
-            food: None,
-            score: 0,
-            food_eaten: 0,
-            status: Status::Ready,
-            death_reason: None,
-        };
-        let spot = state.place_food(random);
-        let Some(spot) = spot else {
-            return (state, events);
-        };
-        state.food = Some(spot);
-        events.push(Event::SpawnFood { at: spot });
-        (state, events)
-    }
-
-    pub fn start(&mut self) {
-        if self.status == Status::Ready {
-            self.status = Status::Playing;
-        }
-    }
-
-    pub fn toggle_pause(&mut self) {
-        if self.status == Status::Playing {
-            self.status = Status::Paused;
-        } else if self.status == Status::Paused {
-            self.status = Status::Playing;
-        }
-    }
-
-    /// Queue a direction change. Reversals and repeats (relative to the last
-    /// queued direction) are ignored. Input while "ready" also starts the game.
-    pub fn set_direction(&mut self, turn: Direction) -> bool {
-        if !matches!(self.status, Status::Ready | Status::Playing) {
-            return false;
-        }
-        if !is_direction_queueable(
-            &self.input_queue,
-            self.direction,
-            turn,
-            self.options.input_buffer,
-        ) {
-            return false;
-        }
-        self.input_queue.push_back(turn);
-        self.status = Status::Playing;
-        true
+        self.status = Status::Lost;
+        self.death_reason = Some(reason);
+        events.push(Event::Die { reason });
+        events
     }
 
     /// Milliseconds between ticks; speeds up as food is eaten.
@@ -199,6 +144,72 @@ impl GameState {
 
     fn place_food(&self, random: &mut impl Rng) -> Option<Point> {
         random_item(&self.empty_cells(), random).copied()
+    }
+
+    /// Scores the food under the head and places the next one; the game is won when no cell is left.
+    fn eat(&mut self, random: &mut impl Rng) -> Vec<Event> {
+        let mut events = Vec::new();
+        self.score += self.options.points_per_food;
+        self.food_eaten += 1;
+        self.food = None;
+        events.push(Event::Eat {
+            at: self.snake[0],
+            score: self.score,
+        });
+        let spot = self.place_food(random);
+        let Some(spot) = spot else {
+            self.status = Status::Won;
+            events.push(Event::Win);
+            return events;
+        };
+        self.food = Some(spot);
+        events.push(Event::SpawnFood { at: spot });
+        events
+    }
+
+    /// Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
+    pub fn new(options: Options, random: &mut impl Rng) -> (Self, Vec<Event>) {
+        let mut events = Vec::new();
+        let row = options.height / 2;
+        let middle = options.width / 2 + options.initial_length / 2;
+        let head_column = (options.width - 1).min(middle);
+        let mut state = Self {
+            options,
+            snake: (0..options.initial_length)
+                .map(|offset| Point {
+                    x: head_column - offset,
+                    y: row,
+                })
+                .collect(),
+            direction: Direction::Right,
+            input_queue: VecDeque::new(),
+            food: None,
+            score: 0,
+            food_eaten: 0,
+            status: Status::Ready,
+            death_reason: None,
+        };
+        let spot = state.place_food(random);
+        let Some(spot) = spot else {
+            return (state, events);
+        };
+        state.food = Some(spot);
+        events.push(Event::SpawnFood { at: spot });
+        (state, events)
+    }
+
+    pub fn start(&mut self) {
+        if self.status == Status::Ready {
+            self.status = Status::Playing;
+        }
+    }
+
+    pub fn toggle_pause(&mut self) {
+        if self.status == Status::Playing {
+            self.status = Status::Paused;
+        } else if self.status == Status::Paused {
+            self.status = Status::Playing;
+        }
     }
 
     /// Takes the next queued direction, if any, as the direction of travel.
@@ -265,32 +276,22 @@ impl GameState {
         events
     }
 
-    /// Scores the food under the head and places the next one; the game is won when no cell is left.
-    fn eat(&mut self, random: &mut impl Rng) -> Vec<Event> {
-        let mut events = Vec::new();
-        self.score += self.options.points_per_food;
-        self.food_eaten += 1;
-        self.food = None;
-        events.push(Event::Eat {
-            at: self.snake[0],
-            score: self.score,
-        });
-        let spot = self.place_food(random);
-        let Some(spot) = spot else {
-            self.status = Status::Won;
-            events.push(Event::Win);
-            return events;
-        };
-        self.food = Some(spot);
-        events.push(Event::SpawnFood { at: spot });
-        events
-    }
-
-    fn die(&mut self, reason: DeathReason) -> Vec<Event> {
-        let mut events = Vec::new();
-        self.status = Status::Lost;
-        self.death_reason = Some(reason);
-        events.push(Event::Die { reason });
-        events
+    /// Queue a direction change. Reversals and repeats (relative to the last
+    /// queued direction) are ignored. Input while "ready" also starts the game.
+    pub fn set_direction(&mut self, turn: Direction) -> bool {
+        if !matches!(self.status, Status::Ready | Status::Playing) {
+            return false;
+        }
+        if !is_direction_queueable(
+            &self.input_queue,
+            self.direction,
+            turn,
+            self.options.input_buffer,
+        ) {
+            return false;
+        }
+        self.input_queue.push_back(turn);
+        self.status = Status::Playing;
+        true
     }
 }

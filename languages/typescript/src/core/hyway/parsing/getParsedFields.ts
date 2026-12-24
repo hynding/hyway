@@ -9,13 +9,13 @@ const getObjectEntries = (value: JsonValue): [string, JsonValue][] =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : [];
 
 const getField = (name: string, value: JsonValue): HywayField => {
-  if (typeof value === "string") return { name, type: value, keys: {} };
+  if (typeof value === "string") return { name, type: value, keys: {}, fields: [] };
+  const entries = getObjectEntries(value);
   const keys = Object.fromEntries(
-    getObjectEntries(value).flatMap(([key, entry]) =>
-      typeof entry === "object" ? [] : [[key, String(entry)]],
-    ),
+    entries.flatMap(([key, entry]) => (typeof entry === "object" ? [] : [[key, String(entry)]])),
   );
-  return { name, type: keys.type ?? "", keys };
+  const fields = entries.map(([key, entry]) => getField(key, entry));
+  return { name, type: keys.type ?? "", keys, fields };
 };
 
 /** Reads a block of fields or choice words: `name: type`, a bare name, or a name with keys of its own. */

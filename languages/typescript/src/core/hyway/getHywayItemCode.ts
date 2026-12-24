@@ -1,5 +1,6 @@
 import type { HywayLanguage } from "./HywayLanguage.js";
 import type { HywaySources } from "./HywaySources.js";
+import { getGame } from "./writing/getGame.js";
 import { getScope } from "./writing/getScope.js";
 import { RustWriter } from "./writing/RustWriter.js";
 import { TypeScriptWriter } from "./writing/TypeScriptWriter.js";
@@ -16,7 +17,7 @@ export function getHywayItemCode(
   phrase: string,
   language: HywayLanguage,
 ): string {
-  const scope = getScope(sources, phrase, language);
+  const scope = getScope(getGame(sources, language), phrase);
   return language === "rust"
     ? new RustWriter(scope).writeItem()
     : new TypeScriptWriter(scope).writeItem();

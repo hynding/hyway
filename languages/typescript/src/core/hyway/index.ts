@@ -1,4 +1,5 @@
 export * from "./getHywayFeatureText.js";
+export * from "./getHywayFileCode.js";
 export * from "./getHywayItemCode.js";
 export * from "./getParsedHyway.js";
 export type * from "./HywayExport.js";

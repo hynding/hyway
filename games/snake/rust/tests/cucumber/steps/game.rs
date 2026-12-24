@@ -1,6 +1,7 @@
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
-use game_snake::{GameState, SeededRng};
+use game_snake::GameState;
+use hyway_core::math::random::SeededRng;
 
 use crate::parsing::{death_reason_name, parse_options, status_name};
 use crate::world::SnakeWorld;

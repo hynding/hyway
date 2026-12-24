@@ -91,6 +91,8 @@ What a transition reports, for the renderer to animate.
             place food: placeFood
     rust:
         module: lib
+        features:
+            wasm: wasm
         names:
             grid point: Point
             event: Event
@@ -156,7 +158,8 @@ What a transition reports, for the renderer to animate.
 
 ## Notes
 
-- Every function and method of snake is written from the topic files in both languages (see "What is written out so far" in `docs/hyway/grammar.md`). The types, the options' defaults and the imports are still written by hand.
+- Snake's `index.ts` and `lib.rs` are written whole from this file and the topic files (see "What is written out so far" in `docs/hyway/grammar.md`): the description above, the imports the code names, the types here in this order with the options' defaults, then every item of the topics, topic by topic in the order of their file names. The steps and the adapters are still written by hand.
+- Rust lets its hand-written adapter in with the layout's `features` (`wasm: wasm`).
 - The logic writes the bare `width`, which is the options' field: both languages read it from the state's `options` (`state.options.width`, `self.options.width`).
 - The layout names `result` (what a TypeScript transition with events returns), Rust's `random`, and `new` for `new game` in Rust.
 - `set direction` provides a yes or no (whether the turn was accepted). Rust returns it; TypeScript returns the state alone, and the engine adapter reads the answer as whether the state changed.

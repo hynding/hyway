@@ -2,11 +2,14 @@
  * How one language reaches a wrapped export. `calledAs` is its `called as` line, `provides`
  * its `providing` line (what the export really returns, in the language's own words) and
  * `equalBy` the export its `equal by` line names for telling two values of the type alike,
- * if it has them.
+ * if it has them. A type the language writes in its own words and imports nothing for
+ * (`In typescript, written as () => number`) has no `name` or `module`, only `writtenAs`.
  */
 export interface HywayExport {
   readonly name: string;
   readonly module: string;
+  /** How the type is written where it is used, when that is not its name. */
+  readonly writtenAs: string | null;
   readonly calledAs: string | null;
   readonly provides: string | null;
   /** By input: the type the export takes it as, where a `taking` line says one. */
