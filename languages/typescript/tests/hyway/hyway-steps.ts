@@ -11,6 +11,8 @@ import { getSources } from "./world";
 // The suite runs from languages/typescript.
 const REPOSITORY = resolve(process.cwd(), "../..");
 const EXTENSION = ".hyway";
+const WHITE_SPACE = /\s+/g;
+const TRAILING_COMMA = /,([)\]}])/g;
 
 const getFileText = (file: string): string => readFileSync(join(REPOSITORY, file), "utf8");
 
@@ -39,13 +41,25 @@ Given(
   },
 );
 
-Given("the hyway wrappings under {string}", function (this: LibraryWorld, folder: string) {
-  this.hyway.wrappings = readdirSync(join(REPOSITORY, folder), {
-    recursive: true,
-    encoding: "utf8",
-  })
+/** The text of every hyway file under `folder`, at any depth. */
+const getHywayTexts = (folder: string): string[] =>
+  readdirSync(join(REPOSITORY, folder), { recursive: true, encoding: "utf8" })
     .filter((name) => name.endsWith(EXTENSION))
     .map((name) => getFileText(join(folder, name)));
+
+/**
+ * Code with its layout taken out: no white space, and no comma before a closing bracket,
+ * which a formatter adds when it breaks a line.
+ */
+const getUnlaidText = (code: string): string =>
+  code.replaceAll(WHITE_SPACE, "").replaceAll(TRAILING_COMMA, "$1");
+
+Given("the hyway wrappings under {string}", function (this: LibraryWorld, folder: string) {
+  this.hyway.wrappings = getHywayTexts(folder);
+});
+
+Given("the game's other topics under {string}", function (this: LibraryWorld, folder: string) {
+  this.hyway.topics = getHywayTexts(folder).filter((text) => text !== this.hyway.game);
 });
 
 When(
@@ -69,6 +83,14 @@ Then("the written text should be the file {string}", function (this: LibraryWorl
 Then("the file {string} should hold the written text", function (this: LibraryWorld, file: string) {
   assert.ok(getFileText(file).includes(`\n${this.text}\n`), `${file} does not hold:\n${this.text}`);
 });
+
+Then(
+  "the file {string} should hold the written text, whatever its layout",
+  function (this: LibraryWorld, file: string) {
+    const isHeld = getUnlaidText(getFileText(file)).includes(getUnlaidText(this.text));
+    assert.ok(isHeld, `${file} does not hold:\n${this.text}`);
+  },
+);
 
 Then("the written text should be:", function (this: LibraryWorld, text: string) {
   assert.strictEqual(this.text, text);

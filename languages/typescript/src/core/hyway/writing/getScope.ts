@@ -4,14 +4,15 @@ import type { HywaySources } from "../HywaySources.js";
 import { getFound } from "./getFound.js";
 import type { HywayScope } from "./HywayScope.js";
 
-const TRANSITION = "#";
+/** The kinds a writer writes: a transition, a function and a predicate. */
+const WRITABLE_KINDS = "#%?";
 const STATE = "$";
 const OPTIONS = "*";
 
 /**
  * The scope for writing the item called `phrase` in `language`. Throws a RangeError when the
- * item, the game's state or its options are missing, or when the item is not a transition
- * whose `add` and `set` sentences are unguarded: all that a writer can write so far.
+ * item, the game's state or its options are missing, or when the item is not a transition,
+ * a function or a predicate: all that a writer can write so far.
  */
 export function getScope(
   sources: HywaySources,
@@ -19,13 +20,10 @@ export function getScope(
   language: HywayLanguage,
 ): HywayScope {
   const game = getParsedHyway(sources.game);
-  const files = [game, getParsedHyway(sources.topic), ...sources.wrappings.map(getParsedHyway)];
+  const files = [game, ...[...sources.topics, ...sources.wrappings].map(getParsedHyway)];
   const items = new Map(files.flatMap((file) => file.items).map((item) => [item.phrase, item]));
   const item = getFound(items.get(phrase), `an item called "${phrase}"`);
-  const isWritable =
-    item.kind === TRANSITION &&
-    item.sentences.every((sentence) => sentence.kind === "give" || sentence.guard === null);
-  if (!isWritable) {
+  if (!WRITABLE_KINDS.includes(item.kind)) {
     throw new RangeError(`hyway cannot write "${phrase}" yet`);
   }
   return {
@@ -40,5 +38,6 @@ export function getScope(
     ),
     items,
     names: game.names[language] ?? {},
+    locals: new Map(),
   };
 }

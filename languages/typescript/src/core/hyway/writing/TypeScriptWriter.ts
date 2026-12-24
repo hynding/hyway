@@ -1,138 +1,272 @@
 import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
-import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
-import type { HywayExpression } from "../HywayExpression.js";
+import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
-import { findChoiceWord } from "./findChoiceWord.js";
-import { findReference } from "./findReference.js";
+import { findNarrowedName } from "./findNarrowedName.js";
+import { getAllSentences } from "./getAllSentences.js";
+import { getChange } from "./getChange.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isDirect } from "./isDirect.js";
+import { isEventful } from "./isEventful.js";
+import { isLeavingBlock } from "./isLeavingBlock.js";
+import { TypeScriptExpressions } from "./TypeScriptExpressions.js";
+import { typeNames } from "./typeNames.js";
+
+type Guard = NonNullable<HywaySentence["guard"]>;
+type Sentence<Kind extends HywaySentence["kind"]> = Extract<HywaySentence, { kind: Kind }>;
 
 /** Prettier's print width in this repository. */
 const MAX_LINE_LENGTH = 100;
-const OWNER_PATHS = { input: "", state: "state.", options: "state.options." };
-type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
-
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false" };
-/** The built-in types, as `languages/hyway/maps/typescript.yaml` spells them; the map is not read yet. */
-const TYPES: Readonly<Record<string, string>> = {
-  number: "number",
-  integer: "number",
-  count: "number",
-  "yes or no": "boolean",
-  text: "string",
-};
+const INDENT = "  ";
+const TRANSITION = "#";
+const PREDICATE = "?";
+const EVENTS = "!";
+const STATE = "state";
+/** The sentences that give the state a new value. */
+const CHANGING_KINDS: ReadonlySet<string> = new Set(["add", "set", "do"]);
+/** The last word of a state's phrase (`game state`), dropped to name the state as it changes. */
+const STATE_WORD = / state$/;
+/** The layout name of what a transition with events returns, and what it is when the layout has none. */
+const RESULT = "result";
+const DEFAULT_RESULT = "TickResult";
 
 /**
- * Writes a transition as a TypeScript function from one state to the next. TypeScript's
- * transitions give the state alone: a `give` under a guard leaves the state as it was, the
- * end returns it with every `add` and `set` applied, and a caller reads a yes or no as
- * whether the state changed.
+ * Writes an item as a TypeScript function. A function or predicate reads the state. A
+ * transition gives the next state and never changes the one it takes: when its changes all
+ * come at its end it returns the next state built once; otherwise it keeps the state in a
+ * variable that each change replaces, in the order written. A transition that reports events
+ * returns them with the state. A yes or no that a transition provides is not written: a
+ * caller reads it as whether the state changed.
  */
 export class TypeScriptWriter {
   private readonly scope: HywayScope;
+  private readonly isTransition: boolean;
+  private readonly isEventful: boolean;
+  private readonly isStepped: boolean;
+  /** Whether a stepped transition changes the state at all, or only reads it and reports. */
+  private readonly isChanging: boolean;
+  /** The variable the state is read through. */
+  private readonly stateName: string;
+  private readonly expressions: TypeScriptExpressions;
 
   constructor(scope: HywayScope) {
+    const { item, state } = scope;
     this.scope = scope;
+    this.isTransition = item.kind === TRANSITION;
+    this.isEventful = isEventful(scope.items, item.phrase);
+    this.isStepped = this.isTransition && !isDirect(item.sentences);
+    this.isChanging =
+      this.isStepped &&
+      getAllSentences(item.sentences).some((sentence) => CHANGING_KINDS.has(sentence.kind));
+    this.stateName = this.isChanging ? toCamelCase(state.phrase.replace(STATE_WORD, "")) : STATE;
+    this.expressions = new TypeScriptExpressions(scope, this.stateName);
   }
 
   writeItem(): string {
     const { item, state } = this.scope;
-    const stateType = this.getTypeName(state.phrase);
     const inputs = item.inputs.map(
-      (input) => `${toCamelCase(input.name)}: ${this.getTypeName(input.type)}`,
+      (input) => `${toCamelCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
     );
-    const name = this.scope.names[item.phrase] ?? toCamelCase(item.phrase);
-    const parameters = [`state: ${stateType}`, ...inputs].join(", ");
-    const description = item.description.map((line) => ` * ${line}`);
+    const parameters = [`${STATE}: ${this.expressions.getTypeName(state.phrase)}`, ...inputs];
+    const name = this.expressions.getItemName(item);
+    const provided = this.expressions.getTypeName(this.getProvidedType());
     return [
-      ...(description.length === 0 ? [] : ["/**", ...description, " */"]),
-      `${item.isPrivate ? "" : "export "}function ${name}(${parameters}): ${stateType} {`,
-      ...this.getBodyLines(item.sentences),
+      ...this.getDocLines(),
+      `${item.isPrivate ? "" : "export "}function ${name}(${parameters.join(", ")}): ${provided} {`,
+      ...(this.isStepped ? this.getSteppedLines() : this.getDirectLines()),
       "}",
     ].join("\n");
   }
 
-  private getTypeName(type: string): string {
-    return this.scope.names[type] ?? TYPES[type] ?? toPascalCase(type);
+  private getDocLines(): string[] {
+    const { description } = this.scope.item;
+    const [line = ""] = description;
+    const short = `/** ${line} */`;
+    if (description.length === 0) return [];
+    if (description.length === 1 && short.length <= MAX_LINE_LENGTH) return [short];
+    return ["/**", ...description.map((text) => ` * ${text}`), " */"];
   }
 
-  /** Leaves early under each guarded `give`, then returns the state with every change applied. */
-  private getBodyLines(sentences: readonly HywaySentence[]): string[] {
-    const lines: string[] = [];
+  private getProvidedType(): string {
+    const { item, state, names } = this.scope;
+    if (this.isEventful) return names[RESULT] ?? DEFAULT_RESULT;
+    if (this.isTransition) return state.phrase;
+    return item.kind === PREDICATE ? typeNames.yesOrNo : (item.provides ?? "");
+  }
+
+  /** What a transition returns: the state, with the events when it reports any. */
+  private getResult(): string {
+    const state = this.stateName === STATE ? STATE : `${STATE}: ${this.stateName}`;
+    return this.isEventful ? `{ ${state}, events }` : this.stateName;
+  }
+
+  /**
+   * A function's sentences as they come; for a transition, each guard that leaves, then the
+   * state with every change applied.
+   */
+  private getDirectLines(): string[] {
+    const { sentences } = this.scope.item;
+    if (!this.isTransition) return this.getBlockLines(sentences, 1);
     const changes: string[] = [];
+    const lines: string[] = [];
     for (const sentence of sentences) {
-      if (sentence.kind !== "give") {
-        changes.push(this.getChange(sentence));
+      if (sentence.kind === "add" || sentence.kind === "set") {
+        changes.push(this.getChangeEntry(sentence));
       } else if (sentence.guard !== null) {
-        lines.push(...this.getLeaveLines(sentence.guard));
+        lines.push(...this.getGuardedLines(sentence.guard, [`return ${STATE};`], 1));
       }
     }
-    const next = changes.length === 0 ? "state" : `{ ...state, ${changes.join(", ")} }`;
-    return [...lines, `  return ${next};`];
+    const next = changes.length === 0 ? STATE : `{ ...${STATE}, ${changes.join(", ")} }`;
+    return [...lines, `${INDENT}return ${next};`];
   }
 
-  private getLeaveLines(guard: NonNullable<HywaySentence["guard"]>): string[] {
-    const condition = this.getCondition(guard.condition, guard.word);
-    const line = `  if (${condition}) return state;`;
-    if (line.length <= MAX_LINE_LENGTH) return [line];
-    const opening = `  if (${condition}) {`;
+  private getSteppedLines(): string[] {
+    const { sentences } = this.scope.item;
+    const isLeft = isLeavingBlock(sentences);
+    return [
+      ...(this.isEventful ? [this.getEventsLine()] : []),
+      ...(this.isChanging ? [`${INDENT}let ${this.stateName} = ${STATE};`] : []),
+      ...this.getBlockLines(sentences, 1),
+      ...(isLeft ? [] : [`${INDENT}return ${this.getResult()};`]),
+    ];
+  }
+
+  /** The list a transition collects its events in. */
+  private getEventsLine(): string {
+    const type = this.expressions.getTypeName(this.getEvents().phrase);
+    return `${INDENT}const events: ${type}[] = [];`;
+  }
+
+  private getEvents(): HywayItem {
+    const events = [...this.scope.items.values()].find((item) => item.kind === EVENTS);
+    return getFound(events, "the events the game reports");
+  }
+
+  private getBlockLines(sentences: readonly HywaySentence[], depth: number): string[] {
+    return sentences.flatMap((sentence) => {
+      const lines = this.getSentenceLines(sentence, depth);
+      const narrowed = findNarrowedName(this.scope, sentence);
+      if (narrowed !== null) {
+        const type = this.scope.locals.get(narrowed) ?? "";
+        this.scope.locals.set(narrowed, typeNames.getPresent(type));
+      }
+      return lines;
+    });
+  }
+
+  private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
+    if (sentence.kind === "when") return this.getWhenLines(sentence, depth);
+    const statements = this.getStatements(sentence);
+    if (sentence.guard !== null) return this.getGuardedLines(sentence.guard, statements, depth);
+    return statements.map((statement) => `${INDENT.repeat(depth)}${statement}`);
+  }
+
+  /** `if (condition) statement` on one line when it fits; a block for more or longer. */
+  private getGuardedLines(guard: Guard, statements: readonly string[], depth: number): string[] {
+    const indent = INDENT.repeat(depth);
+    const condition = this.expressions.getCondition(guard.condition, guard.word);
+    const [statement = ""] = statements;
+    const line = `${indent}if (${condition}) ${statement}`;
+    if (statements.length === 1 && line.length <= MAX_LINE_LENGTH) return [line];
+    const opening = `${indent}if (${condition}) {`;
     if (opening.length > MAX_LINE_LENGTH) {
       throw new RangeError(`hyway cannot lay out this line yet: "${opening.trim()}"`);
     }
-    return [opening, "    return state;", "  }"];
+    return [opening, ...statements.map((inner) => `${indent}${INDENT}${inner}`), `${indent}}`];
   }
 
-  /** One key of the next state: a list with the value added, or the value itself. */
-  private getChange(sentence: Exclude<HywaySentence, { kind: "give" }>): string {
-    const key = toCamelCase(sentence.field);
-    const type = getTypeOf(this.scope, { kind: "name", name: sentence.field });
-    const value = this.getValue(sentence.value, type);
-    return sentence.kind === "add"
-      ? `${key}: [...${this.getPath(sentence.field)}, ${value}]`
-      : `${key}: ${value}`;
+  private getWhenLines(sentence: Sentence<"when">, depth: number): string[] {
+    const indent = INDENT.repeat(depth);
+    const lines = sentence.branches.flatMap((branch, index) => {
+      const condition =
+        branch.condition === null
+          ? ""
+          : `if (${this.expressions.getCondition(branch.condition, "when")}) `;
+      const head = `${index === 0 ? "" : "} else "}${condition}{`;
+      return [`${indent}${head}`, ...this.getBlockLines(branch.sentences, depth + 1)];
+    });
+    return [...lines, `${indent}}`];
   }
 
-  private getPath(name: string): string {
-    const reference = getFound(findReference(this.scope, name), `the name "${name}"`);
-    return `${OWNER_PATHS[reference.owner]}${toCamelCase(name)}`;
-  }
-
-  /** A value where a `type` is expected: one of the type's choice words, or any expression. */
-  private getValue(expression: HywayExpression, type: string): string {
-    const word = findChoiceWord(this.scope, expression, type);
-    if (word !== null) return `"${word.name}"`;
-    const value = expression.kind === "name" ? VALUES[expression.name] : undefined;
-    return value ?? this.getCondition(expression, "when");
-  }
-
-  /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
-  private getCondition(expression: HywayExpression, word: GuardWord): string {
-    const isNegated = word === "unless";
-    const not = isNegated ? "!" : "";
-    switch (expression.kind) {
-      case "name":
-        return `${not}${this.getPath(expression.name)}`;
-      case "is": {
-        const left = this.getCondition(expression.left, "when");
-        const right = this.getValue(expression.right, getTypeOf(this.scope, expression.left));
-        return `${left} ${isNegated ? "!" : "="}== ${right}`;
-      }
-      case "or":
-        // Not (a or b) is written as (not a) and (not b), the way the games do.
-        return expression.terms
-          .map((term) => this.getCondition(term, word))
-          .join(isNegated ? " && " : " || ");
-      case "call":
-        return `${not}${this.getCall(expression.phrase, expression.inputs)}`;
+  /** One sentence as statements, without its guard. */
+  private getStatements(sentence: Exclude<HywaySentence, { kind: "when" }>): string[] {
+    switch (sentence.kind) {
+      case "give":
+        if (this.isTransition) return [`return ${this.getResult()};`];
+        return [`return ${this.expressions.getValue(sentence.value, this.getProvidedType())};`];
+      case "let":
+        return [this.getDeclaration(sentence)];
+      case "unknown":
+        throw new RangeError(`hyway cannot read this sentence yet: "${sentence.text}"`);
+      case "add":
+      case "set":
+      case "stop":
+      case "do":
+      case "emit":
+        return this.getStateStatements(sentence);
     }
   }
 
-  private getCall(phrase: string, inputs: readonly HywayExpression[]): string {
-    const wrapped = getFound(
-      this.scope.items.get(phrase)?.wraps.typescript,
-      `the typescript export of "${phrase}"`,
-    );
-    return `${wrapped.name}(${inputs.map((input) => this.getCondition(input, "when")).join(", ")})`;
+  /** A sentence only a transition that changes step by step may hold. */
+  private getStateStatements(sentence: Sentence<"add" | "set" | "stop" | "do" | "emit">): string[] {
+    const state = this.stateName;
+    if (!this.isStepped) {
+      throw new RangeError(`hyway cannot write "${sentence.text}" in "${this.scope.item.phrase}"`);
+    }
+    switch (sentence.kind) {
+      case "stop":
+        return [`return ${this.getResult()};`];
+      case "do":
+        return this.getDoStatements(sentence);
+      case "emit":
+        return [this.getEmitStatement(sentence)];
+      case "add":
+      case "set":
+        return [`${state} = { ...${state}, ${this.getChangeEntry(sentence)} };`];
+    }
+  }
+
+  /** One key of the next state: a list with the value added, a number raised by it, or the value. */
+  private getChangeEntry(sentence: Sentence<"add" | "set">): string {
+    const change = getChange(this.scope, sentence);
+    const key = toCamelCase(change.field);
+    const path = this.expressions.getPath(change.field);
+    const value = this.expressions.getValue(change.value, change.type);
+    if (change.kind === "append") return `${key}: [...${path}, ${value}]`;
+    return change.kind === "increase" ? `${key}: ${path} + ${value}` : `${key}: ${value}`;
+  }
+
+  private getDeclaration(sentence: Sentence<"let">): string {
+    const value = this.expressions.getValue(sentence.value, "");
+    this.scope.locals.set(sentence.name, getTypeOf(this.scope, sentence.value));
+    return `const ${this.expressions.getPath(sentence.name)} = ${value};`;
+  }
+
+  /** Another transition done to the state; one that reports events hands them on. */
+  private getDoStatements(sentence: Sentence<"do">): string[] {
+    const { phrase, inputs } = sentence;
+    const state = this.stateName;
+    const item = getFound(this.scope.items.get(phrase), `an item called "${phrase}"`);
+    const values = [state, ...this.expressions.getInputs(phrase, inputs)].join(", ");
+    const call = `${this.expressions.getItemName(item)}(${values})`;
+    if (!isEventful(this.scope.items, phrase)) return [`${state} = ${call};`];
+    const result = `${toCamelCase(phrase)}Result`;
+    return [
+      `const ${result} = ${call};`,
+      `${state} = ${result}.state;`,
+      `events.push(...${result}.events);`,
+    ];
+  }
+
+  private getEmitStatement(sentence: Sentence<"emit">): string {
+    const { fields } = this.getEvents();
+    const types = fields.find((field) => field.name === sentence.event)?.keys ?? {};
+    const pairs = sentence.pairs.map((pair) => {
+      const key = toCamelCase(pair.name);
+      const value = this.expressions.getValue(pair.value, types[pair.name] ?? "");
+      return key === value ? key : `${key}: ${value}`;
+    });
+    return `events.push({ ${[`type: "${toCamelCase(sentence.event)}"`, ...pairs].join(", ")} });`;
   }
 }

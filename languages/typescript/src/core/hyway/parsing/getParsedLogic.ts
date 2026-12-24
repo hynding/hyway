@@ -1,24 +1,71 @@
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getCaptures } from "./getCaptures.js";
+import { getParsedExpression } from "./getParsedExpression.js";
 import { getParsedSentence } from "./getParsedSentence.js";
+
+type Branch = Extract<HywaySentence, { kind: "when" }>["branches"][number];
 
 const INPUT = /^(?:Where|And) _([^_]+)_(?: is (.+))?$/;
 const PROVIDING = /^Providing (.+)$/;
 const THEN = /^Then /;
+/** The head of a block: `when c`, `otherwise when c` or `otherwise`, alone on its line. */
+const BLOCK_HEAD = /^(when|otherwise when|otherwise)(?: (.+))?$/;
+const FIRST_BRANCH = "when";
 /** A `But refuses` line: read past for now, since no writer writes a refusal yet. */
 const REFUSAL = "But ";
 const TYPE_MARK = "*";
+const INDENT = /^ */;
+
+const getDepth = (line: string): number => (INDENT.exec(line)?.[0] ?? "").length;
+
+/** The lines right after `start` that are indented deeper than `depth`. */
+const getInnerLines = (lines: readonly string[], start: number, depth: number): string[] => {
+  const end = lines.findIndex((line, index) => index >= start && getDepth(line) <= depth);
+  return lines.slice(start, end < 0 ? lines.length : end);
+};
+
+/** Adds a block's branch to the `when` it continues, or starts a new `when`. */
+const addBranch = (sentences: HywaySentence[], text: string, branch: Branch): void => {
+  const latest = sentences.at(-1);
+  if (!text.startsWith(FIRST_BRANCH) && latest?.kind === "when") {
+    sentences[sentences.length - 1] = { ...latest, branches: [...latest.branches, branch] };
+  } else {
+    sentences.push({ kind: "when", branches: [branch], text, guard: null });
+  }
+};
+
+/** Reads sentences that share one depth; the deeper lines under a block's head are its own. */
+const getSentences = (lines: readonly string[]): HywaySentence[] => {
+  const sentences: HywaySentence[] = [];
+  const depth = getDepth(lines[0] ?? "");
+  let index = 0;
+  while (index < lines.length) {
+    const text = (lines[index] ?? "").trim();
+    const inner = getInnerLines(lines, index + 1, depth);
+    const [head = "", condition = ""] = getCaptures(BLOCK_HEAD, text) ?? [];
+    if (head !== "" && inner.length > 0) {
+      addBranch(sentences, text, {
+        condition: condition === "" ? null : getParsedExpression(condition),
+        sentences: getSentences(inner),
+      });
+    } else {
+      sentences.push(getParsedSentence(text));
+    }
+    index += inner.length + 1;
+  }
+  return sentences;
+};
 
 /** Reads an item's `Where`, `Providing` and `Then` lines; an input with no type takes its name's. */
 export function getParsedLogic(
   lines: readonly string[],
 ): Pick<HywayItem, "inputs" | "provides" | "sentences"> {
   const inputs: { name: string; type: string }[] = [];
-  const sentences: HywaySentence[] = [];
+  const logic: string[] = [];
   let provides: string | null = null;
   for (const line of lines) {
-    const input = sentences.length === 0 ? getCaptures(INPUT, line) : null;
+    const input = logic.length === 0 ? getCaptures(INPUT, line) : null;
     const providing = getCaptures(PROVIDING, line);
     if (input !== null) {
       const [name = "", type = ""] = input;
@@ -26,8 +73,8 @@ export function getParsedLogic(
     } else if (providing !== null) {
       provides = (providing[0] ?? "").replaceAll(TYPE_MARK, "");
     } else if (!line.startsWith(REFUSAL)) {
-      sentences.push(getParsedSentence(line.replace(THEN, "")));
+      logic.push(line.replace(THEN, ""));
     }
   }
-  return { inputs, provides, sentences };
+  return { inputs, provides, sentences: getSentences(logic) };
 }

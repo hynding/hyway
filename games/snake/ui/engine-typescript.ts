@@ -35,7 +35,7 @@ export function createTypeScriptEngine(options: Options = {}): Engine {
       state = togglePause(state);
     },
     tick() {
-      state = tick(state).state;
+      state = tick(state, Math.random).state;
     },
     restart() {
       state = create();

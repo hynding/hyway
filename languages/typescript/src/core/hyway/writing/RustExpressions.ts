@@ -1,0 +1,215 @@
+import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayExpression } from "../HywayExpression.js";
+import type { HywayItem } from "../HywayItem.js";
+import type { HywaySentence } from "../HywaySentence.js";
+import { findChoiceWord } from "./findChoiceWord.js";
+import { findReference } from "./findReference.js";
+import { getFound } from "./getFound.js";
+import { getLocalWords } from "./getLocalWords.js";
+import { getTypeOf } from "./getTypeOf.js";
+import type { HywayScope } from "./HywayScope.js";
+import { typeNames } from "./typeNames.js";
+
+type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
+type Comparison = Extract<HywayExpression, { kind: "is" }>;
+
+const OWNER_PATHS = { local: "", input: "", state: "self.", options: "self.options." };
+const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "None" };
+/** The built-in types, as `languages/hyway/maps/rust.yaml` spells them; the map is not read yet. */
+const TYPES: Readonly<Record<string, string>> = {
+  number: "f64",
+  integer: "i64",
+  count: "usize",
+  "yes or no": "bool",
+  text: "String",
+};
+const PREDICATE = "?";
+const EMPTY = "empty";
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+
+/** Writes hyway expressions as Rust, reading the state through `self`. */
+export class RustExpressions {
+  private readonly scope: HywayScope;
+
+  constructor(scope: HywayScope) {
+    this.scope = scope;
+  }
+
+  getTypeName(type: string): string {
+    if (typeNames.isOptional(type)) {
+      return `Option<${this.getTypeName(typeNames.getPresent(type))}>`;
+    }
+    if (typeNames.isList(type)) return `Vec<${this.getTypeName(typeNames.getItem(type))}>`;
+    return this.scope.names[type] ?? TYPES[type] ?? toPascalCase(type);
+  }
+
+  /** The name of the method a game's own item is written as. */
+  getItemName(item: HywayItem): string {
+    const start = item.kind === PREDICATE ? "is " : "";
+    return this.scope.names[item.phrase] ?? toSnakeCase(`${start}${item.phrase}`);
+  }
+
+  getPath(name: string): string {
+    const reference = getFound(findReference(this.scope, name), `the name "${name}"`);
+    const words = reference.owner === "local" ? getLocalWords(name, reference.type) : name;
+    return `${OWNER_PATHS[reference.owner]}${toSnakeCase(words)}`;
+  }
+
+  /** A value where a `type` is expected: a choice word, yes or no, or any expression. */
+  getValue(expression: HywayExpression, type: string): string {
+    const word = this.findChoiceValue(expression, typeNames.getPresent(type));
+    if (word !== null) return word;
+    switch (expression.kind) {
+      case "name":
+        return this.getNamed(expression.name);
+      case "call":
+        return this.getCall(expression.phrase, expression.inputs);
+      case "choose": {
+        const whole = getTypeOf(this.scope, expression);
+        const condition = this.getCondition(expression.condition, "when");
+        const chosen = this.getGiven(expression.chosen, whole);
+        return `if ${condition} { ${chosen} } else { ${this.getGiven(expression.otherwise, whole)} }`;
+      }
+      case "without":
+        return this.getShortened(expression.list, expression.end);
+      case "followed": {
+        const rest = this.getGiven(expression.rest, "");
+        return `std::iter::once(${this.getValue(expression.first, "")}).chain(${rest}).collect()`;
+      }
+      case "is":
+      case "or":
+      case "has":
+        return this.getCondition(expression, "when");
+    }
+  }
+
+  /**
+   * A value handed to something that keeps it and expects a `type`: wrapped in `Some` when the
+   * type may be nothing and the value is one that is there, and copied when it is a list of
+   * the state's.
+   */
+  getGiven(expression: HywayExpression, type: string): string {
+    const valueType = getTypeOf(this.scope, expression);
+    const isWrapped =
+      typeNames.isOptional(type) &&
+      valueType !== typeNames.nothing &&
+      !typeNames.isOptional(valueType);
+    const value = this.getValue(expression, type);
+    if (isWrapped) return `Some(${value})`;
+    const owner = expression.kind === "name" ? findReference(this.scope, expression.name) : null;
+    return owner?.owner === "state" && typeNames.isList(owner.type) ? `${value}.clone()` : value;
+  }
+
+  /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
+  getCondition(expression: HywayExpression, word: GuardWord): string {
+    const not = word === "unless" ? "!" : "";
+    if (expression.kind === "is") return this.getComparison(expression, word);
+    if (expression.kind === "or") return this.getAnyOf(expression.terms, word);
+    if (expression.kind !== "has") return `${not}${this.getValue(expression, "")}`;
+    const itemType = typeNames.getItem(getTypeOf(this.scope, expression.list));
+    const item = this.getValue(expression.item, itemType);
+    return `${not}${this.getValue(expression.list, "")}.contains(&${item})`;
+  }
+
+  /** A call's inputs as code, each where the called item's input of the same place expects it. */
+  getInputs(phrase: string, inputs: readonly HywayExpression[]): string[] {
+    const expected = this.scope.items.get(phrase)?.inputs ?? [];
+    return inputs.map((input, index) => this.getValue(input, expected[index]?.type ?? ""));
+  }
+
+  /** The variant a word of the choice called `choice` is written as; null for anything else. */
+  private findChoiceValue(expression: HywayExpression, choice: string): string | null {
+    const word = findChoiceWord(this.scope, expression, choice);
+    if (word === null) return null;
+    return `${this.getTypeName(choice)}::${word.keys.rust ?? toPascalCase(word.name)}`;
+  }
+
+  /** A word, a name in scope, or one of the game's own items that takes no input. */
+  private getNamed(name: string): string {
+    const value = VALUES[name];
+    if (value !== undefined) return value;
+    const isItem = findReference(this.scope, name) === null && this.scope.items.has(name);
+    return isItem ? this.getCall(name, []) : this.getPath(name);
+  }
+
+  private getShortened(list: HywayExpression, end: "first" | "last"): string {
+    const items = this.getValue(list, "");
+    const kept = end === "first" ? "skip(1)" : `take(${items}.len() - 1)`;
+    return `${items}.iter().${kept}.copied().collect()`;
+  }
+
+  /** `is nothing` and `is empty` as the methods that ask it; null for any other comparison. */
+  private findStateCheck(expression: Comparison, word: GuardWord): string | null {
+    const isNegated = word === "unless";
+    const left = this.getValue(expression.left, "");
+    if (getTypeOf(this.scope, expression.right) === typeNames.nothing) {
+      return `${left}.${isNegated ? "is_some" : "is_none"}()`;
+    }
+    const isEmptiness = expression.right.kind === "name" && expression.right.name === EMPTY;
+    return isEmptiness ? `${isNegated ? "!" : ""}${left}.is_empty()` : null;
+  }
+
+  /** Two values compared; when only one side may be nothing, the other is wrapped to meet it. */
+  private getComparison(expression: Comparison, word: GuardWord): string {
+    const check = this.findStateCheck(expression, word);
+    if (check !== null) return check;
+    const operator = word === "unless" ? "!=" : "==";
+    const leftType = getTypeOf(this.scope, expression.left);
+    const rightType = getTypeOf(this.scope, expression.right);
+    const left = this.getValue(expression.left, "");
+    const right = this.getValue(expression.right, leftType);
+    const isLeftOptional = typeNames.isOptional(leftType);
+    const isRightOptional = typeNames.isOptional(rightType);
+    if (isLeftOptional === isRightOptional) return `${left} ${operator} ${right}`;
+    return isLeftOptional
+      ? `${left} ${operator} Some(${right})`
+      : `${right} ${operator} Some(${left})`;
+  }
+
+  /** `first of list` and `last of list` as an index; null for any other call. */
+  private findListItem(phrase: string, inputs: readonly HywayExpression[]): string | null {
+    const [list] = inputs;
+    if (list === undefined || (phrase !== "first" && phrase !== "last")) return null;
+    const items = this.getValue(list, "");
+    return phrase === "first" ? `${items}[0]` : `${items}[${items}.len() - 1]`;
+  }
+
+  /** Several words of one choice for one value are a `matches!`; anything else is joined. */
+  private getAnyOf(terms: readonly HywayExpression[], word: GuardWord): string {
+    const isNegated = word === "unless";
+    const [first] = terms;
+    const subject = first?.kind === "is" ? first.left : null;
+    const type = subject === null ? "" : getTypeOf(this.scope, subject);
+    const words = terms.flatMap((term) =>
+      term.kind === "is" &&
+      JSON.stringify(term.left) === JSON.stringify(subject) &&
+      findChoiceWord(this.scope, term.right, type) !== null
+        ? [this.getValue(term.right, type)]
+        : [],
+    );
+    if (subject === null || words.length < terms.length) {
+      return terms.map((term) => this.getCondition(term, word)).join(isNegated ? " && " : " || ");
+    }
+    const value = this.getCondition(subject, "when");
+    return `${isNegated ? "!" : ""}matches!(${value}, ${words.join(" | ")})`;
+  }
+
+  /**
+   * An item of a list, one of the game's own items as a method, or a wrapped export: its
+   * `called as` line with each input put in by name, or a plain call.
+   */
+  private getCall(phrase: string, inputs: readonly HywayExpression[]): string {
+    const listItem = this.findListItem(phrase, inputs);
+    if (listItem !== null) return listItem;
+    const item = getFound(this.scope.items.get(phrase), `the rust export of "${phrase}"`);
+    const values = this.getInputs(phrase, inputs);
+    if (item.sentences.length > 0) return `self.${this.getItemName(item)}(${values.join(", ")})`;
+    const wrapped = getFound(item.wraps.rust, `the rust export of "${phrase}"`);
+    if (wrapped.calledAs === null) return `${wrapped.name}(${values.join(", ")})`;
+    return item.inputs.reduce(
+      (call, input, index) => call.replaceAll(`_${input.name}_`, values[index] ?? ""),
+      wrapped.calledAs,
+    );
+  }
+}

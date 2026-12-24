@@ -112,13 +112,19 @@ export function newGame(rng: Rng = Math.random, options: Options = {}): TickResu
 }
 
 export function start(state: GameState): GameState {
-  return state.status === "ready" ? { ...state, status: "playing" } : state;
+  let game = state;
+  if (game.status === "ready") game = { ...game, status: "playing" };
+  return game;
 }
 
 export function togglePause(state: GameState): GameState {
-  if (state.status === "playing") return { ...state, status: "paused" };
-  if (state.status === "paused") return { ...state, status: "playing" };
-  return state;
+  let game = state;
+  if (game.status === "playing") {
+    game = { ...game, status: "paused" };
+  } else if (game.status === "paused") {
+    game = { ...game, status: "playing" };
+  }
+  return game;
 }
 
 /**
@@ -156,15 +162,22 @@ function placeFood(state: GameState, rng: Rng): Point | null {
 
 /** Takes the next queued direction, if any, as the direction of travel. */
 function takeQueuedDirection(state: GameState): GameState {
-  const direction = state.inputQueue[0] ?? state.direction;
-  return { ...state, direction, inputQueue: state.inputQueue.slice(1) };
+  if (state.inputQueue.length === 0) return state;
+  return {
+    ...state,
+    direction: getRequiredItem(state.inputQueue, 0),
+    inputQueue: state.inputQueue.slice(1),
+  };
 }
 
-/** Where the head goes next, wrapped if the board wraps; null when it would leave the board. */
+/** Where the head goes next, wrapped if the board wraps; nothing when it would leave the board. */
 function getNextHead(state: GameState): Point | null {
-  const head = getSteppedPoint(getRequiredItem(state.snake, 0), state.direction);
-  if (state.wrap) return getWrappedPoint(head, state.width, state.height);
-  return isPointInGrid(head, state.width, state.height) ? head : null;
+  const stepped = getSteppedPoint(getRequiredItem(state.snake, 0), state.direction);
+  if (state.options.wrap) {
+    return getWrappedPoint(stepped, state.options.width, state.options.height);
+  }
+  if (isPointInGrid(stepped, state.options.width, state.options.height)) return stepped;
+  return null;
 }
 
 /** Scores the food under the head and places new food, or wins when the board is full. */
@@ -179,24 +192,36 @@ function eat(state: GameState, rng: Rng): TickResult {
   return { state: { ...fed, food }, events: [...events, { type: "spawnFood", at: food }] };
 }
 
-/** Advances the game one step. No-op unless status is "playing". */
-export function tick(state: GameState, rng: Rng = Math.random): TickResult {
-  if (state.status !== "playing") return { state, events: [] };
-  const turned = takeQueuedDirection(state);
-  const head = getNextHead(turned);
-  if (head === null) return die(turned, "wall");
-
-  const isEating = state.food !== null && isSameGridPoint(head, state.food);
-  // The tail vacates its cell this tick unless we are growing.
-  const body = isEating ? state.snake : state.snake.slice(0, -1);
-  if (body.some((p) => isSameGridPoint(head, p))) return die(turned, "self");
-
-  const moved: GameState = { ...turned, snake: [head, ...body] };
-  const tail = isEating ? null : getRequiredItem(state.snake, state.snake.length - 1);
-  const moveEvent: GameEvent = { type: "move", head, tail };
-  if (!isEating) return { state: moved, events: [moveEvent] };
-  const fed = eat(moved, rng);
-  return { state: fed.state, events: [moveEvent, ...fed.events] };
+/** Advances the game one step. Does nothing unless the status is "playing". */
+export function tick(state: GameState, random: Rng): TickResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  if (game.status !== "playing") return { state: game, events };
+  game = takeQueuedDirection(game);
+  const next = getNextHead(game);
+  if (next === null) {
+    const dieResult = die(game, "wall");
+    game = dieResult.state;
+    events.push(...dieResult.events);
+    return { state: game, events };
+  }
+  const isEating = game.food !== null && isSameGridPoint(next, game.food);
+  const body = isEating ? game.snake : game.snake.slice(0, -1);
+  if (body.some((each) => isSameGridPoint(each, next))) {
+    const dieResult = die(game, "self");
+    game = dieResult.state;
+    events.push(...dieResult.events);
+    return { state: game, events };
+  }
+  const tail = isEating ? null : getRequiredItem(game.snake, game.snake.length - 1);
+  game = { ...game, snake: [next, ...body] };
+  events.push({ type: "move", head: next, tail });
+  if (isEating) {
+    const eatResult = eat(game, random);
+    game = eatResult.state;
+    events.push(...eatResult.events);
+  }
+  return { state: game, events };
 }
 
 function die(state: GameState, reason: DeathReason): TickResult {
