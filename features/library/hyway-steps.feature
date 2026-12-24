@@ -171,7 +171,7 @@ Feature: The hyway language's steps
                 """
                 # Pond feeding
 
-                ## new pond (#)
+                ## new pond (+)
 
                     Where _options_
                     Then set fish to no spots

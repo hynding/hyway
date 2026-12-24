@@ -6,6 +6,7 @@ import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getChange } from "./getChange.js";
+import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
 import { getRustPanicsSection } from "./getRustPanicsSection.js";
 import { getTypeOf } from "./getTypeOf.js";
@@ -14,6 +15,7 @@ import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isEventful } from "./isEventful.js";
 import { isLeavingBlock } from "./isLeavingBlock.js";
+import { itemKinds } from "./itemKinds.js";
 import { RustExpressions } from "./RustExpressions.js";
 import { typeNames } from "./typeNames.js";
 
@@ -25,8 +27,6 @@ const MAX_LINE_LENGTH = 100;
 const INDENT = "    ";
 /** An item is a method, so it sits one level inside its `impl` and its body two. */
 const BODY_DEPTH = 2;
-const TRANSITION = "#";
-const PREDICATE = "?";
 const EVENTS = "!";
 /** A call: everything up to its opening parenthesis, then its inputs. */
 const CALL = /^([^(]*\()(.*)\)$/;
@@ -59,7 +59,7 @@ export class RustWriter {
 
   constructor(scope: HywayScope) {
     this.scope = scope;
-    this.isTransition = scope.item.kind === TRANSITION;
+    this.isTransition = itemKinds.isStateful(scope.item.kind);
     this.isEventful = isEventful(scope.items, scope.item.phrase);
     this.creation = findCreation(scope);
     this.expressions =
@@ -107,7 +107,7 @@ export class RustWriter {
       : "";
     if (this.creation !== null) return this.isEventful ? `(Self, ${events})` : "Self";
     if (this.isEventful) return events;
-    if (item.kind === PREDICATE) return this.expressions.getTypeName(typeNames.yesOrNo);
+    if (itemKinds.isPredicate(item.kind)) return this.expressions.getTypeName(typeNames.yesOrNo);
     if (item.provides === null) return "";
     return item.providedAs.rust ?? this.expressions.getTypeName(item.provides);
   }
@@ -283,7 +283,7 @@ export class RustWriter {
     if (this.isEventful) {
       throw new RangeError(`hyway cannot write "${item.phrase}" yet: it gives and reports events`);
     }
-    const type = item.kind === PREDICATE ? typeNames.yesOrNo : (item.provides ?? "");
+    const type = itemKinds.isPredicate(item.kind) ? typeNames.yesOrNo : (item.provides ?? "");
     const wanted = this.expressions.numbers.getProvided(item);
     return this.expressions.getGiven(sentence.value, type, wanted);
   }
@@ -333,7 +333,7 @@ export class RustWriter {
   /** Another transition done to the state; one that reports events hands them on. */
   private getDoStatement(sentence: Sentence<"do">): string {
     const { phrase, inputs } = sentence;
-    const item = getFound(this.scope.items.get(phrase), `an item called "${phrase}"`);
+    const item = getDoneItem(this.scope.items, phrase);
     const values = this.expressions.getInputs(phrase, inputs).join(", ");
     const state = this.creation === null ? SELF : NEW_STATE;
     const call = `${state}.${this.expressions.getItemName(item)}(${values})`;

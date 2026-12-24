@@ -4,10 +4,12 @@ import { getDone } from "./getDone.js";
 import { getShown } from "./getShown.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 
+const EVENTS = "!";
+
 /**
  * The game's engine, worked out from its `## Engine`. Throws a RangeError when the game has
- * none, when nothing it does starts a new game, and for whatever `getShown` and `getDone`
- * throw one for.
+ * none, when nothing it does starts a new game, when it reports events the game does not
+ * have, and for whatever `getShown` and `getDone` throw one for.
  */
 export function getEnginePlan(game: HywayGame): HywayEnginePlan {
   const engine = getFound(game.file.engine, "the game's engine");
@@ -32,5 +34,11 @@ export function getEnginePlan(game: HywayGame): HywayEnginePlan {
     ),
     seeded,
     randomType,
+    reported: engine.isReporting
+      ? getFound(
+          game.file.items.find((item) => item.kind === EVENTS),
+          "the events the engine reports",
+        )
+      : null,
   };
 }

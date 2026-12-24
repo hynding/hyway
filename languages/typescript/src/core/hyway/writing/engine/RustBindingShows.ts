@@ -1,3 +1,4 @@
+import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayItem } from "../../HywayItem.js";
 import { getFound } from "../getFound.js";
@@ -13,9 +14,9 @@ const EACH = "each";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
-/** `"a"`, `"b"` or `"c"`: the words as a sentence lists them. */
+/** `"a"`, `"b"` or `"c"`: the words as TypeScript spells them, as a sentence lists them. */
 const getListed = (words: readonly string[]): string => {
-  const quoted = words.map((word) => `\`"${word}"\``);
+  const quoted = words.map((word) => `\`"${toCamelCase(word)}"\``);
   const last = quoted.pop() ?? "";
   return quoted.length === 0 ? last : `${quoted.join(", ")} or ${last}`;
 };
@@ -106,7 +107,8 @@ export class RustBindingShows {
   private getWord(shown: HywayShown): string {
     const type = this.expressions.getTypeName(shown.type);
     const arms = this.getItem(shown.type).fields.map(
-      (word) => `${type}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)} => "${word.name}",`,
+      (word) =>
+        `${type}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)} => "${toCamelCase(word.name)}",`,
     );
     return [`match ${this.getPath(shown)} {`, ...arms, "}", ".to_string()"].join("\n");
   }

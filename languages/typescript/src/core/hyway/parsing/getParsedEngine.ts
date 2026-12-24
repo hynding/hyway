@@ -6,6 +6,7 @@ type Pair = HywayEngine["shows"][number];
 /** `key: value`, or a key alone; what stands before it says how deep the line is. */
 const LINE = /^( *)([^:]+?)(?:: *(.*))?$/;
 const SEPARATOR = /, */;
+const EVENTS = "events";
 
 interface EngineLine {
   readonly isInner: boolean;
@@ -30,9 +31,18 @@ const getPairs = (lines: readonly EngineLine[], label: string): Pair[] => {
   }));
 };
 
+/** Whether the engine reports: `reports: events`, the one thing there is to report. */
+const getIsReporting = (reported: string): boolean => {
+  if (reported !== "" && reported !== EVENTS) {
+    throw new RangeError(`hyway cannot report "${reported}" through an engine: only events`);
+  }
+  return reported === EVENTS;
+};
+
 /**
- * Reads an engine block: `options` (names parted by commas), `random` (a phrase), and
- * under `shows` and `does` one line each of `name` or `name: what it stands for`.
+ * Reads an engine block: `options` (names parted by commas), `random` (a phrase),
+ * `reports: events`, and under `shows` and `does` one line each of `name` or
+ * `name: what it stands for`. Throws a RangeError when it reports anything but events.
  */
 export function getParsedEngine(text: string): HywayEngine {
   const lines = text.split("\n").map(getLine);
@@ -42,6 +52,7 @@ export function getParsedEngine(text: string): HywayEngine {
   return {
     options: options === "" ? [] : options.split(SEPARATOR),
     random: getValue("random"),
+    isReporting: getIsReporting(getValue("reports")),
     shows: getPairs(lines, "shows"),
     does: getPairs(lines, "does"),
   };

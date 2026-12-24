@@ -202,6 +202,12 @@ Feature: The hyway language
                     Then give yes when last is nothing
                     give total is limit
 
+                ## rewind (#)
+
+                    Then set presses to queue
+                    set last to brightest
+                    set locked to no
+
                 ## burn (~#)
 
                     Then emit burn out
@@ -270,8 +276,19 @@ Feature: The hyway language
                   lamp = { ...lamp, locked: true };
                   if (lamp.mode !== "off") return lamp;
                   lamp = { ...lamp, total: lamp.total + count };
-                  lamp = { ...lamp, last: lamp.total };
-                  lamp = { ...lamp, locked: false };
+                  lamp = { ...lamp, last: lamp.total, locked: false };
+                  return lamp;
+                }
+                """
+
+        Scenario: a value worked out by an item of the game reads the changes before it, in typescript
+            When I write the hyway item "rewind" in typescript
+            Then the written text should be:
+                """
+                export function rewind(state: LampState): LampState {
+                  let lamp = state;
+                  lamp = { ...lamp, presses: lamp.queue };
+                  lamp = { ...lamp, last: getBrightest(lamp), locked: false };
                   return lamp;
                 }
                 """
@@ -434,10 +451,8 @@ Feature: The hyway language
                   const isDim = bright === lamp.total || isWornOut(lamp);
                   const shown = isDim ? bright : count;
                   const kept = lamp.locked ? null : bright;
-                  lamp = { ...lamp, last: kept };
-                  lamp = { ...lamp, presses: [count, ...lamp.presses] };
-                  lamp = { ...lamp, presses: lamp.presses.slice(0, -1) };
-                  lamp = { ...lamp, queue: lamp.queue.slice(1) };
+                  lamp = { ...lamp, last: kept, presses: [count, ...lamp.presses] };
+                  lamp = { ...lamp, presses: lamp.presses.slice(0, -1), queue: lamp.queue.slice(1) };
                   lamp = { ...lamp, queue: lamp.presses.slice(1) };
                   lamp = flip(lamp);
                   if (!(lamp.last !== null && bright === lamp.last)) lamp = tally(lamp, shown);
@@ -716,7 +731,7 @@ Feature: The hyway language
                 """
                 # Plot sowing
 
-                ## new plot (#)
+                ## new plot (+)
 
                 Starts a plot.
 
@@ -733,10 +748,28 @@ Feature: The hyway language
 
                 Prose after an item's first block is not part of its description.
 
-                ## bare plot (#)
+                ## bare plot (+)
 
                     Where _options_
                     Then set beds to no cells
+                    set count to 0
+
+                ## replant (#)
+
+                    Where _picked_ is *cell*
+                    Then add picked to beds
+
+                ## start over (#)
+
+                    Then do bare plot with options
+
+                ## chosen plot (+)
+
+                    Where _chosen_ is *options*
+                    Then set options to chosen
+                    set beds to no cells
+                    set queue to no cells
+                    set picked to nothing
                     set count to 0
 
                 ## area (%)
@@ -822,7 +855,7 @@ Feature: The hyway language
                     }
                 """
 
-        Scenario: a transition that takes the options starts a new state, in typescript
+        Scenario: a creation starts a new state, in typescript
             When I write the hyway item "new plot" in typescript
             Then the written text should be:
                 """
@@ -839,7 +872,7 @@ Feature: The hyway language
                 }
                 """
 
-        Scenario: a transition that takes the options starts a new state, in rust
+        Scenario: a creation starts a new state, in rust
             When I write the hyway item "new plot" in rust
             Then the written text should be:
                 """
@@ -859,6 +892,44 @@ Feature: The hyway language
                         };
                         state.picked = Some(spot);
                         (state, events)
+                    }
+                """
+
+        Scenario: a creation need not take a field by its name, in typescript
+            When I write the hyway item "chosen plot" in typescript
+            Then the written text should be:
+                """
+                export function chosenPlot(chosen: Options): PlotState {
+                  const plot: PlotState = { options: chosen, beds: [], queue: [], picked: null, count: 0 };
+                  return plot;
+                }
+                """
+
+        Scenario: a creation need not take a field by its name, in rust
+            When I write the hyway item "chosen plot" in rust
+            Then the written text should be:
+                """
+                    pub fn chosen_plot(chosen: Options) -> Self {
+                        let state = Self { options: chosen, beds: Vec::new(), queue: VecDeque::new(), picked: None, count: 0 };
+                        state
+                    }
+                """
+
+        Scenario: a transition that takes a value under a field's name changes the state it is given, in typescript
+            When I write the hyway item "replant" in typescript
+            Then the written text should be:
+                """
+                export function replant(state: PlotState, picked: Cell): PlotState {
+                  return { ...state, beds: [...state.beds, picked] };
+                }
+                """
+
+        Scenario: a transition that takes a value under a field's name changes the state it is given, in rust
+            When I write the hyway item "replant" in rust
+            Then the written text should be:
+                """
+                    pub fn replant(&mut self, picked: Cell) {
+                        self.beds.push(picked);
                     }
                 """
 
@@ -998,6 +1069,8 @@ Feature: The hyway language
                 | case                                    | item      | language   | message                                                                     |
                 | a new state with a field left unset     | bare plot | typescript | hyway cannot write "bare plot": it does not set "queue" before the state is used |
                 | a new state with a field unset, in rust | bare plot | rust       | hyway cannot write "bare plot": it does not set "queue" before the state is used |
+                | a new state done to the state           | start over | typescript | hyway cannot do "bare plot" to a state: it starts a new one                |
+                | a new state done to the state, in rust  | start over | rust      | hyway cannot do "bare plot" to a state: it starts a new one                 |
                 | a run of numbers that starts above 0    | late      | typescript | hyway cannot write "up to" yet, but from 0                                  |
                 | a run of numbers by itself              | run       | typescript | hyway cannot write "up to" yet, but as the list of an "each"                |
                 | a run of numbers by itself, in rust     | run       | rust       | hyway cannot write "up to" yet, but as the list of an "each"                |
@@ -1376,6 +1449,78 @@ Feature: The hyway language
                 }
 
                 """
+
+        Scenario Outline: the topics are written in <order>, in <language>
+            Given the hyway game:
+                """
+                # Sign
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+
+                ## sign state ($)
+
+                    options
+
+                ## Layout
+
+                    <topics>
+                    typescript:
+                        module: index
+                """
+            And the hyway topic:
+                """
+                # Sign reading
+
+                ## small (?)
+
+                    Then give size is 1
+                """
+            And the game's other topic:
+                """
+                # Sign writing
+
+                ## blank (?)
+
+                    Then give size is 0
+                """
+            And the game's other topic:
+                """
+                # Sign fine print
+
+                ## large (?)
+
+                    Then give size is 9
+                """
+            When I write the hyway file in <language>
+            Then the written text should name "<names>" in that order
+
+            Examples:
+                | order                                        | language   | topics                               | names                  |
+                | the order the layout lists them              | typescript | topics: fine print, writing, reading | isLarge,isBlank,isSmall |
+                | the order the layout lists them              | rust       | topics: fine print, writing, reading | is_large,is_blank,is_small |
+                | the order given after the ones listed        | typescript | topics: writing                      | isBlank,isSmall,isLarge |
+                | the order given when the layout lists none   | typescript | rust: {}                             | isSmall,isBlank,isLarge |
+
+        Scenario: a topic the layout lists and the game does not have
+            Given the hyway game:
+                """
+                # Sign
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+
+                ## sign state ($)
+
+                    options
+
+                ## Layout
+
+                    topics: painting
+                """
+            Then writing the hyway file in typescript should fail with 'hyway cannot find the topic "painting"'
 
     Rule: What cannot be written yet fails by name
 

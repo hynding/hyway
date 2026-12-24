@@ -20,7 +20,7 @@ games/<game>/ui/svg/            SVG assets shared by the TypeScript and Rust UIs
 games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, typescript.ts and rust.ts
 site/                           GitHub Pages generator (features, API docs, games, docs/)
 skills/                         agent skills (see skills/README.md)
-docs/                           naming.md, refactoring.md, hyway/ (guide.md and grammar.md for the hyway language)
+docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning for every package (see Versioning)
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
 hyway.yaml                      the hyway language's settings for this repo (the format version)
@@ -180,6 +180,8 @@ hyway is also a language: `.hyway` files are Markdown whose indented blocks mix 
 - **The libraries stay hand-written.** hyway never writes into `languages/typescript` or `languages/rust`. A **wrapping** (`languages/hyway/<layer>/<area>/<canonical-phrase>.hyway`) presents one export under its canonical phrase and says how each language reaches it (its `Wraps` block).
 - **Definitions build on wrappings.** A game is `games/<game>/hyway/game.hyway` (options, state, events, `## Engine`, `## Layout` and the shared `## Steps`) plus one `<topic>.hyway` per feature topic (items such as `## tick (#)` with their logic, and the topic's scenarios). A definition may only call phrases that have a wrapping or are defined in the same game.
 - **No code fences and no headings below level 2.** What the toolchain reads is indented four spaces. A block is hyway unless it starts with `Scenario` (Gherkin) or a language's name in bold (`**rust**`, that language's code). `_name_` introduces a name and `*type*` marks a type. Nothing is said twice: no label where the heading says it (`## options (*)`, `## Steps`), `Where _direction_` when a name is its type's own, bare choice words (`status is won`), `width` for `width of options` when only one thing in scope has it, `And` only between `Where` lines, and no front matter (the folder says what a file is, a wrapping's title carries its kind as in `# ramped number (%)`, and `hyway.yaml` at the root holds the format's version).
+- **What starts a game is a creation** (`## new game (+)`), `## Layout` lists the order its topics are written in (`topics: movement, steering, ...`), and `## Engine` hands events to the renderer only where it says `reports: events` (snake does not, since its renderers animate nothing).
+- **Written-out code is meant to be as fast as careful hand-written code.** `docs/hyway/optimization.md` lists where it is not yet and when each cost goes. Solve it in the writer, not by bending a `.hyway` file, and add a cost you find in the same pull request.
 - **Names are canonical phrases**, written as plain lowercase words with spaces (`tick interval ms`). `languages/hyway/maps/<language>.yaml` says how each language spells them in written-out code.
 - **Written-out files will not be committed.** Once the toolchain exists they are built, like `dist/`. Until a game has migrated, its TypeScript, Rust, features and steps are edited by hand as today.
 - **Documentation moves with the change.** A pull request that changes the language, a wrapping or a convention is ready for review only when `docs/hyway/`, this file, the READMEs and the skills in `skills/` describe it.

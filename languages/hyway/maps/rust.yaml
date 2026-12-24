@@ -7,6 +7,7 @@ naming:
   function: snake_case # ramped number -> ramped_number
   predicate: is_ + snake_case # point in grid -> is_point_in_grid
   transition: snake_case # toggle pause -> toggle_pause
+  creation: snake_case # from grid -> from_grid; a layout names `new game` `new`
   type: PascalCase # grid point -> GridPoint
   choice: PascalCase # death reason -> DeathReason
   choice word: PascalCase variant # spawn food -> SpawnFood
@@ -50,7 +51,7 @@ operations:
   take {number} from {field}: "{field} -= {number};"
   remove {item} from {list}: "{list}.retain(|each| each != &{item});"
   # `add {item} to {list}`, `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
-  # see open point 3 in docs/hyway/grammar.md.
+  # see docs/hyway/optimization.md, stage 2.
 
 # How `is`, `has` and `remove from` compare two values. Every written-out type derives PartialEq.
 equality:

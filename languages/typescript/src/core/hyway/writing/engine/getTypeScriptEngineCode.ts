@@ -42,16 +42,28 @@ const getCall = (writing: Writing, done: HywayDone): string => {
     input.kind === "choice" ? toCamelCase(input.name) : input.kind,
   );
   const inputs = done.isStarting ? values : [STATE, ...values];
-  const call = `${writing.expressions.getItemName(done.item)}(${inputs.join(", ")})`;
-  return done.isEventful ? `${call}.state` : call;
+  return `${writing.expressions.getItemName(done.item)}(${inputs.join(", ")})`;
 };
+
+/** The state a call gives, which stands beside the events when there are any. */
+const getState = (call: string, done: HywayDone): string =>
+  done.isEventful ? `${call}.state` : call;
 
 /** One method of the engine. A yes or no is whether the transition gave another state. */
 const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   const taken = done.inputs.filter((input) => input.kind === "choice").map(({ name }) => name);
   const start = `${toCamelCase(done.name)}(${taken.map(toCamelCase).join(", ")}) {`;
   const call = getCall(writing, done);
-  if (!done.isAnswering) return [start, `${STATE} = ${call};`, "},"];
+  if (done.isReporting) {
+    return [
+      start,
+      `const result = ${call};`,
+      `${STATE} = result.state;`,
+      "return result.events;",
+      "},",
+    ];
+  }
+  if (!done.isAnswering) return [start, `${STATE} = ${getState(call, done)};`, "},"];
   return [
     start,
     `const next = ${call};`,
@@ -92,7 +104,7 @@ export function getTypeScriptEngineCode(game: HywayGame): string {
   const body = [
     `/** The TypeScript game as an engine: it starts from \`${OPTIONS}\`${drawing}. */`,
     `export function createTypeScriptEngine(${inputs.join(", ")}): Engine {`,
-    `let ${STATE}: ${state} = ${getCall(writing, plan.start)};`,
+    `let ${STATE}: ${state} = ${getState(getCall(writing, plan.start), plan.start)};`,
     "return {",
     "snapshot: (): Snapshot => ({",
     ...plan.shows.map((shown) => getShownLine(writing, shown)),

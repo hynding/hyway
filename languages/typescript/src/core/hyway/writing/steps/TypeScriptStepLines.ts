@@ -6,6 +6,7 @@ import { getFound } from "../getFound.js";
 import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
+import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getWrittenForm } from "./getWrittenForm.js";
@@ -76,11 +77,9 @@ export class TypeScriptStepLines {
   private getDone(sentence: Sentence<"do">): string {
     const { scope } = this.plan;
     const item = getFound(scope.items.get(sentence.phrase), `an item called "${sentence.phrase}"`);
-    const isStarting = item.inputs.some(({ name }) =>
-      scope.state.fields.some((field) => field.name === name),
-    );
+    const isStarting = itemKinds.isCreation(item.kind);
     const given = this.expressions.getInputs(sentence.phrase, sentence.inputs);
-    // An item that starts a new state takes the state's fields from the world.
+    // There is no state yet to read when one is started: its fields come from the world.
     const inputs = sentence.inputs.map((input, index) => {
       const isField =
         input.kind === "name" && scope.state.fields.some((f) => f.name === input.name);

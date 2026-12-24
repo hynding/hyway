@@ -2,7 +2,7 @@
 
 The snake moves one cell per tick, head first, and only while the game is playing.
 
-## new game (#)
+## new game (+)
 
 Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
 
