@@ -18,8 +18,13 @@ const getFieldType = (scope: HywayScope, sentence: Change): string => {
   return reference.type;
 };
 
+/** How a type that stands for any one type starts: `<item>`. */
+const PLACEHOLDER = "<";
+
+/** Whether a value of the type `actual` may go where `expected` is taken; a type not known may. */
 const isFitting = (actual: string, expected: string): boolean =>
   actual === "" ||
+  actual.startsWith(PLACEHOLDER) ||
   actual === expected ||
   (typeNames.isNumber(actual) && typeNames.isNumber(expected));
 

@@ -1,27 +1,12 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { getInnerExpressions } from "./getInnerExpressions.js";
 
 /** Every name an expression reads. */
-const getNames = (expression: HywayExpression): string[] => {
-  switch (expression.kind) {
-    case "name":
-      return [expression.name];
-    case "is":
-      return [...getNames(expression.left), ...getNames(expression.right)];
-    case "or":
-      return expression.terms.flatMap(getNames);
-    case "call":
-      return expression.inputs.flatMap(getNames);
-    case "choose":
-      return [expression.condition, expression.chosen, expression.otherwise].flatMap(getNames);
-    case "has":
-      return [...getNames(expression.list), ...getNames(expression.item)];
-    case "without":
-      return getNames(expression.list);
-    case "followed":
-      return [...getNames(expression.first), ...getNames(expression.rest)];
-  }
-};
+const getNames = (expression: HywayExpression): string[] =>
+  expression.kind === "name"
+    ? [expression.name]
+    : getInnerExpressions(expression).flatMap(getNames);
 
 /** Whether the sentence leaves the item: a `give` or a `stop`. */
 const isLeaving = (sentence: HywaySentence): boolean =>

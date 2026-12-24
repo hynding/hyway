@@ -28,24 +28,22 @@ export type GameStatus = "ready" | "playing" | "paused" | "won" | "lost";
 export type DeathReason = "wall" | "self";
 
 export interface Options {
-  width?: number;
-  height?: number;
+  width: number;
+  height: number;
   /** Wrap around edges instead of dying on walls. */
-  wrap?: boolean;
-  initialLength?: number;
-  pointsPerFood?: number;
+  wrap: boolean;
+  initialLength: number;
+  pointsPerFood: number;
   /** Max queued direction inputs, so quick key sequences aren't lost. */
-  inputBuffer?: number;
-  baseIntervalMs?: number;
-  minIntervalMs?: number;
+  inputBuffer: number;
+  baseIntervalMs: number;
+  minIntervalMs: number;
   /** Interval reduction per food eaten. */
-  speedupMs?: number;
+  speedupMs: number;
 }
 
 export interface GameState {
-  width: number;
-  height: number;
-  wrap: boolean;
+  options: Options;
   /** Head first. */
   snake: Point[];
   direction: Direction;
@@ -56,7 +54,6 @@ export interface GameState {
   foodEaten: number;
   status: GameStatus;
   deathReason: DeathReason | null;
-  options: Required<Options>;
 }
 
 export type GameEvent =
@@ -71,7 +68,8 @@ export interface TickResult {
   events: GameEvent[];
 }
 
-const DEFAULTS: Required<Options> = {
+/** The options a game has unless told otherwise; spread them under the ones to change. */
+export const DEFAULT_OPTIONS: Options = {
   width: 20,
   height: 20,
   wrap: false,
@@ -83,18 +81,18 @@ const DEFAULTS: Required<Options> = {
   speedupMs: 4,
 };
 
-/** Creates a game in the "ready" status; call `start` to begin. */
-export function newGame(rng: Rng = Math.random, options: Options = {}): TickResult {
-  const o = { ...DEFAULTS, ...options };
-  const y = Math.floor(o.height / 2);
-  const headX = Math.min(o.width - 1, Math.floor(o.width / 2) + Math.floor(o.initialLength / 2));
-  const snake: Point[] = [];
-  for (let i = 0; i < o.initialLength; i++) snake.push({ x: headX - i, y });
-  const base: GameState = {
-    width: o.width,
-    height: o.height,
-    wrap: o.wrap,
-    snake,
+/** Creates a game in the "ready" status; call `start` (or `set direction`) to begin. */
+export function newGame(options: Options, random: Rng): TickResult {
+  const events: GameEvent[] = [];
+  const row = Math.floor(options.height / 2);
+  const middle = Math.floor(options.width / 2) + Math.floor(options.initialLength / 2);
+  const headColumn = Math.min(options.width - 1, middle);
+  let game: GameState = {
+    options,
+    snake: Array.from({ length: options.initialLength }, (_, offset) => ({
+      x: headColumn - offset,
+      y: row,
+    })),
     direction: "right",
     inputQueue: [],
     food: null,
@@ -102,13 +100,12 @@ export function newGame(rng: Rng = Math.random, options: Options = {}): TickResu
     foodEaten: 0,
     status: "ready",
     deathReason: null,
-    options: o,
   };
-  const food = placeFood(base, rng);
-  return {
-    state: { ...base, food },
-    events: food ? [{ type: "spawnFood", at: food }] : [],
-  };
+  const spot = placeFood(game, random);
+  if (spot === null) return { state: game, events };
+  game = { ...game, food: spot };
+  events.push({ type: "spawnFood", at: spot });
+  return { state: game, events };
 }
 
 export function start(state: GameState): GameState {
@@ -139,25 +136,28 @@ export function setDirection(state: GameState, turn: Direction): GameState {
   return { ...state, inputQueue: [...state.inputQueue, turn], status: "playing" };
 }
 
-/** Milliseconds between ticks for the current progress; speeds up as food is eaten. */
+/** Milliseconds between ticks; speeds up as food is eaten. */
 export function tickIntervalMs(state: GameState): number {
-  const o = state.options;
-  return getRampedNumber(o.baseIntervalMs, o.minIntervalMs, -o.speedupMs, state.foodEaten);
+  return getRampedNumber(
+    state.options.baseIntervalMs,
+    state.options.minIntervalMs,
+    -state.options.speedupMs,
+    state.foodEaten,
+  );
 }
 
+/** Cells the snake does not cover, row by row. */
 export function emptyCells(state: GameState): Point[] {
-  const w = state.width;
-  return getUnoccupiedIndices(
-    w * state.height,
-    state.snake.map((p) => p.y * w + p.x),
-  ).map((i) => ({
-    x: i % w,
-    y: Math.floor(i / w),
+  const occupied = state.snake.map((part) => part.y * state.options.width + part.x);
+  const free = getUnoccupiedIndices(state.options.width * state.options.height, occupied);
+  return free.map((index) => ({
+    x: index % state.options.width,
+    y: Math.floor(index / state.options.width),
   }));
 }
 
-function placeFood(state: GameState, rng: Rng): Point | null {
-  return getRandomItem(emptyCells(state), rng);
+function placeFood(state: GameState, random: Rng): Point | null {
+  return getRandomItem(emptyCells(state), random);
 }
 
 /** Takes the next queued direction, if any, as the direction of travel. */
@@ -180,16 +180,23 @@ function getNextHead(state: GameState): Point | null {
   return null;
 }
 
-/** Scores the food under the head and places new food, or wins when the board is full. */
-function eat(state: GameState, rng: Rng): TickResult {
-  const score = state.score + state.options.pointsPerFood;
-  const fed: GameState = { ...state, score, foodEaten: state.foodEaten + 1, food: null };
-  const events: GameEvent[] = [{ type: "eat", at: getRequiredItem(state.snake, 0), score }];
-  const food = placeFood(fed, rng);
-  if (food === null) {
-    return { state: { ...fed, status: "won" }, events: [...events, { type: "win" }] };
+/** Scores the food under the head and places the next one; the game is won when no cell is left. */
+function eat(state: GameState, random: Rng): TickResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  game = { ...game, score: game.score + game.options.pointsPerFood };
+  game = { ...game, foodEaten: game.foodEaten + 1 };
+  game = { ...game, food: null };
+  events.push({ type: "eat", at: getRequiredItem(game.snake, 0), score: game.score });
+  const spot = placeFood(game, random);
+  if (spot === null) {
+    game = { ...game, status: "won" };
+    events.push({ type: "win" });
+    return { state: game, events };
   }
-  return { state: { ...fed, food }, events: [...events, { type: "spawnFood", at: food }] };
+  game = { ...game, food: spot };
+  events.push({ type: "spawnFood", at: spot });
+  return { state: game, events };
 }
 
 /** Advances the game one step. Does nothing unless the status is "playing". */
@@ -225,8 +232,10 @@ export function tick(state: GameState, random: Rng): TickResult {
 }
 
 function die(state: GameState, reason: DeathReason): TickResult {
-  return {
-    state: { ...state, status: "lost", deathReason: reason },
-    events: [{ type: "die", reason }],
-  };
+  const events: GameEvent[] = [];
+  let game = state;
+  game = { ...game, status: "lost" };
+  game = { ...game, deathReason: reason };
+  events.push({ type: "die", reason });
+  return { state: game, events };
 }

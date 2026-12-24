@@ -39,7 +39,7 @@ impl Game {
             ..Options::default()
         };
         let mut rng = SeededRng::new(u64::from(seed));
-        let (state, _) = GameState::new(&mut rng, options);
+        let (state, _) = GameState::new(options, &mut rng);
         Game {
             state,
             rng,
@@ -129,7 +129,7 @@ impl Game {
     }
 
     pub fn restart(&mut self) {
-        let (state, _) = GameState::new(&mut self.rng, self.options);
+        let (state, _) = GameState::new(self.options, &mut self.rng);
         self.state = state;
     }
 }

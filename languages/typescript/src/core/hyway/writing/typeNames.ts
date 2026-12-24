@@ -7,6 +7,10 @@ const NUMBERS: ReadonlySet<string> = new Set(["count", "integer", "number"]);
 export const typeNames = {
   nothing: "nothing",
   yesOrNo: "yes or no",
+  number: "number",
+  integer: "integer",
+  count: "count",
+  toList: (type: string): string => `${LIST}${type}`,
   isList: (type: string): boolean => type.startsWith(LIST),
   isOptional: (type: string): boolean => type.endsWith(OPTIONAL),
   isNumber: (type: string): boolean => NUMBERS.has(type),

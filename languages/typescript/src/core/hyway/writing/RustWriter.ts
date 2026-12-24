@@ -2,11 +2,14 @@ import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js"
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getCaptures } from "../parsing/getCaptures.js";
+import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
+import { getAllSentences } from "./getAllSentences.js";
 import { getChange } from "./getChange.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayChange } from "./HywayChange.js";
+import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isEventful } from "./isEventful.js";
 import { isLeavingBlock } from "./isLeavingBlock.js";
@@ -27,6 +30,12 @@ const EVENTS = "!";
 /** A call: everything up to its opening parenthesis, then its inputs. */
 const CALL = /^([^(]*\()(.*)\)$/;
 const DEQUE = "VecDeque";
+const SELF = "self";
+/** The variable a new state is kept in while the function that starts it goes on. */
+const NEW_STATE = "state";
+const OPTIONS = "options";
+/** The sentences that change a state that already exists. */
+const CHANGING_KINDS: ReadonlySet<string> = new Set(["add", "set", "do"]);
 /** The sentences only a transition may hold: they change the state, leave without a value or report. */
 const STATE_KINDS: ReadonlySet<string> = new Set(["add", "set", "stop", "do", "emit"]);
 /** A statement that leaves the method, and the value it leaves with. */
@@ -43,35 +52,54 @@ export class RustWriter {
   private readonly scope: HywayScope;
   private readonly isTransition: boolean;
   private readonly isEventful: boolean;
+  /** How the item starts a new state, when it does: it is then a function, not a method. */
+  private readonly creation: HywayCreation | null;
   private readonly expressions: RustExpressions;
 
   constructor(scope: HywayScope) {
     this.scope = scope;
     this.isTransition = scope.item.kind === TRANSITION;
     this.isEventful = isEventful(scope.items, scope.item.phrase);
-    this.expressions = new RustExpressions(scope);
+    this.creation = findCreation(scope);
+    this.expressions =
+      this.creation === null
+        ? new RustExpressions(scope, SELF, `${SELF}.${OPTIONS}`)
+        : new RustExpressions(scope, NEW_STATE, OPTIONS);
   }
 
   writeItem(): string {
     const { item } = this.scope;
+    const lines = item.native.rust ?? this.getItemLines();
+    return [...item.description.map((line) => `/// ${line}`), ...lines]
+      .map((line) => (line === "" ? line : `${INDENT}${line}`))
+      .join("\n");
+  }
+
+  /** The method from its signature to its closing brace, as it stands inside its `impl`. */
+  private getItemLines(): string[] {
+    const { item } = this.scope;
     const inputs = item.inputs.map(
-      (input) => `, ${toSnakeCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
+      (input) => `${toSnakeCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
     );
     const receiver = this.isTransition ? "&mut self" : "&self";
+    const parameters = this.creation === null ? [receiver, ...inputs] : inputs;
     const providedType = this.getProvidedType();
     const provided = providedType === "" ? "" : ` -> ${providedType}`;
-    const signature = `fn ${this.expressions.getItemName(item)}(${receiver}${inputs.join("")})`;
+    const signature = `fn ${this.expressions.getItemName(item)}(${parameters.join(", ")})`;
     return [
-      ...item.description.map((line) => `${INDENT}/// ${line}`),
-      `${INDENT}${item.isPrivate ? "" : "pub "}${signature}${provided} {`,
-      ...this.getBodyLines(),
-      `${INDENT}}`,
-    ].join("\n");
+      `${item.isPrivate ? "" : "pub "}${signature}${provided} {`,
+      ...this.getBodyLines().map((line) => line.slice(INDENT.length)),
+      "}",
+    ];
   }
 
   private getProvidedType(): string {
     const { item } = this.scope;
-    if (this.isEventful) return `Vec<${this.expressions.getTypeName(this.getEvents().phrase)}>`;
+    const events = this.isEventful
+      ? `Vec<${this.expressions.getTypeName(this.getEvents().phrase)}>`
+      : "";
+    if (this.creation !== null) return this.isEventful ? `(Self, ${events})` : "Self";
+    if (this.isEventful) return events;
     if (item.kind === PREDICATE) return this.expressions.getTypeName(typeNames.yesOrNo);
     return item.provides === null ? "" : this.expressions.getTypeName(item.provides);
   }
@@ -81,14 +109,59 @@ export class RustWriter {
     return getFound(events, "the events the game reports");
   }
 
+  /** What the item hands back where it ends or stops; "" when that is nothing. */
+  private getResult(): string {
+    const events = this.isEventful ? "events" : "";
+    if (this.creation === null) return events;
+    return this.isEventful ? `(${NEW_STATE}, ${events})` : NEW_STATE;
+  }
+
   /** The body, ending in the value it returns where the last statement would return it. */
   private getBodyLines(): string[] {
     const indent = INDENT.repeat(BODY_DEPTH);
     const { sentences } = this.scope.item;
-    const lines = this.getBlockLines(sentences, BODY_DEPTH);
-    if (!this.isEventful) return this.getEndedLines(lines);
-    const ending = isLeavingBlock(sentences) ? [] : [`${indent}return events;`];
-    return this.getEndedLines([`${indent}let mut events = Vec::new();`, ...lines, ...ending]);
+    const result = this.getResult();
+    const lines =
+      this.creation === null
+        ? this.getBlockLines(sentences, BODY_DEPTH)
+        : this.getCreationLines(this.creation);
+    const isEnded = result === "" || isLeavingBlock(sentences);
+    return this.getEndedLines([
+      ...(this.isEventful ? [`${indent}let mut events = Vec::new();`] : []),
+      ...lines,
+      ...(isEnded ? [] : [`${indent}return ${result};`]),
+    ]);
+  }
+
+  /** A new state: the names worked out first, the state with every field, then the rest. */
+  private getCreationLines(creation: HywayCreation): string[] {
+    const indent = INDENT.repeat(BODY_DEPTH);
+    const lets = this.getBlockLines(creation.lets, BODY_DEPTH);
+    const fields = this.scope.state.fields.map((field) => {
+      const sentence = creation.sets.get(field.name);
+      const key = toSnakeCase(field.name);
+      return sentence === undefined ? key : `${key}: ${this.getFirstValue(sentence)}`;
+    });
+    const isChanging = getAllSentences(creation.rest).some(({ kind }) => CHANGING_KINDS.has(kind));
+    const keyword = isChanging ? "let mut" : "let";
+    return [
+      ...lets,
+      `${indent}${keyword} ${NEW_STATE} = Self { ${fields.join(", ")} };`,
+      ...this.getBlockLines(creation.rest, BODY_DEPTH),
+    ];
+  }
+
+  /** The value a new state's field starts with; an empty list is its collection's own. */
+  private getFirstValue(sentence: Sentence<"set">): string {
+    const change = getChange(this.scope, sentence);
+    if (change.value.kind === "none" && this.isDeque(change.field)) return `${DEQUE}::new()`;
+    const given = this.expressions.getGiven(change.value, change.type);
+    return change.isOptional ? `Some(${given})` : given;
+  }
+
+  private isDeque(field: string): boolean {
+    const override = this.scope.state.fields.find(({ name }) => name === field)?.keys.rust ?? "";
+    return override.startsWith(DEQUE);
   }
 
   /** The lines with a last `return value;` as the bare value, and a last bare `return;` dropped. */
@@ -118,10 +191,14 @@ export class RustWriter {
     }
     const statements = this.getStatements(sentence);
     if (sentence.guard === null) return statements.map((statement) => `${indent}${statement}`);
+    const narrowed = findNarrowedName(this.scope, sentence);
+    const name = narrowed === null ? "" : this.expressions.getPath(narrowed);
     return [
-      ...this.getIfLines(sentence.guard, depth),
+      ...(narrowed === null
+        ? this.getIfLines(sentence.guard, depth)
+        : [`${indent}let Some(${name}) = ${name} else {`]),
       ...statements.map((statement) => `${indent}${INDENT}${statement}`),
-      `${indent}}`,
+      `${indent}}${narrowed === null ? "" : ";"}`,
     ];
   }
 
@@ -172,7 +249,7 @@ export class RustWriter {
       case "give":
         return [`return ${this.expressions.getGiven(sentence.value, this.getGivenType())};`];
       case "stop":
-        return [this.isEventful ? "return events;" : "return;"];
+        return [this.getResult() === "" ? "return;" : `return ${this.getResult()};`];
       case "let":
         return [this.getDeclaration(sentence)];
       case "do":
@@ -219,8 +296,7 @@ export class RustWriter {
 
   /** How the field's collection adds or drops an item at one of its ends. */
   private getEndMethod(field: string, verb: "push" | "pop", end: "first" | "last"): string {
-    const override = this.scope.state.fields.find(({ name }) => name === field)?.keys.rust ?? "";
-    if (override.startsWith(DEQUE)) return `${verb}_${end === "first" ? "front" : "back"}`;
+    if (this.isDeque(field)) return `${verb}_${end === "first" ? "front" : "back"}`;
     if (end === "last") return verb;
     throw new RangeError(`hyway cannot ${verb} the first of "${field}" yet: it is not a deque`);
   }
@@ -237,7 +313,8 @@ export class RustWriter {
     const { phrase, inputs } = sentence;
     const item = getFound(this.scope.items.get(phrase), `an item called "${phrase}"`);
     const values = this.expressions.getInputs(phrase, inputs).join(", ");
-    const call = `self.${this.expressions.getItemName(item)}(${values})`;
+    const state = this.creation === null ? SELF : NEW_STATE;
+    const call = `${state}.${this.expressions.getItemName(item)}(${values})`;
     return isEventful(this.scope.items, phrase) ? `events.extend(${call});` : `${call};`;
   }
 

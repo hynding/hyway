@@ -47,6 +47,18 @@ Feature: The hyway language
                 | next head             | rust       | games/snake/rust/src/lib.rs         |
                 | tick                  | typescript | games/snake/typescript/src/index.ts |
                 | tick                  | rust       | games/snake/rust/src/lib.rs         |
+                | new game              | typescript | games/snake/typescript/src/index.ts |
+                | new game              | rust       | games/snake/rust/src/lib.rs         |
+                | tick interval ms      | typescript | games/snake/typescript/src/index.ts |
+                | tick interval ms      | rust       | games/snake/rust/src/lib.rs         |
+                | empty cells           | typescript | games/snake/typescript/src/index.ts |
+                | empty cells           | rust       | games/snake/rust/src/lib.rs         |
+                | place food            | typescript | games/snake/typescript/src/index.ts |
+                | place food            | rust       | games/snake/rust/src/lib.rs         |
+                | eat                   | typescript | games/snake/typescript/src/index.ts |
+                | eat                   | rust       | games/snake/rust/src/lib.rs         |
+                | die                   | typescript | games/snake/typescript/src/index.ts |
+                | die                   | rust       | games/snake/rust/src/lib.rs         |
 
     Rule: Each sentence is written in each language's own way
 
@@ -615,6 +627,268 @@ Feature: The hyway language
                 | case                                          | first                                         | second   | message                                                          |
                 | a transition that gives and reports events    | emit burn out                                 | give yes | hyway cannot write "report" yet: it gives and reports events     |
                 | dropping the first of a list that is no deque | set presses to presses without its first      | give yes | hyway cannot pop the first of "presses" yet: it is not a deque   |
+
+    Rule: Numbers, lists made from lists, new values, a new state and code written by hand
+
+        Background:
+            Given the hyway game:
+                """
+                # Plot
+
+                ## options (*)
+
+                    width: { type: count, default: 4, rust: i32 }
+                    rows: { type: count, default: 2, rust: i32 }
+                    shift: { type: integer, default: 1 }
+
+                ## cell (@)
+
+                    x: integer
+                    y: integer
+
+                ## plot event (!)
+
+                    sow:
+                        at: cell
+
+                ## plot state ($)
+
+                    options
+                    beds: list of cell
+                    queue:
+                        type: list of cell
+                        rust: VecDeque<Cell>
+                    picked: cell or nothing
+                    count
+
+                ## Layout
+
+                    typescript:
+                        names:
+                            result: PlotResult
+                    rust:
+                        names:
+                            new plot: new
+                """
+            And the hyway wrapping:
+                """
+                # spare item (%)
+
+                    Where _items_ is list of <item>
+                    Providing <item> or nothing
+
+                    Wraps
+                        In typescript, getSpareItem from hyway/core
+                        In rust, spare_item from hyway_core::plots
+                            called as spare_item(&_items_)
+                            providing Option<&<item>>
+                            because it lends the item
+                """
+            And the hyway topic:
+                """
+                # Plot sowing
+
+                ## new plot (#)
+
+                Starts a plot.
+
+                    Where _options_
+                    Then let _half_ be width divided down by 2
+                    set beds to each _column_ in 0 up to half as a cell with x -> column, y -> rows - 1
+                    set queue to no cells
+                    set picked to nothing
+                    set count to larger of width and 3
+                    emit sow with at -> first of beds
+                    let _spot_ be spare item of beds
+                    stop when spot is nothing
+                    set picked to spot
+
+                Prose after an item's first block is not part of its description.
+
+                ## bare plot (#)
+
+                    Where _options_
+                    Then set beds to no cells
+                    set count to 0
+
+                ## area (%)
+
+                    Providing *count*
+                    Then give width * rows + count modulo 3 - 1
+
+                ## reach (%)
+
+                    Providing *integer*
+                    Then give smaller of -shift and x of first of beds
+
+                ## columns (%)
+
+                    Providing list of *integer*
+                    Then give each _bed_ in beds as x of bed / 2
+
+                ## spread (%)
+
+                    Providing list of *cell*
+                    Then let _row_ be 1
+                    give each _column_ in 0 up to width as a cell with x -> column, y -> row
+
+                ## late (%)
+
+                    Providing list of *count*
+                    Then give each _column_ in 1 up to width as column
+
+                ## run (%)
+
+                    Providing list of *count*
+                    Then give 0 up to width
+
+                ## halved (%)
+
+                    Providing *integer*
+                    Then give shift divided down by 2
+
+                ## by hand (%)
+
+                Counts the beds.
+
+                    Providing *count*
+                    Then give count
+
+                    **typescript**
+                    export function byHand(state: PlotState): number {
+                      return state.beds.length;
+                    }
+
+                    **rust**
+                    #[must_use]
+                    pub fn by_hand(&self) -> usize {
+                        let beds = &self.beds;
+
+                        beds.len()
+                    }
+                """
+
+        Scenario: a transition that takes the options starts a new state, in typescript
+            When I write the hyway item "new plot" in typescript
+            Then the written text should be:
+                """
+                /** Starts a plot. */
+                export function newPlot(options: Options): PlotResult {
+                  const events: PlotEvent[] = [];
+                  const half = Math.floor(options.width / 2);
+                  let plot: PlotState = { options, beds: Array.from({ length: half }, (_, column) => ({ x: column, y: options.rows - 1 })), queue: [], picked: null, count: Math.max(options.width, 3) };
+                  events.push({ type: "sow", at: getRequiredItem(plot.beds, 0) });
+                  const spot = getSpareItem(plot.beds);
+                  if (spot === null) return { state: plot, events };
+                  plot = { ...plot, picked: spot };
+                  return { state: plot, events };
+                }
+                """
+
+        Scenario: a transition that takes the options starts a new state, in rust
+            When I write the hyway item "new plot" in rust
+            Then the written text should be:
+                """
+                    /// Starts a plot.
+                    pub fn new(options: Options) -> (Self, Vec<PlotEvent>) {
+                        let mut events = Vec::new();
+                        let half = options.width / 2;
+                        let mut state = Self { options, beds: (0..half).map(|column| Cell { x: column, y: options.rows - 1 }).collect(), queue: VecDeque::new(), picked: None, count: options.width.max(3) };
+                        events.push(PlotEvent::Sow { at: state.beds[0] });
+                        let spot = spare_item(&state.beds).copied();
+                        let Some(spot) = spot else {
+                            return (state, events);
+                        };
+                        state.picked = Some(spot);
+                        (state, events)
+                    }
+                """
+
+        Scenario Outline: <item> in typescript: <case>
+            When I write the hyway item "<item>" in typescript
+            Then the written text should be:
+                """
+                export function <name>(state: PlotState): <type> {
+                  return <value>;
+                }
+                """
+
+            Examples:
+                | item    | case                               | name       | type     | value                                                                  |
+                | area    | sums, products and remainders      | getArea    | number   | state.options.width * state.options.rows + state.count % 3 - 1         |
+                | reach   | a negation, a field and the lesser | getReach   | number   | Math.min(-state.options.shift, getRequiredItem(state.beds, 0).x)       |
+                | columns | a list made from a list            | getColumns | number[] | state.beds.map((bed) => bed.x / 2)                                     |
+                | halved  | a number divided down              | getHalved  | number   | Math.floor(state.options.shift / 2)                                    |
+
+        Scenario Outline: <item> in rust: <case>
+            When I write the hyway item "<item>" in rust
+            Then the written text should be:
+                """
+                    pub fn <item>(&self) -> <type> {
+                        <value>
+                    }
+                """
+
+            Examples:
+                | item  | case                               | type  | value                                                       |
+                | area  | sums, products and remainders      | usize | self.options.width * self.options.rows + self.count % 3 - 1 |
+                | reach | a negation, a field and the lesser | i64   | (-self.options.shift).min(self.beds[0].x)                   |
+
+        Scenario: a list made from a run of numbers, each a new value, in typescript
+            When I write the hyway item "spread" in typescript
+            Then the written text should be:
+                """
+                export function getSpread(state: PlotState): Cell[] {
+                  const row = 1;
+                  return Array.from({ length: state.options.width }, (_, column) => ({ x: column, y: row }));
+                }
+                """
+
+        Scenario: a list made from a run of numbers, each a new value, in rust
+            When I write the hyway item "spread" in rust
+            Then the written text should be:
+                """
+                    pub fn spread(&self) -> Vec<Cell> {
+                        let row = 1;
+                        (0..self.options.width).map(|column| Cell { x: column, y: row }).collect()
+                    }
+                """
+
+        Scenario: an item's native block is its code in that language, in typescript
+            When I write the hyway item "by hand" in typescript
+            Then the written text should be:
+                """
+                /** Counts the beds. */
+                export function byHand(state: PlotState): number {
+                  return state.beds.length;
+                }
+                """
+
+        Scenario: an item's native block is its code in that language, blank lines and all, in rust
+            When I write the hyway item "by hand" in rust
+            Then the written text should be:
+                """
+                    /// Counts the beds.
+                    #[must_use]
+                    pub fn by_hand(&self) -> usize {
+                        let beds = &self.beds;
+
+                        beds.len()
+                    }
+                """
+
+        Scenario Outline: <case> cannot be written yet
+            Then writing the hyway item "<item>" in <language> should fail with '<message>'
+
+            Examples:
+                | case                                    | item      | language   | message                                                                     |
+                | a new state with a field left unset     | bare plot | typescript | hyway cannot write "bare plot": it does not set "queue" before the state is used |
+                | a new state with a field unset, in rust | bare plot | rust       | hyway cannot write "bare plot": it does not set "queue" before the state is used |
+                | a run of numbers that starts above 0    | late      | typescript | hyway cannot write "up to" yet, but from 0                                  |
+                | a run of numbers by itself              | run       | typescript | hyway cannot write "up to" yet, but as the list of an "each"                |
+                | a run of numbers by itself, in rust     | run       | rust       | hyway cannot write "up to" yet, but as the list of an "each"                |
+                | a list made from a list, in rust        | columns   | rust       | hyway cannot write "each" in rust yet, but over "up to"                     |
+                | an integer divided down, in rust        | halved    | rust       | hyway cannot write "divided down by" in rust yet, but for two counts        |
 
     Rule: What cannot be written yet fails by name
 

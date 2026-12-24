@@ -11,15 +11,25 @@ const findMissingName = (condition: HywayExpression | null): string | null => {
   return right.kind === "name" && right.name === typeNames.nothing ? left.name : null;
 };
 
+/** The condition under which the sentence always leaves the item, or null when it has none. */
+const findLeavingCondition = (sentence: HywaySentence): HywayExpression | null => {
+  if (sentence.kind !== "when") {
+    const isLeft = isLeavingBlock([{ ...sentence, guard: null }]);
+    return isLeft && sentence.guard?.word === "when" ? sentence.guard.condition : null;
+  }
+  const [branch, ...others] = sentence.branches;
+  if (branch === undefined || others.length > 0) return null;
+  return isLeavingBlock(branch.sentences) ? branch.condition : null;
+};
+
 /**
- * The name a `when` block proves is there from then on: the block is `when name is nothing`
- * alone, the name is one a sentence introduced and may be nothing, and the block always
- * leaves the item. Null for any other sentence.
+ * The name a sentence proves is there from then on: it leaves the item when the name is
+ * nothing, as the block `when name is nothing` that ends in a `stop` or `give`, or as
+ * `stop when name is nothing`, and the name is one a sentence introduced and may be nothing.
+ * Null for any other sentence.
  */
 export function findNarrowedName(scope: HywayScope, sentence: HywaySentence): string | null {
-  const [branch, ...others] = sentence.kind === "when" ? sentence.branches : [];
-  if (branch === undefined || others.length > 0 || !isLeavingBlock(branch.sentences)) return null;
-  const name = findMissingName(branch.condition);
+  const name = findMissingName(findLeavingCondition(sentence));
   const type = scope.locals.get(name ?? "") ?? "";
   return typeNames.isOptional(type) ? name : null;
 }

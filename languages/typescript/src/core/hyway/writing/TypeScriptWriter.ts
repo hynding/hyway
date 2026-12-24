@@ -1,11 +1,13 @@
 import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getChange } from "./getChange.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
+import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isDirect } from "./isDirect.js";
 import { isEventful } from "./isEventful.js";
@@ -23,6 +25,7 @@ const TRANSITION = "#";
 const PREDICATE = "?";
 const EVENTS = "!";
 const STATE = "state";
+const OPTIONS = "options";
 /** The sentences that give the state a new value. */
 const CHANGING_KINDS: ReadonlySet<string> = new Set(["add", "set", "do"]);
 /** The last word of a state's phrase (`game state`), dropped to name the state as it changes. */
@@ -44,6 +47,8 @@ export class TypeScriptWriter {
   private readonly isTransition: boolean;
   private readonly isEventful: boolean;
   private readonly isStepped: boolean;
+  /** How the item starts a new state, when it does: it then takes no state. */
+  private readonly creation: HywayCreation | null;
   /** Whether a stepped transition changes the state at all, or only reads it and reports. */
   private readonly isChanging: boolean;
   /** The variable the state is read through. */
@@ -55,20 +60,28 @@ export class TypeScriptWriter {
     this.scope = scope;
     this.isTransition = item.kind === TRANSITION;
     this.isEventful = isEventful(scope.items, item.phrase);
-    this.isStepped = this.isTransition && !isDirect(item.sentences);
+    this.creation = findCreation(scope);
+    const isCreating = this.creation !== null;
+    this.isStepped = this.isTransition && (isCreating || !isDirect(item.sentences));
+    const changed = this.creation?.rest ?? item.sentences;
     this.isChanging =
-      this.isStepped &&
-      getAllSentences(item.sentences).some((sentence) => CHANGING_KINDS.has(sentence.kind));
-    this.stateName = this.isChanging ? toCamelCase(state.phrase.replace(STATE_WORD, "")) : STATE;
-    this.expressions = new TypeScriptExpressions(scope, this.stateName);
+      this.isStepped && getAllSentences(changed).some(({ kind }) => CHANGING_KINDS.has(kind));
+    const isRenamed = this.isChanging || isCreating;
+    this.stateName = isRenamed ? toCamelCase(state.phrase.replace(STATE_WORD, "")) : STATE;
+    const optionsPath = isCreating ? OPTIONS : `${this.stateName}.${OPTIONS}`;
+    this.expressions = new TypeScriptExpressions(scope, this.stateName, optionsPath);
   }
 
   writeItem(): string {
     const { item, state } = this.scope;
+    if (item.native.typescript !== undefined) {
+      return [...this.getDocLines(), ...item.native.typescript].join("\n");
+    }
     const inputs = item.inputs.map(
       (input) => `${toCamelCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
     );
-    const parameters = [`${STATE}: ${this.expressions.getTypeName(state.phrase)}`, ...inputs];
+    const taken = `${STATE}: ${this.expressions.getTypeName(state.phrase)}`;
+    const parameters = this.creation === null ? [taken, ...inputs] : inputs;
     const name = this.expressions.getItemName(item);
     const provided = this.expressions.getTypeName(this.getProvidedType());
     return [
@@ -124,11 +137,29 @@ export class TypeScriptWriter {
   private getSteppedLines(): string[] {
     const { sentences } = this.scope.item;
     const isLeft = isLeavingBlock(sentences);
+    const taken = this.isChanging ? [`${INDENT}let ${this.stateName} = ${STATE};`] : [];
     return [
       ...(this.isEventful ? [this.getEventsLine()] : []),
-      ...(this.isChanging ? [`${INDENT}let ${this.stateName} = ${STATE};`] : []),
-      ...this.getBlockLines(sentences, 1),
+      ...(this.creation === null
+        ? [...taken, ...this.getBlockLines(sentences, 1)]
+        : this.getCreationLines(this.creation)),
       ...(isLeft ? [] : [`${INDENT}return ${this.getResult()};`]),
+    ];
+  }
+
+  /** A new state: the names worked out first, the state with every field, then the rest. */
+  private getCreationLines(creation: HywayCreation): string[] {
+    const lets = this.getBlockLines(creation.lets, 1);
+    const entries = this.scope.state.fields.map((field) => {
+      const sentence = creation.sets.get(field.name);
+      return sentence === undefined ? toCamelCase(field.name) : this.getChangeEntry(sentence);
+    });
+    const keyword = this.isChanging ? "let" : "const";
+    const type = this.expressions.getTypeName(this.scope.state.phrase);
+    return [
+      ...lets,
+      `${INDENT}${keyword} ${this.stateName}: ${type} = { ${entries.join(", ")} };`,
+      ...this.getBlockLines(creation.rest, 1),
     ];
   }
 

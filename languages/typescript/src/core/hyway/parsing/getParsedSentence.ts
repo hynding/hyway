@@ -13,7 +13,8 @@ const GUARDED = /^(.+) (when|unless) (.+)$/;
 const OTHERWISE = ", otherwise ";
 const GIVE = /^give (.+)$/;
 const ADD = /^add (.+) to (.+)$/;
-const SET = /^set (.+) to (.+)$/;
+/** The field is the words up to the first ` to `: a value may hold `up to`. */
+const SET = /^set (.+?) to (.+)$/;
 const STOP = "stop";
 const LET = /^let _([^_]+)_ be (.+)$/;
 const DO = /^do (.+?)(?: with (.+))?$/;

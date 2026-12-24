@@ -15,6 +15,8 @@ const KIND_HEADING = /^(.+) \((~?)(\S)\)$/;
 const BLANK_LINES = /\n{2,}/;
 const SCENARIO_START = /^(Scenario|Background|Rule|@)/;
 const CONTINUATION = /^\s/;
+/** A language's name in bold, alone on a line: what follows is that language's code. */
+const NATIVE_START = /^\*\*(\w+)\*\*$/;
 const LOGIC_START = /^(Where|Providing|Then)\b/;
 const LAYOUT = "Layout";
 const STEPS = "Steps";
@@ -28,6 +30,10 @@ export class HywayReader {
   private item: ItemDraft | null = null;
   /** Whether the chunk before this one, in the same block, was part of a scenario. */
   private isScenarioOpen = false;
+  /** The language whose code the block being read holds from here on; "" when it holds hyway. */
+  private nativeLanguage = "";
+  /** Whether no block has followed the latest heading yet: prose there is a description. */
+  private isDescribing = true;
   private names: HywayFile["names"] = {};
   private readonly description: string[] = [];
   private readonly items: ItemDraft[] = [];
@@ -50,8 +56,32 @@ export class HywayReader {
       this.readDescription(block.text.split("\n"));
     } else {
       this.isScenarioOpen = false;
-      for (const chunk of block.text.split(BLANK_LINES)) this.readChunk(chunk);
+      this.isDescribing = false;
+      this.nativeLanguage = "";
+      for (const chunk of block.text.split(BLANK_LINES)) {
+        if (!this.readNative(chunk)) this.readChunk(chunk);
+      }
     }
+  }
+
+  /**
+   * Keeps a chunk that starts with a language's name in bold as the item in that language,
+   * and with it the chunks that follow in the same block, which its blank lines parted from
+   * it. Says whether the chunk was kept.
+   */
+  private readNative(chunk: string): boolean {
+    const lines = chunk.split("\n");
+    const [language = ""] = getCaptures(NATIVE_START, lines[0] ?? "") ?? [];
+    if (this.item === null) return false;
+    if (language !== "") {
+      this.nativeLanguage = language;
+      this.item.native = { ...this.item.native, [language]: lines.slice(1) };
+      return true;
+    }
+    const open = this.item.native[this.nativeLanguage];
+    if (open === undefined) return false;
+    this.item.native = { ...this.item.native, [this.nativeLanguage]: [...open, "", ...lines] };
+    return true;
   }
 
   /** A heading with a kind starts an item; any other heading names the section that follows. */
@@ -60,6 +90,7 @@ export class HywayReader {
     this.section = phrase;
     if (level === 1) this.title = phrase;
     this.item = null;
+    this.isDescribing = true;
     if (kind === "") return;
     this.item = {
       phrase,
@@ -71,13 +102,15 @@ export class HywayReader {
       sentences: [],
       fields: [],
       wraps: {},
+      native: {},
     };
     this.items.push(this.item);
   }
 
   private readDescription(lines: readonly string[]): void {
     if (this.item !== null) {
-      this.item.description = [...this.item.description, ...lines];
+      // Prose after an item's first block is documentation only.
+      if (this.isDescribing) this.item.description = [...this.item.description, ...lines];
     } else if (this.section === this.title) {
       this.description.push(...lines);
     }

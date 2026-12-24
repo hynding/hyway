@@ -32,9 +32,11 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 ## What is checked
 
-- `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (snake's four feature files, `set direction` and movement's `start`, `toggle pause`, `take queued direction`, `next head` and `tick` are written out and compared with the code in `games/snake`).
+- `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (snake's four feature files and every function and method of the game are written out and compared with the code in `games/snake`).
 - Change a file in `games/snake/hyway`, a wrapping it calls, or one of those functions in snake's TypeScript or Rust, and you change the others in the same commit. Run `npm run lint:fix` and `cargo fmt` on the code: the comparison leaves layout to the formatters.
 - A transition is written step by step (`let game = state;` in TypeScript, `self` in Rust) unless its changes all come at its end. Write a game's code in that pattern before its hyway file is expected to write it; "What is written out so far" in `docs/hyway/grammar.md` lists what each sentence becomes and what is not read yet.
+- A game's constructor is a transition that takes the `options` (`Where _options_`, then `And _random_` last): it sets every other field of the state before anything reads it. In code it takes the options first and the random last, and the options have no optional fields (export the defaults for callers to spread).
+- Use a native block (`**rust**`, then the whole item as that language writes it) only where the logic cannot say it, with a sentence of prose above it saying why. Keep the item's `Then`: the other languages are written from it.
 
 ## A wrapping
 

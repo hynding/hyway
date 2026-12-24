@@ -2,18 +2,25 @@ import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js"
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
+import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getFound } from "./getFound.js";
+import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
-type Comparison = Extract<HywayExpression, { kind: "is" }>;
+type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
+type Comparison = Of<"is">;
 
-const OWNER_PATHS = { local: "", input: "", state: "self.", options: "self.options." };
+/** The methods that take the lesser and the greater of two numbers. */
+const PICKS = { smaller: "min", larger: "max" };
+/** What an export provides when it lends an item that a caller must copy to keep. */
+const LENT_ITEM = "Option<&";
 const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "None" };
 /** The built-in types, as `languages/hyway/maps/rust.yaml` spells them; the map is not read yet. */
 const TYPES: Readonly<Record<string, string>> = {
@@ -28,12 +35,21 @@ const EMPTY = "empty";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
-/** Writes hyway expressions as Rust, reading the state through `self`. */
+/**
+ * Writes hyway expressions as Rust, reading the state through the variable `stateName`
+ * (`self` in a method) and the options through `optionsPath`.
+ */
 export class RustExpressions {
   private readonly scope: HywayScope;
+  private readonly stateName: string;
+  private readonly ownerPaths: Readonly<Record<"local" | "input" | "state" | "options", string>>;
+  private readonly handlers: ExpressionHandlers<string>;
 
-  constructor(scope: HywayScope) {
+  constructor(scope: HywayScope, stateName: string, optionsPath: string) {
     this.scope = scope;
+    this.stateName = stateName;
+    this.ownerPaths = { local: "", input: "", state: `${stateName}.`, options: `${optionsPath}.` };
+    this.handlers = this.getHandlers();
   }
 
   getTypeName(type: string): string {
@@ -53,35 +69,98 @@ export class RustExpressions {
   getPath(name: string): string {
     const reference = getFound(findReference(this.scope, name), `the name "${name}"`);
     const words = reference.owner === "local" ? getLocalWords(name, reference.type) : name;
-    return `${OWNER_PATHS[reference.owner]}${toSnakeCase(words)}`;
+    return `${this.ownerPaths[reference.owner]}${toSnakeCase(words)}`;
   }
 
   /** A value where a `type` is expected: a choice word, yes or no, or any expression. */
   getValue(expression: HywayExpression, type: string): string {
     const word = this.findChoiceValue(expression, typeNames.getPresent(type));
     if (word !== null) return word;
-    switch (expression.kind) {
-      case "name":
-        return this.getNamed(expression.name);
-      case "call":
-        return this.getCall(expression.phrase, expression.inputs);
-      case "choose": {
+    return getHandledExpression(expression, this.handlers);
+  }
+
+  private getHandlers(): ExpressionHandlers<string> {
+    const getCondition = (expression: HywayExpression): string =>
+      this.getCondition(expression, "when");
+    return {
+      name: (expression) => this.getNamed(expression.name),
+      number: (expression) => expression.text,
+      call: (expression) => this.getCall(expression.phrase, expression.inputs),
+      choose: (expression) => {
         const whole = getTypeOf(this.scope, expression);
-        const condition = this.getCondition(expression.condition, "when");
         const chosen = this.getGiven(expression.chosen, whole);
-        return `if ${condition} { ${chosen} } else { ${this.getGiven(expression.otherwise, whole)} }`;
-      }
-      case "without":
-        return this.getShortened(expression.list, expression.end);
-      case "followed": {
+        const otherwise = this.getGiven(expression.otherwise, whole);
+        return `if ${getCondition(expression.condition)} { ${chosen} } else { ${otherwise} }`;
+      },
+      without: (expression) => this.getShortened(expression.list, expression.end),
+      followed: (expression) => {
         const rest = this.getGiven(expression.rest, "");
         return `std::iter::once(${this.getValue(expression.first, "")}).chain(${rest}).collect()`;
-      }
-      case "is":
-      case "or":
-      case "has":
-        return this.getCondition(expression, "when");
+      },
+      is: getCondition,
+      or: getCondition,
+      has: getCondition,
+      math: (expression) => this.getMath(expression),
+      negate: (expression) => `-${this.getValue(expression.value, "")}`,
+      pick: (expression) => {
+        const left = this.getGrouped(expression.left);
+        return `${left}.${PICKS[expression.end]}(${this.getValue(expression.right, "")})`;
+      },
+      range: () => {
+        throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
+      },
+      each: (expression) => this.getEach(expression),
+      make: (expression) => this.getMade(expression),
+      none: () => "Vec::new()",
+    };
+  }
+
+  /** A value a method is called on: in parentheses unless it is one name or number. */
+  private getGrouped(expression: HywayExpression): string {
+    const value = this.getValue(expression, "");
+    return expression.kind === "name" || expression.kind === "number" ? value : `(${value})`;
+  }
+
+  /**
+   * Two numbers worked into one. Rust's `/` and `%` round toward zero, which is rounding down
+   * only where nothing is below zero, so only counts are divided down or taken modulo so far.
+   */
+  private getMath(expression: Of<"math">): string {
+    const { operator } = expression;
+    const left = this.getValue(expression.left, "");
+    const right = this.getValue(expression.right, "");
+    if (operator !== "divided down by" && operator !== "modulo") {
+      return `${left} ${operator} ${right}`;
     }
+    if (getTypeOf(this.scope, expression) !== typeNames.count) {
+      throw new RangeError(`hyway cannot write "${operator}" in rust yet, but for two counts`);
+    }
+    return `${left} ${operator === "modulo" ? "%" : "/"} ${right}`;
+  }
+
+  /** A list with one value per whole number of a run; the number's name holds its type meanwhile. */
+  private getEach(expression: Of<"each">): string {
+    const { name, list, value } = expression;
+    if (list.kind !== "range") {
+      throw new RangeError('hyway cannot write "each" in rust yet, but over "up to"');
+    }
+    this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
+    const item = this.getPath(name);
+    const made = this.getValue(value, "");
+    this.scope.locals.delete(name);
+    const run = `${this.getValue(list.from, "")}..${this.getValue(list.to, "")}`;
+    return `(${run}).map(|${item}| ${made}).collect()`;
+  }
+
+  /** A new value of a type: the type's name with a field for each pair. */
+  private getMade(expression: Of<"make">): string {
+    const pairs = expression.pairs.map((pair) => {
+      const fieldType = findFieldType(this.scope, expression.type, pair.name) ?? "";
+      const key = toSnakeCase(pair.name);
+      const value = this.getValue(pair.value, fieldType);
+      return key === value ? key : `${key}: ${value}`;
+    });
+    return `${this.getTypeName(expression.type)} { ${pairs.join(", ")} }`;
   }
 
   /**
@@ -169,10 +248,13 @@ export class RustExpressions {
 
   /** `first of list` and `last of list` as an index; null for any other call. */
   private findListItem(phrase: string, inputs: readonly HywayExpression[]): string | null {
-    const [list] = inputs;
-    if (list === undefined || (phrase !== "first" && phrase !== "last")) return null;
-    const items = this.getValue(list, "");
-    return phrase === "first" ? `${items}[0]` : `${items}[${items}.len() - 1]`;
+    const [owner, ...others] = inputs;
+    if (owner === undefined || others.length > 0) return null;
+    const value = this.getValue(owner, "");
+    if (phrase === "first") return `${value}[0]`;
+    if (phrase === "last") return `${value}[${value}.len() - 1]`;
+    const fieldType = findFieldType(this.scope, getTypeOf(this.scope, owner), phrase);
+    return fieldType === null ? null : `${value}.${toSnakeCase(phrase)}`;
   }
 
   /** Several words of one choice for one value are a `matches!`; anything else is joined. */
@@ -204,12 +286,18 @@ export class RustExpressions {
     if (listItem !== null) return listItem;
     const item = getFound(this.scope.items.get(phrase), `the rust export of "${phrase}"`);
     const values = this.getInputs(phrase, inputs);
-    if (item.sentences.length > 0) return `self.${this.getItemName(item)}(${values.join(", ")})`;
+    if (item.sentences.length > 0) {
+      return `${this.stateName}.${this.getItemName(item)}(${values.join(", ")})`;
+    }
     const wrapped = getFound(item.wraps.rust, `the rust export of "${phrase}"`);
-    if (wrapped.calledAs === null) return `${wrapped.name}(${values.join(", ")})`;
-    return item.inputs.reduce(
-      (call, input, index) => call.replaceAll(`_${input.name}_`, values[index] ?? ""),
-      wrapped.calledAs,
-    );
+    const call =
+      wrapped.calledAs === null
+        ? `${wrapped.name}(${values.join(", ")})`
+        : item.inputs.reduce(
+            (written, input, index) => written.replaceAll(`_${input.name}_`, values[index] ?? ""),
+            wrapped.calledAs,
+          );
+    // An export that lends its result gives a copy, so the value outlives what it was lent from.
+    return wrapped.provides?.startsWith(LENT_ITEM) === true ? `${call}.copied()` : call;
   }
 }

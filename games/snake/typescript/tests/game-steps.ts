@@ -11,7 +11,7 @@ Given("the options", function (this: SnakeWorld, table: DataTable) {
 });
 
 Given("a new game with seed {int}", function (this: SnakeWorld, seed: number) {
-  this.state = newGame(getSeededRandom(seed), this.options).state;
+  this.state = newGame(this.options, getSeededRandom(seed)).state;
 });
 
 Given("the game has started", function (this: SnakeWorld) {

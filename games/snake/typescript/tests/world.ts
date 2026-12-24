@@ -1,9 +1,10 @@
 import { setWorldConstructor, World } from "@cucumber/cucumber";
+import { DEFAULT_OPTIONS } from "../src/index.ts";
 import type { GameEvent, GameState, Options } from "../src/index.ts";
 
 /** Scenario state for the snake steps: the game under test and the last tick's events. */
 export class SnakeWorld extends World {
-  options: Options = {};
+  options: Options = DEFAULT_OPTIONS;
   state: GameState | null = null;
   events: GameEvent[] = [];
 

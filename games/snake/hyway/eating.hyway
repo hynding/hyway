@@ -9,6 +9,25 @@ Milliseconds between ticks; speeds up as food is eaten.
     Providing *count*
     Then give ramped number of base interval ms, min interval ms, -speedup ms, food eaten
 
+Rust keeps the intervals as `u32` and the ramp takes `i64`, and the logic has no way yet to say how one becomes the other.
+
+    **rust**
+    ///
+    /// # Panics
+    ///
+    /// Never: the ramp stays between two `u32` intervals.
+    #[must_use]
+    pub fn tick_interval_ms(&self) -> u32 {
+        let o = &self.options;
+        let interval = ramped_number(
+            i64::from(o.base_interval_ms),
+            i64::from(o.min_interval_ms),
+            -i64::from(o.speedup_ms),
+            i64::from(self.food_eaten),
+        );
+        u32::try_from(interval).expect("the ramp stays between two u32 intervals")
+    }
+
 ## empty cells (%)
 
 Cells the snake does not cover, row by row.
@@ -17,6 +36,28 @@ Cells the snake does not cover, row by row.
     Then let _occupied_ be each _part_ in snake as y of part * width + x of part
     let _free_ be unoccupied indices of width * height, occupied
     give each _index_ in free as a grid point with x -> index modulo width, y -> index divided down by width
+
+Rust's board is `i32` and its indices are `usize`, and the logic has no way yet to say how one becomes the other.
+
+    **rust**
+    #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_sign_loss,
+        reason = "board cells have non-negative coordinates and the board's area fits in i32"
+    )]
+    pub fn empty_cells(&self) -> Vec<Point> {
+        let w = self.options.width;
+        let occupied = self.snake.iter().map(|p| (p.y * w + p.x) as usize);
+        unoccupied_indices((w * self.options.height) as usize, occupied)
+            .into_iter()
+            .map(|i| Point {
+                x: i as i32 % w,
+                y: i as i32 / w,
+            })
+            .collect()
+    }
 
 ## place food (~%)
 
