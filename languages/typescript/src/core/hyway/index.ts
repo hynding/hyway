@@ -1,3 +1,5 @@
+export * from "./getHywayBindingsCode.js";
+export * from "./getHywayEngineCode.js";
 export * from "./getHywayFeatureText.js";
 export * from "./getHywayFileCode.js";
 export * from "./getHywayItemCode.js";
@@ -5,6 +7,7 @@ export * from "./getHywayParsingCode.js";
 export * from "./getHywayStepsCode.js";
 export * from "./getHywayWorldCode.js";
 export * from "./getParsedHyway.js";
+export type * from "./HywayEngine.js";
 export type * from "./HywayExport.js";
 export type * from "./HywayExpression.js";
 export type * from "./HywayField.js";

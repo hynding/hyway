@@ -29,7 +29,7 @@ Nothing at the top of a file says what it is. Where it is says so:
 | --- | --- |
 | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway` | A wrapping: one library export under its canonical phrase. Its title carries the export's kind, as an item heading does: `# ramped number (%)` |
 | `languages/hyway/<layer>/<area>/index.hyway` | A library folder: its name, purpose and layer |
-| `games/<game>/hyway/game.hyway` | A game: its description, options, state, events, shared steps and layout |
+| `games/<game>/hyway/game.hyway` | A game: its description, options, state, events, engine, shared steps and layout |
 | `games/<game>/hyway/<topic>.hyway` | One topic of a game: several items and the topic's scenarios |
 
 The format's version is said once for the whole project, in `hyway.yaml` at the repository's root:
@@ -496,6 +496,37 @@ A scenario has a world: a name bound by `let` in one step is there for the steps
 
 A step is defined once per game (in `game.hyway`) or once per wrapping. A scenario using a sentence no file defines is an error.
 
+## Engine
+
+A game's engine is what a renderer reads from the game and does to it. It is said once, under `## Engine` in `game.hyway`, and is the same over each language's game, so one renderer can drive any of them:
+
+```text
+## Engine
+
+    options: width, height, wrap
+    random: seeded random
+    shows:
+        width
+        snake
+        food
+        status
+        interval ms: tick interval ms
+    does:
+        set direction
+        toggle pause
+        tick
+        restart: new game
+```
+
+| Line | Meaning |
+| --- | --- |
+| `options: <name>, <name>` | The options a host sets one by one where it cannot hand over the whole shape (a WebAssembly constructor takes flat values). The others keep their defaults. Left out, every option keeps its default there |
+| `random: <phrase>` | The export that makes the game's random from a seed, where a host can pass a seed but not a random. Left out for a game that draws nothing |
+| `shows:` | One indented line per value of the snapshot a renderer reads. A bare name is a field of the state, else an option, else a function of the game; `name: source` shows the source under another name |
+| `does:` | One indented line per thing a renderer does: a transition, under its own name or another (`restart: new game`). One of them must start a new game |
+
+**What crosses a flat API.** A number and a yes or no cross as they are, a choice as its word, and a type whose fields are all numbers as those numbers in a row: one value as `[x, y]`, a list as `[x, y, x, y, ...]`, and one that may be nothing as `[x, y]` or an empty array. Anything else cannot be shown yet. A transition takes its inputs from the engine where it can: the options it was started with, its own random, and at most one choice from the host, as its word. A word that is not one of the choice's is ignored, and a transition that provides a yes or no then answers no.
+
 ## Game files
 
 `game.hyway` holds what every topic shares:
@@ -504,7 +535,8 @@ A step is defined once per game (in `game.hyway`) or once per wrapping. A scenar
 - `## options (*)`, `## game state ($)`, `## event (!)` and the game's choice items.
 - `## coin value = 5` style headings for its constants.
 - `## Steps` for the sentences more than one topic uses.
-- `## Layout`, one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, `names` lists the items this game's code calls something other than what the map would spell, and `features` lists the modules a language builds only with a feature, each under its feature's name (`wasm: wasm` is `#[cfg(feature = "wasm")] pub mod wasm;` in Rust: where the hand-written adapter is let in).
+- `## Engine` for what a renderer reads from the game and does to it (see Engine).
+- `## Layout`, one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, `names` lists the items this game's code calls something other than what the map would spell, and `features` lists the modules a language builds only with a feature, each under its feature's name (`wasm: wasm` is `#[cfg(feature = "wasm")] pub mod wasm;` in Rust: where the bindings are let in).
 
 ```text
 ## Layout
@@ -571,7 +603,7 @@ Snake's two source files are written whole from its hyway files, as a test of th
 
 each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`. None of them is a native block: all of snake's logic is written from its `Then` lines in both languages.
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. Not written yet: the step definitions and the engine adapters (`wasm.rs`, `ui/engine-*.ts`). There is no Rust twin of the writer yet.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). Not written yet: the renderers and what they share (`ui/engine.ts`, `ui/app.ts`), and the test runners. There is no Rust twin of the writer yet.
 
 **A whole file** is, in this order, with a blank line between each:
 
@@ -596,6 +628,15 @@ A choice word's `about` is not written yet.
 - **`expect`** is `assert.equal` / `assert_eq!` against a placeholder, with the value written as the scenario writes it when the placeholder is text, and `assert.ok` / `assert!` for any other condition. In Rust, `expect events is empty` is `assert_eq!(events.as_slice(), [])`, which Clippy asks for so that a failure shows what the list held. `expect food is not nothing` is `const food = this.game.food; assert.ok(food !== null);` and `let food = game.food.expect("food is nothing");`.
 - **The parsing module** holds only the functions the steps name: `parseOptions` / `parse_options` for the table, `parse<Type>` and `<type>Name` for a choice (an event has only the second, which gives its kind), and `parse<Type>` and `<type>Text` for a type with a pattern, whose fields are numbers parted by one text.
 - **Imports** are found as in a whole file, by the names the written code uses. A game's tests reach its code at `../src/index.ts` in TypeScript and as the crate `game_<title>` in Rust; no hyway file says so yet.
+
+**A game's adapters** are written from the `## Engine` of its game file, layout aside: `getHywayBindingsCode` writes Rust's WebAssembly bindings (snake's `rust/src/wasm.rs`), and `getHywayEngineCode` writes the engine a renderer drives over one language's game, in TypeScript either way (`ui/engine-typescript.ts`, `ui/engine-rust.ts`). `features/library/hyway-engine.feature` holds the scenarios.
+
+- **The bindings** are a class named after the game (`SnakeGame`) that holds the state, the options and the random. Its constructor takes a seed (a `u32`, turned into what the `random` export takes) and the engine's `options`, each in the type it is kept in; the rest come from `Options::default()`. The exceptions Clippy needs for flat inputs are written only when they apply: `too_many_arguments` past three inputs, `fn_params_excessive_bools` for a yes or no.
+- **What it shows** is a method with no input per line of `shows`, named as the line is: a number or yes or no in its own type, a choice as a `String` through a `match` on its words, a shape as a `Vec` of its fields' number type. The doc comment says how the value is laid out, then the field's `about`.
+- **What it does** is a method per line of `does`. A choice comes as `&str` and is read by a `parse_<type>` function written above the class; the item's description is the doc comment. The one that starts a new game puts a new state in place from the same options and random.
+- **The engine over TypeScript** is `createTypeScriptEngine(options, random)`: it keeps the latest state in a variable, gives the snapshot by reading it (a list is copied), and puts back what each transition returns. A transition that provides a yes or no answers whether the state it gave is another one.
+- **The engine over Rust** is `createRustEngine(game)`, with a `RustGame` interface that says what the bound class looks like. A flat array is read back by one function per shape (`getPointList`), and a word is taken as the choice's type.
+- **Imports** are the names the written code uses, as elsewhere. An engine reaches the game at `../typescript/src/index.ts` and the renderer's types at `./engine.ts`; no hyway file says so yet.
 
 **What is read.** Fields, choice words, events, `Where`, `Providing` with its `In <language>, written as` lines, `Wraps` (with `called as`, `providing`, `taking`, `written as` and `equal by`), the layout's `names` and `features`, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `or`, `has`, a call with `of`, a field with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `and`, `not`, `is not`, the other comparisons, `those`, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
 
@@ -631,7 +672,7 @@ A choice word's `about` is not written yet.
 
 - The input is `turn` in both (it was `dir`, an abbreviation the naming rules forbid), and one description writes both doc comments.
 - `tick`, `start`, `togglePause`, `takeQueuedDirection` and `getNextHead` in TypeScript, and `tick` and `toggle_pause` in Rust, were rewritten to the step-by-step pattern above. TypeScript's `tick` no longer names in-between states (`turned`, `moved`, `fed`), and Rust has `take_queued_direction` and `next_head` as methods of their own, as TypeScript had.
-- `tick` takes `random` with no default in TypeScript, since a hyway input has none; the engine passes `Math.random`.
+- `tick` takes `random` with no default in TypeScript, since a hyway input has none; the engine is given one (`Math.random`, by each renderer's entry file).
 - Rust's `eat` reads the head from the snake instead of taking it as an input, as TypeScript's does.
 - Rust's `tick` now builds the body as a list (`snake.clone()` or all but its last) instead of counting cells, because that is what `let _body_ be snake when eating, otherwise snake without its last` says. It copies the snake once a tick.
 - `new game` takes the options first and the random last in both languages (`newGame(options, random)`, `GameState::new(options, random)`), as the code rules ask; both took the random first.
@@ -641,6 +682,7 @@ A choice word's `about` is not written yet.
 - For the test files: each language has one step file (`game-steps.ts`, `steps/game.rs`) in place of `board`, `game` and `tick`, since every step is in `game.hyway`. A step that ticks uses the random the scenario's `a new game with seed` step made, where each used a fresh one with a fixed seed; no scenario depends on where a seed puts things. A new game's events are kept, so `the events should be` can follow it. `the food should not be on the snake` is two `expect` lines, and the two event steps say `expect events is expected` and `expect events has expected` in place of `each ... as kind of event` and `any ... where`, which nothing reads yet. Values are compared as the scenario writes them in both languages (TypeScript compared some directly), every option can be set from the table (three could not), and the failure messages of the old hand-written assertions are gone.
 - For the whole files: both follow the order above (the options first, then the choices, the events and the state; `die` first among the functions). TypeScript's `Point` is the library's `GridPoint` under that name where it was an interface of its own, and its description says "the resulting state" and `tick interval ms` as Rust's does. Rust no longer hands on `SeededRng`, which only its adapter and its steps use: they take it from `hyway_core`. `Options` and `GameState` derive `Eq` and `Event` derives `Copy`, as the rule above works out, and the events have their description as a doc comment in both.
 - Rust's `tick_interval_ms` and `empty_cells` turn their numbers with `from` and `try_from` in place of `as` casts under a Clippy exception, and `empty_cells` collects the occupied indices into a list before it hands them on, as its `let` says.
+- For the adapters: `createTypeScriptEngine` takes the options and the random, where it took some options, filled in the board size itself and drew from `Math.random`; each renderer's `typescript.ts` now hands them over. The bindings no longer give `death_reason`, which no renderer read. The input of `set_direction` is `turn`, as the item's is. The engine over Rust reads flat arrays with one function (`getPointList`) in place of a loop, and takes the game's own `Direction` and `GameStatus` types from the game where it took copies from `engine.ts`. Doc comments are the items' descriptions and the fields' `about`.
 
 ## Open points from the snake pilot
 
@@ -657,3 +699,4 @@ Writing snake by hand showed what version 1 does not settle. Each needs an answe
 9. **Scenarios shared by two exports.** `features/library/game-primitives.feature` checks `wrapped point` and `ramped number` in one scenario. Each wrapping holds its own half under a new scenario name, so the written-out feature will differ from today's until the feature is split the same way.
 10. **The order of a whole file.** Nothing in the hyway files says in what order a game's topics are written into one module; the writer takes them as it is given them, which is by file name for snake, so `die` comes first and `set direction` last. The layout could list the topics. The derives Rust needs are worked out from the fields and take a wrapped type to be `Copy` and `Eq`; a wrapping could say otherwise. A description names items in hyway's words (`tick interval ms`) in both languages, where hand-written code would use each language's spelling.
 11. **What the steps take for granted.** A scenario writes nothing as `"none"`, parts choice words with a comma and patterned values with a space, and writes an event as its kind; none of that can be said otherwise in a file. Where a game's tests find its code (`../src/index.ts`, the crate `game_<title>`) is a convention, not a layout key. A value that must be there (`expect food is not nothing`) is copied out in Rust, which only a type that is `Copy` allows, and a kept number is stored in Rust as its hyway type's default (`usize` for a count), whatever type its value came in. A written-out assertion carries no message of its own.
+12. **What the engine takes for granted.** The renderer's side of an engine (`ui/engine.ts`: the `Snapshot` and `Engine` types) is still written by hand and must say what `## Engine` says; the compiler checks that it does. Where an engine finds the game and those types, the name of the bound class (`<Title>Game`), the `wasm` feature and the seed's type (`u32`) are conventions. A choice that may be nothing, a text, a list of numbers and a shape with a field that is not a number cannot be shown, a transition can take one choice and nothing else from the host, and what a transition reports (its events) does not reach the renderer. The bindings copy the options to start again, which only options that are `Copy` allow. The engine over Rust takes a word as the choice's type unchecked (`as Direction`).

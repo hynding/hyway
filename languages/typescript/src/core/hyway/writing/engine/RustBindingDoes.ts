@@ -1,0 +1,83 @@
+import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
+import { getFound } from "../getFound.js";
+import type { HywayGame } from "../HywayGame.js";
+import type { RustExpressions } from "../RustExpressions.js";
+import type { HywayDone } from "./HywayDone.js";
+
+const LANGUAGE = "rust";
+/** What a word the host gave is called once it is read. */
+const READ = "read";
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+
+/** Writes what a game's Rust bindings do for a host: one method per transition. */
+export class RustBindingDoes {
+  private readonly game: HywayGame;
+  private readonly expressions: RustExpressions;
+
+  constructor(game: HywayGame, expressions: RustExpressions) {
+    this.game = game;
+    this.expressions = expressions;
+  }
+
+  /** The function that reads a word of the choice `type`, for the methods that take one. */
+  getReaderLines(type: string): string[] {
+    const choice = getFound(this.game.items.get(type), `an item called "${type}"`);
+    const name = this.expressions.getTypeName(type);
+    return [
+      `fn ${this.getReaderName(type)}(name: &str) -> Option<${name}> {`,
+      "match name {",
+      ...choice.fields.map(
+        (word) =>
+          `"${word.name}" => Some(${name}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)}),`,
+      ),
+      "_ => None,",
+      "}",
+      "}",
+    ];
+  }
+
+  /**
+   * The lines that start a new game from `owner`'s options and random: `owner` is "self."
+   * for a game there is, which is given the new state, and "" where the state is a local.
+   */
+  getStartLines(start: HywayDone, owner: string): string[] {
+    const values = start.inputs.map((input) =>
+      input.kind === "random" ? `&mut ${owner}rng` : `${owner}options`,
+    );
+    const state = this.expressions.getTypeName(this.game.state.phrase);
+    const call = `${state}::${this.expressions.getItemName(start.item)}(${values.join(", ")})`;
+    if (!start.isEventful) return [owner === "" ? `let state = ${call};` : `self.state = ${call};`];
+    return [`let (state, _) = ${call};`, ...(owner === "" ? [] : ["self.state = state;"])];
+  }
+
+  /** The method for one thing the engine does, under the item's description. */
+  getLines(done: HywayDone): string[] {
+    const name = toSnakeCase(done.name);
+    if (done.isStarting) {
+      return [`pub fn ${name}(&mut self) {`, ...this.getStartLines(done, "self."), "}"];
+    }
+    const word = done.inputs.find((input) => input.kind === "choice");
+    const taken = word === undefined ? "" : `, ${toSnakeCase(word.name)}: &str`;
+    return [
+      ...done.item.description.map((line) => `/// ${line}`),
+      `pub fn ${name}(&mut self${taken})${done.isAnswering ? " -> bool" : ""} {`,
+      ...this.getBody(done),
+      "}",
+    ];
+  }
+
+  private getReaderName(type: string): string {
+    return `parse_${toSnakeCase(type)}`;
+  }
+
+  private getBody(done: HywayDone): string[] {
+    const values = done.inputs.map((input) => (input.kind === "random" ? "&mut self.rng" : READ));
+    const call = `self.state.${this.expressions.getItemName(done.item)}(${values.join(", ")})`;
+    const word = done.inputs.find((input) => input.kind === "choice");
+    if (word === undefined) return [done.isAnswering ? call : `${call};`];
+    const reading = `${this.getReaderName(word.type)}(${toSnakeCase(word.name)})`;
+    if (done.isAnswering) return [`${reading}.is_some_and(|${READ}| ${call})`];
+    return [`if let Some(${READ}) = ${reading} {`, `${call};`, "}"];
+  }
+}
