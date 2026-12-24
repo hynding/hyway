@@ -14,9 +14,9 @@ export interface HywayState {
 /** A scenario's hyway state before any file is given. */
 export const getHywayState = (): HywayState => ({ game: "", topic: "", topics: [], wrappings: [] });
 
-/** The state as the sources a writer takes. */
+/** The state as the sources a writer takes: the scenario's own topic, if it has one, comes first. */
 export const getSources = (state: HywayState): HywaySources => ({
   game: state.game,
-  topics: [state.topic, ...state.topics],
+  topics: [state.topic, ...state.topics].filter((topic) => topic !== ""),
   wrappings: state.wrappings,
 });

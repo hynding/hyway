@@ -5,16 +5,46 @@ type Wraps = Map<string, HywayExport>;
 
 const REACHED = /^In (\w+), (\S+) from (\S+)$/;
 const EQUAL_BY = /^In (\w+), equal by (\S+) from \S+$/;
+const OWN_TYPE = /^In (\w+), written as (.+)$/;
+const WRITTEN_AS = /^written as (.+)$/;
 const CALLED_AS = /^called as (.+)$/;
 const PROVIDING = /^providing (.+)$/;
 const TAKING = /^taking _([^_]+)_ as (.+)$/;
+
+const getExport = (name: string, module: string): HywayExport => ({
+  name,
+  module,
+  writtenAs: null,
+  calledAs: null,
+  provides: null,
+  taking: {},
+  equalBy: null,
+});
 
 /** Reads `In language, export from module`; the language it names, or null for another line. */
 const readExport = (wraps: Wraps, line: string): string | null => {
   const [language = "", name = "", module = ""] = getCaptures(REACHED, line) ?? [];
   if (language === "") return null;
-  wraps.set(language, { name, module, calledAs: null, provides: null, taking: {}, equalBy: null });
+  wraps.set(language, getExport(name, module));
   return language;
+};
+
+/**
+ * Reads `In language, written as type`, for a type with nothing to import; the language it
+ * names, or null for another line.
+ */
+const readOwnType = (wraps: Wraps, line: string): string | null => {
+  const [language = "", writtenAs = ""] = getCaptures(OWN_TYPE, line) ?? [];
+  if (language === "") return null;
+  wraps.set(language, { ...getExport("", ""), writtenAs });
+  return language;
+};
+
+/** Reads `written as type` onto the export of the language named last. */
+const readWrittenAs = (wraps: Wraps, language: string, line: string): void => {
+  const [writtenAs = ""] = getCaptures(WRITTEN_AS, line) ?? [];
+  const wrapped = wraps.get(language);
+  if (writtenAs !== "" && wrapped !== undefined) wraps.set(language, { ...wrapped, writtenAs });
 };
 
 /** Reads `In language, equal by export from module` onto that language's export. */
@@ -44,16 +74,17 @@ const readTaking = (wraps: Wraps, language: string, line: string): void => {
 
 /**
  * Reads the lines under `Wraps`: one export per language, with its `called as`, `providing`,
- * `taking` and `equal by` lines if any. The other lines (`because`, `written as`) say nothing a call needs.
+ * `taking`, `written as` and `equal by` lines if any. A `because` line says nothing code needs.
  */
 export function getParsedWraps(lines: readonly string[]): Record<string, HywayExport> {
   const wraps: Wraps = new Map();
   let latest = "";
   for (const line of lines.map((indented) => indented.trim())) {
-    latest = readExport(wraps, line) ?? latest;
+    latest = readExport(wraps, line) ?? readOwnType(wraps, line) ?? latest;
     readEquality(wraps, line);
     readCall(wraps, latest, line);
     readTaking(wraps, latest, line);
+    readWrittenAs(wraps, latest, line);
   }
   return Object.fromEntries(wraps);
 }

@@ -6,9 +6,10 @@
     reason = "wasm-bindgen exports take flat values, not an options struct"
 )]
 
+use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{DeathReason, Direction, GameState, Options, SeededRng, Status};
+use crate::{DeathReason, Direction, GameState, Options, Status};
 
 fn parse_direction(name: &str) -> Option<Direction> {
     match name {

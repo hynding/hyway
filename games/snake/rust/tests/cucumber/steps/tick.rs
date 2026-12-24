@@ -1,5 +1,5 @@
 use cucumber::{given, then, when};
-use game_snake::SeededRng;
+use hyway_core::math::random::SeededRng;
 
 use crate::parsing::{direction_name, event_name, parse_directions};
 use crate::world::SnakeWorld;

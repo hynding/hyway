@@ -1,0 +1,101 @@
+import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayField } from "../HywayField.js";
+import type { HywayItem } from "../HywayItem.js";
+import { getRustDerives } from "./getRustDerives.js";
+import type { HywayGame } from "./HywayGame.js";
+import type { RustExpressions } from "./RustExpressions.js";
+
+const INDENT = "    ";
+/** Inside the function of an `impl`, and inside the value that function builds. */
+const BODY_INDENT = `${INDENT}${INDENT}`;
+const VALUE_INDENT = `${BODY_INDENT}${INDENT}`;
+const LANGUAGE = "rust";
+const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false" };
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+
+/**
+ * Writes the types a game file defines as Rust: a choice as an enum of its words, the
+ * options and the state as structs with public fields, the events as an enum whose
+ * variants carry their fields, and the options' defaults as `Default`.
+ */
+export class RustTypes {
+  private readonly game: HywayGame;
+  private readonly expressions: RustExpressions;
+  private readonly writers: Readonly<Record<string, (item: HywayItem) => string[][]>>;
+
+  constructor(game: HywayGame, expressions: RustExpressions) {
+    this.game = game;
+    this.expressions = expressions;
+    this.writers = {
+      "|": (item) => [this.getEnumLines(item, (word) => `${this.getVariant(word)},`)],
+      "*": (item) => [this.getStructLines(item), this.getDefaultLines(item)],
+      "!": (item) => [this.getEnumLines(item, (event) => `${this.getEvent(event)},`)],
+      $: (item) => [this.getStructLines(item)],
+    };
+  }
+
+  /** Each type as its lines, in the order the game file defines them. */
+  getBlocks(): string[][] {
+    return this.game.file.items.flatMap((item) => this.writers[item.kind]?.(item) ?? []);
+  }
+
+  /** The type's doc comment and derives, then its declaration up to its opening brace. */
+  private getDeclared(item: HywayItem, keyword: string): string[] {
+    return [
+      ...item.description.map((line) => `/// ${line}`),
+      `#[derive(${getRustDerives(this.game, item).join(", ")})]`,
+      `pub ${keyword} ${this.expressions.getTypeName(item.phrase)} {`,
+    ];
+  }
+
+  private getVariant(word: HywayField): string {
+    return word.keys[LANGUAGE] ?? toPascalCase(word.name);
+  }
+
+  private getFieldType(field: HywayField): string {
+    return field.keys[LANGUAGE] ?? this.expressions.getTypeName(field.type);
+  }
+
+  /** An event as a variant: its name alone, or with the fields it carries. */
+  private getEvent(event: HywayField): string {
+    const fields = event.fields.map(
+      (field) => `${toSnakeCase(field.name)}: ${this.getFieldType(field)}`,
+    );
+    const name = toPascalCase(event.name);
+    return fields.length === 0 ? name : `${name} { ${fields.join(", ")} }`;
+  }
+
+  private getEnumLines(item: HywayItem, getLine: (field: HywayField) => string): string[] {
+    const variants = item.fields.map((field) => `${INDENT}${getLine(field)}`);
+    return [...this.getDeclared(item, "enum"), ...variants, "}"];
+  }
+
+  private getStructLines(item: HywayItem): string[] {
+    const fields = item.fields.flatMap((field) => [
+      ...(field.keys.about === undefined ? [] : [`${INDENT}/// ${field.keys.about}`]),
+      `${INDENT}pub ${toSnakeCase(field.name)}: ${this.getFieldType(field)},`,
+    ]);
+    return [...this.getDeclared(item, "struct"), ...fields, "}"];
+  }
+
+  /** The value each option has unless a caller says otherwise. */
+  private getDefaultLines(item: HywayItem): string[] {
+    const values = item.fields.map((field) => {
+      const value = field.keys.default;
+      if (value === undefined) {
+        throw new RangeError(`hyway cannot write the option "${field.name}": it has no default`);
+      }
+      return `${VALUE_INDENT}${toSnakeCase(field.name)}: ${VALUES[value] ?? value},`;
+    });
+    return [
+      `impl Default for ${this.expressions.getTypeName(item.phrase)} {`,
+      `${INDENT}fn default() -> Self {`,
+      `${BODY_INDENT}Self {`,
+      ...values,
+      `${BODY_INDENT}}`,
+      `${INDENT}}`,
+      "}",
+    ];
+  }
+}

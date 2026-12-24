@@ -499,7 +499,7 @@ A step is defined once per game (in `game.hyway`) or once per wrapping. A scenar
 - `## options (*)`, `## game state ($)`, `## event (!)` and the game's choice items.
 - `## coin value = 5` style headings for its constants.
 - `## Steps` for the sentences more than one topic uses.
-- `## Layout`, one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, and `names` lists the items this game's code calls something other than what the map would spell.
+- `## Layout`, one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, `names` lists the items this game's code calls something other than what the map would spell, and `features` lists the modules a language builds only with a feature, each under its feature's name (`wasm: wasm` is `#[cfg(feature = "wasm")] pub mod wasm;` in Rust: where the hand-written adapter is let in).
 
 ```text
 ## Layout
@@ -510,6 +510,8 @@ A step is defined once per game (in `game.hyway`) or once per wrapping. A scenar
             status: GameStatus
     rust:
         module: lib
+        features:
+            wasm: wasm
 ```
 
 With no layout, a topic file writes one module named after the topic, in each language's file style.
@@ -554,7 +556,7 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 
 ## What is written out so far
 
-Every function and method of snake is written from its hyway files, as a test of the syntax against real code. `getHywayFeatureText` and `getHywayItemCode` in the TypeScript library (`hyway/core`) read snake's hyway files (`games/snake/hyway`) and the wrappings, and write:
+Snake's two source files are written whole from its hyway files, as a test of the syntax against real code: `getHywayFileCode` in the TypeScript library (`hyway/core`) reads `games/snake/hyway` and the wrappings and writes `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs` as they stand, layout aside (see "A whole file" below). `getHywayFeatureText` and `getHywayItemCode` write the parts:
 
 - all four of snake's feature files (`steering`, `movement`, `eating`, `collisions`), whole and byte for byte;
 - from `steering.hyway`: `setDirection` / `set_direction`;
@@ -564,9 +566,21 @@ Every function and method of snake is written from its hyway files, as a test of
 
 each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`. None of them is a native block: all of snake's logic is written from its `Then` lines in both languages.
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. Not written yet: the types, the options' defaults and the imports at the top of each file, the step definitions, and the engine adapters. There is no Rust twin of the writer yet.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. Not written yet: the step definitions and the engine adapters (`wasm.rs`, `ui/engine-*.ts`). There is no Rust twin of the writer yet.
 
-**What is read.** Fields, choice words, events, `Where`, `Providing` with its `In <language>, written as` lines, `Wraps` (with `called as`, `providing`, `taking` and `equal by`), layout names and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `or`, `has`, a call with `of`, a field with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `and`, `not`, `is not`, the other comparisons, `those`, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
+**A whole file** is, in this order, with a blank line between each:
+
+- **The game's description**, from the prose under `game.hyway`'s title: a `/** */` block in TypeScript, `//!` lines in Rust. It is written as it stands, so an item it names keeps its hyway spelling (`tick interval ms`).
+- **Rust's feature modules**, from the layout's `features` (`#[cfg(feature = "wasm")] pub mod wasm;`).
+- **What the code names of the wrappings.** Nothing lists the imports: an export is brought in when the written code names it, and so is the export a type's `equal by` line names (taken from the type's own module). TypeScript writes one `import { ... }` per module, names in order, and one `import type { ... }` for the wrapped types. Rust writes `use std::collections::VecDeque;` when a field is kept in one, then one `use` per module (`{a, b}` for several), then one `pub use` per wrapped type.
+- **Wrapped types under the game's own names.** A wrapped type the game's layout renames is brought in under that name and handed on: `import type { Direction, GridPoint as Point } from "hyway/core";` with `export type { Direction, Point };`, and `pub use hyway_core::data_structures::grids::GridPoint as Point;`. A type a language writes in its own words is declared (`export type Rng = () => number;` from `In typescript, written as () => number`); where the words are only how it is used (`&mut impl Rng`), the type keeps its own name (`pub use hyway_core::math::random::Rng;`).
+- **The types of the game file, in its order.** The options are an `interface` / a `struct` with public fields, each field's `about` its doc comment and its `rust:` key its Rust type; their defaults follow as `export const DEFAULT_OPTIONS: Options = { ... };` (under a fixed doc comment) and `impl Default for Options`. A choice is a union of its words (`"ready" | "playing"`) / an `enum`. The events are a union of objects told apart by `type` (`| { type: "eat"; at: Point; score: number }`) / an `enum` whose variants carry their fields (`Eat { at: Point, score: u32 }`). The state is an `interface` / a `struct`. In TypeScript, what a transition with events returns follows the state (`export interface TickResult { state: GameState; events: GameEvent[]; }`, named by the layout's `result`) when the game reports any. An item's description is its doc comment. An option with no `default` fails by name.
+- **Rust's derives** are worked out: `Clone`, `Debug` and `PartialEq` always, `Copy` when the type holds no list and no text, `Eq` when it holds no `number` (an `f64`), looking through the game's own shapes it holds. A wrapped type is taken to be both.
+- **Every transition, function and predicate**, in the order the topics are given (by file name for snake: `collisions`, `eating`, `movement`, `steering`) and in each topic's own order. TypeScript writes them as functions; Rust writes them as the methods of one `impl` of the state.
+
+A choice word's `about` is not written yet.
+
+**What is read.** Fields, choice words, events, `Where`, `Providing` with its `In <language>, written as` lines, `Wraps` (with `called as`, `providing`, `taking`, `written as` and `equal by`), the layout's `names` and `features`, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `or`, `has`, a call with `of`, a field with `of`, `first of` and `last of`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `and`, `not`, `is not`, the other comparisons, `those`, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 
@@ -607,6 +621,7 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 - TypeScript's `Options` has every field, as Rust's struct has, and the defaults are the exported `DEFAULT_OPTIONS` (Rust's `Options::default()`): a caller spreads them under the options it changes. `newGame` no longer fills in defaults or takes a default random.
 - TypeScript's state no longer copies `width`, `height` and `wrap` out of the options; everything reads `state.options`, as Rust does.
 - `eat` and `die` collect their events step by step in both languages, and the random input is `random` everywhere (it was `rng` in places).
+- For the whole files: both follow the order above (the options first, then the choices, the events and the state; `die` first among the functions). TypeScript's `Point` is the library's `GridPoint` under that name where it was an interface of its own, and its description says "the resulting state" and `tick interval ms` as Rust's does. Rust no longer hands on `SeededRng`, which only its adapter and its steps use: they take it from `hyway_core`. `Options` and `GameState` derive `Eq` and `Event` derives `Copy`, as the rule above works out, and the events have their description as a doc comment in both.
 - Rust's `tick_interval_ms` and `empty_cells` turn their numbers with `from` and `try_from` in place of `as` casts under a Clippy exception, and `empty_cells` collects the occupied indices into a list before it hands them on, as its `let` says.
 
 ## Open points from the snake pilot
@@ -622,3 +637,4 @@ Writing snake by hand showed what version 1 does not settle. Each needs an answe
 7. **Step files.** Snake's step definitions are grouped into `board`, `game` and `tick` files, not by topic. `Steps` does not yet say which step file a sentence is written to.
 8. **Steps that only one test needs.** `the food should not be on the snake` and `the events should include _kind_` assert through helper code in the step files. `expect` covers them as conditions, but the written-out step will not match the hand-written one until those are normalised.
 9. **Scenarios shared by two exports.** `features/library/game-primitives.feature` checks `wrapped point` and `ramped number` in one scenario. Each wrapping holds its own half under a new scenario name, so the written-out feature will differ from today's until the feature is split the same way.
+10. **The order of a whole file.** Nothing in the hyway files says in what order a game's topics are written into one module; the writer takes them as it is given them, which is by file name for snake, so `die` comes first and `set direction` last. The layout could list the topics. The derives Rust needs are worked out from the fields and take a wrapped type to be `Copy` and `Eq`; a wrapping could say otherwise. A description names items in hyway's words (`tick interval ms`) in both languages, where hand-written code would use each language's spelling.
