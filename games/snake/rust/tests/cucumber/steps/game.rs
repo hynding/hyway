@@ -269,5 +269,5 @@ fn the_events_should_include_expected(world: &mut SnakeWorld, expected: String) 
 #[then("there should be no events")]
 fn there_should_be_no_events(world: &mut SnakeWorld) {
     let events = &world.events;
-    assert!(events.is_empty());
+    assert_eq!(events.as_slice(), []);
 }

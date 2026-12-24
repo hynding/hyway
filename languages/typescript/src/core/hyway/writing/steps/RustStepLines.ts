@@ -23,6 +23,7 @@ const LANGUAGE = "rust";
 /** The type a run of whole numbers counts in. */
 const COUNT = "usize";
 const TEXT = "String";
+const EMPTY = "empty";
 /** The name a search gives each item of the list it looks through. */
 const EACH = "each";
 
@@ -222,6 +223,26 @@ export class RustStepLines {
       const sought = this.expressions.getValue(condition.item, "");
       return `assert!(${isNegated ? "!" : ""}${list}.iter().copied().any(|${EACH}| ${writer}(${EACH}) == ${sought}));`;
     }
-    return `assert!(${this.expressions.getCondition(condition, isNegated ? "unless" : "when")});`;
+    return this.getAsserted(line);
+  }
+
+  private getAsserted({ condition, isNegated }: Line<"expect">): string {
+    if (isNegated) return `assert!(${this.expressions.getCondition(condition, "unless")});`;
+    if (this.isEmptyList(condition)) {
+      // Clippy asks for the list itself, so that a failure shows what it held.
+      return `assert_eq!(${this.expressions.getValue(condition.left, "")}.as_slice(), []);`;
+    }
+    return `assert!(${this.expressions.getCondition(condition, "when")});`;
+  }
+
+  /** Whether the condition is `list is empty` for a list kept as a `Vec`, which has a slice. */
+  private isEmptyList(
+    condition: HywayExpression,
+  ): condition is Extract<HywayExpression, { kind: "is" }> {
+    if (condition.kind !== "is" || condition.right.kind !== "name") return false;
+    if (condition.right.name !== EMPTY || condition.left.kind !== "name") return false;
+    const { name } = condition.left;
+    const field = this.plan.scope.state.fields.find((candidate) => candidate.name === name);
+    return this.plan.scope.locals.has(name) || field?.keys[LANGUAGE] === undefined;
   }
 }
