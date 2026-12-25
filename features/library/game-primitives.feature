@@ -15,6 +15,17 @@ Feature: Game primitives
         Given two seeded randoms with seed 42
         Then they should produce the same sequence in [0, 1)
 
+    Scenario Outline: a retried result is the first an attempt gives, within the attempts allowed
+        When I retry at most <attempts> times an attempt that works on try <try>
+        Then the retried result should be "<result>"
+
+        Examples:
+            | attempts | try | result |
+            | 5        | 1   | 1      |
+            | 5        | 5   | 5      |
+            | 5        | 6   | none   |
+            | 0        | 1   | none   |
+
     Scenario: direction queue rejects repeats and reversals
         Given the current direction is "right"
         When I queue the directions "left,up,up,left" with a limit of 2

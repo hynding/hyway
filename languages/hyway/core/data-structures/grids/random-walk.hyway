@@ -1,0 +1,31 @@
+# random walk (%)
+
+The points a random walk passes, each once and without its start, in the order it first reaches them.
+
+    Where _plan_ is *walk plan*
+    And _path_ is rule of *grid point*, *direction* giving list of *grid point*
+    And _random_
+    Providing list of *grid point*
+
+    Wraps
+        In typescript, getRandomWalk from hyway/core
+        In rust, random_walk from hyway_core::data_structures::grids
+
+    Steps
+        Given the random numbers _randoms_
+            native
+        When I take a random walk of _count_ steps from _start_ on a 4x4 grid with _closed_ closed
+            native
+        Then the walk should pass _passed_
+            native
+
+    Scenario: a random walk takes one of the open paths at each step
+        Given the random numbers "0.9,0"
+        When I take a random walk of 2 steps from 0,0 on a 4x4 grid with "" closed
+        Then the walk should pass "1,0 2,0 3,0 3,1 3,2 3,3"
+
+## Notes
+
+- A caller hands it the rule in a line under the call, as for `visiting directions`: what one step passes, ending where it stops.
+- The walk ends early where no direction leads anywhere, and takes one random number per step.
+- The steps are `native`: a random that gives the numbers a scenario lists has no wrapping yet.

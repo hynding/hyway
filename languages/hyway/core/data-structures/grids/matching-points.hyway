@@ -1,0 +1,30 @@
+# matching points (%)
+
+The points of the items in `rows` that match, row by row from the top left.
+
+    Where _rows_ is list of list of <item>
+    And _match_ is rule of <item> giving yes or no
+    Providing list of *grid point*
+
+    Wraps
+        In typescript, getMatchingPoints from hyway/core
+        In rust, matching_points from hyway_core::data_structures::grids
+            called as matching_points(&_rows_, _match_)
+            because it borrows the rows
+
+    Steps
+        When I find the points of _item_ in the rows
+            native
+        Then the matching points should be _points_
+            native
+
+    Scenario: the matching points are the places of the items that match
+        When I find the points of "*" in the rows
+            | . | * |
+            | * | . |
+        Then the matching points should be "1,0 0,1"
+
+## Notes
+
+- A caller hands it the rule in a line under the call: `where _shown_ is match when shown is rock`.
+- The steps are `native`: they read a table, which has no hyway form yet.
