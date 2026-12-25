@@ -10,6 +10,9 @@ const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
 const THOSE = /^those _([^_]+)_ in (.+?) where (.+)$/;
 const MAKE = /^an? (.+?) with (.+)$/;
+/** `phrase of a type with pairs`: the new value is what the phrase takes. */
+const HANDED = /^((?:(?! of | with ).)+) of (an? .+? with .+)$/;
+const WITH = /^(.+?) with (.+)$/;
 const PAIR = /^(.+?) -> (.+)$/;
 const WITHOUT = /^(.+) without its (first|last)$/;
 const PICK = /^(smaller|larger) of (.+) and (.+)$/;
@@ -62,19 +65,31 @@ const findThose: Find = (text) => {
   };
 };
 
-/** Reads `each _name_ in list as value` and `a type with pairs`; null when `text` is neither. */
-const findMadeValue: Find = (text) => {
+/** Reads `each _name_ in list as value`; null when `text` is not one. */
+const findEach: Find = (text) => {
   const [name = "", list = "", value = ""] = getCaptures(EACH, text) ?? [];
-  if (name !== "") {
-    return {
-      kind: "each",
-      name,
-      list: getParsedExpression(list),
-      value: getParsedExpression(value),
-    };
-  }
+  if (name === "") return null;
+  return { kind: "each", name, list: getParsedExpression(list), value: getParsedExpression(value) };
+};
+
+/** Reads `a type with pairs` and a call handed one; null when `text` is neither. */
+const findMadeValue: Find = (text) => {
   const [type = "", pairs = ""] = getCaptures(MAKE, text) ?? [];
-  return type === "" ? null : { kind: "make", type, pairs: pairs.split(SEPARATOR).map(getPair) };
+  if (type !== "") return { kind: "make", type, pairs: pairs.split(SEPARATOR).map(getPair) };
+  const [phrase = "", made = ""] = getCaptures(HANDED, text) ?? [];
+  if (phrase === "") return null;
+  return { kind: "call", phrase, inputs: [getParsedExpression(made)], rules: [] };
+};
+
+/** Reads `value with pairs`, a value with some of its fields changed; null when `text` is not one. */
+const findChangedValue: Find = (text) => {
+  const [value = "", pairs = ""] = getCaptures(WITH, text) ?? [];
+  if (value === "") return null;
+  return {
+    kind: "with",
+    value: getParsedExpression(value),
+    pairs: pairs.split(SEPARATOR).map(getPair),
+  };
 };
 
 /** Reads `is`, `is not`, `has` and the orders (`<`); null when `text` is none of them. */
@@ -181,7 +196,9 @@ const findPlainValue: Find = (text) => {
 const FORMS: readonly Find[] = [
   findChoice,
   findThose,
+  findEach,
   findMadeValue,
+  findChangedValue,
   findCondition,
   findListForm,
   findLongForm,
@@ -191,9 +208,10 @@ const FORMS: readonly Find[] = [
 
 /**
  * Reads an expression. `when ..., otherwise` binds loosest, then `those ... where`,
- * `each ... as` and `a type with`, then `or`, `and` and `not`, then the comparisons, then `followed by` and `without its`, then
- * a call with several inputs and `smaller of`, then `up to`, sums, products and a negation,
- * and tightest a call's or a field's `of`.
+ * `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
+ * comparisons, then `followed by` and `without its`, then a call with several inputs and
+ * `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
+ * field's `of`.
  */
 export function getParsedExpression(text: string): HywayExpression {
   const form = FORMS.reduce<HywayExpression | null>((found, find) => found ?? find(text), null);

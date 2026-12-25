@@ -34,7 +34,7 @@ Feature: The hyway language
             Given the hyway game "games/snake/hyway/game.hyway" with its topic "games/snake/hyway/steering.hyway"
             And the hyway wrappings under "languages/hyway"
             When I write the hyway item "set direction" in <language>
-            Then the file "<file>" should hold the written text
+            Then the file "<file>" should hold the written text, whatever its layout
 
             Examples:
                 | language   | file                                |
@@ -881,6 +881,7 @@ Feature: The hyway language
                     /// # Panics
                     ///
                     /// When a number does not fit in the type it is turned into.
+                    #[must_use]
                     pub fn new(options: Options) -> (Self, Vec<PlotEvent>) {
                         let mut events = Vec::new();
                         let half = options.width / 2;
@@ -909,9 +910,9 @@ Feature: The hyway language
             When I write the hyway item "chosen plot" in rust
             Then the written text should be:
                 """
+                    #[must_use]
                     pub fn chosen_plot(chosen: Options) -> Self {
-                        let state = Self { options: chosen, beds: Vec::new(), queue: VecDeque::new(), picked: None, count: 0 };
-                        state
+                        Self { options: chosen, beds: Vec::new(), queue: VecDeque::new(), picked: None, count: 0 }
                     }
                 """
 
@@ -944,7 +945,7 @@ Feature: The hyway language
 
             Examples:
                 | item    | case                               | name       | type     | value                                                                  |
-                | area    | sums, products and remainders      | getArea    | number   | state.options.width * state.options.rows + state.count % 3 - 1         |
+                | area    | sums, products and remainders      | getArea    | number   | state.options.width * state.options.rows + (state.count % 3) - 1       |
                 | reach   | a negation, a field and the lesser | getReach   | number   | Math.min(-state.options.shift, getRequiredItem(state.beds, 0).x)       |
                 | columns | a list made from a list            | getColumns | number[] | state.beds.map((bed) => bed.x / 2)                                     |
                 | halved  | a number divided down              | getHalved  | number   | Math.floor(state.options.shift / 2)                                    |

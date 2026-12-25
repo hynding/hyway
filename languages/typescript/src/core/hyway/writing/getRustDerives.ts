@@ -8,7 +8,7 @@ type Fits = (field: HywayField) => boolean;
 const LANGUAGE = "rust";
 const EVENTS = "!";
 /** The kinds whose fields a type holds when it has a field of that kind. */
-const SHAPE_KINDS = "*$!";
+const SHAPE_KINDS = "*$!@";
 const TEXT = "text";
 /** How Rust's own types that cannot be copied bit by bit start: a list, a deque, a text. */
 const OWNING = /^(Vec|VecDeque|String)\b/;

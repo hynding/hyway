@@ -6,6 +6,7 @@ import type { HywayStep } from "../HywayStep.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedEngine } from "./getParsedEngine.js";
 import { getParsedFields } from "./getParsedFields.js";
+import { getParsedHeading } from "./getParsedHeading.js";
 import { getParsedLayout } from "./getParsedLayout.js";
 import { getParsedLogic } from "./getParsedLogic.js";
 import { getParsedSteps } from "./getParsedSteps.js";
@@ -13,14 +14,12 @@ import { getParsedWraps } from "./getParsedWraps.js";
 
 type ItemDraft = { -readonly [Key in keyof HywayItem]: HywayItem[Key] };
 
-/** `phrase (kind)`, with `~` before the kind's symbol for a private item. */
-const KIND_HEADING = /^(.+) \((~?)(\S)\)$/;
 const BLANK_LINES = /\n{2,}/;
 const SCENARIO_START = /^(Scenario|Background|Rule|@)/;
 const CONTINUATION = /^\s/;
 /** A language's name in bold, alone on a line: what follows is that language's code. */
 const NATIVE_START = /^\*\*(\w+)\*\*$/;
-const LOGIC_START = /^(Where|Providing|Then)\b/;
+const LOGIC_START = /^(Where|Providing|But|Then)\b/;
 const LAYOUT = "Layout";
 const ENGINE = "Engine";
 const STEPS = "Steps";
@@ -92,19 +91,16 @@ export class HywayReader {
 
   /** A heading with a kind starts an item; any other heading names the section that follows. */
   private readHeading(text: string, level: number): void {
-    const [phrase = text, privacy = "", kind = ""] = getCaptures(KIND_HEADING, text) ?? [];
-    this.section = phrase;
-    if (level === 1) this.title = phrase;
+    const heading = getParsedHeading(text);
+    this.section = heading.phrase;
+    if (level === 1) this.title = heading.phrase;
     this.item = null;
     this.isDescribing = true;
-    if (kind === "") return;
+    if (heading.kind === "") return;
     this.item = {
-      phrase,
-      kind,
-      isPrivate: privacy !== "",
+      ...heading,
       description: [],
       inputs: [],
-      provides: null,
       providedAs: {},
       sentences: [],
       fields: [],

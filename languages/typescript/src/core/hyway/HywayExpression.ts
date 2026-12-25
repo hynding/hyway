@@ -32,7 +32,8 @@ interface Rule {
  * numbers (`smaller of a and b`), a run of whole numbers (`0 up to length`), a list made from
  * another (`each _part_ in snake as x of part`), the items of a list a condition holds for
  * (`those _part_ in snake where x of part is 0`), a new value of a type
- * (`a grid point with x -> 1, y -> 2`) and an empty list (`no directions`).
+ * (`a grid point with x -> 1, y -> 2`), a value with some of its fields changed
+ * (`level with gems -> found`) and an empty list (`no directions`).
  */
 export type HywayExpression =
   | { readonly kind: "name"; readonly name: string }
@@ -89,4 +90,9 @@ export type HywayExpression =
       readonly condition: HywayExpression;
     }
   | { readonly kind: "make"; readonly type: string; readonly pairs: readonly Pair[] }
+  | {
+      readonly kind: "with";
+      readonly value: HywayExpression;
+      readonly pairs: readonly Pair[];
+    }
   | { readonly kind: "none"; readonly plural: string };

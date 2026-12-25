@@ -1,15 +1,17 @@
 import type { HywayExpression } from "../HywayExpression.js";
-import type { HywayItem } from "../HywayItem.js";
+import { getNumberType } from "../parsing/getNumberType.js";
 import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
+import { getBoundTypes } from "./getBoundTypes.js";
 import { getHandledExpression } from "./getHandledExpression.js";
+import { getProvidedType } from "./getProvidedType.js";
+import { getWithLocals } from "./getWithLocals.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
 
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
 
-const PREDICATE = "?";
 const WORDS: Readonly<Record<string, string>> = {
   yes: typeNames.yesOrNo,
   no: typeNames.yesOrNo,
@@ -19,12 +21,6 @@ const WORDS: Readonly<Record<string, string>> = {
 const ITEM_PHRASES: ReadonlySet<string> = new Set(["first", "last"]);
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
-const DECIMAL_POINT = ".";
-const MINUS = "-";
-
-/** What a call of `item` provides. */
-const getProvided = (item: HywayItem | undefined): string =>
-  item?.kind === PREDICATE ? typeNames.yesOrNo : (item?.provides ?? "");
 
 /** One of two values: both types agree, or one is nothing and the whole may be nothing. */
 const getEitherType = (chosen: string, otherwise: string): string => {
@@ -35,7 +31,27 @@ const getEitherType = (chosen: string, otherwise: string): string => {
 /** A word's type, a name's in scope, or what one of the game's items that takes no input provides. */
 const getNameType = (scope: HywayScope, name: string): string => {
   const known = WORDS[name] ?? findReference(scope, name)?.type;
-  return known ?? getProvided(scope.items.get(name));
+  return known ?? getProvidedType(scope.items.get(name));
+};
+
+/**
+ * The type of a list's item or of its length, or null for any other phrase. A list that may be
+ * nothing gives an item or a length that may be nothing.
+ */
+const findListPart = (phrase: string, list: string): string | null => {
+  const isItem = ITEM_PHRASES.has(phrase);
+  if (!isItem && phrase !== LENGTH) return null;
+  const type = isItem ? typeNames.getItem(typeNames.getPresent(list)) : typeNames.count;
+  return typeNames.isOptional(list) ? typeNames.toOptional(type) : type;
+};
+
+/** What a call of a phrase that takes any inputs provides. */
+const getCalledType = (scope: HywayScope, expression: Of<"call">): string => {
+  const item = scope.items.get(expression.phrase);
+  if (item === undefined) return "";
+  return getBoundTypes(item, expression, (value, names) =>
+    getWithLocals(scope, names, () => getTypeOf(scope, value)),
+  ).provides;
 };
 
 /**
@@ -45,18 +61,13 @@ const getNameType = (scope: HywayScope, name: string): string => {
 const getCallType = (scope: HywayScope, expression: Of<"call">): string => {
   const { phrase, inputs } = expression;
   const [value] = inputs;
-  const item = scope.items.get(phrase);
-  if (value === undefined || inputs.length > 1) return getProvided(item);
+  if (value === undefined || inputs.length > 1) return getCalledType(scope, expression);
   const type = getTypeOf(scope, value);
-  if (ITEM_PHRASES.has(phrase)) return typeNames.getItem(type);
-  if (phrase === LENGTH) return typeNames.count;
-  return findFieldType(scope, type, phrase) ?? getProvided(item);
-};
-
-/** A number as written: one with a point is a number, one below zero an integer, any other a count. */
-const getWrittenType = (text: string): string => {
-  if (text.includes(DECIMAL_POINT)) return typeNames.number;
-  return text.startsWith(MINUS) ? typeNames.integer : typeNames.count;
+  return (
+    findListPart(phrase, type) ??
+    findFieldType(scope, type, phrase) ??
+    getCalledType(scope, expression)
+  );
 };
 
 /**
@@ -75,15 +86,17 @@ const getMathType = (scope: HywayScope, expression: Of<"math">): string => {
  * is read and is gone after: a name is given once, so it stands for nothing else.
  */
 const getEachType = (scope: HywayScope, expression: Of<"each">): string => {
-  scope.locals.set(expression.name, typeNames.getItem(getTypeOf(scope, expression.list)));
-  const type = getTypeOf(scope, expression.value);
-  scope.locals.delete(expression.name);
+  const item = {
+    name: expression.name,
+    type: typeNames.getItem(getTypeOf(scope, expression.list)),
+  };
+  const type = getWithLocals(scope, [item], () => getTypeOf(scope, expression.value));
   return typeNames.toList(type);
 };
 
 const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   name: (expression) => getNameType(scope, expression.name),
-  number: (expression) => getWrittenType(expression.text),
+  number: (expression) => getNumberType(expression.text),
   is: () => typeNames.yesOrNo,
   compare: () => typeNames.yesOrNo,
   not: () => typeNames.yesOrNo,
@@ -103,6 +116,7 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   each: (expression) => getEachType(scope, expression),
   those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
+  with: (expression) => getTypeOf(scope, expression.value),
   none: () => "",
 });
 

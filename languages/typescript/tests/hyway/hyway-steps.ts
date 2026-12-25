@@ -176,10 +176,6 @@ Then("the written text should be the file {string}", function (this: LibraryWorl
   assert.strictEqual(this.text, getFileText(file));
 });
 
-Then("the file {string} should hold the written text", function (this: LibraryWorld, file: string) {
-  assert.ok(getFileText(file).includes(`\n${this.text}\n`), `${file} does not hold:\n${this.text}`);
-});
-
 Then(
   "the file {string} should hold the written text, whatever its layout",
   function (this: LibraryWorld, file: string) {

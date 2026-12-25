@@ -6,17 +6,19 @@ import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
-import { getCallInputs } from "./getCallInputs.js";
+import { getConstantName } from "./getConstantName.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
-import { getRustRule } from "./getRustRule.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isOneRustTerm } from "./isOneRustTerm.js";
+import { itemKinds } from "./itemKinds.js";
+import { RustCalls } from "./RustCalls.js";
 import { RustConditions } from "./RustConditions.js";
 import { RustLists } from "./RustLists.js";
 import { RustNumbers } from "./RustNumbers.js";
+import { RustOwnership } from "./RustOwnership.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
@@ -24,8 +26,6 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 
 /** The methods that take the lesser and the greater of two numbers. */
 const PICKS = { smaller: "min", larger: "max" };
-/** What an export provides when it lends an item that a caller must copy to keep. */
-const LENT_ITEM = "Option<&";
 const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "None" };
 /** The built-in types, as `languages/hyway/maps/rust.yaml` spells them; the map is not read yet. */
 const TYPES: Readonly<Record<string, string>> = {
@@ -36,8 +36,6 @@ const TYPES: Readonly<Record<string, string>> = {
   text: "String",
 };
 const PREDICATE = "?";
-/** The phrase that counts a list's items. */
-const LENGTH = "length";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
@@ -49,9 +47,11 @@ export class RustExpressions {
   /** The Rust number type of each value, which a writer adds the names it introduces to. */
   readonly numbers: RustNumbers;
   readonly scope: HywayScope;
-  private readonly stateName: string;
+  readonly ownership: RustOwnership;
+  readonly lists: RustLists;
+  readonly stateName: string;
   private readonly ownerPaths: Readonly<Record<"local" | "input" | "state" | "options", string>>;
-  private readonly lists: RustLists;
+  private readonly calls: RustCalls;
   private readonly conditions: RustConditions;
   private readonly handlers: ExpressionHandlers<string>;
 
@@ -60,7 +60,9 @@ export class RustExpressions {
     this.numbers = new RustNumbers(scope);
     this.stateName = stateName;
     this.ownerPaths = { local: "", input: "", state: `${stateName}.`, options: `${optionsPath}.` };
+    this.ownership = new RustOwnership(scope);
     this.lists = new RustLists(this);
+    this.calls = new RustCalls(this);
     this.conditions = new RustConditions(
       scope,
       (expression, type, wanted) => this.getFitted(expression, type, wanted),
@@ -75,6 +77,14 @@ export class RustExpressions {
     }
     if (typeNames.isList(type)) return `Vec<${this.getTypeName(typeNames.getItem(type))}>`;
     return this.scope.names[type] ?? TYPES[type] ?? toPascalCase(type);
+  }
+
+  /** The type a game's own item takes an input as: a borrow of what is not copied nor kept. */
+  getInputType(item: HywayItem, input: HywayItem["inputs"][number]): string {
+    const type = this.getTypeName(input.type);
+    if (!this.ownership.isLent(item, input)) return type;
+    if (!typeNames.isList(input.type) || typeNames.isOptional(input.type)) return `&${type}`;
+    return `&[${this.getTypeName(typeNames.getItem(input.type))}]`;
   }
 
   /** The name of the method a game's own item is written as. */
@@ -102,7 +112,7 @@ export class RustExpressions {
     return {
       name: (expression) => this.getNamed(expression.name),
       number: (expression) => expression.text,
-      call: (expression) => this.getCall(expression),
+      call: (expression) => this.calls.getCall(expression),
       choose: (expression) => {
         const whole = getTypeOf(this.scope, expression);
         const chosen = this.getGiven(expression.chosen, whole, "");
@@ -128,9 +138,17 @@ export class RustExpressions {
       },
       each: (expression) => `${this.lists.getEach(expression, "")}.collect()`,
       those: (expression) => `${this.lists.getThose(expression)}.collect()`,
-      make: (expression) => this.getMade(expression),
+      make: ({ type, pairs }) => `${this.getTypeName(type)} { ${this.getPairs(type, pairs)} }`,
+      with: (expression) => this.getChanged(expression),
       none: () => "Vec::new()",
     };
+  }
+
+  /** A value like another but for the fields the pairs name. */
+  private getChanged(expression: Of<"with">): string {
+    const type = getTypeOf(this.scope, expression);
+    const kept = this.getGiven(expression.value, type, "");
+    return `${this.getTypeName(type)} { ${this.getPairs(type, expression.pairs)}, ..${kept} }`;
   }
 
   /**
@@ -179,17 +197,16 @@ export class RustExpressions {
     return `${left} ${operator === "modulo" ? "%" : "/"} ${right}`;
   }
 
-  /** A new value of a type: the type's name with a field for each pair. */
-  private getMade(expression: Of<"make">): string {
-    const made = this.scope.items.get(expression.type);
-    const pairs = expression.pairs.map((pair) => {
-      const fieldType = findFieldType(this.scope, expression.type, pair.name) ?? "";
+  /** The fields of a value of a type, one for each pair. */
+  private getPairs(type: string, pairs: Of<"make">["pairs"]): string {
+    const made = this.scope.items.get(type);
+    const fields = pairs.map((pair) => {
+      const fieldType = findFieldType(this.scope, type, pair.name) ?? "";
       const key = toSnakeCase(pair.name);
-      const wanted = this.numbers.getMember(made, pair.name);
-      const value = this.getFitted(pair.value, fieldType, wanted);
+      const value = this.getGiven(pair.value, fieldType, this.numbers.getMember(made, pair.name));
       return key === value ? key : `${key}: ${value}`;
     });
-    return `${this.getTypeName(expression.type)} { ${pairs.join(", ")} }`;
+    return fields.join(", ");
   }
 
   /**
@@ -203,10 +220,8 @@ export class RustExpressions {
       typeNames.isOptional(type) &&
       valueType !== typeNames.nothing &&
       !typeNames.isOptional(valueType);
-    const value = this.getFitted(expression, type, wanted);
-    if (isWrapped) return `Some(${value})`;
-    const owner = expression.kind === "name" ? findReference(this.scope, expression.name) : null;
-    return owner?.owner === "state" && typeNames.isList(owner.type) ? `${value}.clone()` : value;
+    const value = this.ownership.getOwned(this.getFitted(expression, type, wanted), expression);
+    return isWrapped ? `Some(${value})` : value;
   }
 
   /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
@@ -216,19 +231,7 @@ export class RustExpressions {
 
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
   getInputs(phrase: string, inputs: Of<"call">["inputs"], rules: Of<"call">["rules"]): string[] {
-    const item = this.scope.items.get(phrase);
-    const taken = this.numbers.getTaken(phrase);
-    return getCallInputs(item, inputs, rules).map((input, index) => {
-      const wanted = taken[index] ?? "";
-      const type = item?.inputs[index]?.type ?? "";
-      if (input.kind === "rule") return getRustRule(input, type, this);
-      if (input.kind === "each") {
-        return `${this.lists.getEach(input, wanted)}.collect::<Vec<_>>()`;
-      }
-      return typeNames.isList(type)
-        ? this.lists.getFittedList(input, wanted)
-        : this.getFitted(input, type, wanted);
-    });
+    return this.calls.getInputs(phrase, inputs, rules);
   }
 
   /** The variant a word of the choice called `choice` is written as; null for anything else. */
@@ -242,43 +245,9 @@ export class RustExpressions {
   private getNamed(name: string): string {
     const value = VALUES[name];
     if (value !== undefined) return value;
-    const isItem = findReference(this.scope, name) === null && this.scope.items.has(name);
-    return isItem ? this.getCall({ phrase: name, inputs: [], rules: [] }) : this.getPath(name);
-  }
-
-  /** `first of list` and `last of list` as an index, and `length of list`; null for any other call. */
-  private findListItem(phrase: string, inputs: readonly HywayExpression[]): string | null {
-    const [owner, ...others] = inputs;
-    if (owner === undefined || others.length > 0) return null;
-    const value = this.getValue(owner, "");
-    if (phrase === "first") return `${value}[0]`;
-    if (phrase === "last") return `${value}[${value}.len() - 1]`;
-    if (phrase === LENGTH) return `${value}.len()`;
-    const fieldType = findFieldType(this.scope, getTypeOf(this.scope, owner), phrase);
-    return fieldType === null ? null : `${value}.${toSnakeCase(phrase)}`;
-  }
-
-  /**
-   * An item of a list, one of the game's own items as a method, or a wrapped export: its
-   * `called as` line with each input put in by name, or a plain call.
-   */
-  private getCall({ phrase, inputs, rules }: Omit<Of<"call">, "kind">): string {
-    const listItem = this.findListItem(phrase, inputs);
-    if (listItem !== null) return listItem;
-    const item = getFound(this.scope.items.get(phrase), `the rust export of "${phrase}"`);
-    const values = this.getInputs(phrase, inputs, rules);
-    if (item.sentences.length > 0) {
-      return `${this.stateName}.${this.getItemName(item)}(${values.join(", ")})`;
-    }
-    const wrapped = getFound(item.wraps.rust, `the rust export of "${phrase}"`);
-    const call =
-      wrapped.calledAs === null
-        ? `${wrapped.name}(${values.join(", ")})`
-        : item.inputs.reduce(
-            (written, input, index) => written.replaceAll(`_${input.name}_`, values[index] ?? ""),
-            wrapped.calledAs,
-          );
-    // An export that lends its result gives a copy, so the value outlives what it was lent from.
-    return wrapped.provides?.startsWith(LENT_ITEM) === true ? `${call}.copied()` : call;
+    const item = findReference(this.scope, name) === null ? this.scope.items.get(name) : undefined;
+    if (item === undefined) return this.getPath(name);
+    if (itemKinds.isConstant(item.kind)) return getConstantName(name);
+    return this.calls.getCall({ phrase: name, inputs: [], rules: [] });
   }
 }

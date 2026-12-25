@@ -1,0 +1,82 @@
+import type { HywaySentence } from "../HywaySentence.js";
+import { getChange } from "./getChange.js";
+import type { HywayChange } from "./HywayChange.js";
+import type { RustExpressions } from "./RustExpressions.js";
+
+type Change = Extract<HywaySentence, { kind: "add" | "set" }>;
+
+const DEQUE = "VecDeque";
+const CLONED = /^(.+)\.clone\(\)$/;
+/** A method of the state, which borrows all of it. */
+const METHOD = /\bself\.\w+\(/;
+
+/** Writes the changes an item makes to the state's fields as Rust. */
+export class RustChanges {
+  private readonly expressions: RustExpressions;
+
+  constructor(expressions: RustExpressions) {
+    this.expressions = expressions;
+  }
+
+  /** The value a new state's field starts with; an empty list is its collection's own. */
+  getFirstValue(sentence: Change): string {
+    const change = getChange(this.expressions.scope, sentence);
+    if (change.value.kind === "none" && this.isDeque(change.field)) return `${DEQUE}::new()`;
+    return this.getAssigned(change);
+  }
+
+  /** The statement that changes a field in place. */
+  getStatement(sentence: Change): string {
+    const change = getChange(this.expressions.scope, sentence);
+    const path = this.expressions.getPath(change.field);
+    const { value } = change;
+    if (change.kind === "append") {
+      const item = this.expressions.getGiven(value, change.type, "");
+      return `${path}.${this.getEndMethod(change.field, "push", "last")}(${item});`;
+    }
+    if (change.kind === "increase") {
+      return `${path} += ${this.expressions.getFitted(value, change.type, this.getKept(change))};`;
+    }
+    const inPlace = this.findInPlace(change, path);
+    if (inPlace !== null) return inPlace;
+    const given = this.getAssigned(change);
+    // A list cloned over another reuses the room the other has.
+    const [, cloned = ""] = CLONED.exec(given) ?? [];
+    return cloned === "" ? `${path} = ${given};` : `${path}.clone_from(&${cloned});`;
+  }
+
+  /** A field set to itself less some of its items drops them; null for any other change. */
+  private findInPlace({ field, value }: HywayChange, path: string): string | null {
+    if (value.kind !== "without" && value.kind !== "those") return null;
+    if (value.list.kind !== "name" || value.list.name !== field) return null;
+    if (value.kind === "without") {
+      return `${path}.${this.getEndMethod(field, "pop", value.end)}();`;
+    }
+    const [item, held] = this.expressions.lists.getTest(value);
+    return METHOD.test(held) ? null : `${path}.retain(|&${item}| ${held});`;
+  }
+
+  private getAssigned(change: HywayChange): string {
+    const given = this.expressions.getGiven(change.value, change.type, this.getKept(change));
+    return change.isOptional ? `Some(${given})` : given;
+  }
+
+  /** The Rust number type the state keeps the changed field in. */
+  private getKept(change: HywayChange): string {
+    const { numbers, scope } = this.expressions;
+    return numbers.getMember(scope.state, change.field);
+  }
+
+  private isDeque(field: string): boolean {
+    const { fields } = this.expressions.scope.state;
+    const override = fields.find(({ name }) => name === field)?.keys.rust ?? "";
+    return override.startsWith(DEQUE);
+  }
+
+  /** How the field's collection adds or drops an item at one of its ends. */
+  private getEndMethod(field: string, verb: "push" | "pop", end: "first" | "last"): string {
+    if (this.isDeque(field)) return `${verb}_${end === "first" ? "front" : "back"}`;
+    if (end === "last") return verb;
+    throw new RangeError(`hyway cannot ${verb} the first of "${field}" yet: it is not a deque`);
+  }
+}

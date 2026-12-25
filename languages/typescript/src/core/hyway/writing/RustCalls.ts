@@ -1,0 +1,145 @@
+import type { HywayExpression } from "../HywayExpression.js";
+import type { HywayItem } from "../HywayItem.js";
+import { findFieldType } from "./findFieldType.js";
+import { getCallInputs } from "./getCallInputs.js";
+import { getFound } from "./getFound.js";
+import { getRustRule } from "./getRustRule.js";
+import { getTakenTypes } from "./getTakenTypes.js";
+import { getTypeOf } from "./getTypeOf.js";
+import type { HywayScope } from "./HywayScope.js";
+import { isStateless } from "./isStateless.js";
+import type { RustLists } from "./RustLists.js";
+import type { RustNumbers } from "./RustNumbers.js";
+import type { RustOwnership } from "./RustOwnership.js";
+import { typeNames } from "./typeNames.js";
+
+type Call = Omit<Extract<HywayExpression, { kind: "call" }>, "kind">;
+type CallInput = ReturnType<typeof getCallInputs>[number];
+
+/** What writing a call needs of the writer of the expressions around it. */
+interface Expressions {
+  readonly scope: HywayScope;
+  readonly numbers: RustNumbers;
+  readonly ownership: RustOwnership;
+  readonly lists: RustLists;
+  readonly stateName: string;
+  getPath(name: string): string;
+  getItemName(item: HywayItem): string;
+  getValue(expression: HywayExpression, type: string): string;
+  getFitted(expression: HywayExpression, type: string, wanted: string): string;
+  getGiven(expression: HywayExpression, type: string, wanted: string): string;
+  getCondition(expression: HywayExpression, word: "when" | "unless"): string;
+}
+
+/** What an export provides when it lends an item that a caller must copy to keep. */
+const LENT_ITEM = "Option<&";
+/** The phrase that counts a list's items. */
+const LENGTH = "length";
+/** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
+const OPTIONAL_PARTS: Partial<Record<string, string>> = {
+  first: "and_then(|found| found.first().copied())",
+  last: "and_then(|found| found.last().copied())",
+  length: "map(|found| found.len())",
+};
+
+/** Writes calls as Rust: parts of a value, a game's own items and wrapped exports. */
+export class RustCalls {
+  private readonly expressions: Expressions;
+
+  constructor(expressions: Expressions) {
+    this.expressions = expressions;
+  }
+
+  /**
+   * An item of a list, one of the game's own items as a method, or a wrapped export: its
+   * `called as` line with each input put in by name, or a plain call.
+   */
+  getCall(call: Call): string {
+    const { scope, stateName } = this.expressions;
+    const { phrase, inputs, rules } = call;
+    const part = this.findPart(phrase, inputs);
+    if (part !== null) return part;
+    const item = getFound(scope.items.get(phrase), `the rust export of "${phrase}"`);
+    if (item.sentences.length === 0) return this.getWrapped(item, call);
+    const holder = isStateless(scope, item) ? "Self::" : `${stateName}.`;
+    const values = this.getInputs(phrase, inputs, rules).join(", ");
+    return `${holder}${this.expressions.getItemName(item)}(${values})`;
+  }
+
+  /** A call's inputs as code, each where the called item's input of the same place expects it. */
+  getInputs(phrase: string, inputs: Call["inputs"], rules: Call["rules"]): string[] {
+    const { scope, numbers } = this.expressions;
+    const item = scope.items.get(phrase);
+    const taken = numbers.getTaken(phrase);
+    const types = getTakenTypes(scope, phrase, { inputs, rules });
+    return getCallInputs(item, inputs, rules).map((input, index) => {
+      const wanted = taken[index] ?? "";
+      const type = types[index] ?? "";
+      if (input.kind === "rule") return getRustRule(input, type, this.expressions);
+      const expected = item?.inputs[index];
+      return item === undefined || expected === undefined || item.sentences.length === 0
+        ? this.getHanded(input, type, wanted)
+        : this.getOwnHanded(item, input, { ...expected, wanted });
+    });
+  }
+
+  /** A value handed to one of the game's own items: kept by it, lent to it or copied. */
+  private getOwnHanded(
+    item: HywayItem,
+    input: HywayExpression,
+    { name, type, wanted }: HywayItem["inputs"][number] & { wanted: string },
+  ): string {
+    const { ownership } = this.expressions;
+    if (ownership.isKept(item, name)) return this.expressions.getGiven(input, type, wanted);
+    const handed = this.getHanded(input, type, wanted);
+    return ownership.isLent(item, { name, type }) ? ownership.getBorrowed(handed, input) : handed;
+  }
+
+  /** A value handed to a call that expects a `type`, whose numbers it takes as `wanted`. */
+  private getHanded(input: HywayExpression, type: string, wanted: string): string {
+    const { lists } = this.expressions;
+    if (input.kind === "each") return `${lists.getEach(input, wanted)}.collect::<Vec<_>>()`;
+    if (input.kind === "those") return `${lists.getThose(input)}.collect::<Vec<_>>()`;
+    return typeNames.isList(type)
+      ? lists.getFittedList(input, wanted)
+      : this.expressions.getFitted(input, type, wanted);
+  }
+
+  private getWrapped(item: HywayItem, { phrase, inputs, rules }: Call): string {
+    const wrapped = getFound(item.wraps.rust, `the rust export of "${phrase}"`);
+    const values = this.getInputs(phrase, inputs, rules);
+    const handed = getCallInputs(item, inputs, rules);
+    const call =
+      wrapped.calledAs === null
+        ? `${wrapped.name}(${values.join(", ")})`
+        : item.inputs.reduce((written, { name }, index) => {
+            const value = values[index] ?? "";
+            // What is borrowed already is handed on as it is.
+            const place = this.isBorrowed(handed[index]) ? `&_${name}_` : `_${name}_`;
+            return written.replaceAll(place, value).replaceAll(`_${name}_`, value);
+          }, wrapped.calledAs);
+    // An export that lends its result gives a copy, so the value outlives what it was lent from.
+    return wrapped.provides?.startsWith(LENT_ITEM) === true ? `${call}.copied()` : call;
+  }
+
+  private isBorrowed(input: CallInput | undefined): boolean {
+    if (input === undefined || input.kind === "rule") return false;
+    return this.expressions.ownership.isBorrowed(input);
+  }
+
+  /** `first of list` and `last of list`, `length of list` and a field; null for any other call. */
+  private findPart(phrase: string, inputs: readonly HywayExpression[]): string | null {
+    const [owner, ...others] = inputs;
+    if (owner === undefined || others.length > 0) return null;
+    const { scope } = this.expressions;
+    const value = this.expressions.getValue(owner, "");
+    const type = getTypeOf(scope, owner);
+    const optionalPart = typeNames.isOptional(type) ? OPTIONAL_PARTS[phrase] : undefined;
+    if (optionalPart !== undefined) return `${value}.${optionalPart}`;
+    if (phrase === "first") return `${value}[0]`;
+    if (phrase === "last") return `${value}[${value}.len() - 1]`;
+    if (phrase === LENGTH) return `${value}.len()`;
+    const fieldType = findFieldType(scope, type, phrase);
+    return fieldType === null ? null : `${value}.${phrase.replaceAll(" ", "_")}`;
+  }
+}

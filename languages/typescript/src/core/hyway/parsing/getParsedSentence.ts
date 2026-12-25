@@ -1,5 +1,6 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { findParsedRefusal } from "./findParsedRefusal.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
 
@@ -69,14 +70,18 @@ const findEmit = (text: string): Body | null => {
 const findAction = (text: string): Body | null =>
   text === STOP ? { kind: "stop" } : (findLet(text) ?? findDo(text) ?? findEmit(text));
 
-/**
- * Reads one sentence of logic, with its trailing `when` or `unless` if it has one. A sentence
- * this reader does not know yet is read as `unknown`.
- */
-export function getParsedSentence(line: string): HywaySentence {
+const getGuardedSentence = (line: string): HywaySentence => {
   const guarded = line.includes(OTHERWISE) ? null : getCaptures(GUARDED, line);
   const [text = line, word = "", condition = ""] = guarded ?? [];
   const body = findChange(text) ?? findAction(text) ?? { kind: "unknown" };
   if (word !== "when" && word !== "unless") return { ...body, text: line, guard: null };
   return { ...body, text: line, guard: { word, condition: getParsedExpression(condition) } };
+};
+
+/**
+ * Reads one sentence of logic, with its trailing `when` or `unless` if it has one. A sentence
+ * this reader does not know yet is read as `unknown`.
+ */
+export function getParsedSentence(line: string): HywaySentence {
+  return findParsedRefusal(line) ?? getGuardedSentence(line);
 }

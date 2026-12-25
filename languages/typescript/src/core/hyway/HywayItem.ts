@@ -4,7 +4,7 @@ import type { HywaySentence } from "./HywaySentence.js";
 
 /**
  * One item of a hyway file: a heading with a kind, and what its blocks say. `kind` is the
- * kind's symbol (`#`, `%`, `?`, `@`, `|`, `*`, `$`, `!`); `wraps` is keyed by language, and so
+ * kind's symbol (`#`, `%`, `?`, `@`, `|`, `*`, `$`, `!`, `+`, `=`); `wraps` is keyed by language, and so
  * is `native`: the item as one language writes it by hand, line by line, where it has a
  * native block.
  */
@@ -14,6 +14,8 @@ export interface HywayItem {
   readonly isPrivate: boolean;
   readonly description: readonly string[];
   readonly inputs: readonly { readonly name: string; readonly type: string }[];
+  /** What a constant (`=`) stands for, as its heading writes it; null for any other item. */
+  readonly value: string | null;
   readonly provides: string | null;
   /** By language: the type it keeps what the item provides in, where `Providing` says one. */
   readonly providedAs: Readonly<Record<string, string>>;

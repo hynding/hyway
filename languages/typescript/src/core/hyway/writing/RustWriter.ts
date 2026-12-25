@@ -5,32 +5,28 @@ import { getCaptures } from "../parsing/getCaptures.js";
 import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
-import { getChange } from "./getChange.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
 import { getRustPanicsSection } from "./getRustPanicsSection.js";
+import { getRustRefusal } from "./getRustRefusal.js";
 import { getTypeOf } from "./getTypeOf.js";
-import type { HywayChange } from "./HywayChange.js";
 import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isEventful } from "./isEventful.js";
 import { isLeavingBlock } from "./isLeavingBlock.js";
+import { isStateless } from "./isStateless.js";
 import { itemKinds } from "./itemKinds.js";
+import { RustChanges } from "./RustChanges.js";
 import { RustExpressions } from "./RustExpressions.js";
 import { typeNames } from "./typeNames.js";
 
 type Guard = NonNullable<HywaySentence["guard"]>;
 type Sentence<Kind extends HywaySentence["kind"]> = Extract<HywaySentence, { kind: Kind }>;
 
-/** rustfmt's `max_width` in this repository. */
-const MAX_LINE_LENGTH = 100;
 const INDENT = "    ";
 /** An item is a method, so it sits one level inside its `impl` and its body two. */
 const BODY_DEPTH = 2;
 const EVENTS = "!";
-/** A call: everything up to its opening parenthesis, then its inputs. */
-const CALL = /^([^( ]*\()([^()]*)\)$/;
-const DEQUE = "VecDeque";
 const SELF = "self";
 /** The variable a new state is kept in while the function that starts it goes on. */
 const NEW_STATE = "state";
@@ -58,6 +54,7 @@ export class RustWriter {
   /** How the item starts a new state, when it does: it is then a function, not a method. */
   private readonly creation: HywayCreation | null;
   private readonly expressions: RustExpressions;
+  private readonly changes: RustChanges;
 
   constructor(scope: HywayScope) {
     this.scope = scope;
@@ -68,6 +65,7 @@ export class RustWriter {
       this.creation === null
         ? new RustExpressions(scope, SELF, `${SELF}.${OPTIONS}`)
         : new RustExpressions(scope, NEW_STATE, OPTIONS);
+    this.changes = new RustChanges(this.expressions);
   }
 
   writeItem(): string {
@@ -85,15 +83,16 @@ export class RustWriter {
   private getItemLines(): string[] {
     const { item } = this.scope;
     const inputs = item.inputs.map(
-      (input) => `${toSnakeCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
+      (input) => `${toSnakeCase(input.name)}: ${this.expressions.getInputType(item, input)}`,
     );
     const receiver = this.isTransition ? "&mut self" : "&self";
-    const parameters = this.creation === null ? [receiver, ...inputs] : inputs;
+    const isMethod = this.creation === null && !isStateless(this.scope, item);
+    const parameters = isMethod ? [receiver, ...inputs] : inputs;
     const providedType = this.getProvidedType();
     const provided = providedType === "" ? "" : ` -> ${providedType}`;
     const signature = `fn ${this.expressions.getItemName(item)}(${parameters.join(", ")})`;
     // A public method that only hands back a value is of no use to a caller who drops it.
-    const isValueOnly = !this.isTransition && !item.isPrivate;
+    const isValueOnly = (!this.isTransition || this.creation !== null) && !item.isPrivate;
     return [
       ...(isValueOnly ? ["#[must_use]"] : []),
       `${item.isPrivate ? "" : "pub "}${signature}${provided} {`,
@@ -135,7 +134,7 @@ export class RustWriter {
       this.creation === null
         ? this.getBlockLines(sentences, BODY_DEPTH)
         : this.getCreationLines(this.creation);
-    const isEnded = result === "" || isLeavingBlock(sentences);
+    const isEnded = result === "" || this.creation !== null || isLeavingBlock(sentences);
     return this.getEndedLines([
       ...(this.isEventful ? [`${indent}let mut events = Vec::new();`] : []),
       ...lines,
@@ -146,37 +145,42 @@ export class RustWriter {
   /** A new state: the names worked out first, the state with every field, then the rest. */
   private getCreationLines(creation: HywayCreation): string[] {
     const indent = INDENT.repeat(BODY_DEPTH);
-    const lets = this.getBlockLines(creation.lets, BODY_DEPTH);
-    const fields = this.scope.state.fields.map((field) => {
-      const sentence = creation.sets.get(field.name);
-      const key = toSnakeCase(field.name);
-      return sentence === undefined ? key : `${key}: ${this.getFirstValue(sentence)}`;
-    });
+    const opening = this.getBlockLines(creation.opening, BODY_DEPTH);
+    const built = this.getStartValue(creation);
     const isChanging = getAllSentences(creation.rest).some(({ kind }) => CHANGING_KINDS.has(kind));
     const keyword = isChanging ? "let mut" : "let";
+    const isDone = creation.rest.length === 0 && this.getResult() === NEW_STATE;
     return [
-      ...lets,
-      `${indent}${keyword} ${NEW_STATE} = Self { ${fields.join(", ")} };`,
+      ...opening,
+      isDone ? `${indent}return ${built};` : `${indent}${keyword} ${NEW_STATE} = ${built};`,
       ...this.getBlockLines(creation.rest, BODY_DEPTH),
+      ...(isDone ? [] : [`${indent}return ${this.getResult()};`]),
     ];
   }
 
-  /** The value a new state's field starts with; an empty list is its collection's own. */
-  private getFirstValue(sentence: Sentence<"set">): string {
-    const change = getChange(this.scope, sentence);
-    if (change.value.kind === "none" && this.isDeque(change.field)) return `${DEQUE}::new()`;
-    const given = this.expressions.getGiven(change.value, change.type, this.getKept(change));
-    return change.isOptional ? `Some(${given})` : given;
+  /** A new state as code: what another creation gives, or every field put together. */
+  private getStartValue({ start, sets }: HywayCreation): string {
+    if (start !== null) return this.getStarted(start);
+    const { fields } = this.scope.state;
+    // A field taken from an input may be moved, so what still reads that input comes before it.
+    const moved = fields.filter(
+      ({ name, type }) => !sets.has(name) && !this.expressions.ownership.isCopied(type),
+    );
+    const entries = [...fields.filter((field) => !moved.includes(field)), ...moved].map((field) => {
+      const sentence = sets.get(field.name);
+      const key = toSnakeCase(field.name);
+      return sentence === undefined ? key : `${key}: ${this.changes.getFirstValue(sentence)}`;
+    });
+    return `Self { ${entries.join(", ")} }`;
   }
 
-  /** The Rust number type the state keeps the changed field in. */
-  private getKept(change: HywayChange): string {
-    return this.expressions.numbers.getMember(this.scope.state, change.field);
-  }
-
-  private isDeque(field: string): boolean {
-    const override = this.scope.state.fields.find(({ name }) => name === field)?.keys.rust ?? "";
-    return override.startsWith(DEQUE);
+  private getStarted({ phrase, inputs }: Sentence<"do">): string {
+    if (isEventful(this.scope.items, phrase)) {
+      throw new RangeError(`hyway cannot start with "${phrase}" yet: it reports events`);
+    }
+    const item = getFound(this.scope.items.get(phrase), `an item called "${phrase}"`);
+    const values = this.expressions.getInputs(phrase, inputs, []).join(", ");
+    return `Self::${this.expressions.getItemName(item)}(${values})`;
   }
 
   /** The lines with a last `return value;` as the bare value, and a last bare `return;` dropped. */
@@ -201,35 +205,29 @@ export class RustWriter {
   private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
     const indent = INDENT.repeat(depth);
     if (sentence.kind === "when") return this.getWhenLines(sentence, depth);
+    if (sentence.kind === "each") return this.getEachLines(sentence, depth);
     if (!this.isTransition && STATE_KINDS.has(sentence.kind)) {
       throw new RangeError(`hyway cannot write "${sentence.text}" in "${this.scope.item.phrase}"`);
     }
-    const statements = this.getStatements(sentence);
-    if (sentence.guard === null) return statements.map((statement) => `${indent}${statement}`);
     const narrowed = findNarrowedName(this.scope, sentence);
-    const name = narrowed === null ? "" : this.expressions.getPath(narrowed);
-    return [
-      ...(narrowed === null
-        ? this.getIfLines(sentence.guard, depth)
-        : [`${indent}let Some(${name}) = ${name} else {`]),
-      ...statements.map((statement) => `${indent}${INDENT}${statement}`),
-      `${indent}}${narrowed === null ? "" : ";"}`,
-    ];
+    // What a refusal with a guard asserts says when it refuses, so nothing stands around it.
+    if (sentence.kind === "refuse" && narrowed === null) {
+      return [`${indent}${this.getRefusal(sentence, sentence.guard)}`];
+    }
+    const statement =
+      sentence.kind === "refuse" ? this.getRefusal(sentence, null) : this.getStatement(sentence);
+    if (sentence.guard === null) return [`${indent}${statement}`];
+    const inner = `${indent}${INDENT}${statement}`;
+    if (narrowed !== null) return this.getPresentLines(narrowed, [inner], depth);
+    const { condition, word } = sentence.guard;
+    return [`${indent}if ${this.expressions.getCondition(condition, word)} {`, inner, `${indent}}`];
   }
 
-  /** The opening of an `if`, with a call's inputs on lines of their own when one line is too long. */
-  private getIfLines(guard: Guard, depth: number): string[] {
+  /** The name holding what is there from here on, and what is done first when nothing is. */
+  private getPresentLines(narrowed: string, inner: readonly string[], depth: number): string[] {
     const indent = INDENT.repeat(depth);
-    const condition = this.expressions.getCondition(guard.condition, guard.word);
-    const line = `${indent}if ${condition} {`;
-    const [opening = "", inputs = ""] = getCaptures(CALL, condition) ?? [];
-    // rustfmt breaks a long line that is not one call.
-    if (line.length <= MAX_LINE_LENGTH || opening === "") return [line];
-    return [
-      `${indent}if ${opening}`,
-      ...inputs.split(", ").map((input) => `${indent}${INDENT}${input},`),
-      `${indent}) {`,
-    ];
+    const name = this.expressions.getPath(narrowed);
+    return [`${indent}let Some(${name}) = ${name} else {`, ...inner, `${indent}};`];
   }
 
   /**
@@ -241,9 +239,7 @@ export class RustWriter {
     const narrowed = findNarrowedName(this.scope, sentence);
     const [only] = sentence.branches;
     if (narrowed !== null && only !== undefined) {
-      const name = this.expressions.getPath(narrowed);
-      const inner = this.getBlockLines(only.sentences, depth + 1);
-      return [`${indent}let Some(${name}) = ${name} else {`, ...inner, `${indent}};`];
+      return this.getPresentLines(narrowed, this.getBlockLines(only.sentences, depth + 1), depth);
     }
     const lines = sentence.branches.flatMap((branch, index) => {
       const condition =
@@ -256,24 +252,50 @@ export class RustWriter {
     return [...lines, `${indent}}`];
   }
 
-  /** One sentence as statements, without its guard. */
-  private getStatements(sentence: Exclude<HywaySentence, { kind: "when" }>): string[] {
+  /** A block run once per item of a list or whole number of a run, whose name holds it meanwhile. */
+  private getEachLines({ name, list, sentences }: Sentence<"each">, depth: number): string[] {
+    const { expressions } = this;
+    const [item, inner] = expressions.lists.withItem(name, list, () =>
+      this.getBlockLines(sentences, depth + 1),
+    );
+    const items = expressions.getValue(list.kind === "range" ? list.from : list, "");
+    const head =
+      list.kind === "range"
+        ? `${item} in ${items}..${expressions.getValue(list.to, "")}`
+        : `&${item} in ${expressions.ownership.getBorrowed(items, list)}`;
+    const indent = INDENT.repeat(depth);
+    return [`${indent}for ${head} {`, ...inner, `${indent}}`];
+  }
+
+  /** A refusal: with a guard, an assertion of what must hold instead. */
+  private getRefusal(sentence: Sentence<"refuse">, guard: Guard | null): string {
+    const held =
+      guard === null
+        ? null
+        : this.expressions.getCondition(guard.condition, guard.word === "when" ? "unless" : "when");
+    return getRustRefusal(sentence, held, (value, type) => this.expressions.getValue(value, type));
+  }
+
+  /** One sentence as a statement, without its guard. */
+  private getStatement(
+    sentence: Exclude<HywaySentence, { kind: "when" | "each" | "refuse" }>,
+  ): string {
     switch (sentence.kind) {
       case "give":
-        return [`return ${this.getGivenValue(sentence)};`];
+        return `return ${this.getGivenValue(sentence)};`;
       case "stop":
-        return [this.getResult() === "" ? "return;" : `return ${this.getResult()};`];
+        return this.getResult() === "" ? "return;" : `return ${this.getResult()};`;
       case "let":
-        return [this.getDeclaration(sentence)];
+        return this.getDeclaration(sentence);
       case "do":
-        return [this.getDoStatement(sentence)];
+        return this.getDoStatement(sentence);
       case "emit":
-        return [this.getEmitStatement(sentence)];
+        return this.getEmitStatement(sentence);
       case "unknown":
         throw new RangeError(`hyway cannot read this sentence yet: "${sentence.text}"`);
       case "add":
       case "set":
-        return [this.getChangeStatement(getChange(this.scope, sentence))];
+        return this.changes.getStatement(sentence);
     }
   }
 
@@ -286,34 +308,6 @@ export class RustWriter {
     const type = itemKinds.isPredicate(item.kind) ? typeNames.yesOrNo : (item.provides ?? "");
     const wanted = this.expressions.numbers.getProvided(item);
     return this.expressions.getGiven(sentence.value, type, wanted);
-  }
-
-  private getChangeStatement(change: HywayChange): string {
-    const path = this.expressions.getPath(change.field);
-    const { value } = change;
-    if (
-      value.kind === "without" &&
-      value.list.kind === "name" &&
-      value.list.name === change.field
-    ) {
-      return `${path}.${this.getEndMethod(change.field, "pop", value.end)}();`;
-    }
-    if (change.kind === "append") {
-      const item = this.expressions.getValue(value, change.type);
-      return `${path}.${this.getEndMethod(change.field, "push", "last")}(${item});`;
-    }
-    if (change.kind === "increase") {
-      return `${path} += ${this.expressions.getFitted(value, change.type, this.getKept(change))};`;
-    }
-    const given = this.expressions.getGiven(value, change.type, this.getKept(change));
-    return `${path} = ${change.isOptional ? `Some(${given})` : given};`;
-  }
-
-  /** How the field's collection adds or drops an item at one of its ends. */
-  private getEndMethod(field: string, verb: "push" | "pop", end: "first" | "last"): string {
-    if (this.isDeque(field)) return `${verb}_${end === "first" ? "front" : "back"}`;
-    if (end === "last") return verb;
-    throw new RangeError(`hyway cannot ${verb} the first of "${field}" yet: it is not a deque`);
   }
 
   private getDeclaration(sentence: Sentence<"let">): string {

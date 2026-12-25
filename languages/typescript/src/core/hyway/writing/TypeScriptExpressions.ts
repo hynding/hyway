@@ -9,12 +9,17 @@ import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getCallInputs } from "./getCallInputs.js";
+import { getConstantName } from "./getConstantName.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
 import { getRuleShape } from "./getRuleShape.js";
+import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
+import { getTypeScriptOperand } from "./getTypeScriptOperand.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isStateless } from "./isStateless.js";
+import { itemKinds } from "./itemKinds.js";
 import { TypeScriptConditions } from "./TypeScriptConditions.js";
 import { typeNames } from "./typeNames.js";
 
@@ -36,6 +41,14 @@ const NAME_STARTS: Readonly<Record<string, string>> = { "%": "get ", "?": "is " 
 const SLICES = { first: "1", last: "0, -1" };
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
+/** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
+const OPTIONAL_PARTS: Partial<Record<string, string>> = {
+  first: "[0]",
+  last: "at(-1)",
+  length: LENGTH,
+};
+/** The values written as an object, which an arrow function gives in parentheses. */
+const OBJECT_KINDS: ReadonlySet<string> = new Set(["make", "with"]);
 /** The `Math` functions that take the lesser and the greater of two numbers. */
 const PICKS = { smaller: "min", larger: "max" };
 
@@ -118,16 +131,26 @@ export class TypeScriptExpressions {
       },
       each: (expression) => this.getEach(expression),
       those: (expression) => this.getThose(expression),
-      make: (expression) => this.getMade(expression),
+      make: (expression) => `{ ${this.getPairs(expression.type, expression.pairs)} }`,
+      with: (expression) => this.getChanged(expression),
       none: () => "[]",
     };
   }
 
+  /** A value like another but for the fields the pairs name. */
+  private getChanged(expression: Of<"with">): string {
+    const pairs = this.getPairs(getTypeOf(this.scope, expression), expression.pairs);
+    return `{ ...${this.getValue(expression.value, "")}, ${pairs} }`;
+  }
+
   private getMath(expression: Of<"math">): string {
-    const left = this.getValue(expression.left, "");
-    const right = this.getValue(expression.right, "");
-    if (expression.operator === "divided down by") return `Math.floor(${left} / ${right})`;
-    return `${left} ${expression.operator === "modulo" ? "%" : expression.operator} ${right}`;
+    const isFloored = expression.operator === "divided down by";
+    const operator = isFloored ? "/" : expression.operator;
+    const [left = "", right = ""] = [expression.left, expression.right].map((side) =>
+      getTypeScriptOperand(this.getValue(side, ""), side, operator),
+    );
+    if (isFloored) return `Math.floor(${left} / ${right})`;
+    return `${left} ${operator === "modulo" ? "%" : operator} ${right}`;
   }
 
   /**
@@ -141,7 +164,7 @@ export class TypeScriptExpressions {
     const item = this.getPath(name);
     const made = this.getValue(value, "");
     this.scope.locals.delete(name);
-    const body = value.kind === "make" ? `(${made})` : made;
+    const body = OBJECT_KINDS.has(value.kind) ? `(${made})` : made;
     if (list.kind !== "range") return `${this.getValue(list, "")}.map((${item}) => ${body})`;
     if (list.from.kind !== "number" || list.from.text !== "0") {
       throw new RangeError('hyway cannot write "up to" yet, but from 0');
@@ -158,15 +181,15 @@ export class TypeScriptExpressions {
     return `${this.getValue(list, "")}.filter((${item}) => ${held})`;
   }
 
-  /** A new value of a type: an object with a key for each pair. */
-  private getMade(expression: Of<"make">): string {
-    const pairs = expression.pairs.map((pair) => {
-      const fieldType = findFieldType(this.scope, expression.type, pair.name) ?? "";
+  /** The keys of an object of a type, one for each pair. */
+  private getPairs(type: string, pairs: Of<"make">["pairs"]): string {
+    const keys = pairs.map((pair) => {
+      const fieldType = findFieldType(this.scope, type, pair.name) ?? "";
       const key = toCamelCase(pair.name);
       const value = this.getValue(pair.value, fieldType);
       return key === value ? key : `${key}: ${value}`;
     });
-    return `{ ${pairs.join(", ")} }`;
+    return keys.join(", ");
   }
 
   /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
@@ -176,9 +199,9 @@ export class TypeScriptExpressions {
 
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
   getInputs(phrase: string, inputs: Of<"call">["inputs"], rules: Of<"call">["rules"]): string[] {
-    const item = this.scope.items.get(phrase);
-    return getCallInputs(item, inputs, rules).map((input, index) => {
-      const type = item?.inputs[index]?.type ?? "";
+    const types = getTakenTypes(this.scope, phrase, { inputs, rules });
+    return getCallInputs(this.scope.items.get(phrase), inputs, rules).map((input, index) => {
+      const type = types[index] ?? "";
       return input.kind === "rule" ? this.getRule(input, type) : this.getValue(input, type);
     });
   }
@@ -193,15 +216,17 @@ export class TypeScriptExpressions {
         ? this.getValue(rule.value, provides)
         : this.getCondition(rule.value, rule.word);
     for (const item of items) this.scope.locals.delete(item.name);
-    return `(${names}) => ${rule.value.kind === "make" ? `(${value})` : value}`;
+    return `(${names}) => ${OBJECT_KINDS.has(rule.value.kind) ? `(${value})` : value}`;
   }
 
   /** A word, a name in scope, or one of the game's own items that takes no input. */
   private getNamed(name: string): string {
     const value = VALUES[name];
     if (value !== undefined) return value;
-    const isItem = findReference(this.scope, name) === null && this.scope.items.has(name);
-    return isItem ? this.getCall({ phrase: name, inputs: [], rules: [] }) : this.getPath(name);
+    const item = findReference(this.scope, name) === null ? this.scope.items.get(name) : undefined;
+    if (item === undefined) return this.getPath(name);
+    if (itemKinds.isConstant(item.kind)) return getConstantName(name);
+    return this.getCall({ phrase: name, inputs: [], rules: [] });
   }
 
   /** `first of`, `last of` and `length of` a list and a field of a value; null for any other call. */
@@ -209,6 +234,9 @@ export class TypeScriptExpressions {
     const [owner, ...others] = inputs;
     if (owner === undefined || others.length > 0) return null;
     const value = this.getValue(owner, "");
+    const isOptional = typeNames.isOptional(getTypeOf(this.scope, owner));
+    const optionalPart = isOptional ? OPTIONAL_PARTS[phrase] : undefined;
+    if (optionalPart !== undefined) return `${value}?.${optionalPart} ?? null`;
     if (phrase === "first") return `getRequiredItem(${value}, 0)`;
     if (phrase === "last") return `getRequiredItem(${value}, ${value}.length - 1)`;
     if (phrase === LENGTH) return `${value}.length`;
@@ -222,7 +250,8 @@ export class TypeScriptExpressions {
     const item = this.scope.items.get(phrase);
     const values = this.getInputs(phrase, inputs, rules);
     if (item !== undefined && item.sentences.length > 0) {
-      return `${this.getItemName(item)}(${[this.stateName, ...values].join(", ")})`;
+      const taken = isStateless(this.scope, item) ? values : [this.stateName, ...values];
+      return `${this.getItemName(item)}(${taken.join(", ")})`;
     }
     const wrapped = getFound(item?.wraps.typescript, `the typescript export of "${phrase}"`);
     return `${wrapped.name}(${values.join(", ")})`;

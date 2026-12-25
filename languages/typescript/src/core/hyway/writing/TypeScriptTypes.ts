@@ -1,6 +1,8 @@
 import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayField } from "../HywayField.js";
 import type { HywayItem } from "../HywayItem.js";
+import { getConstantName } from "./getConstantName.js";
+import { getConstants } from "./getConstants.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
 import type { HywayGame } from "./HywayGame.js";
 import { isEventful } from "./isEventful.js";
@@ -16,11 +18,9 @@ const EVENTS = "!";
 const DEFAULTS_DOC =
   "The options a game has unless told otherwise; spread them under the ones to change.";
 
-const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceAll(" ", "_");
-
 /**
  * Writes the types a game file defines as TypeScript: a choice as a union of its words, the
- * options and the state as interfaces, the events as a union of objects told apart by
+ * options, shapes and the state as interfaces, the events as a union of objects told apart by
  * `type`, the options' defaults as a constant, and what a transition with events returns.
  */
 export class TypeScriptTypes {
@@ -36,12 +36,18 @@ export class TypeScriptTypes {
       "*": (item) => [this.getShapeLines(item), this.getDefaultsLines(item)],
       "!": (item) => [this.getEventsLines(item)],
       $: (item) => [this.getShapeLines(item), ...this.getResultBlocks(item)],
+      "@": (item) => [this.getShapeLines(item)],
     };
   }
 
-  /** Each type as its lines, in the order the game file defines them. */
+  /** Each constant as its lines, then each type, in the order the game file defines them. */
   getBlocks(): string[][] {
-    return this.game.file.items.flatMap((item) => this.writers[item.kind]?.(item) ?? []);
+    const types = this.game.file.items.flatMap((item) => this.writers[item.kind]?.(item) ?? []);
+    const constants = getConstants(this.game).map(({ name, value, description, isPublic }) => [
+      ...getTypeScriptDocLines(description, ""),
+      `${isPublic ? "export " : ""}const ${name} = ${value};`,
+    ]);
+    return [...constants, ...types];
   }
 
   /** The type's doc comment, then its declaration from `export` to `rest`. */
@@ -79,7 +85,7 @@ export class TypeScriptTypes {
       return `${INDENT}${toCamelCase(field.name)}: ${VALUES[value] ?? value},`;
     });
     const type = this.expressions.getTypeName(item.phrase);
-    const name = `DEFAULT_${toConstantName(item.phrase)}`;
+    const name = `DEFAULT_${getConstantName(item.phrase)}`;
     return [`/** ${DEFAULTS_DOC} */`, `export const ${name}: ${type} = {`, ...values, "};"];
   }
 
