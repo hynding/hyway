@@ -78,7 +78,7 @@ export class TypeScriptStepLines {
     const { scope } = this.plan;
     const item = getFound(scope.items.get(sentence.phrase), `an item called "${sentence.phrase}"`);
     const isStarting = itemKinds.isCreation(item.kind);
-    const given = this.expressions.getInputs(sentence.phrase, sentence.inputs);
+    const given = this.expressions.getInputs(sentence.phrase, sentence.inputs, []);
     // There is no state yet to read when one is started: its fields come from the world.
     const inputs = sentence.inputs.map((input, index) => {
       const isField =

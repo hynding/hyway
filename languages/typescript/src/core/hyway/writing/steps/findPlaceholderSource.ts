@@ -22,7 +22,8 @@ const findInValue = (value: HywayExpression, name: string): Source => {
 
 const findInSentence = (sentence: HywaySentence, name: string): Source => {
   if (sentence.kind === "do") {
-    return findInValue({ kind: "call", phrase: sentence.phrase, inputs: sentence.inputs }, name);
+    const { phrase, inputs } = sentence;
+    return findInValue({ kind: "call", phrase, inputs, rules: [] }, name);
   }
   if (sentence.kind === "let") return findInValue(sentence.value, name);
   if (sentence.kind !== "set") return null;

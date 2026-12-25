@@ -285,7 +285,7 @@ export class TypeScriptWriter {
     const { phrase, inputs } = sentence;
     const state = this.stateName;
     const item = getDoneItem(this.scope.items, phrase);
-    const values = [state, ...this.expressions.getInputs(phrase, inputs)].join(", ");
+    const values = [state, ...this.expressions.getInputs(phrase, inputs, [])].join(", ");
     const call = `${this.expressions.getItemName(item)}(${values})`;
     if (!isEventful(this.scope.items, phrase)) return [`${state} = ${call};`];
     const result = `${toCamelCase(phrase)}Result`;

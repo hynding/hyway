@@ -1,0 +1,28 @@
+# open path (%)
+
+The points passed going from `from` in `direction` for as long as they are open, without `from` itself.
+
+    Where _from_ is *grid point*
+    And _direction_
+    And _open_ is rule of *grid point* giving yes or no
+    Providing list of *grid point*
+
+    Wraps
+        In typescript, getOpenPath from hyway/core
+        In rust, open_path from hyway_core::data_structures::grids
+
+    Steps
+        When I follow the open path from _from_ _direction_ on a _width_x_height_ grid with _closed_ closed
+            native
+        Then the open path should be _path_
+            native
+
+    Scenario: an open path ends before a point that is not open
+        When I follow the open path from 0,1 "right" on a 4x4 grid with "3,1" closed
+        Then the open path should be "1,1 2,1"
+
+## Notes
+
+- A caller hands it the rule in a line under the call: `where _point_ is open when ice has point`.
+- The rule must end the path, at the grid's edge at the latest.
+- The steps are `native`: they ask both for a point inside the grid and one that is not closed, and `and` is not written out yet.

@@ -1,0 +1,32 @@
+# random subset (%)
+
+`count` different items of `items` picked uniformly at random, in the order picked.
+
+    Where _items_ is list of <item>
+    And _count_ is *count*
+    And _random_
+    Providing list of <item>
+
+    Wraps
+        In typescript, getRandomSubset from hyway/core
+        In rust, random_subset from hyway_core::data_structures::arrays
+            called as random_subset(&_items_, _count_, _random_)
+            because it borrows the slice
+
+    Steps
+        Given the random numbers _randoms_
+            native
+        When I take a random subset of _count_ from _items_
+            native
+        Then the picked items should be _picked_
+            native
+
+    Scenario: a random subset picks without replacement, in the order picked
+        Given the random numbers "0.5,0"
+        When I take a random subset of 2 from "a,b,c,d"
+        Then the picked items should be "c,b"
+
+## Notes
+
+- Fails when `count` is more than there are items.
+- The steps are `native`: a random that gives the numbers a scenario lists has no wrapping yet.

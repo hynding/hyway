@@ -1,0 +1,34 @@
+# shortest steps (%)
+
+The fewest steps from the start of `graph` to a goal, or nothing when none can be reached.
+
+    Where _graph_ is *step graph*
+    And _next node_ is rule of *count*, *count* giving *count*
+    And _goal_ is rule of *count* giving yes or no
+    Providing list of *count* or nothing
+
+    Wraps
+        In typescript, getShortestSteps from hyway/core
+        In rust, shortest_steps from hyway_core::data_structures::graphs
+
+    Steps
+        Given the next nodes
+            native
+        When I find the shortest steps from _start_ to _goal_
+            native
+        Then the shortest steps should be _steps_
+            native
+
+    Scenario: the shortest steps are the fewest that reach the goal
+        Given the next nodes
+            | 1 | 2 |
+            | 2 | 1 |
+            | 2 | 0 |
+        When I find the shortest steps from 0 to 2
+        Then the shortest steps should be "1"
+
+## Notes
+
+- A caller hands it both rules in lines under the call: `where next node of _node_, _step_ is ...` and `where _node_ is goal when ...`.
+- A step that leads nowhere gives the node itself. Of two equally short ways, the one with the lower step first wins.
+- The steps are `native`: they read a table, which has no hyway form yet.

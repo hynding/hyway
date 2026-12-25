@@ -3,6 +3,7 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
 import { getParsedSentence } from "./getParsedSentence.js";
+import { getRuledSentences } from "./getRuledSentences.js";
 
 type Branch = Extract<HywaySentence, { kind: "when" }>["branches"][number];
 
@@ -37,7 +38,10 @@ const addBranch = (sentences: HywaySentence[], text: string, branch: Branch): vo
   }
 };
 
-/** Reads sentences that share one depth; the deeper lines under a block's head are its own. */
+/**
+ * Reads sentences that share one depth; the deeper lines under a block's head are its own, and
+ * those under any other sentence are the rules its call is handed.
+ */
 const getSentences = (lines: readonly string[]): HywaySentence[] => {
   const sentences: HywaySentence[] = [];
   const depth = getDepth(lines[0] ?? "");
@@ -52,7 +56,7 @@ const getSentences = (lines: readonly string[]): HywaySentence[] => {
         sentences: getSentences(inner),
       });
     } else {
-      sentences.push(getParsedSentence(text));
+      sentences.push(...getRuledSentences(getParsedSentence(text), inner));
     }
     index += inner.length + 1;
   }

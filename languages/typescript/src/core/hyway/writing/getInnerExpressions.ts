@@ -17,7 +17,7 @@ const INNER: ExpressionHandlers<Inner> = {
   math: getSides,
   pick: getSides,
   or: (expression) => expression.terms,
-  call: (expression) => expression.inputs,
+  call: (expression) => [...expression.inputs, ...expression.rules.map((rule) => rule.value)],
   choose: (expression) => [expression.condition, expression.chosen, expression.otherwise],
   has: (expression) => [expression.list, expression.item],
   without: (expression) => [expression.list],

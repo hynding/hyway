@@ -2,14 +2,17 @@ import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
+import type { HywayRule } from "../HywayRule.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
+import { getCallInputs } from "./getCallInputs.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
+import { getRuleShape } from "./getRuleShape.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
@@ -87,7 +90,7 @@ export class TypeScriptExpressions {
     return {
       name: (expression) => this.getNamed(expression.name),
       number: (expression) => expression.text,
-      call: (expression) => this.getCall(expression.phrase, expression.inputs),
+      call: (expression) => this.getCall(expression),
       choose: (expression) => {
         const chosen = this.getValue(expression.chosen, type);
         const otherwise = this.getValue(expression.otherwise, type);
@@ -168,9 +171,25 @@ export class TypeScriptExpressions {
   }
 
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
-  getInputs(phrase: string, inputs: readonly HywayExpression[]): string[] {
-    const expected = this.scope.items.get(phrase)?.inputs ?? [];
-    return inputs.map((input, index) => this.getValue(input, expected[index]?.type ?? ""));
+  getInputs(phrase: string, inputs: Of<"call">["inputs"], rules: Of<"call">["rules"]): string[] {
+    const item = this.scope.items.get(phrase);
+    return getCallInputs(item, inputs, rules).map((input, index) => {
+      const type = item?.inputs[index]?.type ?? "";
+      return input.kind === "rule" ? this.getRule(input, type) : this.getValue(input, type);
+    });
+  }
+
+  /** A rule as an arrow function. The names it gives hold their types while its value is written. */
+  private getRule(rule: HywayRule, type: string): string {
+    const { items, provides } = getRuleShape(rule, type);
+    for (const item of items) this.scope.locals.set(item.name, item.type);
+    const names = items.map((item) => this.getPath(item.name)).join(", ");
+    const value =
+      rule.word === null
+        ? this.getValue(rule.value, provides)
+        : this.getCondition(rule.value, rule.word);
+    for (const item of items) this.scope.locals.delete(item.name);
+    return `(${names}) => ${rule.value.kind === "make" ? `(${value})` : value}`;
   }
 
   /** A word, a name in scope, or one of the game's own items that takes no input. */
@@ -178,7 +197,7 @@ export class TypeScriptExpressions {
     const value = VALUES[name];
     if (value !== undefined) return value;
     const isItem = findReference(this.scope, name) === null && this.scope.items.has(name);
-    return isItem ? this.getCall(name, []) : this.getPath(name);
+    return isItem ? this.getCall({ phrase: name, inputs: [], rules: [] }) : this.getPath(name);
   }
 
   /** `first of list`, `last of list` and a field of a value; null for any other call. */
@@ -192,11 +211,11 @@ export class TypeScriptExpressions {
     return fieldType === null ? null : `${value}.${toCamelCase(phrase)}`;
   }
 
-  private getCall(phrase: string, inputs: readonly HywayExpression[]): string {
+  private getCall({ phrase, inputs, rules }: Omit<Of<"call">, "kind">): string {
     const member = this.findMember(phrase, inputs);
     if (member !== null) return member;
     const item = this.scope.items.get(phrase);
-    const values = this.getInputs(phrase, inputs);
+    const values = this.getInputs(phrase, inputs, rules);
     if (item !== undefined && item.sentences.length > 0) {
       return `${this.getItemName(item)}(${[this.stateName, ...values].join(", ")})`;
     }

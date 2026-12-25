@@ -334,7 +334,7 @@ export class RustWriter {
   private getDoStatement(sentence: Sentence<"do">): string {
     const { phrase, inputs } = sentence;
     const item = getDoneItem(this.scope.items, phrase);
-    const values = this.expressions.getInputs(phrase, inputs).join(", ");
+    const values = this.expressions.getInputs(phrase, inputs, []).join(", ");
     const state = this.creation === null ? SELF : NEW_STATE;
     const call = `${state}.${this.expressions.getItemName(item)}(${values})`;
     return isEventful(this.scope.items, phrase) ? `events.extend(${call});` : `${call};`;

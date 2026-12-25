@@ -130,7 +130,7 @@ export class RustStepLines {
     const { scope } = this.plan;
     const item = getFound(scope.items.get(sentence.phrase), `an item called "${sentence.phrase}"`);
     const isField = (name: string): boolean => scope.state.fields.some((f) => f.name === name);
-    const given = this.expressions.getInputs(sentence.phrase, sentence.inputs);
+    const given = this.expressions.getInputs(sentence.phrase, sentence.inputs, []);
     const name = this.expressions.getItemName(item);
     const hasEvents = isEventful(scope.items, sentence.phrase);
     if (!itemKinds.isCreation(item.kind)) {
