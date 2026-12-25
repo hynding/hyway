@@ -6,9 +6,11 @@ import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
+import { getCallInputs } from "./getCallInputs.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
+import { getRustRule } from "./getRustRule.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isOneRustTerm } from "./isOneRustTerm.js";
@@ -44,7 +46,7 @@ const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 export class RustExpressions {
   /** The Rust number type of each value, which a writer adds the names it introduces to. */
   readonly numbers: RustNumbers;
-  private readonly scope: HywayScope;
+  readonly scope: HywayScope;
   private readonly stateName: string;
   private readonly ownerPaths: Readonly<Record<"local" | "input" | "state" | "options", string>>;
   private readonly handlers: ExpressionHandlers<string>;
@@ -90,7 +92,7 @@ export class RustExpressions {
     return {
       name: (expression) => this.getNamed(expression.name),
       number: (expression) => expression.text,
-      call: (expression) => this.getCall(expression.phrase, expression.inputs),
+      call: (expression) => this.getCall(expression),
       choose: (expression) => {
         const whole = getTypeOf(this.scope, expression);
         const chosen = this.getGiven(expression.chosen, whole, "");
@@ -224,12 +226,13 @@ export class RustExpressions {
   }
 
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
-  getInputs(phrase: string, inputs: readonly HywayExpression[]): string[] {
-    const expected = this.scope.items.get(phrase)?.inputs ?? [];
+  getInputs(phrase: string, inputs: Of<"call">["inputs"], rules: Of<"call">["rules"]): string[] {
+    const item = this.scope.items.get(phrase);
     const taken = this.numbers.getTaken(phrase);
-    return inputs.map((input, index) => {
+    return getCallInputs(item, inputs, rules).map((input, index) => {
       const wanted = taken[index] ?? "";
-      const type = expected[index]?.type ?? "";
+      const type = item?.inputs[index]?.type ?? "";
+      if (input.kind === "rule") return getRustRule(input, type, this);
       if (input.kind === "each") return `${this.getEach(input, wanted)}.collect::<Vec<_>>()`;
       return typeNames.isList(type)
         ? this.getFittedList(input, wanted)
@@ -258,7 +261,7 @@ export class RustExpressions {
     const value = VALUES[name];
     if (value !== undefined) return value;
     const isItem = findReference(this.scope, name) === null && this.scope.items.has(name);
-    return isItem ? this.getCall(name, []) : this.getPath(name);
+    return isItem ? this.getCall({ phrase: name, inputs: [], rules: [] }) : this.getPath(name);
   }
 
   private getShortened(list: HywayExpression, end: "first" | "last"): string {
@@ -330,11 +333,11 @@ export class RustExpressions {
    * An item of a list, one of the game's own items as a method, or a wrapped export: its
    * `called as` line with each input put in by name, or a plain call.
    */
-  private getCall(phrase: string, inputs: readonly HywayExpression[]): string {
+  private getCall({ phrase, inputs, rules }: Omit<Of<"call">, "kind">): string {
     const listItem = this.findListItem(phrase, inputs);
     if (listItem !== null) return listItem;
     const item = getFound(this.scope.items.get(phrase), `the rust export of "${phrase}"`);
-    const values = this.getInputs(phrase, inputs);
+    const values = this.getInputs(phrase, inputs, rules);
     if (item.sentences.length > 0) {
       return `${this.stateName}.${this.getItemName(item)}(${values.join(", ")})`;
     }

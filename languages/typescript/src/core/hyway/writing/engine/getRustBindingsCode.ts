@@ -57,10 +57,9 @@ const getSeededLines = ({ plan, expressions }: Writing): string[] => {
   const [seed] = plan.seeded?.inputs ?? [];
   if (plan.seeded === null || seed === undefined) return [];
   expressions.numbers.locals.set(seed.name, SEED_TYPE);
-  const made = expressions.getValue(
-    { kind: "call", phrase: plan.seeded.phrase, inputs: [{ kind: "name", name: seed.name }] },
-    "",
-  );
+  const { phrase } = plan.seeded;
+  const inputs = [{ kind: "name", name: seed.name }] as const;
+  const made = expressions.getValue({ kind: "call", phrase, inputs, rules: [] }, "");
   return [`let mut rng = ${made};`];
 };
 

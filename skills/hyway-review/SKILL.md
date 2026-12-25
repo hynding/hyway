@@ -59,6 +59,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Follows `docs/hyway/grammar.md`: no front matter that repeats the file's place or the project's version, title as the canonical phrase and kind (or the topic's name), each field in the layout its length calls for, blocks indented four spaces and in order, no code fences, no headings below level 2, no invented syntax.
 - A wrapping matches the export it wraps in every language listed under `Wraps` (name, module, inputs and their order); every idiom has a `because`.
 - The logic after `Then` calls only phrases that have a wrapping or are items of the same game; every name resolves and is underscored where it is introduced; every function path ends in `give`.
+- A call of an export that takes rules has one `where` line under it for each, and a condition that several rules share is a predicate of its own.
 - Scenarios in the file are the same as the feature file's, and every step sentence has its meaning under `## Steps` (or in a wrapping's `Steps` block).
 - What starts a new state is a creation (`(+)`), `## Layout` lists every topic under `topics`, and `reports: events` is there only when a renderer uses the events.
 - A change that makes written-out code do more work than careful hand-written code is listed in `docs/hyway/optimization.md` with when it will be dealt with.

@@ -1,0 +1,11 @@
+# step graph (@)
+
+A graph of numbered nodes, each left by the same numbered steps.
+
+    node count: { type: count, about: "Nodes, numbered from 0." }
+    step count: { type: count, about: "Steps that leave each node, numbered from 0." }
+    start: { type: count, about: The node the search starts from. }
+
+    Wraps
+        In typescript, StepGraph from hyway/core
+        In rust, StepGraph from hyway_core::data_structures::graphs

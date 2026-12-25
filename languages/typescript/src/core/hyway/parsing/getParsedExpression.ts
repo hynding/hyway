@@ -91,6 +91,7 @@ const getCall = (phrase: string, inputs: string): HywayExpression => ({
   kind: "call",
   phrase,
   inputs: inputs.split(SEPARATOR).map(getParsedExpression),
+  rules: [],
 });
 
 /** Reads `smaller of a and b` and `larger of a and b`; null when `text` is neither. */

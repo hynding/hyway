@@ -16,6 +16,7 @@ export type * from "./HywayField.js";
 export type * from "./HywayFile.js";
 export type * from "./HywayItem.js";
 export type * from "./HywayLanguage.js";
+export type * from "./HywayRule.js";
 export type * from "./HywaySentence.js";
 export type * from "./HywaySources.js";
 export type * from "./HywayStep.js";

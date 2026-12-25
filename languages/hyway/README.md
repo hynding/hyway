@@ -15,7 +15,7 @@ Folders mirror the libraries (`languages/typescript/src/core/<area>`, `languages
 
 ## What is wrapped so far
 
-Everything the snake game uses:
+Everything the snake game uses, and what Ice slide will (`random subset`, `step graph`, `shortest steps`, `open path`):
 
 | Phrase | File |
 | --- | --- |
@@ -25,9 +25,13 @@ Everything the snake game uses:
 | random | `core/math/random/random.hyway` |
 | seeded random | `core/math/random/seeded-random.hyway` |
 | random item | `core/data-structures/arrays/random-item.hyway` |
+| random subset | `core/data-structures/arrays/random-subset.hyway` |
 | required item | `core/data-structures/arrays/required-item.hyway` |
 | unoccupied indices | `core/data-structures/arrays/unoccupied-indices.hyway` |
+| step graph | `core/data-structures/graphs/step-graph.hyway` |
+| shortest steps | `core/data-structures/graphs/shortest-steps.hyway` |
 | grid point | `core/data-structures/grids/grid-point.hyway` |
+| open path | `core/data-structures/grids/open-path.hyway` |
 | stepped point | `core/data-structures/grids/stepped-point.hyway` |
 | wrapped point | `core/data-structures/grids/wrapped-point.hyway` |
 | point in grid | `core/data-structures/grids/point-in-grid.hyway` |

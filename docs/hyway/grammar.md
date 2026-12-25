@@ -281,6 +281,7 @@ A choice word is written bare: `status is won`, `set direction to right`, `do di
 | `yes or no` | `yes` or `no`. Written without stars after `Providing` |
 | `text` | A string |
 | `list of <type>` | An ordered list |
+| `rule of <type>, <type> giving <type>` | In a wrapping: an input that is a function, with what it is asked about and what it gives (see Rules under a call) |
 | `<type> or nothing` | A value that may be missing |
 | `random` | A source of numbers in [0, 1) |
 | a canonical phrase | A `type`, `choice`, `options`, `state` or `events` item: `grid point`, `direction` |
@@ -290,7 +291,7 @@ A language's map says what each type is in that language. A field may override i
 
 ## Logic
 
-The logic starts at `Then` and has one sentence per line. A line indented four spaces further belongs to the `when`, `otherwise` or `each` above it.
+The logic starts at `Then` and has one sentence per line. A line indented four spaces further belongs to the `when`, `otherwise`, `each` or call above it.
 
 - Only the first sentence takes `Then`. The sentences after it start with their own word; an `And` before one is accepted and `hyway format` removes it. `And` stays in `Where` lines and in scenarios.
 - Sentence words are written in lowercase. A capital is accepted and `hyway format` lowers it.
@@ -417,6 +418,30 @@ Lists:
 | `<a> up to <b>` | The whole numbers from `a` to just below `b` |
 
 The logic has no loops, no reassignment and no I/O. What needs them belongs in a library, behind a wrapping.
+
+### Rules under a call
+
+Some library functions ask their caller a question as they work: whether a point is open, where a step leads. The caller answers with a rule, a `where` line indented under the sentence that makes the call:
+
+```text
+let _path_ be open path of piece, direction
+    where _point_ is open when ice has point
+
+give shortest steps of graph
+    where next node of _node_, _step_ is smaller of node + step and door
+    where _node_ is goal when node is door
+```
+
+| Rule | Gives |
+| --- | --- |
+| `where _item_ is <rule> when <condition>` | Yes when the condition holds. `unless` turns it around |
+| `where <rule> of _item_, _item_ is <expression>` | The value of the expression |
+
+- `<rule>` is the name of the input the wrapping declares as one: `And _open_ is rule of *grid point* giving yes or no`, `And _next node_ is rule of *count*, *count* giving *count*`.
+- The underscored names stand for what the function asks about, in its order, and mean something only inside their rule. A rule reads everything else in scope too, and changes nothing.
+- A call has every rule its function takes, in any order. The other inputs stay on the call's own line, in theirs.
+- The call is the whole value of a `let`, `give` or `set`. A rule for a call inside a longer expression, or in a guard, needs a `let` for that call first.
+- Only a wrapping takes a rule so far: an item of a game cannot declare one.
 
 ### Equality
 
@@ -674,6 +699,7 @@ A choice word's `about` is not written yet.
 - **Numbers.** `+`, `-`, `*` and `/` are themselves. `divided down by` is `Math.floor(a / b)` and `modulo` is `%` in TypeScript. In Rust both are `/` and `%`, which round toward zero, so they are written for two counts only and refused by name for an integer. `smaller of a and b` is `Math.min(a, b)` / `a.min(b)`. Rust turns a number into the type it is wanted in wherever it is kept in another (see Number types in Rust).
 - **A field of a value** (`x of part`) is `part.x` in both. `a grid point with x -> 1, y -> row` is `{ x: 1, y: row }` / `Point { x: 1, y: row }`, and `no directions` is `[]` / `Vec::new()` (`VecDeque::new()` for a field kept as a deque).
 - **`each _name_ in list as value`** is `list.map((name) => value)` in TypeScript and `list.iter().copied().map(|name| value).collect()` in Rust. Over `0 up to count` it is `Array.from({ length: count }, (_, name) => value)` / `(0..count).map(|name| value).collect()`. In Rust a name it is kept under says what it is collected into (`let occupied: Vec<_> = ...`), and as an input of a call it is `.collect::<Vec<_>>()`. TypeScript writes a run from 0 only; `up to` by itself is not written yet.
+- **A rule under a call** is a function written in the place of the input it is handed as: `getOpenPath(state.piece, direction, (point) => ...)` in TypeScript and `open_path(self.piece, direction, |point| ...)` in Rust. A number it gives in Rust is turned into the type its hyway type maps to. Snake hands no rule, so `features/library/hyway-rules.feature` tries it on a small game of its own, with the wrappings of `open path` and `shortest steps`. A rule left out, one the function does not take, one that names too many things, and a line under a sentence that is no rule each fail by name (`hyway cannot call "open path" without its rule "open"`).
 - **An export that lends its result** (a wrapping whose Rust line says `providing Option<&<item>>`) is given `.copied()`, as `random_item(&self.empty_cells(), random).copied()`.
 - **Equality** is `===` / `==`, or the export a type wrapping names with `equal by` (TypeScript's `isSameGridPoint`); `list has item` is `includes` or `some((each) => equal)` in TypeScript and `contains(&item)` in Rust.
 - **Lists.** `first of` and `last of` are `getRequiredItem(list, 0)` and an index in Rust. `without its last` is `slice(0, -1)` / `iter().take(len - 1).copied().collect()`, and `item followed by list` is `[item, ...list]` / `std::iter::once(item).chain(list).collect()`. Setting a field to itself `without its first` is `pop_front()` on a Rust deque. A list of the state that is kept is cloned in Rust.

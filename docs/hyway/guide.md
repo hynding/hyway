@@ -85,6 +85,13 @@ Milliseconds between ticks; speeds up as food is eaten.
 
 `(%)` says the item is a function. `base interval ms` is a field of the options, and its bare name is enough because nothing else in scope has one. `ramped number` is looked up in its wrapping, so the same line becomes `getRampedNumber(...)` in TypeScript and `ramped_number(...)` in Rust, each with its own import.
 
+Some exports ask a question as they work, and a line under the call answers it. `open path` goes on for as long as a point is open, and the game says what open means:
+
+```text
+let _path_ be open path of piece, direction
+    where _point_ is open when ice has point
+```
+
 Rules that change the game are **transitions**, marked `(#)`. They read like the rule you would say out loud:
 
 ```text

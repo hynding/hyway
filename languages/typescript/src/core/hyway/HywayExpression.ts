@@ -8,9 +8,23 @@ interface Pair {
 }
 
 /**
+ * A rule handed to the call above it. `name` is the input it is handed as and `items` the
+ * names it gives what it is asked about. With a `word` its value is the condition it answers
+ * by (`where _point_ is open when ...`); without one, what it gives (`where next node of
+ * _node_, _step_ is ...`).
+ */
+interface Rule {
+  readonly kind: "rule";
+  readonly name: string;
+  readonly items: readonly string[];
+  readonly word: "when" | "unless" | null;
+  readonly value: HywayExpression;
+}
+
+/**
  * A value in a hyway sentence: a name or word, a number, a comparison (`status is ready`),
  * several conditions joined by `or`, a call of another phrase or a field of a value
- * (`direction queueable of queue, turn`, `x of part`), one of two values
+ * (`direction queueable of queue, turn`, `x of part`), with the rules under it, one of two values
  * (`snake when eating, otherwise body`), a search (`body has next`), a list short of one end
  * (`snake without its last`), a list with an item put first (`next followed by body`), a sum
  * or product (`width * height`), a negation (`-speedup ms`), the lesser or greater of two
@@ -23,7 +37,12 @@ export type HywayExpression =
   | { readonly kind: "number"; readonly text: string }
   | { readonly kind: "is"; readonly left: HywayExpression; readonly right: HywayExpression }
   | { readonly kind: "or"; readonly terms: readonly HywayExpression[] }
-  | { readonly kind: "call"; readonly phrase: string; readonly inputs: readonly HywayExpression[] }
+  | {
+      readonly kind: "call";
+      readonly phrase: string;
+      readonly inputs: readonly HywayExpression[];
+      readonly rules: readonly Rule[];
+    }
   | {
       readonly kind: "choose";
       readonly condition: HywayExpression;
