@@ -1,4 +1,4 @@
-import { getSteppedPoint, isPointInGrid } from "hyway/core";
+import { getOpenPath, isPointInGrid, isSameGridPoint } from "hyway/core";
 import type { Direction, GridPoint, Level } from "./types.ts";
 
 /** The row-major index of a cell, `y * width + x`. */
@@ -11,14 +11,10 @@ export function cellAt(index: number, width: number): GridPoint {
   return { x: index % width, y: Math.floor(index / width) };
 }
 
-export function isSameCell(a: GridPoint, b: GridPoint): boolean {
-  return a.x === b.x && a.y === b.y;
-}
-
 function isIce(level: Level, point: GridPoint): boolean {
   return (
     isPointInGrid(point, level.width, level.height) &&
-    !level.rocks.some((rock) => isSameCell(rock, point))
+    !level.rocks.some((rock) => isSameGridPoint(rock, point))
   );
 }
 
@@ -27,11 +23,5 @@ function isIce(level: Level, point: GridPoint): boolean {
  * edge. Gems never stop it. Empty when the first cell is already blocked.
  */
 export function slidePath(level: Level, from: GridPoint, direction: Direction): GridPoint[] {
-  const path: GridPoint[] = [];
-  let next = getSteppedPoint(from, direction);
-  while (isIce(level, next)) {
-    path.push(next);
-    next = getSteppedPoint(next, direction);
-  }
-  return path;
+  return getOpenPath(from, direction, (point) => isIce(level, point));
 }

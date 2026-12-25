@@ -18,6 +18,8 @@ pub struct CoreWorld {
     pub direction: Option<Direction>,
     pub queue: VecDeque<Direction>,
     pub point: Option<GridPoint>,
+    /// Where each step of each node leads: a row per node, a column per step.
+    pub next_nodes: Vec<Vec<usize>>,
     pub boolean: bool,
     pub integer: i64,
     pub text: String,

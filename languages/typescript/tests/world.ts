@@ -49,6 +49,8 @@ export class LibraryWorld extends World {
   animation: Animation | undefined;
   fixedSteps: { steps: number; carriedMs: number } | undefined;
   graph: DirectAcyclicGraph<GraphNode, "id"> | undefined;
+  /** Where each step of each node leads: a row per node, a column per step. */
+  nextNodes: number[][] = [];
   dom: JSDOM | undefined;
   template: NodeChild[] | undefined;
   container: Element | undefined;

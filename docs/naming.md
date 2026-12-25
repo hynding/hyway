@@ -32,6 +32,8 @@ A shared function has one **canonical name**: a short English phrase naming what
 | random integer | `getRandomInteger` | `random_integer` | matches |
 | random boolean | `getRandomBoolean` | `random_boolean` | matches |
 | stepped point | `getSteppedPoint` | `stepped_point` | matches |
+| open path | `getOpenPath` | `open_path` | matches (`isOpen` / `is_open` is a function the caller gives) |
+| step graph, shortest steps | `StepGraph`, `getShortestSteps` | `StepGraph`, `shortest_steps` | matches |
 | wrapped point | `getWrappedPoint` | `wrapped_point` | matches |
 | point in grid | `isPointInGrid` | `is_point_in_grid` | matches |
 | grid point | `GridPoint` | `GridPoint` | matches |

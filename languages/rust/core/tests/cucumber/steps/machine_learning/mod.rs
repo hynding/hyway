@@ -3,6 +3,6 @@
 
 mod decision_trees;
 mod isolation_forests;
-mod parsing;
+pub mod parsing;
 mod random_forests;
 mod sampling;
