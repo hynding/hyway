@@ -88,7 +88,6 @@ What a transition reports, for the renderer to animate.
             random: Rng
             result: TickResult
             tick interval ms: tickIntervalMs
-            empty cells: emptyCells
             place food: placeFood
     rust:
         module: lib
@@ -188,5 +187,5 @@ What a renderer reads from a game and does to it, the same over each language's 
 - The layout names `result` (what a TypeScript transition with events returns), Rust's `random`, and `new` for `new game` in Rust.
 - `set direction` provides a yes or no (whether the turn was accepted). Rust returns it; TypeScript returns the state alone, and the engine adapter reads the answer as whether the state changed.
 - `new game` takes every option. A caller that changes only some spreads the defaults under them (`{ ...DEFAULT_OPTIONS, width: 8 }`, `Options { width: 8, ..Options::default() }`).
-- Rust's number types differ from field to field (`rust: i32`, `rust: u32`), and `tick interval ms` is kept as a `u32` (`In rust, written as u32`). The logic says nothing about it: Rust's writer turns each number into the type it is put into, as in `tick interval ms` and `empty cells`.
-- TypeScript spells the functions `tickIntervalMs`, `emptyCells` and `placeFood` without the `get` its map would add, so the layout names them.
+- Rust's number types differ from field to field (`rust: i32`, `rust: u32`), and `tick interval ms` is kept as a `u32` (`In rust, written as u32`). The logic says nothing about it: Rust's writer turns each number into the type it is put into, as in `tick interval ms` and `place food`.
+- TypeScript spells the functions `tickIntervalMs` and `placeFood` without the `get` its map would add, so the layout names them.

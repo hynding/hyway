@@ -1,7 +1,9 @@
 import type { HywaySentence } from "../HywaySentence.js";
 import { getChange } from "./getChange.js";
 import type { HywayChange } from "./HywayChange.js";
+import { isRustDeque } from "./isRustDeque.js";
 import type { RustExpressions } from "./RustExpressions.js";
+import { typeNames } from "./typeNames.js";
 
 type Change = Extract<HywaySentence, { kind: "add" | "set" }>;
 
@@ -25,9 +27,18 @@ export class RustChanges {
     return this.getAssigned(change);
   }
 
-  /** The statement that changes a field in place. */
-  getStatement(sentence: Change): string {
+  /** The statements that change a field in place. */
+  getStatements(sentence: Change): string[] {
     const change = getChange(this.expressions.scope, sentence);
+    const { field, value } = change;
+    const putFirst =
+      value.kind === "followed" && this.isDeque(field)
+        ? this.expressions.lists.findPutFirst(field, value, typeNames.getItem(change.type))
+        : null;
+    return putFirst ?? [this.getStatement(change)];
+  }
+
+  private getStatement(change: HywayChange): string {
     const path = this.expressions.getPath(change.field);
     const { value } = change;
     if (change.kind === "append") {
@@ -68,9 +79,7 @@ export class RustChanges {
   }
 
   private isDeque(field: string): boolean {
-    const { fields } = this.expressions.scope.state;
-    const override = fields.find(({ name }) => name === field)?.keys.rust ?? "";
-    return override.startsWith(DEQUE);
+    return isRustDeque(this.expressions.scope.state, field);
   }
 
   /** How the field's collection adds or drops an item at one of its ends. */

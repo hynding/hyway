@@ -70,8 +70,6 @@ Feature: The hyway language
                 | new game              | rust       | games/snake/rust/src/lib.rs         |
                 | tick interval ms      | typescript | games/snake/typescript/src/index.ts |
                 | tick interval ms      | rust       | games/snake/rust/src/lib.rs         |
-                | empty cells           | typescript | games/snake/typescript/src/index.ts |
-                | empty cells           | rust       | games/snake/rust/src/lib.rs         |
                 | place food            | typescript | games/snake/typescript/src/index.ts |
                 | place food            | rust       | games/snake/rust/src/lib.rs         |
                 | eat                   | typescript | games/snake/typescript/src/index.ts |

@@ -9,6 +9,7 @@ export * from "./getRandomSubset.js";
 export * from "./getRandomIndex.js";
 export * from "./getRandomIndexOf.js";
 export * from "./getRandomItem.js";
+export * from "./getRandomUnoccupiedIndex.js";
 export * from "./getRequiredItem.js";
 export * from "./getRequiredItems.js";
 export type * from "./FixedLengthArray.js";

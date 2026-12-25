@@ -50,6 +50,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | random item | `getRandomItem` | `random_item` | matches |
 | shuffled array | `getShuffledArray` | `shuffled_array` | matches |
 | unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
+| random unoccupied index | `getRandomUnoccupiedIndex` | `random_unoccupied_index` | matches |
 | direction queueable | `isDirectionQueueable` | `is_direction_queueable` | matches |
 | seeded random | `getSeededRandom` (returns a function) | `SeededRng` (struct) | idiom |
 | equal run, equal runs | `EqualRun`, `getEqualRuns` | `EqualRun`, `equal_runs` | matches |

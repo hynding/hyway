@@ -10,20 +10,16 @@ Milliseconds between ticks; speeds up as food is eaten.
         In rust, written as u32
     Then give ramped number of base interval ms, min interval ms, -speedup ms, food eaten
 
-## empty cells (%)
-
-Cells the snake does not cover, row by row.
-
-    Providing list of *grid point*
-    Then let _occupied_ be each _part_ in snake as y of part * width + x of part
-    let _free_ be unoccupied indices of width * height, occupied
-    give each _index_ in free as a grid point with x -> index modulo width, y -> index divided down by width
-
 ## place food (~%)
+
+Picks a cell the snake does not cover; nothing when it covers them all.
 
     Where _random_
     Providing *grid point* or nothing
-    Then give random item of empty cells, random
+    Then let _occupied_ be each _part_ in snake as y of part * width + x of part
+    let _index_ be random unoccupied index of width * height, occupied, random
+    give nothing when index is nothing
+    give a grid point with x -> index modulo width, y -> index divided down by width
 
 ## eat (~#)
 

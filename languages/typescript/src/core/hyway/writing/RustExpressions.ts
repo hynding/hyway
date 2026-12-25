@@ -63,11 +63,7 @@ export class RustExpressions {
     this.ownership = new RustOwnership(scope);
     this.lists = new RustLists(this);
     this.calls = new RustCalls(this);
-    this.conditions = new RustConditions(
-      scope,
-      (expression, type, wanted) => this.getFitted(expression, type, wanted),
-      (expression) => this.numbers.getNatural(expression),
-    );
+    this.conditions = new RustConditions(this);
     this.handlers = this.getHandlers();
   }
 

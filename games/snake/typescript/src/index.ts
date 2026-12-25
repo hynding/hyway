@@ -5,10 +5,9 @@
 
 import {
   getRampedNumber,
-  getRandomItem,
+  getRandomUnoccupiedIndex,
   getRequiredItem,
   getSteppedPoint,
-  getUnoccupiedIndices,
   getWrappedPoint,
   isDirectionQueueable,
   isPointInGrid,
@@ -195,18 +194,16 @@ export function tickIntervalMs(state: GameState): number {
   );
 }
 
-/** Cells the snake does not cover, row by row. */
-export function emptyCells(state: GameState): Point[] {
-  const occupied = state.snake.map((part) => part.y * state.options.width + part.x);
-  const free = getUnoccupiedIndices(state.options.width * state.options.height, occupied);
-  return free.map((index) => ({
-    x: index % state.options.width,
-    y: Math.floor(index / state.options.width),
-  }));
-}
-
+/** Picks a cell the snake does not cover; nothing when it covers them all. */
 function placeFood(state: GameState, random: Rng): Point | null {
-  return getRandomItem(emptyCells(state), random);
+  const occupied = state.snake.map((part) => part.y * state.options.width + part.x);
+  const index = getRandomUnoccupiedIndex(
+    state.options.width * state.options.height,
+    occupied,
+    random,
+  );
+  if (index === null) return null;
+  return { x: index % state.options.width, y: Math.floor(index / state.options.width) };
 }
 
 /** Scores the food under the head and places the next one; the game is won when no cell is left. */

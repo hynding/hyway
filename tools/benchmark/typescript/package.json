@@ -1,0 +1,13 @@
+{
+  "name": "hyway-benchmark",
+  "private": true,
+  "description": "How long the TypeScript games take, in nanoseconds per call. Run by hand.",
+  "type": "module",
+  "scripts": {
+    "prebenchmark": "cd ../../../languages/typescript && npx tsc -b tsconfig.esm.json",
+    "benchmark": "node benchmark.mjs"
+  },
+  "dependencies": {
+    "hyway": "file:../../../languages/typescript"
+  }
+}

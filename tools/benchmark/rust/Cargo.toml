@@ -1,0 +1,24 @@
+[package]
+name = "hyway-benchmark"
+description = "How long the Rust games take, in nanoseconds per call. Run by hand."
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+game-ice-slide = { path = "../../../games/ice-slide/rust" }
+game-snake = { path = "../../../games/snake/rust" }
+hyway-core = { path = "../../../languages/rust/core" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+unwrap_used = "deny"
+
+# On its own, so that the games' workspace does not build it.
+[workspace]

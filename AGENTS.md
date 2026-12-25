@@ -23,6 +23,7 @@ skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning for every package (see Versioning)
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
+tools/benchmark/                nanoseconds per call of the games written in hyway, in TypeScript and Rust
 hyway.yaml                      the hyway language's settings for this repo (the format version)
 eslint.config.mjs, tsconfig.strict.json, .prettierrc.json   repo-wide TypeScript lint, type and format rules
 clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
@@ -183,7 +184,7 @@ hyway is also a language: `.hyway` files are Markdown whose indented blocks mix 
 - **A game's own shapes, constants and refusals**: `## level (@)`, `## max gems = 12`, `But refuses when <condition> with "<message>"` before the logic and `refuse with "<message>" when <condition>` inside it. A creation may begin with another (`do start level with level`), `<value> with <pairs>` is the value with those fields changed, and `each _item_ in <list>` heads a block. `features/library/hyway-shapes.feature` covers them.
 - **No code fences and no headings below level 2.** What the toolchain reads is indented four spaces. A block is hyway unless it starts with `Scenario` (Gherkin) or a language's name in bold (`**rust**`, that language's code). `_name_` introduces a name and `*type*` marks a type. Nothing is said twice: no label where the heading says it (`## options (*)`, `## Steps`), `Where _direction_` when a name is its type's own, bare choice words (`status is won`), `width` for `width of options` when only one thing in scope has it, `And` only between `Where` lines, and no front matter (the folder says what a file is, a wrapping's title carries its kind as in `# ramped number (%)`, and `hyway.yaml` at the root holds the format's version).
 - **What starts a game is a creation** (`## new game (+)`), `## Layout` lists the order its topics are written in (`topics: movement, steering, ...`), and `## Engine` hands events to the renderer only where it says `reports: events` (snake does not, since its renderers animate nothing).
-- **Written-out code is meant to be as fast as careful hand-written code.** `docs/hyway/optimization.md` lists where it is not yet and when each cost goes. Solve it in the writer, not by bending a `.hyway` file, and add a cost you find in the same pull request.
+- **Written-out code is meant to be as fast as careful hand-written code.** `docs/hyway/optimization.md` lists where it is not yet, what was done and when each cost goes, and `tools/benchmark` (run by hand, not in CI) measures it. Solve it in the writer, not by bending a `.hyway` file, and add a cost you find in the same pull request.
 - **Names are canonical phrases**, written as plain lowercase words with spaces (`tick interval ms`). `languages/hyway/maps/<language>.yaml` says how each language spells them in written-out code.
 - **Written-out files will not be committed.** Once the toolchain exists they are built, like `dist/`. Until a game has migrated, its TypeScript, Rust, features and steps are edited by hand as today.
 - **Documentation moves with the change.** A pull request that changes the language, a wrapping or a convention is ready for review only when `docs/hyway/`, this file, the READMEs and the skills in `skills/` describe it.
@@ -222,6 +223,10 @@ npm run build:ui:<game>         # needs wasm32-unknown-unknown target and wasm-b
 
 # Release tool: cucumber scenarios tagged @release
 cd tools/release && npm install && npm test
+
+# Benchmark, by hand (see tools/benchmark/README.md)
+cd tools/benchmark/typescript && npm install && npm run benchmark
+cd tools/benchmark/rust && cargo run --release
 
 # Site (see site/README.md)
 cd site && npm install && BASE=/ npm run build

@@ -57,6 +57,24 @@ Feature: Game primitives
         When I list the unoccupied indices of 4 slots with "1,3" occupied
         Then the unoccupied indices should be "0,2"
 
+    Scenario: an index outside the slots occupies none of them
+        When I list the unoccupied indices of 3 slots with "1,7" occupied
+        Then the unoccupied indices should be "0,2"
+
+    Scenario Outline: a random unoccupied index is the one a random item of the unoccupied indices would be
+        When I pick a random unoccupied index of <count> slots with "<occupied>" occupied and a fixed random of <random>
+        Then the random unoccupied index should be "<index>"
+
+        Examples:
+            | count | occupied | random | index |
+            | 4     | 1,3      | 0      | 0     |
+            | 4     | 1,3      | 0.5    | 2     |
+            | 4     | 0,1      | 0      | 2     |
+            | 5     |          | 0.99   | 4     |
+            | 4     | 1,1,9    | 0.99   | 3     |
+            | 3     | 0,1,2    | 0.5    | none  |
+            | 0     |          | 0.5    | none  |
+
     Scenario Outline: equal runs list each stretch of equal neighbours that is long enough
         When I find the equal runs of at least <min> in "<items>"
         Then the equal runs should be "<runs>"
