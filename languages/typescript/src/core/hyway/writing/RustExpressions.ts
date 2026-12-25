@@ -14,12 +14,13 @@ import { getRustRule } from "./getRustRule.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isOneRustTerm } from "./isOneRustTerm.js";
+import { RustConditions } from "./RustConditions.js";
+import { RustLists } from "./RustLists.js";
 import { RustNumbers } from "./RustNumbers.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
-type Comparison = Of<"is">;
 
 /** The methods that take the lesser and the greater of two numbers. */
 const PICKS = { smaller: "min", larger: "max" };
@@ -35,7 +36,8 @@ const TYPES: Readonly<Record<string, string>> = {
   text: "String",
 };
 const PREDICATE = "?";
-const EMPTY = "empty";
+/** The phrase that counts a list's items. */
+const LENGTH = "length";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
@@ -49,6 +51,8 @@ export class RustExpressions {
   readonly scope: HywayScope;
   private readonly stateName: string;
   private readonly ownerPaths: Readonly<Record<"local" | "input" | "state" | "options", string>>;
+  private readonly lists: RustLists;
+  private readonly conditions: RustConditions;
   private readonly handlers: ExpressionHandlers<string>;
 
   constructor(scope: HywayScope, stateName: string, optionsPath: string) {
@@ -56,6 +60,12 @@ export class RustExpressions {
     this.numbers = new RustNumbers(scope);
     this.stateName = stateName;
     this.ownerPaths = { local: "", input: "", state: `${stateName}.`, options: `${optionsPath}.` };
+    this.lists = new RustLists(this);
+    this.conditions = new RustConditions(
+      scope,
+      (expression, type, wanted) => this.getFitted(expression, type, wanted),
+      (expression) => this.numbers.getNatural(expression),
+    );
     this.handlers = this.getHandlers();
   }
 
@@ -99,13 +109,16 @@ export class RustExpressions {
         const otherwise = this.getGiven(expression.otherwise, whole, "");
         return `if ${getCondition(expression.condition)} { ${chosen} } else { ${otherwise} }`;
       },
-      without: (expression) => this.getShortened(expression.list, expression.end),
+      without: (expression) => `${this.lists.getShortened(expression)}.collect()`,
       followed: (expression) => {
         const rest = this.getGiven(expression.rest, "", "");
         return `std::iter::once(${this.getValue(expression.first, "")}).chain(${rest}).collect()`;
       },
       is: getCondition,
+      compare: getCondition,
+      not: getCondition,
       or: getCondition,
+      and: getCondition,
       has: getCondition,
       math: (expression) => this.getMath(expression, this.numbers.getNatural(expression)),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
@@ -113,7 +126,8 @@ export class RustExpressions {
       range: () => {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
-      each: (expression) => `${this.getEach(expression, "")}.collect()`,
+      each: (expression) => `${this.lists.getEach(expression, "")}.collect()`,
+      those: (expression) => `${this.lists.getThose(expression)}.collect()`,
       make: (expression) => this.getMade(expression),
       none: () => "Vec::new()",
     };
@@ -165,25 +179,6 @@ export class RustExpressions {
     return `${left} ${operator === "modulo" ? "%" : "/"} ${right}`;
   }
 
-  /**
-   * One value per item of a list or whole number of a run, as an iterator whose items are
-   * `wanted`; the item's name holds its type meanwhile.
-   */
-  getEach(expression: Of<"each">, wanted: string): string {
-    const { name, list, value } = expression;
-    this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
-    this.numbers.locals.set(name, this.numbers.getItemType(list));
-    const item = this.getPath(name);
-    const made = this.getFitted(value, "", wanted);
-    this.scope.locals.delete(name);
-    this.numbers.locals.delete(name);
-    const items =
-      list.kind === "range"
-        ? `(${this.getValue(list.from, "")}..${this.getValue(list.to, "")})`
-        : `${this.getValue(list, "")}.iter().copied()`;
-    return `${items}.map(|${item}| ${made})`;
-  }
-
   /** A new value of a type: the type's name with a field for each pair. */
   private getMade(expression: Of<"make">): string {
     const made = this.scope.items.get(expression.type);
@@ -216,13 +211,7 @@ export class RustExpressions {
 
   /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
   getCondition(expression: HywayExpression, word: GuardWord): string {
-    const not = word === "unless" ? "!" : "";
-    if (expression.kind === "is") return this.getComparison(expression, word);
-    if (expression.kind === "or") return this.getAnyOf(expression.terms, word);
-    if (expression.kind !== "has") return `${not}${this.getValue(expression, "")}`;
-    const itemType = typeNames.getItem(getTypeOf(this.scope, expression.list));
-    const item = this.getValue(expression.item, itemType);
-    return `${not}${this.getValue(expression.list, "")}.contains(&${item})`;
+    return this.conditions.getCondition(expression, word);
   }
 
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
@@ -233,20 +222,13 @@ export class RustExpressions {
       const wanted = taken[index] ?? "";
       const type = item?.inputs[index]?.type ?? "";
       if (input.kind === "rule") return getRustRule(input, type, this);
-      if (input.kind === "each") return `${this.getEach(input, wanted)}.collect::<Vec<_>>()`;
+      if (input.kind === "each") {
+        return `${this.lists.getEach(input, wanted)}.collect::<Vec<_>>()`;
+      }
       return typeNames.isList(type)
-        ? this.getFittedList(input, wanted)
+        ? this.lists.getFittedList(input, wanted)
         : this.getFitted(input, type, wanted);
     });
-  }
-
-  /** A list where one of `wanted` numbers is expected: a new list when its items are of another type. */
-  private getFittedList(list: HywayExpression, wanted: string): string {
-    const kept = this.numbers.getItemType(list);
-    const items = this.getValue(list, "");
-    if (kept === "" || wanted === "" || kept === wanted) return items;
-    const item = this.numbers.getConverted("item", kept, wanted);
-    return `${items}.iter().map(|&item| ${item}).collect::<Vec<_>>()`;
   }
 
   /** The variant a word of the choice called `choice` is written as; null for anything else. */
@@ -264,69 +246,16 @@ export class RustExpressions {
     return isItem ? this.getCall({ phrase: name, inputs: [], rules: [] }) : this.getPath(name);
   }
 
-  private getShortened(list: HywayExpression, end: "first" | "last"): string {
-    const items = this.getValue(list, "");
-    const kept = end === "first" ? "skip(1)" : `take(${items}.len() - 1)`;
-    return `${items}.iter().${kept}.copied().collect()`;
-  }
-
-  /** `is nothing` and `is empty` as the methods that ask it; null for any other comparison. */
-  private findStateCheck(expression: Comparison, word: GuardWord): string | null {
-    const isNegated = word === "unless";
-    const left = this.getValue(expression.left, "");
-    if (getTypeOf(this.scope, expression.right) === typeNames.nothing) {
-      return `${left}.${isNegated ? "is_some" : "is_none"}()`;
-    }
-    const isEmptiness = expression.right.kind === "name" && expression.right.name === EMPTY;
-    return isEmptiness ? `${isNegated ? "!" : ""}${left}.is_empty()` : null;
-  }
-
-  /** Two values compared; when only one side may be nothing, the other is wrapped to meet it. */
-  private getComparison(expression: Comparison, word: GuardWord): string {
-    const check = this.findStateCheck(expression, word);
-    if (check !== null) return check;
-    const operator = word === "unless" ? "!=" : "==";
-    const leftType = getTypeOf(this.scope, expression.left);
-    const rightType = getTypeOf(this.scope, expression.right);
-    const left = this.getValue(expression.left, "");
-    const right = this.getValue(expression.right, leftType);
-    const isLeftOptional = typeNames.isOptional(leftType);
-    const isRightOptional = typeNames.isOptional(rightType);
-    if (isLeftOptional === isRightOptional) return `${left} ${operator} ${right}`;
-    return isLeftOptional
-      ? `${left} ${operator} Some(${right})`
-      : `${right} ${operator} Some(${left})`;
-  }
-
-  /** `first of list` and `last of list` as an index; null for any other call. */
+  /** `first of list` and `last of list` as an index, and `length of list`; null for any other call. */
   private findListItem(phrase: string, inputs: readonly HywayExpression[]): string | null {
     const [owner, ...others] = inputs;
     if (owner === undefined || others.length > 0) return null;
     const value = this.getValue(owner, "");
     if (phrase === "first") return `${value}[0]`;
     if (phrase === "last") return `${value}[${value}.len() - 1]`;
+    if (phrase === LENGTH) return `${value}.len()`;
     const fieldType = findFieldType(this.scope, getTypeOf(this.scope, owner), phrase);
     return fieldType === null ? null : `${value}.${toSnakeCase(phrase)}`;
-  }
-
-  /** Several words of one choice for one value are a `matches!`; anything else is joined. */
-  private getAnyOf(terms: readonly HywayExpression[], word: GuardWord): string {
-    const isNegated = word === "unless";
-    const [first] = terms;
-    const subject = first?.kind === "is" ? first.left : null;
-    const type = subject === null ? "" : getTypeOf(this.scope, subject);
-    const words = terms.flatMap((term) =>
-      term.kind === "is" &&
-      JSON.stringify(term.left) === JSON.stringify(subject) &&
-      findChoiceWord(this.scope, term.right, type) !== null
-        ? [this.getValue(term.right, type)]
-        : [],
-    );
-    if (subject === null || words.length < terms.length) {
-      return terms.map((term) => this.getCondition(term, word)).join(isNegated ? " && " : " || ");
-    }
-    const value = this.getCondition(subject, "when");
-    return `${isNegated ? "!" : ""}matches!(${value}, ${words.join(" | ")})`;
   }
 
   /**

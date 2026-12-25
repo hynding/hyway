@@ -15,13 +15,11 @@ import { getLocalWords } from "./getLocalWords.js";
 import { getRuleShape } from "./getRuleShape.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { TypeScriptConditions } from "./TypeScriptConditions.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
-type Comparison = Of<"is">;
-/** The code and the type of each side of a comparison. */
-type Side = "left" | "leftType" | "right" | "rightType";
 
 const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "null" };
 /** The built-in types, as `languages/hyway/maps/typescript.yaml` spells them; the map is not read yet. */
@@ -34,11 +32,10 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 /** How the name of a game's own item starts, by its kind. */
 const NAME_STARTS: Readonly<Record<string, string>> = { "%": "get ", "?": "is " };
-const EMPTY = "empty";
 /** What `slice` takes to leave out one end of a list. */
 const SLICES = { first: "1", last: "0, -1" };
-/** The name a search gives each item of the list it looks through. */
-const EACH = "each";
+/** The phrase that counts a list's items. */
+const LENGTH = "length";
 /** The `Math` functions that take the lesser and the greater of two numbers. */
 const PICKS = { smaller: "min", larger: "max" };
 
@@ -50,11 +47,15 @@ export class TypeScriptExpressions {
   private readonly scope: HywayScope;
   private readonly stateName: string;
   private readonly optionsPath: string;
+  private readonly conditions: TypeScriptConditions;
 
   constructor(scope: HywayScope, stateName: string, optionsPath: string) {
     this.scope = scope;
     this.stateName = stateName;
     this.optionsPath = optionsPath;
+    this.conditions = new TypeScriptConditions(scope, (expression, type) =>
+      this.getValue(expression, type),
+    );
   }
 
   getTypeName(type: string): string {
@@ -101,7 +102,10 @@ export class TypeScriptExpressions {
       followed: (expression) =>
         `[${this.getValue(expression.first, "")}, ...${this.getValue(expression.rest, "")}]`,
       is: getCondition,
+      compare: getCondition,
+      not: getCondition,
       or: getCondition,
+      and: getCondition,
       has: getCondition,
       math: (expression) => this.getMath(expression),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
@@ -113,6 +117,7 @@ export class TypeScriptExpressions {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
       each: (expression) => this.getEach(expression),
+      those: (expression) => this.getThose(expression),
       make: (expression) => this.getMade(expression),
       none: () => "[]",
     };
@@ -144,6 +149,15 @@ export class TypeScriptExpressions {
     return `Array.from({ length: ${this.getValue(list.to, "")} }, (_, ${item}) => ${body})`;
   }
 
+  /** The items a condition holds for, while the item's name holds its type. */
+  private getThose({ name, list, condition }: Of<"those">): string {
+    this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
+    const item = this.getPath(name);
+    const held = this.getCondition(condition, "when");
+    this.scope.locals.delete(name);
+    return `${this.getValue(list, "")}.filter((${item}) => ${held})`;
+  }
+
   /** A new value of a type: an object with a key for each pair. */
   private getMade(expression: Of<"make">): string {
     const pairs = expression.pairs.map((pair) => {
@@ -157,17 +171,7 @@ export class TypeScriptExpressions {
 
   /** The condition as code that is true when it holds (`when`) or when it does not (`unless`). */
   getCondition(expression: HywayExpression, word: GuardWord): string {
-    const isNegated = word === "unless";
-    const not = isNegated ? "!" : "";
-    if (expression.kind === "is") return this.getComparison(expression, word);
-    if (expression.kind === "has") {
-      return `${not}${this.getSearch(expression.list, expression.item)}`;
-    }
-    if (expression.kind !== "or") return `${not}${this.getValue(expression, "")}`;
-    // Not (a or b) is written as (not a) and (not b), the way the games do.
-    return expression.terms
-      .map((term) => this.getCondition(term, word))
-      .join(isNegated ? " && " : " || ");
+    return this.conditions.getCondition(expression, word);
   }
 
   /** A call's inputs as code, each where the called item's input of the same place expects it. */
@@ -200,13 +204,14 @@ export class TypeScriptExpressions {
     return isItem ? this.getCall({ phrase: name, inputs: [], rules: [] }) : this.getPath(name);
   }
 
-  /** `first of list`, `last of list` and a field of a value; null for any other call. */
+  /** `first of`, `last of` and `length of` a list and a field of a value; null for any other call. */
   private findMember(phrase: string, inputs: readonly HywayExpression[]): string | null {
     const [owner, ...others] = inputs;
     if (owner === undefined || others.length > 0) return null;
     const value = this.getValue(owner, "");
     if (phrase === "first") return `getRequiredItem(${value}, 0)`;
     if (phrase === "last") return `getRequiredItem(${value}, ${value}.length - 1)`;
+    if (phrase === LENGTH) return `${value}.length`;
     const fieldType = findFieldType(this.scope, getTypeOf(this.scope, owner), phrase);
     return fieldType === null ? null : `${value}.${toCamelCase(phrase)}`;
   }
@@ -221,47 +226,5 @@ export class TypeScriptExpressions {
     }
     const wrapped = getFound(item?.wraps.typescript, `the typescript export of "${phrase}"`);
     return `${wrapped.name}(${values.join(", ")})`;
-  }
-
-  /** The export that tells two values of `type` alike, or null when `===` does. */
-  private findEquality(type: string): string | null {
-    return this.scope.items.get(typeNames.getPresent(type))?.wraps.typescript?.equalBy ?? null;
-  }
-
-  private getSearch(list: HywayExpression, item: HywayExpression): string {
-    const items = this.getValue(list, "");
-    const itemType = typeNames.getItem(getTypeOf(this.scope, list));
-    const sought = this.getValue(item, itemType);
-    const equality = this.findEquality(itemType);
-    if (equality === null) return `${items}.includes(${sought})`;
-    return `${items}.some((${EACH}) => ${equality}(${EACH}, ${sought}))`;
-  }
-
-  private getComparison(expression: Comparison, word: GuardWord): string {
-    const operator = word === "unless" ? "!==" : "===";
-    const leftType = getTypeOf(this.scope, expression.left);
-    const rightType = getTypeOf(this.scope, expression.right);
-    const left = this.getValue(expression.left, "");
-    if (rightType === typeNames.nothing) return `${left} ${operator} null`;
-    if (expression.right.kind === "name" && expression.right.name === EMPTY) {
-      return `${left}.length ${operator} 0`;
-    }
-    const right = this.getValue(expression.right, leftType);
-    const equality = this.findEquality(leftType);
-    const isSame = equality === null ? `${left} === ${right}` : `${equality}(${left}, ${right})`;
-    const present = this.findPresenceCheck({ left, leftType, right, rightType });
-    if (present !== null) {
-      return word === "unless" ? `!(${present} && ${isSame})` : `${present} && ${isSame}`;
-    }
-    if (equality === null) return `${left} ${operator} ${right}`;
-    return word === "unless" ? `!${isSame}` : isSame;
-  }
-
-  /** The check that must hold first when only one side of a comparison may be nothing. */
-  private findPresenceCheck(sides: Readonly<Record<Side, string>>): string | null {
-    const isLeftOptional = typeNames.isOptional(sides.leftType);
-    const isRightOptional = typeNames.isOptional(sides.rightType);
-    if (sides.rightType === "" || isLeftOptional === isRightOptional) return null;
-    return `${isLeftOptional ? sides.left : sides.right} !== null`;
   }
 }
