@@ -3,30 +3,36 @@ Feature: The hyway language
 
     Rule: A topic file writes the feature file its game already has
 
-        Scenario Outline: snake <topic> writes its feature
-            Given the hyway game "games/snake/hyway/game.hyway" with its topic "games/snake/hyway/<topic>.hyway"
+        Scenario Outline: <game> <topic> writes its feature
+            Given the hyway game "games/<game>/hyway/game.hyway" with its topic "games/<game>/hyway/<topic>.hyway"
             When I write the feature of the hyway topic for "typescript,rust"
-            Then the written text should be the file "features/games/snake/<topic>.feature"
+            Then the written text should be the file "features/games/<game>/<topic>.feature"
 
             Examples:
-                | topic      |
-                | steering   |
-                | movement   |
-                | eating     |
-                | collisions |
+                | game      | topic      |
+                | snake     | steering   |
+                | snake     | movement   |
+                | snake     | eating     |
+                | snake     | collisions |
+                | ice-slide | new-game   |
+                | ice-slide | sliding    |
+                | ice-slide | collecting |
+                | ice-slide | solving    |
 
     Rule: A game's hyway files write the whole file its game already has
 
-        Scenario Outline: snake's whole <language> file is written from its hyway files, whatever its layout
-            Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"
+        Scenario Outline: <game>'s whole <language> file is written from its hyway files, whatever its layout
+            Given the hyway game "games/<game>/hyway/game.hyway" with every topic under "games/<game>/hyway"
             And the hyway wrappings under "languages/hyway"
             When I write the hyway file in <language>
-            Then the file "<file>" should be the written text, whatever its layout
+            Then the file "games/<game>/<file>" should be the written text, whatever its layout
 
             Examples:
-                | language   | file                                |
-                | typescript | games/snake/typescript/src/index.ts |
-                | rust       | games/snake/rust/src/lib.rs         |
+                | game      | language   | file                    |
+                | snake     | typescript | typescript/src/index.ts |
+                | snake     | rust       | rust/src/lib.rs         |
+                | ice-slide | typescript | typescript/src/index.ts |
+                | ice-slide | rust       | rust/src/lib.rs         |
 
     Rule: An item is written as the code its game already has
 

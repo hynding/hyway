@@ -5,7 +5,7 @@ use crate::parsing::direction_name;
 use crate::world::IceSlideWorld;
 
 fn required_solution(world: &IceSlideWorld) -> Vec<Direction> {
-    world.game().solve().expect("the level has no solution")
+    world.game().solution().expect("the level has no solution")
 }
 
 #[when("I follow the solution")]
@@ -29,9 +29,15 @@ fn solution_should_be(world: &mut IceSlideWorld, directions: String) {
     assert_eq!(names.join(","), directions);
 }
 
+#[then(expr = "the hint should be {string}")]
+fn hint_should_be(world: &mut IceSlideWorld, direction: String) {
+    let hint = world.game().hint().map_or("none", direction_name);
+    assert_eq!(hint, direction);
+}
+
 #[then("the level should have no solution")]
 fn no_solution(world: &mut IceSlideWorld) {
-    assert_eq!(world.game().solve(), None);
+    assert_eq!(world.game().solution(), None);
     assert_eq!(world.game().par, None);
 }
 

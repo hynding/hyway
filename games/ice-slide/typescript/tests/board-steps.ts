@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Given, Then } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
-import { fromGrid, toGrid } from "../src/index.ts";
+import { fromGrid, getGrid } from "../src/index.ts";
 import { formatBoard, parseBoard } from "./parsing.ts";
 import type { IceSlideWorld } from "./world.ts";
 
@@ -10,7 +10,7 @@ Given("the board", function (this: IceSlideWorld, table: DataTable) {
 });
 
 Then("the board should be", function (this: IceSlideWorld, table: DataTable) {
-  assert.equal(formatBoard(toGrid(this.game)), formatBoard(parseBoard(table)));
+  assert.equal(formatBoard(getGrid(this.game)), formatBoard(parseBoard(table)));
 });
 
 Then(
@@ -40,6 +40,6 @@ Then("the gems left should be {int}", function (this: IceSlideWorld, count: numb
 });
 
 Then("both boards should be the same", function (this: IceSlideWorld) {
-  const [first, second] = this.comparedStates.map((state) => formatBoard(toGrid(state)));
+  const [first, second] = this.comparedStates.map((state) => formatBoard(getGrid(state)));
   assert.equal(first, second);
 });

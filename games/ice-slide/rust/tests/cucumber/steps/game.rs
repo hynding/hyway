@@ -2,7 +2,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
-use game_ice_slide::{GameState, SeededRng};
+use game_ice_slide::GameState;
+use hyway_core::math::random::SeededRng;
 
 use crate::parsing::parse_options;
 use crate::world::IceSlideWorld;

@@ -15,7 +15,7 @@ Folders mirror the libraries (`languages/typescript/src/core/<area>`, `languages
 
 ## What is wrapped so far
 
-Everything the snake game uses, what Ice slide will (`random subset`, `open path`, `visiting directions`, `walk plan`, `random walk`, `matching points`, `retried result`), and what a game with a search of its own can (`step graph`, `shortest steps`):
+Everything the snake game uses, what Ice slide adds (`random subset`, `open path`, `visiting directions`, `walk plan`, `random walk`, `matching points`, `retried result`), and what a game with a search of its own can (`step graph`, `shortest steps`):
 
 | Phrase | File |
 | --- | --- |
@@ -41,7 +41,7 @@ Everything the snake game uses, what Ice slide will (`random subset`, `open path
 | wrapped point | `core/data-structures/grids/wrapped-point.hyway` |
 | point in grid | `core/data-structures/grids/point-in-grid.hyway` |
 
-Snake itself is in `games/snake/hyway/`.
+The games themselves are in `games/snake/hyway/` and `games/ice-slide/hyway/`.
 
 ## Rules
 

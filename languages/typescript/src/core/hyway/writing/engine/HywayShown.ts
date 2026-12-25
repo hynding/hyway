@@ -1,16 +1,20 @@
+import type { HywayExpression } from "../../HywayExpression.js";
+
 /**
- * One thing an engine shows a host. `source` is the field or function it stands for and
- * `owner` where that is: the state, the options, or an item of the game (a function of the
- * state). `kind` says how a flat API carries its `type`: as it is (a number, a yes or no),
- * as its word (a choice), or as the numbers of a shape's fields, for one value, a list of
- * them, or one that may be nothing. `shape` is that shape's phrase, "" for the other kinds.
+ * One value an engine gives a host: one it shows in every snapshot, or one it works out when
+ * asked. `source` is what it stands for: a field of the state or the options, a field of one
+ * of those, or a function of the game. `kind` says how a flat API carries its `type`: as it is
+ * (a number, a yes or no), as its word (a choice), or as the numbers of a shape's fields, for
+ * one value or a list of them; the `optional` kinds may be nothing. `shape` is that shape's
+ * phrase, "" for the other kinds.
  */
 export interface HywayShown {
   readonly name: string;
-  readonly source: string;
-  readonly owner: "state" | "options" | "item";
+  readonly source: HywayExpression;
   readonly type: string;
-  readonly kind: "plain" | "choice" | "shape" | "shapes" | "optionalShape";
+  readonly kind:
+    "plain" | "optionalPlain" | "choice" | "optionalChoice" | "shape" | "optionalShape" | "shapes";
   readonly shape: string;
-  readonly about: string;
+  /** The lines that describe it: what its field is about, or a function's description. */
+  readonly about: readonly string[];
 }

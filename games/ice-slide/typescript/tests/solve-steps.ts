@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { Then, When } from "@cucumber/cucumber";
-import { solve } from "../src/index.ts";
+import { getHint, getSolution } from "../src/index.ts";
 import type { Direction } from "../src/index.ts";
 import { slideOnce } from "./slide-steps.ts";
 import type { IceSlideWorld } from "./world.ts";
 
 function requiredSolution(world: IceSlideWorld): Direction[] {
-  const solution = solve(world.game);
+  const solution = getSolution(world.game);
   if (solution === null) throw new Error("the level has no solution");
   return solution;
 }
@@ -23,8 +23,12 @@ Then("the solution should be {string}", function (this: IceSlideWorld, direction
   assert.equal(requiredSolution(this).join(","), directions);
 });
 
+Then("the hint should be {string}", function (this: IceSlideWorld, direction: string) {
+  assert.equal(getHint(this.game) ?? "none", direction);
+});
+
 Then("the level should have no solution", function (this: IceSlideWorld) {
-  assert.equal(solve(this.game), null);
+  assert.equal(getSolution(this.game), null);
   assert.equal(this.game.par, null);
 });
 

@@ -10,6 +10,7 @@ export interface Snapshot {
   direction: Direction;
   score: number;
   status: GameStatus;
+  /** Milliseconds between ticks; speeds up as food is eaten. */
   intervalMs: number;
 }
 

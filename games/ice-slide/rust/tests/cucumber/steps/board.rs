@@ -15,7 +15,7 @@ fn the_board(world: &mut IceSlideWorld, step: &Step) {
 #[then("the board should be")]
 fn board_should_be(world: &mut IceSlideWorld, step: &Step) {
     assert_eq!(
-        format_board(&world.game().to_grid()),
+        format_board(&world.game().grid()),
         format_board(&parse_board(step))
     );
 }
@@ -55,6 +55,6 @@ fn gems_left(world: &mut IceSlideWorld, count: usize) {
 
 #[then("both boards should be the same")]
 fn both_boards_same(world: &mut IceSlideWorld) {
-    let [first, second] = [0, 1].map(|i| format_board(&world.compared_states[i].to_grid()));
+    let [first, second] = [0, 1].map(|i| format_board(&world.compared_states[i].grid()));
     assert_eq!(first, second);
 }

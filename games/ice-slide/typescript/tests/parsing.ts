@@ -1,5 +1,6 @@
 import type { DataTable } from "@cucumber/cucumber";
 import { getRequiredItems } from "hyway/core";
+import { DEFAULT_OPTIONS } from "../src/index.ts";
 import type { Cell, Direction, GameEvent, Options } from "../src/index.ts";
 
 const CELL_SYMBOLS: Record<Cell, string> = { ice: ".", rock: "#", gem: "*", piece: "@" };
@@ -41,7 +42,7 @@ export function parseOptions(table: DataTable): Options {
     const key = OPTION_NAMES[name];
     if (key === undefined) throw new Error(`unknown ice slide option "${name}"`);
     return { ...options, [key]: Number(value) };
-  }, {});
+  }, DEFAULT_OPTIONS);
 }
 
 /** Reads a canonical direction such as "up". */

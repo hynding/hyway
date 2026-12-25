@@ -1,33 +1,30 @@
-import type { Direction, GridPoint } from "hyway/core";
+import type { Direction, GameStatus, GridPoint } from "../typescript/src/index.ts";
 
-export type { Direction, GridPoint };
-export type Status = "playing" | "won";
-
+/** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
   width: number;
   height: number;
   rocks: GridPoint[];
-  /** The gems not collected yet. */
+  /** The gems not collected yet, in the level's order. */
   gems: GridPoint[];
   piece: GridPoint;
   moves: number;
-  /** Null when the level has no solution. */
+  /** The fewest slides that solve the level from its start, if it can be solved. */
   par: number | null;
-  status: Status;
+  status: GameStatus;
 }
 
-/** Implemented by both the TypeScript and the Rust (WebAssembly) engine adapters. */
+/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
 export interface Engine {
   snapshot(): Snapshot;
-  /** Returns true when the piece moved. */
-  slide(direction: Direction): boolean;
-  /** The first slide of a shortest solution from here; null when there is none. */
-  hint(): Direction | null;
+  /**
+   * Slides the piece until a rock or the edge stops it, collecting every gem on the way.
+   * A blocked slide, or one after the level is won, changes nothing and costs no move.
+   */
+  slide(direction: Direction): void;
+  /** The same level from its start: the piece back where it began and every gem back in place. */
   restart(): void;
   newLevel(): void;
-}
-
-/** Implemented by the DOM-element and canvas renderers. */
-export interface BoardRenderer {
-  render(snapshot: Snapshot): void;
+  /** The first slide of the solution from here, if there is one. */
+  hint(): Direction | null;
 }
