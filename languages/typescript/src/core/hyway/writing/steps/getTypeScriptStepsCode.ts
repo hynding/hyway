@@ -1,14 +1,13 @@
 import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import { getUsedImports } from "../getUsedImports.js";
 import type { HywayGame } from "../HywayGame.js";
+import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { getGameScope } from "./getGameScope.js";
 import { getTypeScriptSteps } from "./getTypeScriptSteps.js";
 import { isMentioned } from "./isMentioned.js";
 import { TypeScriptParsing } from "./TypeScriptParsing.js";
 
-/** The kinds a step may call by name: a transition, a function and a predicate. */
-const CALLED_KINDS = "#%?";
 const STATE = "state";
 const CUCUMBER = "@cucumber/cucumber";
 const GAME_MODULE = "../src/index.ts";
@@ -40,7 +39,7 @@ export function getTypeScriptStepsCode(game: HywayGame): string {
   const headers = steps.flatMap((step) => step.header).join("\n");
   const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
   const called = [...game.items.values()]
-    .filter((item) => CALLED_KINDS.includes(item.kind) && !item.isPrivate)
+    .filter((item) => itemKinds.isWritten(item.kind) && !item.isPrivate)
     .filter((item) => item.sentences.length > 0)
     .map((item) => expressions.getItemName(item));
   const parsing = new TypeScriptParsing(game, expressions).getEntries().map(({ name }) => name);

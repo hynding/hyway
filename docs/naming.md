@@ -90,7 +90,7 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 
 | Canonical | TypeScript | Rust | Status |
 | --- | --- | --- | --- |
-| new game | `newGame(rng, options)` | `GameState::new(rng, options)` | idiom (constructor) |
+| new game | `newGame(options, random)` | `GameState::new(options, random)` | idiom (constructor) |
 | move | `move` | `apply_move` | idiom (`move` is a Rust keyword) |
 | slide, continue game, can move, empty cells | `slide`, `continueGame`, `canMove`, `emptyCells` | `slide`, `continue_game`, `can_move`, `empty_cells` | matches |
 | grid / from grid | `toGrid`, `fromGrid` | `to_grid`, `GameState::from_grid` | idiom (`to_` / `from_` conversions) |

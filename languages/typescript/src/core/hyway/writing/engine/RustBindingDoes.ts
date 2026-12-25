@@ -1,3 +1,4 @@
+import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
@@ -20,7 +21,7 @@ export class RustBindingDoes {
     this.expressions = expressions;
   }
 
-  /** The function that reads a word of the choice `type`, for the methods that take one. */
+  /** The function that reads a word of the choice `type`, as TypeScript spells it, for the methods that take one. */
   getReaderLines(type: string): string[] {
     const choice = getFound(this.game.items.get(type), `an item called "${type}"`);
     const name = this.expressions.getTypeName(type);
@@ -29,7 +30,7 @@ export class RustBindingDoes {
       "match name {",
       ...choice.fields.map(
         (word) =>
-          `"${word.name}" => Some(${name}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)}),`,
+          `"${toCamelCase(word.name)}" => Some(${name}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)}),`,
       ),
       "_ => None,",
       "}",
@@ -48,20 +49,24 @@ export class RustBindingDoes {
     const state = this.expressions.getTypeName(this.game.state.phrase);
     const call = `${state}::${this.expressions.getItemName(start.item)}(${values.join(", ")})`;
     if (!start.isEventful) return [owner === "" ? `let state = ${call};` : `self.state = ${call};`];
-    return [`let (state, _) = ${call};`, ...(owner === "" ? [] : ["self.state = state;"])];
+    if (owner === "") return [`let (state, _) = ${call};`];
+    if (!start.isReporting) return [`let (state, _) = ${call};`, "self.state = state;"];
+    return [`let (state, events) = ${call};`, "self.state = state;", "flat_events(&events)"];
   }
 
   /** The method for one thing the engine does, under the item's description. */
   getLines(done: HywayDone): string[] {
     const name = toSnakeCase(done.name);
+    const answer = done.isAnswering ? " -> bool" : "";
+    const given = done.isReporting ? " -> Vec<f64>" : answer;
     if (done.isStarting) {
-      return [`pub fn ${name}(&mut self) {`, ...this.getStartLines(done, "self."), "}"];
+      return [`pub fn ${name}(&mut self)${given} {`, ...this.getStartLines(done, "self."), "}"];
     }
     const word = done.inputs.find((input) => input.kind === "choice");
     const taken = word === undefined ? "" : `, ${toSnakeCase(word.name)}: &str`;
     return [
       ...done.item.description.map((line) => `/// ${line}`),
-      `pub fn ${name}(&mut self${taken})${done.isAnswering ? " -> bool" : ""} {`,
+      `pub fn ${name}(&mut self${taken})${given} {`,
       ...this.getBody(done),
       "}",
     ];
@@ -73,10 +78,12 @@ export class RustBindingDoes {
 
   private getBody(done: HywayDone): string[] {
     const values = done.inputs.map((input) => (input.kind === "random" ? "&mut self.rng" : READ));
-    const call = `self.state.${this.expressions.getItemName(done.item)}(${values.join(", ")})`;
+    const transition = `self.state.${this.expressions.getItemName(done.item)}(${values.join(", ")})`;
+    const call = done.isReporting ? `flat_events(&${transition})` : transition;
     const word = done.inputs.find((input) => input.kind === "choice");
-    if (word === undefined) return [done.isAnswering ? call : `${call};`];
+    if (word === undefined) return [done.isAnswering || done.isReporting ? call : `${call};`];
     const reading = `${this.getReaderName(word.type)}(${toSnakeCase(word.name)})`;
+    if (done.isReporting) return [`${reading}.map_or_else(Vec::new, |${READ}| ${call})`];
     if (done.isAnswering) return [`${reading}.is_some_and(|${READ}| ${call})`];
     return [`if let Some(${READ}) = ${reading} {`, `${call};`, "}"];
   }

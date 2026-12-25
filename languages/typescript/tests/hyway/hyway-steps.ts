@@ -37,6 +37,10 @@ Given("the hyway topic:", function (this: LibraryWorld, text: string) {
   this.hyway.topic = text;
 });
 
+Given("the game's other topic:", function (this: LibraryWorld, text: string) {
+  this.hyway.topics.push(text);
+});
+
 Given("the hyway wrapping:", function (this: LibraryWorld, text: string) {
   this.hyway.wrappings.push(text);
 });
@@ -147,6 +151,17 @@ Then(
       () => writeTestPart(this, part, language),
       (error: unknown) => error instanceof RangeError && error.message === message,
     );
+  },
+);
+
+Then(
+  "the written text should name {string} in that order",
+  function (this: LibraryWorld, names: string) {
+    const expected = names.split(",");
+    const places = expected.map((name) => this.text.indexOf(name));
+    assert.ok(!places.includes(-1), `not every one of ${names} is in:\n${this.text}`);
+    const actual = expected.toSorted((a, b) => this.text.indexOf(a) - this.text.indexOf(b));
+    assert.deepStrictEqual(actual, expected);
   },
 );
 

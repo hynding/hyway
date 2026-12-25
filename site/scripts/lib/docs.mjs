@@ -12,6 +12,7 @@ export function collectDocs() {
     { id: "typescript", file: "languages/typescript/README.md", group: "Languages" },
     { id: "hyway-guide", file: "docs/hyway/guide.md", group: "Hyway" },
     { id: "hyway-grammar", file: "docs/hyway/grammar.md", group: "Hyway" },
+    { id: "hyway-optimization", file: "docs/hyway/optimization.md", group: "Hyway" },
     { id: "hyway-wrappings", file: "languages/hyway/README.md", group: "Hyway" },
     { id: "skills", file: "skills/README.md", group: "Skills" },
     ...walk(join(repoRoot, "skills"), (f) => f.endsWith("SKILL.md")).map((f) => {

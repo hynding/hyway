@@ -4,6 +4,7 @@ import { getTypeScriptDocLines } from "../getTypeScriptDocLines.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { getGameTypeNames } from "../steps/getGameTypeNames.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
+import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
 import type { HywayDone } from "./HywayDone.js";
 
@@ -12,14 +13,15 @@ type GetTypeName = (phrase: string) => string;
 const STATE = "state";
 const GAME_MODULE = "../typescript/src/index.ts";
 
-/** One method of the engine, under the description of the transition it does. */
-const getDoneLines = (done: HywayDone, getTypeName: GetTypeName): string[] => {
+/** One method of the engine, under the description of the transition it does; `events` is what it gives when it reports. */
+const getDoneLines = (done: HywayDone, events: string, getTypeName: GetTypeName): string[] => {
   const taken = done.inputs
     .filter((input) => input.kind === "choice")
     .map((input) => `${toCamelCase(input.name)}: ${getTypeName(input.type)}`);
+  const answer = done.isAnswering ? "boolean" : "void";
   return [
     ...(done.isStarting ? [] : getTypeScriptDocLines(done.item.description, "")),
-    `${toCamelCase(done.name)}(${taken.join(", ")}): ${done.isAnswering ? "boolean" : "void"};`,
+    `${toCamelCase(done.name)}(${taken.join(", ")}): ${done.isReporting ? events : answer};`,
   ];
 };
 
@@ -31,6 +33,7 @@ export function getEngineTypesCode(game: HywayGame): string {
   const plan = getEnginePlan(game);
   const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
   const getTypeName: GetTypeName = (phrase) => expressions.getTypeName(phrase);
+  const events = getTypeName(typeNames.toList(plan.reported?.phrase ?? ""));
   const snapshot = [
     "/** What a renderer reads from a game, whichever language runs it. */",
     "export interface Snapshot {",
@@ -44,7 +47,7 @@ export function getEngineTypesCode(game: HywayGame): string {
     "/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */",
     "export interface Engine {",
     "snapshot(): Snapshot;",
-    ...plan.does.flatMap((done) => getDoneLines(done, getTypeName)),
+    ...plan.does.flatMap((done) => getDoneLines(done, events, getTypeName)),
     "}",
   ];
   const code = [snapshot, engine].map((lines) => lines.join("\n"));

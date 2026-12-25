@@ -1,16 +1,20 @@
 import type { JsonValue } from "../../data-formats/json/JsonValue.js";
 import { getParsedYaml } from "../../data-formats/yaml/getParsedYaml.js";
+import type { HywayFile } from "../HywayFile.js";
+
+const TOPICS = "topics";
+const SEPARATOR = /, */;
 
 const getObjectEntries = (value: JsonValue | undefined): [string, JsonValue][] =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : [];
 
-/**
- * Reads one key of a layout block, by language: under `names`, the phrases that language
- * spells its own way; under `features`, the modules it builds only with a feature.
- */
-export function getParsedLayout(text: string, key: string): Record<string, Record<string, string>> {
-  return Object.fromEntries(
-    getObjectEntries(getParsedYaml(text)).map(([language, layout]) => {
+/** One key of each language's part of the layout: the names, or the features, by language. */
+const getByLanguage = (
+  layouts: readonly [string, JsonValue][],
+  key: string,
+): Record<string, Record<string, string>> =>
+  Object.fromEntries(
+    layouts.map(([language, layout]) => {
       const pairs = getObjectEntries(Object.fromEntries(getObjectEntries(layout))[key]);
       const spelled = pairs.flatMap(([phrase, name]) =>
         typeof name === "string" ? [[phrase, name]] : [],
@@ -18,4 +22,19 @@ export function getParsedLayout(text: string, key: string): Record<string, Recor
       return [language, Object.fromEntries(spelled)];
     }),
   );
+
+/**
+ * Reads a layout block: `topics`, the game's topics in the order its files are written in
+ * (names parted by commas), and by language `names`, the phrases it spells its own way, and
+ * `features`, the modules it builds only with a feature.
+ */
+export function getParsedLayout(text: string): Pick<HywayFile, "topics" | "names" | "features"> {
+  const entries = getObjectEntries(getParsedYaml(text));
+  const topics = Object.fromEntries(entries)[TOPICS];
+  const layouts = entries.filter(([key]) => key !== TOPICS);
+  return {
+    topics: typeof topics === "string" ? topics.split(SEPARATOR) : [],
+    names: getByLanguage(layouts, "names"),
+    features: getByLanguage(layouts, "features"),
+  };
 }

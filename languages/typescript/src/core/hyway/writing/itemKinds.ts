@@ -1,0 +1,17 @@
+const CREATION = "+";
+const TRANSITION = "#";
+const FUNCTION = "%";
+const PREDICATE = "?";
+
+const WRITTEN: ReadonlySet<string> = new Set([CREATION, TRANSITION, FUNCTION, PREDICATE]);
+
+/** What the symbol of an item's kind says a writer does with the item. */
+export const itemKinds = {
+  /** Whether the item gives a state where there was none. */
+  isCreation: (kind: string): boolean => kind === CREATION,
+  /** Whether the item gives a state: a new one, or the next one. */
+  isStateful: (kind: string): boolean => kind === CREATION || kind === TRANSITION,
+  isPredicate: (kind: string): boolean => kind === PREDICATE,
+  /** Whether the item is written as code of its own: it gives a state or a value. */
+  isWritten: (kind: string): boolean => WRITTEN.has(kind),
+} as const;

@@ -5,6 +5,8 @@ import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getChange } from "./getChange.js";
+import { getChangeRuns } from "./getChangeRuns.js";
+import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
@@ -13,6 +15,7 @@ import type { HywayScope } from "./HywayScope.js";
 import { isDirect } from "./isDirect.js";
 import { isEventful } from "./isEventful.js";
 import { isLeavingBlock } from "./isLeavingBlock.js";
+import { itemKinds } from "./itemKinds.js";
 import { TypeScriptExpressions } from "./TypeScriptExpressions.js";
 import { typeNames } from "./typeNames.js";
 
@@ -22,8 +25,6 @@ type Sentence<Kind extends HywaySentence["kind"]> = Extract<HywaySentence, { kin
 /** Prettier's print width in this repository. */
 const MAX_LINE_LENGTH = 100;
 const INDENT = "  ";
-const TRANSITION = "#";
-const PREDICATE = "?";
 const EVENTS = "!";
 const STATE = "state";
 const OPTIONS = "options";
@@ -59,11 +60,11 @@ export class TypeScriptWriter {
   constructor(scope: HywayScope) {
     const { item, state } = scope;
     this.scope = scope;
-    this.isTransition = item.kind === TRANSITION;
+    this.isTransition = itemKinds.isStateful(item.kind);
     this.isEventful = isEventful(scope.items, item.phrase);
     this.creation = findCreation(scope);
     const isCreating = this.creation !== null;
-    this.isStepped = this.isTransition && (isCreating || !isDirect(item.sentences));
+    this.isStepped = this.isTransition && (isCreating || !isDirect(scope.items, item.sentences));
     const changed = this.creation?.rest ?? item.sentences;
     this.isChanging =
       this.isStepped && getAllSentences(changed).some(({ kind }) => CHANGING_KINDS.has(kind));
@@ -101,7 +102,7 @@ export class TypeScriptWriter {
     const { item, state, names } = this.scope;
     if (this.isEventful) return names[RESULT] ?? DEFAULT_RESULT;
     if (this.isTransition) return state.phrase;
-    return item.kind === PREDICATE ? typeNames.yesOrNo : (item.provides ?? "");
+    return itemKinds.isPredicate(item.kind) ? typeNames.yesOrNo : (item.provides ?? "");
   }
 
   /** What a transition returns: the state, with the events when it reports any. */
@@ -171,7 +172,8 @@ export class TypeScriptWriter {
   }
 
   private getBlockLines(sentences: readonly HywaySentence[], depth: number): string[] {
-    return sentences.flatMap((sentence) => {
+    return getChangeRuns(this.scope.items, sentences).flatMap((sentence) => {
+      if (Array.isArray(sentence)) return this.getChangeLines(sentence, depth);
       const lines = this.getSentenceLines(sentence, depth);
       const narrowed = findNarrowedName(this.scope, sentence);
       if (narrowed !== null) {
@@ -180,6 +182,14 @@ export class TypeScriptWriter {
       }
       return lines;
     });
+  }
+
+  /** Changes that do not depend on one another, made at once so that the state is copied once. */
+  private getChangeLines(changes: readonly Sentence<"add" | "set">[], depth: number): string[] {
+    const [first] = changes;
+    if (!this.isStepped && first !== undefined) return this.getStateStatements(first);
+    const entries = changes.map((change) => this.getChangeEntry(change)).join(", ");
+    return [`${INDENT.repeat(depth)}${this.stateName} = { ...${this.stateName}, ${entries} };`];
   }
 
   private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
@@ -274,7 +284,7 @@ export class TypeScriptWriter {
   private getDoStatements(sentence: Sentence<"do">): string[] {
     const { phrase, inputs } = sentence;
     const state = this.stateName;
-    const item = getFound(this.scope.items.get(phrase), `an item called "${phrase}"`);
+    const item = getDoneItem(this.scope.items, phrase);
     const values = [state, ...this.expressions.getInputs(phrase, inputs)].join(", ");
     const call = `${this.expressions.getItemName(item)}(${values})`;
     if (!isEventful(this.scope.items, phrase)) return [`${state} = ${call};`];

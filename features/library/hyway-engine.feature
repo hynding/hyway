@@ -63,7 +63,7 @@ Feature: The hyway language's engine
                         In rust, written as u8
                     Then give glow
 
-                ## new lamp (#)
+                ## new lamp (+)
 
                     Where _options_
                     Then set mode to warm
@@ -270,6 +270,340 @@ Feature: The hyway language's engine
                 }
                 """
 
+    Rule: An engine that reports events hands them to the renderer
+
+        Background:
+            Given the hyway wrapping:
+                """
+                # spot (@)
+
+                    x: { type: integer, rust: i32 }
+                    y: { type: integer, rust: i32 }
+
+                    Wraps
+                        In typescript, GridSpot from pond/core
+                        In rust, GridSpot from pond_core::spots
+                """
+            And the hyway wrapping:
+                """
+                # knot (@)
+
+                    at: spot
+                    wind: wind
+                    before: spot or nothing
+
+                    Wraps
+                        In typescript, Knot from pond/core
+                        In rust, Knot from pond_core::knots
+                """
+            And the hyway game:
+                """
+                # Kite
+
+                A kite in the wind.
+
+                ## options (*)
+
+                    length: { type: count, default: 9, rust: u32 }
+
+                ## wind (|)
+
+                    soft breeze: It drifts.
+                    gale: It pulls.
+
+                ## kite event (!)
+
+                    turn:
+                        wind: wind
+                        to: spot or nothing
+                    tangle:
+                        knots: list of knot
+                        loose: yes or no
+                        length: count
+                        height: integer
+                        strain: number
+                    land: {}
+
+                ## kite state ($)
+
+                    options
+                    wind
+                    slack: count
+
+                ## new kite (+)
+
+                    Where _options_
+                    Then set wind to soft breeze
+                    set slack to 0
+                    emit land
+
+                ## steer (#)
+
+                Turns into the wind.
+
+                    Where _next_ is *wind*
+                    Then set wind to next
+                    emit land
+
+                ## reel in (#)
+
+                    Then set slack to 0
+                    emit land
+
+                ## pause (#)
+
+                    Then set slack to 1
+
+                ## Engine
+
+                    options: length
+                    reports: events
+                    shows:
+                        wind
+                    does:
+                        steer
+                        reel in
+                        pause
+                        restart: new kite
+                """
+
+        Scenario: what reports events gives them, and what reports none gives nothing
+            When I write the game's interface in typescript
+            Then the written text should hold:
+                """
+                export interface Engine {
+                snapshot(): Snapshot;
+                /** Turns into the wind. */
+                steer(next: Wind): KiteEvent[];
+                reelIn(): KiteEvent[];
+                pause(): void;
+                restart(): KiteEvent[];
+                }
+                """
+
+        Scenario: the engine over the typescript game keeps the state and gives the events
+            When I write the game's engine in typescript
+            Then the written text should hold:
+                """
+                let state: KiteState = newKite(options).state;
+                return {
+                snapshot: (): Snapshot => ({
+                wind: state.wind,
+                }),
+                steer(next) {
+                const result = steer(state, next);
+                state = result.state;
+                return result.events;
+                },
+                reelIn() {
+                const result = reelIn(state);
+                state = result.state;
+                return result.events;
+                },
+                pause() {
+                state = pause(state);
+                },
+                restart() {
+                const result = newKite(options);
+                state = result.state;
+                return result.events;
+                },
+                };
+                }
+                """
+
+        Scenario: the engine over the rust game reads the events from a flat array
+            When I write the game's engine in rust
+            Then the written text should hold:
+                """
+                import { getRequiredItem } from "hyway/core";
+                import type { KiteEvent, Knot, Spot, Wind } from "../typescript/src/index.ts";
+                import type { Engine, Snapshot } from "./engine.ts";
+
+                /** Gives a flat array's numbers one after another. */
+                type Next = () => number;
+
+                const WIND_WORDS: readonly Wind[] = ["softBreeze", "gale"];
+
+                const getSpot = (next: Next): Spot => ({ x: next(), y: next() });
+
+                const getKnot = (next: Next): Knot => ({ at: getSpot(next), wind: getRequiredItem(WIND_WORDS, next()), before: next() === 0 ? null : getSpot(next) });
+
+                /** Reads what each event carries, in the order the game lists its events. */
+                const EVENT_READERS: readonly ((next: Next) => KiteEvent)[] = [
+                (next) => ({ type: "turn", wind: getRequiredItem(WIND_WORDS, next()), to: next() === 0 ? null : getSpot(next) }),
+                (next) => ({ type: "tangle", knots: Array.from({ length: next() }, () => getKnot(next)), loose: next() === 1, length: next(), height: next(), strain: next() }),
+                () => ({ type: "land" }),
+                ];
+
+                /** The events a flat array holds: each one's place in the list above, then what it carries. */
+                const getKiteEventList = (flat: Float64Array): KiteEvent[] => {
+                let index = 0;
+                const next: Next = () => {
+                index += 1;
+                return getRequiredItem(flat, index - 1);
+                };
+                const events: KiteEvent[] = [];
+                while (index < flat.length) events.push(getRequiredItem(EVENT_READERS, next())(next));
+                return events;
+                };
+
+                /** Shape of the wasm-bindgen `KiteGame` class (see `rust/src/wasm.rs`). */
+                export interface RustGame {
+                wind(): string;
+                steer(next: string): Float64Array;
+                reel_in(): Float64Array;
+                pause(): void;
+                restart(): Float64Array;
+                }
+                """
+            And the written text should hold:
+                """
+                steer: (next) => getKiteEventList(game.steer(next)),
+                reelIn: () => getKiteEventList(game.reel_in()),
+                pause: () => {
+                game.pause();
+                },
+                restart: () => getKiteEventList(game.restart()),
+                """
+
+        Scenario: the bindings lay the events out as one flat array
+            When I write the game's bindings in rust
+            Then the written text should hold:
+                """
+                use crate::{KiteEvent, KiteState, Knot, Options, Spot, Wind};
+
+                fn parse_wind(name: &str) -> Option<Wind> {
+                match name {
+                "softBreeze" => Some(Wind::SoftBreeze),
+                "gale" => Some(Wind::Gale),
+                _ => None,
+                }
+                }
+
+                fn wind_place(each: Wind) -> f64 {
+                match each {
+                Wind::SoftBreeze => 0.0,
+                Wind::Gale => 1.0,
+                }
+                }
+
+                fn push_spot(flat: &mut Vec<f64>, each: Spot) {
+                flat.push(f64::from(each.x));
+                flat.push(f64::from(each.y));
+                }
+
+                fn push_knot(flat: &mut Vec<f64>, each: Knot) {
+                push_spot(flat, each.at);
+                flat.push(wind_place(each.wind));
+                if let Some(each) = each.before {
+                flat.push(1.0);
+                push_spot(flat, each);
+                } else {
+                flat.push(0.0);
+                }
+                }
+
+                fn push_event(flat: &mut Vec<f64>, event: &KiteEvent) {
+                match event {
+                KiteEvent::Turn { wind, to } => {
+                flat.push(0.0);
+                flat.push(wind_place(*wind));
+                if let Some(each) = to {
+                flat.push(1.0);
+                push_spot(flat, *each);
+                } else {
+                flat.push(0.0);
+                }
+                }
+                KiteEvent::Tangle { knots, loose, length, height, strain } => {
+                flat.push(1.0);
+                flat.push(f64::from(u32::try_from(knots.len()).expect("the number fits in a u32")));
+                for each in knots {
+                push_knot(flat, *each);
+                }
+                flat.push(f64::from(u8::from(*loose)));
+                flat.push(f64::from(u32::try_from(*length).expect("the number fits in a u32")));
+                flat.push(f64::from(i32::try_from(*height).expect("the number fits in an i32")));
+                flat.push(*strain);
+                }
+                KiteEvent::Land => {
+                flat.push(2.0);
+                }
+                }
+                }
+
+                /// Each event as its place among the game's events, then what it carries.
+                fn flat_events(events: &[KiteEvent]) -> Vec<f64> {
+                let mut flat = Vec::new();
+                for event in events {
+                push_event(&mut flat, event);
+                }
+                flat
+                }
+                """
+            And the written text should hold:
+                """
+                /// Turns into the wind.
+                pub fn steer(&mut self, next: &str) -> Vec<f64> {
+                parse_wind(next).map_or_else(Vec::new, |read| flat_events(&self.state.steer(read)))
+                }
+
+                pub fn reel_in(&mut self) -> Vec<f64> {
+                flat_events(&self.state.reel_in())
+                }
+
+                pub fn pause(&mut self) {
+                self.state.pause();
+                }
+
+                pub fn restart(&mut self) -> Vec<f64> {
+                let (state, events) = KiteState::new_kite(self.options);
+                self.state = state;
+                flat_events(&events)
+                }
+                """
+
+        Scenario Outline: <part> in <language>: <case>
+            Given the hyway game:
+                """
+                # Kite
+
+                ## options (*)
+
+                    length: { type: count, default: 9 }
+
+                <heading>
+
+                    tug:
+                        by: <type>
+
+                ## kite state ($)
+
+                    options
+
+                ## new kite (+)
+
+                    Where _options_
+                    Then emit tug with by -> 1
+
+                ## Engine
+
+                    options: length
+                    reports: <reported>
+                    does:
+                        restart: new kite
+                """
+            Then writing the game's <part> in <language> should fail with '<message>'
+
+            Examples:
+                | part      | language   | case                             | heading           | type                    | reported | message                                                                             |
+                | engine    | rust       | a value no flat array carries    | ## kite event (!) | text                    | events   | hyway cannot report "tug" with "by", a text, through an engine yet                  |
+                | bindings  | rust       | a value no flat array carries    | ## kite event (!) | text                    | events   | hyway cannot report "tug" with "by", a text, through an engine yet                  |
+                | bindings  | rust       | a list that may be nothing       | ## kite event (!) | list of spot or nothing | events   | hyway cannot report "tug" with "by", a list of spot or nothing, through an engine yet |
+                | interface | typescript | a game without events            | ## kite word (\|) | text                    | events   | hyway cannot find the events the engine reports                                     |
+                | interface | typescript | anything but events              | ## kite event (!) | text                    | news     | hyway cannot report "news" through an engine: only events                           |
+
     Rule: An engine that cannot be written fails by name
 
         Background:
@@ -311,7 +645,7 @@ Feature: The hyway language's engine
                     Providing *count*
                     Then give level
 
-                ## new lamp (#)
+                ## new lamp (+)
 
                     Where _options_
                     Then set mode to warm

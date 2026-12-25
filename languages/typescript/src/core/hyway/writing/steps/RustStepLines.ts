@@ -5,6 +5,7 @@ import { getFound } from "../getFound.js";
 import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
+import { itemKinds } from "../itemKinds.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getWrittenForm } from "./getWrittenForm.js";
@@ -132,12 +133,12 @@ export class RustStepLines {
     const given = this.expressions.getInputs(sentence.phrase, sentence.inputs);
     const name = this.expressions.getItemName(item);
     const hasEvents = isEventful(scope.items, sentence.phrase);
-    if (!item.inputs.some((input) => isField(input.name))) {
+    if (!itemKinds.isCreation(item.kind)) {
       this.isChanging = true;
       const call = `${GAME}.${name}(${given.join(", ")});`;
       return [hasEvents ? `${WORLD}.events = ${call}` : call];
     }
-    // An item that starts a new state takes the state's fields from the world.
+    // There is no state yet to read when one is started: its fields come from the world.
     const inputs = sentence.inputs.map((input, index) =>
       input.kind === "name" && isField(input.name)
         ? `${WORLD}.${toSnakeCase(input.name)}`

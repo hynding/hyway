@@ -22,8 +22,6 @@ const CONTINUATION = /^\s/;
 const NATIVE_START = /^\*\*(\w+)\*\*$/;
 const LOGIC_START = /^(Where|Providing|Then)\b/;
 const LAYOUT = "Layout";
-const NAMES = "names";
-const FEATURES = "features";
 const ENGINE = "Engine";
 const STEPS = "Steps";
 const WRAPS = "Wraps";
@@ -40,8 +38,7 @@ export class HywayReader {
   private nativeLanguage = "";
   /** Whether no block has followed the latest heading yet: prose there is a description. */
   private isDescribing = true;
-  private names: HywayFile["names"] = {};
-  private features: HywayFile["features"] = {};
+  private layout: ReturnType<typeof getParsedLayout> = { topics: [], names: {}, features: {} };
   private engine: HywayFile["engine"] = null;
   private readonly description: string[] = [];
   private readonly items: ItemDraft[] = [];
@@ -54,8 +51,8 @@ export class HywayReader {
 
   readFile(): HywayFile {
     for (const block of getParsedMarkdown(this.text).blocks) this.readBlock(block);
-    const { title, description, items, scenarios, steps, names, features, engine } = this;
-    return { title, description, items, scenarios, steps, names, features, engine };
+    const { title, description, items, scenarios, steps, layout, engine } = this;
+    return { title, description, items, scenarios, steps, ...layout, engine };
   }
 
   private readBlock(block: MarkdownBlock): void {
@@ -135,8 +132,7 @@ export class HywayReader {
       // An outline's examples follow its steps after a blank line.
       this.scenarios[latest] = `${this.scenarios[latest] ?? ""}\n\n${chunk}`;
     } else if (this.section === LAYOUT) {
-      this.names = getParsedLayout(chunk, NAMES);
-      this.features = getParsedLayout(chunk, FEATURES);
+      this.layout = getParsedLayout(chunk);
     } else if (this.section === ENGINE) {
       this.engine = getParsedEngine(chunk);
     } else if (this.section === STEPS) {

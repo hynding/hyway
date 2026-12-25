@@ -88,85 +88,6 @@ pub struct GameState {
 }
 
 impl GameState {
-    fn die(&mut self, reason: DeathReason) -> Vec<Event> {
-        let mut events = Vec::new();
-        self.status = Status::Lost;
-        self.death_reason = Some(reason);
-        events.push(Event::Die { reason });
-        events
-    }
-
-    /// Milliseconds between ticks; speeds up as food is eaten.
-    ///
-    /// # Panics
-    ///
-    /// When a number does not fit in the type it is turned into.
-    #[must_use]
-    pub fn tick_interval_ms(&self) -> u32 {
-        u32::try_from(ramped_number(
-            i64::from(self.options.base_interval_ms),
-            i64::from(self.options.min_interval_ms),
-            -i64::from(self.options.speedup_ms),
-            i64::from(self.food_eaten),
-        ))
-        .expect("the number fits in a u32")
-    }
-
-    /// Cells the snake does not cover, row by row.
-    ///
-    /// # Panics
-    ///
-    /// When a number does not fit in the type it is turned into.
-    #[must_use]
-    pub fn empty_cells(&self) -> Vec<Point> {
-        let occupied: Vec<_> = self
-            .snake
-            .iter()
-            .copied()
-            .map(|part| part.y * self.options.width + part.x)
-            .collect();
-        let free = unoccupied_indices(
-            usize::try_from(self.options.width * self.options.height)
-                .expect("the number fits in a usize"),
-            occupied
-                .iter()
-                .map(|&item| usize::try_from(item).expect("the number fits in a usize"))
-                .collect::<Vec<_>>(),
-        );
-        free.iter()
-            .copied()
-            .map(|index| Point {
-                x: i32::try_from(index).expect("the number fits in an i32") % self.options.width,
-                y: i32::try_from(index).expect("the number fits in an i32") / self.options.width,
-            })
-            .collect()
-    }
-
-    fn place_food(&self, random: &mut impl Rng) -> Option<Point> {
-        random_item(&self.empty_cells(), random).copied()
-    }
-
-    /// Scores the food under the head and places the next one; the game is won when no cell is left.
-    fn eat(&mut self, random: &mut impl Rng) -> Vec<Event> {
-        let mut events = Vec::new();
-        self.score += self.options.points_per_food;
-        self.food_eaten += 1;
-        self.food = None;
-        events.push(Event::Eat {
-            at: self.snake[0],
-            score: self.score,
-        });
-        let spot = self.place_food(random);
-        let Some(spot) = spot else {
-            self.status = Status::Won;
-            events.push(Event::Win);
-            return events;
-        };
-        self.food = Some(spot);
-        events.push(Event::SpawnFood { at: spot });
-        events
-    }
-
     /// Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
     pub fn new(options: Options, random: &mut impl Rng) -> (Self, Vec<Event>) {
         let mut events = Vec::new();
@@ -293,5 +214,84 @@ impl GameState {
         self.input_queue.push_back(turn);
         self.status = Status::Playing;
         true
+    }
+
+    /// Milliseconds between ticks; speeds up as food is eaten.
+    ///
+    /// # Panics
+    ///
+    /// When a number does not fit in the type it is turned into.
+    #[must_use]
+    pub fn tick_interval_ms(&self) -> u32 {
+        u32::try_from(ramped_number(
+            i64::from(self.options.base_interval_ms),
+            i64::from(self.options.min_interval_ms),
+            -i64::from(self.options.speedup_ms),
+            i64::from(self.food_eaten),
+        ))
+        .expect("the number fits in a u32")
+    }
+
+    /// Cells the snake does not cover, row by row.
+    ///
+    /// # Panics
+    ///
+    /// When a number does not fit in the type it is turned into.
+    #[must_use]
+    pub fn empty_cells(&self) -> Vec<Point> {
+        let occupied: Vec<_> = self
+            .snake
+            .iter()
+            .copied()
+            .map(|part| part.y * self.options.width + part.x)
+            .collect();
+        let free = unoccupied_indices(
+            usize::try_from(self.options.width * self.options.height)
+                .expect("the number fits in a usize"),
+            occupied
+                .iter()
+                .map(|&item| usize::try_from(item).expect("the number fits in a usize"))
+                .collect::<Vec<_>>(),
+        );
+        free.iter()
+            .copied()
+            .map(|index| Point {
+                x: i32::try_from(index).expect("the number fits in an i32") % self.options.width,
+                y: i32::try_from(index).expect("the number fits in an i32") / self.options.width,
+            })
+            .collect()
+    }
+
+    fn place_food(&self, random: &mut impl Rng) -> Option<Point> {
+        random_item(&self.empty_cells(), random).copied()
+    }
+
+    /// Scores the food under the head and places the next one; the game is won when no cell is left.
+    fn eat(&mut self, random: &mut impl Rng) -> Vec<Event> {
+        let mut events = Vec::new();
+        self.score += self.options.points_per_food;
+        self.food_eaten += 1;
+        self.food = None;
+        events.push(Event::Eat {
+            at: self.snake[0],
+            score: self.score,
+        });
+        let spot = self.place_food(random);
+        let Some(spot) = spot else {
+            self.status = Status::Won;
+            events.push(Event::Win);
+            return events;
+        };
+        self.food = Some(spot);
+        events.push(Event::SpawnFood { at: spot });
+        events
+    }
+
+    fn die(&mut self, reason: DeathReason) -> Vec<Event> {
+        let mut events = Vec::new();
+        self.status = Status::Lost;
+        self.death_reason = Some(reason);
+        events.push(Event::Die { reason });
+        events
     }
 }

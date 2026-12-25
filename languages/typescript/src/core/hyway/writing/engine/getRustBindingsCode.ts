@@ -9,6 +9,7 @@ import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import { RustBindingDoes } from "./RustBindingDoes.js";
+import { RustBindingEvents } from "./RustBindingEvents.js";
 import { RustBindingShows } from "./RustBindingShows.js";
 
 const LANGUAGE = "rust";
@@ -122,7 +123,8 @@ const getHolderLines = ({ game, plan, expressions }: Writing, className: string)
 
 /**
  * A game's Rust bindings for WebAssembly: a class that holds a game, its options and its
- * random, with a method for each value its engine shows and each thing it does.
+ * random, with a method for each value its engine shows and each thing it does, and the
+ * functions that flatten the events it reports.
  */
 export function getRustBindingsCode(game: HywayGame): string {
   const plan = getEnginePlan(game);
@@ -143,8 +145,10 @@ export function getRustBindingsCode(game: HywayGame): string {
     ...plan.shows.map((shown) => shows.getLines(shown)),
     ...plan.does.map((done) => does.getLines(done)),
   ];
+  const { reported } = plan;
   const body = [
     ...readers,
+    ...(reported === null ? [] : new RustBindingEvents(game, expressions).getBlocks(reported)),
     getHolderLines(writing, className),
     [
       `#[wasm_bindgen(js_class = ${className})]`,

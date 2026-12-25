@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout. Snake's logic is also written out, to test the syntax on real code: its hyway files give all four of its feature files and every function and method of the game in TypeScript and in Rust as they stand, and a scenario fails when they part ways. None of it is a native block: Rust's number types are turned into one another from where each number is kept and put. Its two source files are now written whole: the description, the imports the code names, the types with the options' defaults, and the functions. So are its test files: the step definitions, the parsing module and the world of each language come from the `## Steps` of `game.hyway`. Only the adapters and the test runners are still written by hand (see "What is written out so far" in `grammar.md`).
+**Status.** This is phase 0: the format is written down and tried by hand on snake. No toolchain reads these files yet, so nothing is generated from them and the hand-written code is still the source. `grammar.md` is the reference; this guide is the tour. The first piece of phase 1 exists: the libraries can read a file's blocks (`getParsedMarkdown`, `parsed_markdown`) and write them back, and the library suite fails if a `.hyway` file is not in that layout. Snake's logic is also written out, to test the syntax on real code: its hyway files give all four of its feature files and every function and method of the game in TypeScript and in Rust as they stand, and a scenario fails when they part ways. None of it is a native block: Rust's number types are turned into one another from where each number is kept and put. Its two source files are now written whole: the description, the imports the code names, the types with the options' defaults, and the functions. So are its test files: the step definitions, the parsing module and the world of each language come from the `## Steps` of `game.hyway`. So are the adapters and the test runners. Only the renderers, the assets and the manifests are still written by hand (see "What is written out so far" in `grammar.md`).
 
 ## The two sorts of file
 
@@ -113,7 +113,9 @@ Rules that change the game are **transitions**, marked `(#)`. They read like the
 - A sentence may end in `when` or `unless`, which is how a rule leaves early on one line.
 - Choice words are bare (`playing`, `wall`), and a list answers `has` and `is empty`.
 - A field gets its value with an arrow, `emit move with head -> next, tail`, and a pair whose two sides are the same name is written once.
-- TypeScript writes a transition as a function returning a new state and its events; Rust writes it as a method that changes the state and returns the events. The hyway file says what changes, not how.
+- TypeScript writes a transition as a function returning a new state and its events; Rust writes it as a method that changes the state and returns the events. The hyway file says what changes, not how, so a faster way to write it reaches every game (`optimization.md` lists what is planned).
+
+What starts a game is a **creation**, marked `(+)`: `## new game (+)`. It is written like a transition, but has no state yet, so it first sets every field the state has.
 
 The kinds and their symbols:
 
@@ -123,7 +125,8 @@ The kinds and their symbols:
 | `?` | predicate | `\|` | choice |
 | `#` | transition | `=` | constant |
 | `$` | state | `*` | options |
-| `!` | events | `~` | private, before another symbol |
+| `!` | events | `+` | creation |
+| `~` | private, before another symbol | | |
 
 The word works too (`## tick (transition)`); `hyway format` will write the symbol.
 
@@ -170,4 +173,4 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## What comes next
 
-The build plan has ten phases. Phase 1 reads these files (Markdown and Gherkin readers, the document model). Phase 2 checks wrappings against the real exports and writes their scenarios and steps. Later phases run definitions in memory and then write them out, with the bar fixed in advance: the code already in `games/`, reproduced exactly. The open points that the snake pilot raised are listed at the end of `grammar.md`.
+The build plan has ten phases. Phase 1 reads these files (Markdown and Gherkin readers, the document model). Phase 2 checks wrappings against the real exports and writes their scenarios and steps. Later phases run definitions in memory and then write them out, with the bar fixed in advance: the code already in `games/`, reproduced exactly. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

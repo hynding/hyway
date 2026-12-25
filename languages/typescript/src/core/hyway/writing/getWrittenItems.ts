@@ -1,15 +1,14 @@
+import { getOrderedTopics } from "./getOrderedTopics.js";
 import type { HywayGame } from "./HywayGame.js";
-
-/** The kinds a writer writes as code of their own: a transition, a function and a predicate. */
-const WRITTEN_KINDS = "#%?";
+import { itemKinds } from "./itemKinds.js";
 
 /**
- * The game's transitions, functions and predicates, each written by `writeItem` from its
- * phrase, in the order of the game's topics and of the items in each.
+ * The game's items that are code of their own, each written by `writeItem` from its phrase,
+ * in the order the layout gives the game's topics and of the items in each.
  */
 export function getWrittenItems(game: HywayGame, writeItem: (phrase: string) => string): string[] {
-  return game.topics
+  return getOrderedTopics(game)
     .flatMap((topic) => topic.items)
-    .filter((item) => WRITTEN_KINDS.includes(item.kind))
+    .filter((item) => itemKinds.isWritten(item.kind))
     .map((item) => writeItem(item.phrase));
 }

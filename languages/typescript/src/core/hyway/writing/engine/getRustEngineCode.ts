@@ -4,8 +4,10 @@ import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { getGameScope } from "../steps/getGameScope.js";
+import { getGameTypeNames } from "../steps/getGameTypeNames.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { getEnginePlan } from "./getEnginePlan.js";
+import { getEventReaderBlocks } from "./getEventReaderBlocks.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import type { HywayShown } from "./HywayShown.js";
@@ -28,6 +30,8 @@ const TYPED_ARRAYS: Readonly<Record<string, string>> = {
   f32: "Float32Array",
   f64: "Float64Array",
 };
+/** What the events cross in: the one number type that holds every other a game reports. */
+const EVENTS_ARRAY = "Float64Array";
 const RETURNED: Readonly<Record<string, string>> = { bool: "boolean", String: "string" };
 
 /** The game, its engine, how TypeScript names its types and how Rust's bindings show them. */
@@ -69,10 +73,14 @@ const getShownLine = ({ getTypeName }: Writing, shown: HywayShown): string => {
 const getTaken = (done: HywayDone): string[] =>
   done.inputs.filter((input) => input.kind === "choice").map(({ name }) => toCamelCase(name));
 
-const getDoneLines = (done: HywayDone): string[] => {
+const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   const taken = getTaken(done).join(", ");
   const call = `game.${toSnakeCase(done.name)}(${taken})`;
   const start = `${toCamelCase(done.name)}: (${taken}) =>`;
+  if (done.isReporting) {
+    const events = writing.getTypeName(writing.plan.reported?.phrase ?? "");
+    return [`${start} ${getReaderName(events)}(${call}),`];
+  }
   return done.isAnswering ? [`${start} ${call},`] : [`${start} {`, `${call};`, "},"];
 };
 
@@ -106,23 +114,20 @@ const getShapeLines = (writing: Writing): string[] => {
     ),
     ...writing.plan.does.map((done) => {
       const taken = getTaken(done).map((name) => `${name}: string`);
-      const given = done.isAnswering ? "boolean" : "void";
+      const answer = done.isAnswering ? "boolean" : "void";
+      const given = done.isReporting ? EVENTS_ARRAY : answer;
       return `${toSnakeCase(done.name)}(${taken.join(", ")}): ${given};`;
     }),
     "}",
   ];
 };
 
-const getImportLines = ({ plan, getTypeName }: Writing, code: string): string[] => {
-  const types = plan.shows.flatMap((shown) =>
-    shown.kind === "plain" ? [] : [getTypeName(shown.shape === "" ? shown.type : shown.shape)],
-  );
+const getImportLines = ({ game, getTypeName }: Writing, code: string): string[] => {
+  const types = getGameTypeNames(game, code, getTypeName);
   const library = LIBRARY_NAMES.filter((name) => code.includes(`${name}(`));
   return [
     ...(library.length === 0 ? [] : [`import { ${library.join(", ")} } from "${LIBRARY}";`]),
-    ...(types.length === 0
-      ? []
-      : [`import type { ${[...new Set(types)].sort().join(", ")} } from "${GAME_MODULE}";`]),
+    ...(types.length === 0 ? [] : [`import type { ${types.join(", ")} } from "${GAME_MODULE}";`]),
     `import type { Engine, Snapshot } from "${ENGINE_MODULE}";`,
   ];
 };
@@ -147,13 +152,17 @@ export function getRustEngineCode(game: HywayGame, bound: HywayGame): string {
     "snapshot: (): Snapshot => ({",
     ...writing.plan.shows.map((shown) => getShownLine(writing, shown)),
     "}),",
-    ...writing.plan.does.flatMap(getDoneLines),
+    ...writing.plan.does.flatMap((done) => getDoneLines(writing, done)),
     "};",
     "}",
   ];
-  const code = [...getReaderBlocks(writing), getShapeLines(writing), engine].map((lines) =>
-    lines.join("\n"),
-  );
+  const { reported } = writing.plan;
+  const code = [
+    ...getReaderBlocks(writing),
+    ...(reported === null ? [] : getEventReaderBlocks(game, reported, writing.getTypeName)),
+    getShapeLines(writing),
+    engine,
+  ].map((lines) => lines.join("\n"));
   const imports = getImportLines(writing, code.join("\n"));
   return [imports.join("\n"), ...code].join("\n\n").concat("\n");
 }
