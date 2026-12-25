@@ -7,6 +7,7 @@ import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
+import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
 
@@ -84,7 +85,10 @@ export class TypeScriptParsing {
     const type = this.expressions.getTypeName(item.phrase);
     const words = `${toConstantName(item.phrase)}_WORDS`;
     const reader = typeScriptParsingNames.getReaderName(item.phrase);
-    const read = item.fields.map((word) => `${toKey(word.name)}: "${toCamelCase(word.name)}"`);
+    const table = typeScriptParsingNames.getTableReaderName(item.phrase);
+    const read = item.fields.map(
+      (word) => `${toKey(getWrittenWord(word))}: "${toCamelCase(word.name)}"`,
+    );
     return [
       {
         name: reader,
@@ -100,6 +104,15 @@ export class TypeScriptParsing {
         ],
       },
       this.getNamed(item, type, ""),
+      {
+        name: table,
+        getLines: () => [
+          `/** Reads the step's table, row by row, as a scenario writes each ${item.phrase}. */`,
+          `export function ${table}(table: DataTable): ${type}[][] {`,
+          `return table.raw().map((row) => row.map(${reader}));`,
+          "}",
+        ],
+      },
     ];
   }
 
@@ -108,7 +121,7 @@ export class TypeScriptParsing {
     const names = `${toConstantName(item.phrase)}_NAMES`;
     const value = toCamelCase(item.phrase);
     const keys = member === "" ? type : `${type}["type"]`;
-    const pairs = item.fields.map((word) => `${toCamelCase(word.name)}: "${word.name}"`);
+    const pairs = item.fields.map((word) => `${toCamelCase(word.name)}: "${getWrittenWord(word)}"`);
     const writer = typeScriptParsingNames.getWriterName({ base: item.phrase, kind: "choice" });
     return {
       name: writer,

@@ -9,6 +9,8 @@ import { getStepPlan } from "./getStepPlan.js";
 import { getWrittenForm } from "./getWrittenForm.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayWrittenStep } from "./HywayWrittenStep.js";
+import { isMentioned } from "./isMentioned.js";
+import { isTableLine } from "./isTableLine.js";
 import { rustParsingNames } from "./rustParsingNames.js";
 import { RustStepLines } from "./RustStepLines.js";
 
@@ -21,6 +23,8 @@ const EVENTS = "events";
 const GAME = "game";
 /** A name no line starts with: nothing but a `let` puts a value of its own in the world. */
 const NEVER = "\n";
+/** How the line starts that puts a new game in the world, which the lines after it borrow. */
+const NEW_GAME = "world.state = ";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 const isWhole = (type: string): boolean => typeNames.isNumber(type) && type !== typeNames.number;
@@ -54,14 +58,12 @@ const getWorldNames = (game: HywayGame): WorldNames => [
 const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const plan = getStepPlan(game, step);
   const writer = new RustStepLines(game, plan);
-  const hasTable = step.lines.some((line) => line.kind === "fill");
-  const parameters = [
-    `world: &mut ${toPascalCase(game.file.title)}World`,
+  const taken = [
     ...plan.placeholders.map((placeholder) => {
       const name = toSnakeCase(placeholder.name);
       return `${name}${placeholder.use === "read" ? "_text" : ""}: ${writer.getParameterType(placeholder)}`;
     }),
-    ...(hasTable ? ["step: &Step"] : []),
+    ...(step.lines.some(isTableLine) ? ["step: &Step"] : []),
   ];
   const reads = plan.placeholders
     .filter(({ use }) => use === "read")
@@ -73,11 +75,15 @@ const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const borrow = writer.isChanging ? "as_mut" : "as_ref";
   const borrowed = {
     name: GAME,
-    start: NEVER,
+    start: NEW_GAME,
     line: `let ${GAME} = world.state.${borrow}().expect("no game: add a step that creates a new game");`,
   };
   const expression = getExpression(step.sentence, plan.placeholders);
   const word = step.word.toLowerCase();
+  const body = [...reads, ...getStepBody(lines, [...getWorldNames(game), borrowed])];
+  // A step that only makes something and looks at it takes the world, as every step does, unnamed.
+  const world = isMentioned(body.join("\n"), "world") ? "world" : "_";
+  const parameters = [`${world}: &mut ${toPascalCase(game.file.title)}World`, ...taken];
   return {
     header: [
       plan.placeholders.length === 0
@@ -85,7 +91,7 @@ const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
         : `#[${word}(expr = "${expression}")]`,
       `fn ${getFunctionName(step.sentence)}(${parameters.join(", ")}) {`,
     ],
-    body: [...reads, ...getStepBody(lines, [...getWorldNames(game), borrowed])],
+    body,
   };
 };
 

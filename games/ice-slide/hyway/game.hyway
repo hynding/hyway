@@ -36,10 +36,12 @@ How a level is generated.
 
 What one cell of the board shows.
 
-    ice: Nothing but ice.
-    rock: A rock, which stops the piece on the cell before it.
-    gem: A gem not collected yet.
-    piece: The piece.
+    ice: { about: Nothing but ice., written: "." }
+    rock:
+        about: A rock, which stops the piece on the cell before it.
+        written: "#"
+    gem: { about: A gem not collected yet., written: "*" }
+    piece: { about: The piece., written: "@" }
 
 ## status (|)
 
@@ -122,3 +124,63 @@ What a renderer reads from a game and does to it, the same over each language's 
         restart
         new level: new game
         hint
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given the board
+        where _board_ is list of list of *cell* from the table
+        do from grid with board
+    When I start a new game with seed _seed_
+        do new game with options, seeded random of seed
+    When I start two new games with seed _seed_
+        do new game with options, seeded random of seed
+        let _earlier board_ be grid
+        do new game with options, seeded random of seed
+    When I slide _direction_
+        do slide with direction
+    When I restart the level
+        do restart
+    When I follow the solution
+        expect solution is not nothing
+        each _step_ in solution
+            do slide with step
+    Then a new game should fail with _message_
+        expect new game with options, seeded random of 0 refuses with message
+    Then this board should fail with _message_
+        where _board_ is list of list of *cell* from the table
+        expect from grid with board refuses with message
+    Then the board should be
+        where _board_ is list of list of *cell* from the table
+        expect grid is board
+    Then both boards should be the same
+        expect grid is earlier board
+    Then the board should be _columns_ by _rows_
+        expect width of level is columns
+        expect height of level is rows
+    Then the board should have _count_ rocks
+        expect length of rocks of level is count
+    Then the piece should be at _x_,_y_
+        expect piece is a grid point with x, y
+    Then the gems left should be _count_
+        expect length of gems is count
+    Then nothing should have moved
+        expect events is empty
+    Then the moves should be _expected_
+        expect moves is expected
+    Then the moves should equal the par
+        expect par is moves
+    Then the events should be _expected_
+        expect events is expected
+    Then the status should be _expected_
+        expect status is expected
+    Then the par should be _expected_
+        expect par is expected
+    Then the solution should be _directions_
+        expect solution is directions
+    Then the hint should be _expected_
+        expect hint is expected
+    Then the level should have no solution
+        expect solution is nothing
+        expect par is nothing

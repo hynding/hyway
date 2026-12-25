@@ -81,10 +81,13 @@ const findMadeValue: Find = (text) => {
   return { kind: "call", phrase, inputs: [getParsedExpression(made)], rules: [] };
 };
 
-/** Reads `value with pairs`, a value with some of its fields changed; null when `text` is not one. */
+/**
+ * Reads `value with pairs`, a value with some of its fields changed; null when `text` is not
+ * one, or compares something with one (`piece is a grid point with x, y`).
+ */
 const findChangedValue: Find = (text) => {
   const [value = "", pairs = ""] = getCaptures(WITH, text) ?? [];
-  if (value === "") return null;
+  if (value === "" || getComparisonSides(value) !== null) return null;
   return {
     kind: "with",
     value: getParsedExpression(value),

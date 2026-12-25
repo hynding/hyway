@@ -9,6 +9,7 @@ import { getStepPlan } from "./getStepPlan.js";
 import { getWrittenForm } from "./getWrittenForm.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayWrittenStep } from "./HywayWrittenStep.js";
+import { isTableLine } from "./isTableLine.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
 import { TypeScriptStepLines } from "./TypeScriptStepLines.js";
 
@@ -32,8 +33,6 @@ const getParameter = ({ name, type, use }: HywayPlaceholder): string => {
   return `${toCamelCase(name)}: ${typeNames.isNumber(type) ? "number" : "string"}`;
 };
 
-const hasTable = (step: HywayStep): boolean => step.lines.some((line) => line.kind === "fill");
-
 /** The names of the world a step may read as variables: what the steps keep, and the events. */
 const getWorldNames = (game: HywayGame): Parameters<typeof getStepBody>[1] => [
   ...getKeptNames(game).map(({ name }) => {
@@ -53,7 +52,7 @@ const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const parameters = [
     `this: ${world}`,
     ...plan.placeholders.map(getParameter),
-    ...(hasTable(step) ? ["table: DataTable"] : []),
+    ...(step.lines.some(isTableLine) ? ["table: DataTable"] : []),
   ];
   const reads = plan.placeholders
     .filter(({ use }) => use === "read")

@@ -69,7 +69,9 @@ const getPlaceholder = (scope: HywayScope, step: HywayStep, name: string): Hyway
     `the type of "${name}" in the step "${step.sentence}"`,
   );
   const type = getSourceType(scope, source);
-  if (isPlain(type)) return { name, type, source, use: "plain" };
+  // A number compared with one that may be nothing is still a number.
+  const present = typeNames.getPresent(type);
+  if (isPlain(present)) return { name, type: present, source, use: "plain" };
   // A `where ... written` line gives the type; whether the text is read is up to the other lines.
   const used = findPlaceholderSource(step.lines.filter(isUse), name);
   return { name, type, source, use: used?.kind === "like" ? "compared" : "read" };
@@ -83,6 +85,8 @@ export function getStepPlan(game: HywayGame, step: HywayStep): HywayStepPlan {
   const { state, options, items, names } = game;
   const events = game.file.items.find((item) => item.kind === EVENTS_KIND);
   const locals = new Map(getKeptNames(game).map(({ name, type }) => [name, type]));
+  // The world holds the options, whether or not the state does.
+  locals.set(options.phrase, options.phrase);
   if (events !== undefined) locals.set(EVENTS, typeNames.toList(events.phrase));
   const scope = { item: getStepItem(step.sentence), state, options, items, names, locals };
   const placeholders = [...step.sentence.matchAll(PLACEHOLDER)].map(([, name = ""]) =>

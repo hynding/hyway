@@ -14,6 +14,8 @@ const INDENT = /^ */;
 const EACH = /^each _([^_]+)_ in (.+)$/;
 const PRESENT = /^expect (.+) is not nothing$/;
 const EXPECT = /^expect (not )?(.+)$/;
+const REFUSED = /^expect (.+) refuses with (.+)$/;
+const TABLE = /^where _([^_]+)_ is (.+) from the table$/;
 const FILL = /^fill (.+) from the table$/;
 const WRITTEN = /^where _([^_]+)_ is (.+) written "(.+)"$/;
 const TYPE_MARK = /\*/g;
@@ -35,9 +37,21 @@ const findExpect: Find = (text) => {
   return { kind: "expect", isNegated: not !== "", condition: getParsedExpression(condition) };
 };
 
-const findSetup: Find = (text) => {
+const findRefused: Find = (text) => {
+  const [creation = "", message = ""] = getCaptures(REFUSED, text) ?? [];
+  if (creation === "") return null;
+  const sentence = getParsedSentence(`do ${creation}`);
+  return sentence.kind === "do" ? { kind: "refused", sentence, message } : null;
+};
+
+const findTable: Find = (text) => {
   const [phrase = ""] = getCaptures(FILL, text) ?? [];
   if (phrase !== "") return { kind: "fill", phrase };
+  const [name = "", type = ""] = getCaptures(TABLE, text) ?? [];
+  return name === "" ? null : { kind: "table", name, type: type.replace(TYPE_MARK, "") };
+};
+
+const findSetup: Find = (text) => {
   const [name = "", type = "", pattern = ""] = getCaptures(WRITTEN, text) ?? [];
   if (name !== "") return { kind: "written", name, type: type.replace(TYPE_MARK, ""), pattern };
   return text === NATIVE ? { kind: "native" } : null;
@@ -48,7 +62,14 @@ const findSentence: Find = (text) => {
   return sentence.kind === "unknown" ? null : { kind: "sentence", sentence };
 };
 
-const FORMS: readonly Find[] = [findEach, findExpect, findSetup, findSentence];
+const FORMS: readonly Find[] = [
+  findEach,
+  findRefused,
+  findExpect,
+  findTable,
+  findSetup,
+  findSentence,
+];
 
 /** The lines of one depth, each with the deeper lines beneath it. */
 function getLines(lines: readonly string[]): HywayStepLine[] {

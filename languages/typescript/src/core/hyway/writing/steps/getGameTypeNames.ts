@@ -2,8 +2,8 @@ import { getUsedImports } from "../getUsedImports.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isMentioned } from "./isMentioned.js";
 
-/** The kinds of the types a game file defines: a choice, the options, the state and the events. */
-const TYPE_KINDS = "|*$!";
+/** The kinds of the types a game file defines: a choice, the options, the state, the events and a shape. */
+const TYPE_KINDS = "|*$!@";
 
 /**
  * The types of the game's own module that written `code` names, in the order of their

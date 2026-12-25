@@ -7,12 +7,28 @@ import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
+import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
 import { rustParsingNames } from "./rustParsingNames.js";
 
 const CHOICE = "|";
 const EVENTS = "!";
 const LANGUAGE = "rust";
+
+/** A refusal is a panic, whose message is a text of its own when it holds a value. */
+const REFUSAL_LINES = [
+  "/// Gives the message that making something is refused with.",
+  `pub fn ${rustParsingNames.refusal}<Made>(make: impl FnOnce() -> Made) -> String {`,
+  "let Err(refusal) = catch_unwind(AssertUnwindSafe(make)) else {",
+  'panic!("nothing was refused");',
+  "};",
+  "refusal",
+  ".downcast_ref::<String>()",
+  ".cloned()",
+  ".or_else(|| refusal.downcast_ref::<&str>().map(ToString::to_string))",
+  '.expect("a refusal has a message")',
+  "}",
+];
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 const getVariant = (word: HywayField): string => word.keys[LANGUAGE] ?? toPascalCase(word.name);
@@ -47,6 +63,7 @@ export class RustParsing {
       ...[...getWrittenPatterns(this.game)].flatMap(([type, pattern]) =>
         this.getPatterned(type, pattern),
       ),
+      { name: rustParsingNames.refusal, getLines: () => REFUSAL_LINES },
     ];
   }
 
@@ -83,6 +100,7 @@ export class RustParsing {
   private getChoice(item: HywayItem): HywayParsingEntry[] {
     const type = this.expressions.getTypeName(item.phrase);
     const reader = rustParsingNames.getReaderName(item.phrase);
+    const table = rustParsingNames.getTableReaderName(item.phrase);
     return [
       {
         name: reader,
@@ -90,13 +108,25 @@ export class RustParsing {
           `/// Reads ${getWithArticle(item.phrase)} as a scenario writes it.`,
           `pub fn ${reader}(text: &str) -> ${type} {`,
           "match text {",
-          ...item.fields.map((word) => `"${word.name}" => ${type}::${getVariant(word)},`),
+          ...item.fields.map(
+            (word) => `"${getWrittenWord(word)}" => ${type}::${getVariant(word)},`,
+          ),
           `other => panic!("unknown ${item.phrase} {other:?}"),`,
           "}",
           "}",
         ],
       },
       this.getNamed(item, (word) => getVariant(word)),
+      {
+        name: table,
+        getLines: () => [
+          `/// Reads the step's table, row by row, as a scenario writes each ${item.phrase}.`,
+          `pub fn ${table}(step: &Step) -> Vec<Vec<${type}>> {`,
+          'let table = step.table.as_ref().expect("the step has a table");',
+          `table.rows.iter().map(|row| row.iter().map(|text| ${reader}(text)).collect()).collect()`,
+          "}",
+        ],
+      },
     ];
   }
 
@@ -111,7 +141,7 @@ export class RustParsing {
         `/// Writes ${getWithArticle(item.phrase)} as a scenario writes it.`,
         `pub fn ${writer}(${value}: ${type}) -> &'static str {`,
         `match ${value} {`,
-        ...item.fields.map((word) => `${type}::${getPattern(word)} => "${word.name}",`),
+        ...item.fields.map((word) => `${type}::${getPattern(word)} => "${getWrittenWord(word)}",`),
         "}",
         "}",
       ],

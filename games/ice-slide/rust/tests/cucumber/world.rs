@@ -1,25 +1,11 @@
 use cucumber::World;
-use game_ice_slide::{Event, GameState, Options};
+use game_ice_slide::{Cell, Event, GameState, Options};
 
-/// Scenario state for the ice slide steps: the game under test and the events of the last slide.
+/// Scenario state for the Ice slide steps: what one step leaves for the next.
 #[derive(Debug, Default, World)]
 pub struct IceSlideWorld {
     pub options: Options,
     pub state: Option<GameState>,
     pub events: Vec<Event>,
-    pub compared_states: Vec<GameState>,
-}
-
-impl IceSlideWorld {
-    pub fn game(&self) -> &GameState {
-        self.state
-            .as_ref()
-            .expect("no game: add a step that creates the board or a new game")
-    }
-
-    pub fn game_mut(&mut self) -> &mut GameState {
-        self.state
-            .as_mut()
-            .expect("no game: add a step that creates the board or a new game")
-    }
+    pub earlier_board: Option<Vec<Vec<Cell>>>,
 }

@@ -15,6 +15,10 @@ const getSplitter = (separator: string): string =>
 /** How Rust's parsing module names its functions, and how step code calls them. */
 export const rustParsingNames = {
   options: "parse_options",
+  /** The function that gives the message a creation is refused with. */
+  refusal: "refusal_message",
+  /** The function that reads a table of a choice's words. */
+  getTableReaderName: (choice: string): string => `parse_${toSnakeCase(choice)}_table`,
   getSplitter,
   /** The function that reads one value of the type `base` from its text. */
   getReaderName: (base: string): string => `parse_${toSnakeCase(base)}`,
@@ -30,7 +34,10 @@ export const rustParsingNames = {
   getWritten: (form: HywayWrittenForm, code: string): string => {
     const writer = getWriterName(form);
     if (form.isList) {
-      return `${code}.iter().copied().map(${writer}).collect::<Vec<_>>().join("${form.separator}")`;
+      const joined = `.iter().copied().map(${writer}).collect::<Vec<_>>().join("${form.separator}")`;
+      return form.isOptional
+        ? `${code}.map_or(${NOTHING}.to_string(), |found| found${joined})`
+        : `${code}${joined}`;
     }
     return form.isOptional ? `${code}.map_or(${NOTHING}, ${writer})` : `${writer}(${code})`;
   },

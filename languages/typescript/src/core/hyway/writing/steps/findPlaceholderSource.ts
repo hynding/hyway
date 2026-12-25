@@ -6,6 +6,9 @@ import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
 type Source = HywayPlaceholderSource | null;
 type Line<Kind extends HywayStepLine["kind"]> = Extract<HywayStepLine, { kind: Kind }>;
 
+/** The type of a message: the text a scenario writes. */
+const TEXT = "text";
+
 const isNamed = (expression: HywayExpression, name: string): boolean =>
   expression.kind === "name" && expression.name === name;
 
@@ -13,7 +16,8 @@ const isNamed = (expression: HywayExpression, name: string): boolean =>
 const findInValue = (value: HywayExpression, name: string): Source => {
   if (value.kind === "call") {
     const index = value.inputs.findIndex((input) => isNamed(input, name));
-    return index < 0 ? null : { kind: "input", phrase: value.phrase, index };
+    if (index >= 0) return { kind: "input", phrase: value.phrase, index };
+    return value.inputs.reduce<Source>((found, input) => found ?? findInValue(input, name), null);
   }
   if (value.kind !== "make") return null;
   const pair = value.pairs.find((candidate) => isNamed(candidate.value, name));
@@ -46,6 +50,7 @@ const findInExpect = (line: Line<"expect">, name: string): Source => {
   if (condition.kind === "is" && isNamed(condition.right, name)) {
     return { kind: "like", expression: condition.left, isItem: false };
   }
+  if (condition.kind === "is") return findInValue(condition.right, name);
   if (condition.kind === "has" && isNamed(condition.item, name)) {
     return { kind: "like", expression: condition.list, isItem: true };
   }
@@ -58,6 +63,11 @@ const findInLine = (line: HywayStepLine, name: string): Source => {
   }
   if (line.kind === "each") return findInEach(line, name);
   if (line.kind === "expect") return findInExpect(line, name);
+  if (line.kind === "refused") {
+    return line.message === name
+      ? { kind: "written", type: TEXT }
+      : findInSentence(line.sentence, name);
+  }
   return line.kind === "sentence" ? findInSentence(line.sentence, name) : null;
 };
 

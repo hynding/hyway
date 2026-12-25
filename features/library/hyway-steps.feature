@@ -3,22 +3,30 @@ Feature: The hyway language's steps
 
     Rule: A game's hyway files write the test files its game already has
 
-        Scenario Outline: snake's <language> <part> is written from its hyway files, whatever its layout
-            Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"
+        Scenario Outline: <game>'s <language> <part> is written from its hyway files, whatever its layout
+            Given the hyway game "games/<game>/hyway/game.hyway" with every topic under "games/<game>/hyway"
             And the hyway wrappings under "languages/hyway"
             When I write the game's <part> in <language>
-            Then the file "<file>" should be the written text, whatever its layout
+            Then the file "games/<game>/<file>" should be the written text, whatever its layout
 
             Examples:
-                | part    | language   | file                                           |
-                | steps   | typescript | games/snake/typescript/tests/game-steps.ts     |
-                | parsing | typescript | games/snake/typescript/tests/parsing.ts        |
-                | world   | typescript | games/snake/typescript/tests/world.ts          |
-                | steps   | rust       | games/snake/rust/tests/cucumber/steps/game.rs  |
-                | parsing | rust       | games/snake/rust/tests/cucumber/parsing.rs     |
-                | world   | rust       | games/snake/rust/tests/cucumber/world.rs       |
-                | runner  | typescript | games/snake/typescript/cucumber.yaml           |
-                | runner  | rust       | games/snake/rust/tests/cucumber/main.rs        |
+                | game      | part    | language   | file                             |
+                | snake     | steps   | typescript | typescript/tests/game-steps.ts   |
+                | snake     | parsing | typescript | typescript/tests/parsing.ts      |
+                | snake     | world   | typescript | typescript/tests/world.ts        |
+                | snake     | steps   | rust       | rust/tests/cucumber/steps/game.rs |
+                | snake     | parsing | rust       | rust/tests/cucumber/parsing.rs   |
+                | snake     | world   | rust       | rust/tests/cucumber/world.rs     |
+                | snake     | runner  | typescript | typescript/cucumber.yaml         |
+                | snake     | runner  | rust       | rust/tests/cucumber/main.rs      |
+                | ice-slide | steps   | typescript | typescript/tests/game-steps.ts   |
+                | ice-slide | parsing | typescript | typescript/tests/parsing.ts      |
+                | ice-slide | world   | typescript | typescript/tests/world.ts        |
+                | ice-slide | steps   | rust       | rust/tests/cucumber/steps/game.rs |
+                | ice-slide | parsing | rust       | rust/tests/cucumber/parsing.rs   |
+                | ice-slide | world   | rust       | rust/tests/cucumber/world.rs     |
+                | ice-slide | runner  | typescript | typescript/cucumber.yaml         |
+                | ice-slide | runner  | rust       | rust/tests/cucumber/main.rs      |
 
         Scenario Outline: a runner in <language> reads the features folder named after the game's title
             Given the hyway game:
@@ -674,6 +682,33 @@ Feature: The hyway language's steps
                 | parsing | rust       | an option that is a text          | text   | glows           | fill options from the table             | hyway cannot read the option "label" from a table yet                      |
                 | parsing | typescript | a pattern of one field            | count  | is at _spot_    | where _spot_ is *spot* written "x"      | hyway cannot read values written "x" yet                                   |
                 | parsing | rust       | a pattern of one field            | count  | is at _spot_    | where _spot_ is *spot* written "x"      | hyway cannot read values written "x" yet                                   |
+
+        Scenario Outline: A table that is not rows of a choice's words in <language>
+            Given the hyway game:
+                """
+                # Sign
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+
+                ## sign state ($)
+
+                    options
+                    count: count
+
+                ## Steps
+
+                    Given the sign shows:
+                        where _row_ is list of *count* from the table
+                        set count to length of row
+                """
+            Then writing the game's steps in <language> should fail with 'hyway cannot read a table as "list of count" yet, only as a list of lists of a choice'
+
+            Examples:
+                | language   |
+                | typescript |
+                | rust       |
 
     Rule: A game that reports nothing, keeps nothing and reads nothing
 
