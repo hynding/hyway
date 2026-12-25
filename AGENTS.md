@@ -163,6 +163,7 @@ Coverage is measured on every test run and fails the run below its threshold.
 - Logic is pure and UI-agnostic: seedable RNG, no DOM or timers, returns events for animation.
 - Keep the TypeScript and Rust versions of a game equivalent: same options, defaults, events and seeded results.
 - UI assets go in `ui/svg/` only. Renderers depend on an `Engine` interface; the TS and Rust engines are adapters. Rust is exposed through `src/wasm.rs` with a flat, JS-friendly API.
+- A game with a clock pauses when its player looks away: its `ui/app.ts` calls `bindPageLeave` (`hyway/web/input/bindPageLeave`), which hears the site switching to a code tab and the browser tab being hidden. It stays paused until the player resumes it.
 
 ### Adding a game
 
@@ -171,7 +172,7 @@ Coverage is measured on every test run and fails the run below its threshold.
 3. `ui/<renderer>/index.html` for each renderer, plus `typescript.ts` and `rust.ts`.
 4. A `build:ui:<game>` script in `games/package.json`, and a matching line in `.github/workflows/pages.yml` (games are listed there by name).
 5. A display name in `GAME_NAMES` in `site/scripts/lib/games.mjs` if it is not the folder name.
-6. Scenarios in `features/games/<game>/` tagged `@typescript @rust`, a `cucumber.yaml` and `tests/` in `typescript/` (copy another game's `package.json` scripts), and `tests/cucumber/` plus the `[[test]] name = "cucumber"` entry in `rust/Cargo.toml`. The site picks up any `games/*/typescript/cucumber.yaml`.
+6. Scenarios in `features/games/<game>/` tagged `@typescript @rust`, a `cucumber.yaml` and `tests/` in `typescript/` (copy another game's `package.json` scripts), and `tests/cucumber/` plus the `[[test]] name = "cucumber"` entry in `rust/Cargo.toml`. The site picks up any `games/*/typescript/cucumber.yaml`, and shows the game's code in tabs beside it (see `site/README.md`).
 
 ## The hyway language
 
@@ -185,6 +186,7 @@ hyway is also a language: `.hyway` files are Markdown whose indented blocks mix 
 - **No code fences and no headings below level 2.** What the toolchain reads is indented four spaces. A block is hyway unless it starts with `Scenario` (Gherkin) or a language's name in bold (`**rust**`, that language's code). `_name_` introduces a name and `*type*` marks a type. Nothing is said twice: no label where the heading says it (`## options (*)`, `## Steps`), `Where _direction_` when a name is its type's own, bare choice words (`status is won`), `width` for `width of options` when only one thing in scope has it, `And` only between `Where` lines, and no front matter (the folder says what a file is, a wrapping's title carries its kind as in `# ramped number (%)`, and `hyway.yaml` at the root holds the format's version).
 - **What starts a game is a creation** (`## new game (+)`), `## Layout` lists the order its topics are written in (`topics: movement, steering, ...`), and `## Engine` hands events to the renderer only where it says `reports: events` (snake does not, since its renderers animate nothing).
 - **Written-out code is meant to be as fast as careful hand-written code.** `docs/hyway/optimization.md` lists where it is not yet, what was done and when each cost goes, and `tools/benchmark` (run by hand, not in CI) measures it. Solve it in the writer, not by bending a `.hyway` file, and add a cost you find in the same pull request.
+- **The site shows a game's hyway files beside what they write**: a tab each for hyway, TypeScript, Rust and scenarios on the game's page. Its highlighter reads `site/scripts/lib/hyway-grammar.mjs`, so a new word or mark in the language goes there too.
 - **Names are canonical phrases**, written as plain lowercase words with spaces (`tick interval ms`). `languages/hyway/maps/<language>.yaml` says how each language spells them in written-out code.
 - **Written-out files will not be committed.** Once the toolchain exists they are built, like `dist/`. Until a game has migrated, its TypeScript, Rust, features and steps are edited by hand as today.
 - **Documentation moves with the change.** A pull request that changes the language, a wrapping or a convention is ready for review only when `docs/hyway/`, this file, the READMEs and the skills in `skills/` describe it.

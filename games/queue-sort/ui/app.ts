@@ -1,4 +1,5 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
+import { bindPageLeave } from "hyway/web/input/bindPageLeave";
 import type { BoardRenderer, Engine, GameEvent, Pour, Settings, Snapshot } from "./engine.ts";
 
 /** Time between pours when the solution plays itself. */
@@ -123,5 +124,9 @@ export function startGame(engine: Engine, renderer: BoardRenderer): void {
     show(session, engine.selectQueue(queue));
   });
   bindControls(session, autoplay);
+  // Solve carries on from wherever the queues are, so stopping loses nothing.
+  bindPageLeave(window, () => {
+    autoplay.stop();
+  });
   draw(session);
 }
