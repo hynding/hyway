@@ -17,6 +17,8 @@ const PREDICATE = "?";
 const LANGUAGE = "rust";
 /** The phrases that take one item of a list. */
 const ITEM_PHRASES: ReadonlySet<string> = new Set(["first", "last"]);
+/** The phrase that counts a list's items. */
+const LENGTH = "length";
 
 const getWholeParts = (type: string): { sign: string; bits: number } => {
   const [, sign = "", bits = ""] = WHOLE.exec(type) ?? [];
@@ -83,6 +85,7 @@ export class RustNumbers {
       return getEither(this.getNatural(list.to), this.getNatural(list.from));
     }
     if (list.kind === "each") return this.getEachType(list);
+    if (list.kind === "those") return this.getItemType(list.list);
     if (list.kind === "name" && this.localItems.has(list.name)) {
       return this.localItems.get(list.name) ?? "";
     }
@@ -141,12 +144,16 @@ export class RustNumbers {
         getEither(this.getNatural(expression.chosen), this.getNatural(expression.otherwise)),
       number: none,
       is: none,
+      compare: none,
+      not: none,
       or: none,
+      and: none,
       has: none,
       without: none,
       followed: none,
       range: none,
       each: none,
+      those: none,
       make: none,
       none,
     };
@@ -179,6 +186,7 @@ export class RustNumbers {
     const item = this.scope.items.get(phrase);
     if (owner === undefined || inputs.length > 1) return this.getProvided(item);
     if (ITEM_PHRASES.has(phrase)) return this.getItemType(owner);
+    if (phrase === LENGTH) return this.getKept(typeNames.count, undefined);
     const type = this.scope.items.get(typeNames.getPresent(getTypeOf(this.scope, owner)));
     const isField = type?.fields.some((field) => field.name === phrase) === true;
     return isField ? this.getMember(type, phrase) : this.getProvided(item);

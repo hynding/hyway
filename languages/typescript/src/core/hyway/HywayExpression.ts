@@ -22,21 +22,31 @@ interface Rule {
 }
 
 /**
- * A value in a hyway sentence: a name or word, a number, a comparison (`status is ready`),
- * several conditions joined by `or`, a call of another phrase or a field of a value
+ * A value in a hyway sentence: a name or word, a number, a comparison (`status is ready`,
+ * `width < 4`), the opposite of a condition (`not wrap`, `status is not ready`), several
+ * conditions joined by `or` or by `and`, a call of another phrase or a field of a value
  * (`direction queueable of queue, turn`, `x of part`), with the rules under it, one of two values
  * (`snake when eating, otherwise body`), a search (`body has next`), a list short of one end
  * (`snake without its last`), a list with an item put first (`next followed by body`), a sum
  * or product (`width * height`), a negation (`-speedup ms`), the lesser or greater of two
  * numbers (`smaller of a and b`), a run of whole numbers (`0 up to length`), a list made from
- * another (`each _part_ in snake as x of part`), a new value of a type
+ * another (`each _part_ in snake as x of part`), the items of a list a condition holds for
+ * (`those _part_ in snake where x of part is 0`), a new value of a type
  * (`a grid point with x -> 1, y -> 2`) and an empty list (`no directions`).
  */
 export type HywayExpression =
   | { readonly kind: "name"; readonly name: string }
   | { readonly kind: "number"; readonly text: string }
   | { readonly kind: "is"; readonly left: HywayExpression; readonly right: HywayExpression }
+  | {
+      readonly kind: "compare";
+      readonly operator: "<" | "<=" | ">" | ">=";
+      readonly left: HywayExpression;
+      readonly right: HywayExpression;
+    }
+  | { readonly kind: "not"; readonly value: HywayExpression }
   | { readonly kind: "or"; readonly terms: readonly HywayExpression[] }
+  | { readonly kind: "and"; readonly terms: readonly HywayExpression[] }
   | {
       readonly kind: "call";
       readonly phrase: string;
@@ -71,6 +81,12 @@ export type HywayExpression =
       readonly name: string;
       readonly list: HywayExpression;
       readonly value: HywayExpression;
+    }
+  | {
+      readonly kind: "those";
+      readonly name: string;
+      readonly list: HywayExpression;
+      readonly condition: HywayExpression;
     }
   | { readonly kind: "make"; readonly type: string; readonly pairs: readonly Pair[] }
   | { readonly kind: "none"; readonly plural: string };

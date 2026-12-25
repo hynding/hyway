@@ -206,11 +206,11 @@ export class TypeScriptWriter {
     const [statement = ""] = statements;
     const line = `${indent}if (${condition}) ${statement}`;
     if (statements.length === 1 && line.length <= MAX_LINE_LENGTH) return [line];
-    const opening = `${indent}if (${condition}) {`;
-    if (opening.length > MAX_LINE_LENGTH) {
-      throw new RangeError(`hyway cannot lay out this line yet: "${opening.trim()}"`);
-    }
-    return [opening, ...statements.map((inner) => `${indent}${INDENT}${inner}`), `${indent}}`];
+    return [
+      `${indent}if (${condition}) {`,
+      ...statements.map((inner) => `${indent}${INDENT}${inner}`),
+      `${indent}}`,
+    ];
   }
 
   private getWhenLines(sentence: Sentence<"when">, depth: number): string[] {

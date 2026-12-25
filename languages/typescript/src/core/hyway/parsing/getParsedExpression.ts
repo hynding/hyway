@@ -1,11 +1,14 @@
 import type { HywayExpression } from "../HywayExpression.js";
+import { getAndTerms } from "./getAndTerms.js";
 import { getCaptures } from "./getCaptures.js";
+import { getComparisonSides } from "./getComparisonSides.js";
 
 type Find = (text: string) => HywayExpression | null;
 type MathOperator = Extract<HywayExpression, { kind: "math" }>["operator"];
 
 const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
+const THOSE = /^those _([^_]+)_ in (.+?) where (.+)$/;
 const MAKE = /^an? (.+?) with (.+)$/;
 const PAIR = /^(.+?) -> (.+)$/;
 const WITHOUT = /^(.+) without its (first|last)$/;
@@ -14,8 +17,7 @@ const NUMBER = /^-?\d+(\.\d+)?$/;
 const NEGATION = /^-(\S.*)$/;
 const NONE = /^no (.+)$/;
 const OR = " or ";
-const IS = " is ";
-const HAS = " has ";
+const NOT = "not ";
 const FOLLOWED_BY = " followed by ";
 const UP_TO = " up to ";
 const OF = " of ";
@@ -48,6 +50,18 @@ const findChoice: Find = (text) => {
   };
 };
 
+/** Reads `those _name_ in list where condition`; null when `text` is not one. */
+const findThose: Find = (text) => {
+  const [name = "", list = "", condition = ""] = getCaptures(THOSE, text) ?? [];
+  if (name === "") return null;
+  return {
+    kind: "those",
+    name,
+    list: getParsedExpression(list),
+    condition: getParsedExpression(condition),
+  };
+};
+
 /** Reads `each _name_ in list as value` and `a type with pairs`; null when `text` is neither. */
 const findMadeValue: Find = (text) => {
   const [name = "", list = "", value = ""] = getCaptures(EACH, text) ?? [];
@@ -63,17 +77,37 @@ const findMadeValue: Find = (text) => {
   return type === "" ? null : { kind: "make", type, pairs: pairs.split(SEPARATOR).map(getPair) };
 };
 
-/** Reads `or`, `is` and `has`; null when `text` is none of them. */
-const findCondition: Find = (text) => {
-  const terms = text.split(OR);
-  if (terms.length > 1) return { kind: "or", terms: terms.map(getParsedExpression) };
-  const [left, right] = getSides(text, IS) ?? [];
-  if (left !== undefined && right !== undefined) {
-    return { kind: "is", left: getParsedExpression(left), right: getParsedExpression(right) };
+/** Reads `is`, `is not`, `has` and the orders (`<`); null when `text` is none of them. */
+const findComparison: Find = (text) => {
+  const sides = getComparisonSides(text);
+  if (sides === null) return null;
+  const left = getParsedExpression(sides.left);
+  const right = getParsedExpression(sides.right);
+  switch (sides.comparator) {
+    case "is":
+      return { kind: "is", left, right };
+    case "is not":
+      return { kind: "not", value: { kind: "is", left, right } };
+    case "has":
+      return { kind: "has", list: left, item: right };
+    case "<":
+    case "<=":
+    case ">":
+    case ">=":
+      return { kind: "compare", operator: sides.comparator, left, right };
   }
-  const [list, item] = getSides(text, HAS) ?? [];
-  if (list === undefined || item === undefined) return null;
-  return { kind: "has", list: getParsedExpression(list), item: getParsedExpression(item) };
+};
+
+/** Reads `or`, `and`, `not` and the comparisons, in that order; null when `text` is none of them. */
+const findCondition: Find = (text) => {
+  const choices = text.split(OR);
+  if (choices.length > 1) return { kind: "or", terms: choices.map(getParsedExpression) };
+  const terms = getAndTerms(text);
+  if (terms.length > 1) return { kind: "and", terms: terms.map(getParsedExpression) };
+  if (text.startsWith(NOT)) {
+    return { kind: "not", value: getParsedExpression(text.slice(NOT.length)) };
+  }
+  return findComparison(text);
 };
 
 /** Reads the list forms `followed by` and `without its`; null when `text` is neither. */
@@ -146,6 +180,7 @@ const findPlainValue: Find = (text) => {
 /** The forms an expression may take, loosest first: the first that reads a text is its reading. */
 const FORMS: readonly Find[] = [
   findChoice,
+  findThose,
   findMadeValue,
   findCondition,
   findListForm,
@@ -155,8 +190,8 @@ const FORMS: readonly Find[] = [
 ];
 
 /**
- * Reads an expression. `when ..., otherwise` binds loosest, then `each ... as` and
- * `a type with`, then `or`, then `is` and `has`, then `followed by` and `without its`, then
+ * Reads an expression. `when ..., otherwise` binds loosest, then `those ... where`,
+ * `each ... as` and `a type with`, then `or`, `and` and `not`, then the comparisons, then `followed by` and `without its`, then
  * a call with several inputs and `smaller of`, then `up to`, sums, products and a negation,
  * and tightest a call's or a field's `of`.
  */

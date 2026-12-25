@@ -17,6 +17,8 @@ const WORDS: Readonly<Record<string, string>> = {
 };
 /** The phrases that take one item of a list. */
 const ITEM_PHRASES: ReadonlySet<string> = new Set(["first", "last"]);
+/** The phrase that counts a list's items. */
+const LENGTH = "length";
 const DECIMAL_POINT = ".";
 const MINUS = "-";
 
@@ -47,6 +49,7 @@ const getCallType = (scope: HywayScope, expression: Of<"call">): string => {
   if (value === undefined || inputs.length > 1) return getProvided(item);
   const type = getTypeOf(scope, value);
   if (ITEM_PHRASES.has(phrase)) return typeNames.getItem(type);
+  if (phrase === LENGTH) return typeNames.count;
   return findFieldType(scope, type, phrase) ?? getProvided(item);
 };
 
@@ -82,7 +85,10 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   name: (expression) => getNameType(scope, expression.name),
   number: (expression) => getWrittenType(expression.text),
   is: () => typeNames.yesOrNo,
+  compare: () => typeNames.yesOrNo,
+  not: () => typeNames.yesOrNo,
   or: () => typeNames.yesOrNo,
+  and: () => typeNames.yesOrNo,
   has: () => typeNames.yesOrNo,
   call: (expression) => getCallType(scope, expression),
   choose: (expression) =>
@@ -95,6 +101,7 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   pick: (expression) => getTypeOf(scope, expression.left),
   range: () => typeNames.toList(typeNames.count),
   each: (expression) => getEachType(scope, expression),
+  those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
   none: () => "",
 });

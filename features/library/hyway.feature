@@ -1603,7 +1603,7 @@ Feature: The hyway language
                 | a change inside a function                   | set locked to yes               | peek  | typescript | hyway cannot write "set locked to yes" in "peek"                                  |
                 | a change inside a function, in rust          | set locked to yes               | peek  | rust       | hyway cannot write "set locked to yes" in "peek"                                  |
 
-        Scenario Outline: a condition too long for one line cannot be laid out yet in <language>
+        Scenario Outline: a condition too long for one line is left for <formatter> to lay out, in <language>
             Given the hyway topic:
                 """
                 # Lamp switching
@@ -1614,12 +1614,16 @@ Feature: The hyway language
                     Providing yes or no
                     Then give no when within limit of count, limit or within limit of limit, count or locked or locked
                 """
-            Then writing the hyway item "press" in <language> should fail with '<message>'
+            When I write the hyway item "press" in <language>
+            Then the written text should hold:
+                """
+                <line>
+                """
 
             Examples:
-                | language   | message                                                                                                                                                                  |
-                | typescript | hyway cannot lay out this line yet: "if (isWithinLimit(count, state.options.limit) \|\| isWithinLimit(state.options.limit, count) \|\| state.locked \|\| state.locked) {" |
-                | rust       | hyway cannot lay out this line yet: "if is_within_limit(count, self.options.limit) \|\| is_within_limit(self.options.limit, count) \|\| self.locked \|\| self.locked {"   |
+                | language   | formatter | line                                                                                                                                  |
+                | typescript | Prettier  | if (isWithinLimit(count, state.options.limit) \|\| isWithinLimit(state.options.limit, count) \|\| state.locked \|\| state.locked) {     |
+                | rust       | rustfmt   | if is_within_limit(count, self.options.limit) \|\| is_within_limit(self.options.limit, count) \|\| self.locked \|\| self.locked {     |
 
         Scenario Outline: a game with no <kind> cannot be written from
             Given the hyway game:

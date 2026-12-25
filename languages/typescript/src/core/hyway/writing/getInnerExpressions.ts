@@ -16,7 +16,10 @@ const INNER: ExpressionHandlers<Inner> = {
   is: getSides,
   math: getSides,
   pick: getSides,
+  compare: getSides,
+  not: (expression) => [expression.value],
   or: (expression) => expression.terms,
+  and: (expression) => expression.terms,
   call: (expression) => [...expression.inputs, ...expression.rules.map((rule) => rule.value)],
   choose: (expression) => [expression.condition, expression.chosen, expression.otherwise],
   has: (expression) => [expression.list, expression.item],
@@ -25,6 +28,7 @@ const INNER: ExpressionHandlers<Inner> = {
   negate: (expression) => [expression.value],
   range: (expression) => [expression.from, expression.to],
   each: (expression) => [expression.list, expression.value],
+  those: (expression) => [expression.list, expression.condition],
   make: (expression) => expression.pairs.map((pair) => pair.value),
 };
 

@@ -29,7 +29,7 @@ const INDENT = "    ";
 const BODY_DEPTH = 2;
 const EVENTS = "!";
 /** A call: everything up to its opening parenthesis, then its inputs. */
-const CALL = /^([^(]*\()(.*)\)$/;
+const CALL = /^([^( ]*\()([^()]*)\)$/;
 const DEQUE = "VecDeque";
 const SELF = "self";
 /** The variable a new state is kept in while the function that starts it goes on. */
@@ -39,6 +39,8 @@ const OPTIONS = "options";
 const CHANGING_KINDS: ReadonlySet<string> = new Set(["add", "set", "do"]);
 /** The sentences only a transition may hold: they change the state, leave without a value or report. */
 const STATE_KINDS: ReadonlySet<string> = new Set(["add", "set", "stop", "do", "emit"]);
+/** The values that are lists made item by item. */
+const COLLECTED_KINDS: ReadonlySet<string> = new Set(["each", "those", "without", "followed"]);
 /** A statement that leaves the method, and the value it leaves with. */
 const RETURN = /^(\s*)return(?: (.+))?;$/;
 
@@ -221,10 +223,8 @@ export class RustWriter {
     const condition = this.expressions.getCondition(guard.condition, guard.word);
     const line = `${indent}if ${condition} {`;
     const [opening = "", inputs = ""] = getCaptures(CALL, condition) ?? [];
-    if (line.length <= MAX_LINE_LENGTH) return [line];
-    if (opening === "") {
-      throw new RangeError(`hyway cannot lay out this line yet: "${line.trim()}"`);
-    }
+    // rustfmt breaks a long line that is not one call.
+    if (line.length <= MAX_LINE_LENGTH || opening === "") return [line];
     return [
       `${indent}if ${opening}`,
       ...inputs.split(", ").map((input) => `${indent}${INDENT}${input},`),
@@ -326,7 +326,8 @@ export class RustWriter {
     }
     this.scope.locals.set(sentence.name, type);
     // A list made item by item does not say what it is collected into, so the name says it.
-    const kept = sentence.value.kind === "each" ? ": Vec<_>" : "";
+    const isCollected = COLLECTED_KINDS.has(sentence.value.kind);
+    const kept = isCollected ? ": Vec<_>" : "";
     return `let ${this.expressions.getPath(sentence.name)}${kept} = ${value};`;
   }
 
