@@ -2,6 +2,7 @@ const CREATION = "+";
 const TRANSITION = "#";
 const FUNCTION = "%";
 const PREDICATE = "?";
+const CONSTANT = "=";
 
 const WRITTEN: ReadonlySet<string> = new Set([CREATION, TRANSITION, FUNCTION, PREDICATE]);
 
@@ -12,6 +13,8 @@ export const itemKinds = {
   /** Whether the item gives a state: a new one, or the next one. */
   isStateful: (kind: string): boolean => kind === CREATION || kind === TRANSITION,
   isPredicate: (kind: string): boolean => kind === PREDICATE,
+  /** Whether the item is a name for a number. */
+  isConstant: (kind: string): boolean => kind === CONSTANT,
   /** Whether the item is written as code of its own: it gives a state or a value. */
   isWritten: (kind: string): boolean => WRITTEN.has(kind),
 } as const;

@@ -10,11 +10,14 @@ import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
+import { getTypeScriptRefusal } from "./getTypeScriptRefusal.js";
+import { getWithLocals } from "./getWithLocals.js";
 import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isDirect } from "./isDirect.js";
 import { isEventful } from "./isEventful.js";
 import { isLeavingBlock } from "./isLeavingBlock.js";
+import { isStateless } from "./isStateless.js";
 import { itemKinds } from "./itemKinds.js";
 import { TypeScriptExpressions } from "./TypeScriptExpressions.js";
 import { typeNames } from "./typeNames.js";
@@ -83,7 +86,8 @@ export class TypeScriptWriter {
       (input) => `${toCamelCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
     );
     const taken = `${STATE}: ${this.expressions.getTypeName(state.phrase)}`;
-    const parameters = this.creation === null ? [taken, ...inputs] : inputs;
+    const isTaking = this.creation === null && !isStateless(this.scope, item);
+    const parameters = isTaking ? [taken, ...inputs] : inputs;
     const name = this.expressions.getItemName(item);
     const provided = this.expressions.getTypeName(this.getProvidedType());
     return [
@@ -133,7 +137,10 @@ export class TypeScriptWriter {
 
   private getSteppedLines(): string[] {
     const { sentences } = this.scope.item;
-    const isLeft = isLeavingBlock(sentences);
+    // A state another creation gives and nothing changes is returned as it is given.
+    const isStarted = this.creation !== null && this.creation.start !== null;
+    const isHandedOn = isStarted && this.creation.rest.length === 0;
+    const isLeft = isHandedOn || isLeavingBlock(sentences);
     const taken = this.isChanging ? [`${INDENT}let ${this.stateName} = ${STATE};`] : [];
     return [
       ...(this.isEventful ? [this.getEventsLine()] : []),
@@ -146,7 +153,10 @@ export class TypeScriptWriter {
 
   /** A new state: the names worked out first, the state with every field, then the rest. */
   private getCreationLines(creation: HywayCreation): string[] {
-    const lets = this.getBlockLines(creation.lets, 1);
+    const opening = this.getBlockLines(creation.opening, 1);
+    if (creation.start !== null) {
+      return [...opening, ...this.getStartedLines(creation.start, creation.rest)];
+    }
     const entries = this.scope.state.fields.map((field) => {
       const sentence = creation.sets.get(field.name);
       return sentence === undefined ? toCamelCase(field.name) : this.getChangeEntry(sentence);
@@ -154,10 +164,26 @@ export class TypeScriptWriter {
     const keyword = this.isChanging ? "let" : "const";
     const type = this.expressions.getTypeName(this.scope.state.phrase);
     return [
-      ...lets,
+      ...opening,
       `${INDENT}${keyword} ${this.stateName}: ${type} = { ${entries.join(", ")} };`,
       ...this.getBlockLines(creation.rest, 1),
     ];
+  }
+
+  /** A new state that another creation gives, handed on as it is or changed from there. */
+  private getStartedLines(start: Sentence<"do">, rest: readonly HywaySentence[]): string[] {
+    const { phrase, inputs } = start;
+    if (isEventful(this.scope.items, phrase)) {
+      throw new RangeError(`hyway cannot start with "${phrase}" yet: it reports events`);
+    }
+    const item = getFound(this.scope.items.get(phrase), `an item called "${phrase}"`);
+    const values = this.expressions.getInputs(phrase, inputs, []).join(", ");
+    const keyword = this.isChanging ? "let" : "const";
+    const call = `${this.expressions.getItemName(item)}(${values})`;
+    if (rest.length === 0) {
+      return [`${INDENT}return ${this.isEventful ? `{ ${STATE}: ${call}, events }` : call};`];
+    }
+    return [`${INDENT}${keyword} ${this.stateName} = ${call};`, ...this.getBlockLines(rest, 1)];
   }
 
   /** The list a transition collects its events in. */
@@ -194,7 +220,11 @@ export class TypeScriptWriter {
 
   private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
     if (sentence.kind === "when") return this.getWhenLines(sentence, depth);
-    const statements = this.getStatements(sentence);
+    if (sentence.kind === "each") return this.getEachLines(sentence, depth);
+    const statements =
+      sentence.kind === "refuse"
+        ? [getTypeScriptRefusal(sentence, (value, type) => this.expressions.getValue(value, type))]
+        : this.getStatements(sentence);
     if (sentence.guard !== null) return this.getGuardedLines(sentence.guard, statements, depth);
     return statements.map((statement) => `${INDENT.repeat(depth)}${statement}`);
   }
@@ -226,8 +256,26 @@ export class TypeScriptWriter {
     return [...lines, `${indent}}`];
   }
 
+  /** A block run once per item of a list or whole number of a run, whose name holds it meanwhile. */
+  private getEachLines({ name, list, sentences }: Sentence<"each">, depth: number): string[] {
+    const { scope, expressions } = this;
+    const item = { name, type: typeNames.getItem(getTypeOf(scope, list)) };
+    const [path, inner] = getWithLocals(scope, [item], () => [
+      expressions.getPath(name),
+      this.getBlockLines(sentences, depth + 1),
+    ]);
+    const head =
+      list.kind === "range"
+        ? `let ${path} = ${expressions.getValue(list.from, "")}; ${path} < ${expressions.getValue(list.to, "")}; ${path}++`
+        : `const ${path} of ${expressions.getValue(list, "")}`;
+    const indent = INDENT.repeat(depth);
+    return [`${indent}for (${head}) {`, ...inner, `${indent}}`];
+  }
+
   /** One sentence as statements, without its guard. */
-  private getStatements(sentence: Exclude<HywaySentence, { kind: "when" }>): string[] {
+  private getStatements(
+    sentence: Exclude<HywaySentence, { kind: "when" | "each" | "refuse" }>,
+  ): string[] {
     switch (sentence.kind) {
       case "give":
         if (this.isTransition) return [`return ${this.getResult()};`];

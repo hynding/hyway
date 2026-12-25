@@ -14,14 +14,17 @@ interface Branch {
 
 /**
  * One sentence of an item's logic. `text` is the sentence as written and `guard` its trailing
- * `when` or `unless`. A `when` block holds its branches (`when`, `otherwise when`, `otherwise`);
- * `unknown` is a sentence the reader does not know yet, kept so the rest of its file can be read.
+ * `when` or `unless`. A `when` block holds its branches (`when`, `otherwise when`, `otherwise`),
+ * and an `each` block the sentences it runs per item of its list. The message of a `refuse` is
+ * its texts and the expressions between them, in order. `unknown` is a sentence the reader does
+ * not know yet, kept so the rest of its file can be read.
  */
 export type HywaySentence = (
   | { readonly kind: "give"; readonly value: HywayExpression }
   | { readonly kind: "add"; readonly value: HywayExpression; readonly field: string }
   | { readonly kind: "set"; readonly value: HywayExpression; readonly field: string }
   | { readonly kind: "stop" }
+  | { readonly kind: "refuse"; readonly message: readonly (string | HywayExpression)[] }
   | { readonly kind: "let"; readonly name: string; readonly value: HywayExpression }
   | { readonly kind: "do"; readonly phrase: string; readonly inputs: readonly HywayExpression[] }
   | {
@@ -30,6 +33,12 @@ export type HywaySentence = (
       readonly pairs: readonly { readonly name: string; readonly value: HywayExpression }[];
     }
   | { readonly kind: "when"; readonly branches: readonly Branch[] }
+  | {
+      readonly kind: "each";
+      readonly name: string;
+      readonly list: HywayExpression;
+      readonly sentences: readonly HywaySentence[];
+    }
   | { readonly kind: "unknown" }
 ) & {
   readonly text: string;

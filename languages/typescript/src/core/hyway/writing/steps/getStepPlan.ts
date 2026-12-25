@@ -24,6 +24,7 @@ const getStepItem = (phrase: string): HywayItem => ({
   isPrivate: false,
   description: [],
   inputs: [],
+  value: null,
   provides: null,
   providedAs: {},
   sentences: [],

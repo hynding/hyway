@@ -174,7 +174,9 @@ A predicate has no `Providing`; it provides a `yes or no`. A function or transit
 But refuses when index < 0 or index >= length of items with "index {index} is outside an array of {length of items} items"
 ```
 
-The condition is in the expression language. `{expression}` in the message is replaced by its value. In a wrapping the line documents what the export rejects; in a definition it is written out as the language's own error (`RangeError`, a panic) with that message.
+The condition is in the expression language. `{expression}` in the message is replaced by its value. In a wrapping the line documents what the export rejects; in a definition it is written out as the language's own error (`RangeError`, a panic) with that message. A message holds no `"`. `And when <condition> with "<message>"` and `And unless ...` add another refusal, and all of them are checked in order before the first sentence.
+
+What can only be known on the way is refused by a sentence of the logic: `refuse with "the board must have one piece" unless length of pieces is 1`.
 
 ### Fields
 
@@ -310,6 +312,8 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 | `emit <event>` or `emit <event> with <pairs>` | transition | Adds an event to the ones the transition provides |
 | `do <transition>` or `do <transition> with <expression>, ...` | transition | Runs another transition of the same game on the same state; its events are added in order |
 | `stop` | transition | Ends the transition here |
+| `refuse with "<message>"` | all | Ends the item with an error. With `when _name_ is nothing` it proves the name is there afterwards |
+| `each _name_ in <list>` | all | Runs its indented lines once per item, or per whole number of `<a> up to <b>` |
 
 What the table allows in a transition it allows in a creation too. These two are the only places state changes. Each language applies `set` in its own idiom: TypeScript returns a new state, Rust changes the one it was given.
 
@@ -335,7 +339,9 @@ A creation has no state to change: it starts one. Its symbol is `+`, and it is t
 - Its first sentences are `let` and `set` lines, and by the last `set` of that run every field of the state is set. An input named like a field gives that field its value, as `options` does here. Nothing before that may read the state; a field left unset fails by name.
 - From then on it is written like a transition: it reads and changes the new state, does transitions and emits.
 - It provides the new state, with its events when it reports any.
-- A transition or another creation cannot `do` it, since there is a state already (`hyway cannot do "new game" to a state: it starts a new one`). A step and an engine can.
+- `let` and `refuse` lines may stand among those first sentences.
+- A game may have several, and one may begin with another in place of setting the fields: `do start level with level` gives the state that creation starts, and the sentences after it change that. The one it begins with cannot report events yet.
+- Once there is a state, nothing can `do` a creation (`hyway cannot do "new game" to a state: it starts a new one`). A step and an engine can.
 
 In a transition, an input named like a state field is an ordinary input: the name means the input there, so that field cannot be read or changed in the item.
 
@@ -396,7 +402,8 @@ Values:
 | `"Game over"` | A text |
 | `yes`, `no` | Booleans |
 | `nothing` | The missing value |
-| `a <type> with <pairs>` | A new value of a `type` |
+| `a <type> with <pairs>` | A new value of a `type`. It may be the one input of a call: `shown cell of a grid point with x, y` |
+| `<value> with <pairs>` | The same value but for the fields the pairs name: `bare with gems` |
 | `no <plural>` | An empty list: `no events` |
 | `smaller of <a> and <b>`, `larger of <a> and <b>` | The lesser or greater of two numbers |
 | `kind of <event>` | An event's name, as a choice word: `spawn food` |
@@ -408,6 +415,7 @@ Lists:
 | `first of <list>`, `last of <list>` | An end of a list that is known not to be empty |
 | `first of <list> or nothing` | An end of a list that may be empty |
 | `length of <list>` | How many items it has |
+| `first of`, `last of`, `length of` a list that may be nothing | Nothing when the list is; an end is nothing for an empty list too |
 | `<list> is empty`, `<list> is not empty` | Whether it has no items. A longer name wins: `empty cells` is the function, not the test |
 | `<list> has <item>` | Whether an item equal to it is in the list |
 | `<list> without its first`, `<list> without its last` | The list less one end |
@@ -417,7 +425,7 @@ Lists:
 | `any _name_ in <list> where <condition>`, `every _name_ in <list> where <condition>` | Whether some or all pass |
 | `<a> up to <b>` | The whole numbers from `a` to just below `b` |
 
-The logic has no loops, no reassignment and no I/O. What needs them belongs in a library, behind a wrapping.
+The logic has no loop but `each`, no reassignment and no I/O. What needs them belongs in a library, behind a wrapping.
 
 ### Rules under a call
 
@@ -565,7 +573,8 @@ A game's engine is what a renderer reads from the game and does to it. It is sai
 
 - The title is the game's display name; the prose under it is the game's description (the `//!` comment the site reads).
 - `## options (*)`, `## game state ($)`, `## event (!)` and the game's choice items.
-- `## coin value = 5` style headings for its constants.
+- `## coin value = 5` style headings for its constants, each with its description beneath. Those of `game.hyway` are the game's to hand on; a topic file's are its own.
+- `## level (@)` items for the shapes only this game has. What two games share is wrapped from the library instead.
 - `## Steps` for the sentences more than one topic uses.
 - `## Engine` for what a renderer reads from the game and does to it (see Engine).
 - `## Layout`. Its first line, `topics: movement, steering, eating`, is the order a whole file's items are written in: each topic by its title without the game's. Topics it does not list follow in the order of their file names, and so do all of them when the line is left out. The rest is one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, `names` lists the items this game's code calls something other than what the map would spell, and `features` lists the modules a language builds only with a feature, each under its feature's name (`wasm: wasm` is `#[cfg(feature = "wasm")] pub mod wasm;` in Rust: where the bindings are let in).
@@ -644,7 +653,8 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 - **Rust's feature modules**, from the layout's `features` (`#[cfg(feature = "wasm")] pub mod wasm;`).
 - **What the code names of the wrappings.** Nothing lists the imports: an export is brought in when the written code names it, and so is the export a type's `equal by` line names (taken from the type's own module). TypeScript writes one `import { ... }` per module, names in order, and one `import type { ... }` for the wrapped types. Rust writes `use std::collections::VecDeque;` when a field is kept in one, then one `use` per module (`{a, b}` for several), then one `pub use` per wrapped type.
 - **Wrapped types under the game's own names.** A wrapped type the game's layout renames is brought in under that name and handed on: `import type { Direction, GridPoint as Point } from "hyway/core";` with `export type { Direction, Point };`, and `pub use hyway_core::data_structures::grids::GridPoint as Point;`. A type a language writes in its own words is declared (`export type Rng = () => number;` from `In typescript, written as () => number`); where the words are only how it is used (`&mut impl Rng`), the type keeps its own name (`pub use hyway_core::math::random::Rng;`).
-- **The types of the game file, in its order.** The options are an `interface` / a `struct` with public fields, each field's `about` its doc comment and its `rust:` key its Rust type; their defaults follow as `export const DEFAULT_OPTIONS: Options = { ... };` (under a fixed doc comment) and `impl Default for Options`. A choice is a union of its words (`"ready" | "playing"`) / an `enum`. The events are a union of objects told apart by `type` (`| { type: "eat"; at: Point; score: number }`) / an `enum` whose variants carry their fields (`Eat { at: Point, score: u32 }`). The state is an `interface` / a `struct`. In TypeScript, what a transition with events returns follows the state (`export interface TickResult { state: GameState; events: GameEvent[]; }`, named by the layout's `result`) when the game reports any. An item's description is its doc comment. An option with no `default` fails by name.
+- **The constants**, the game file's and then each topic's, under their descriptions: `export const MAX_GEMS = 12;` / `pub const MAX_GEMS: usize = 12;`, and without `export` / `pub` for a topic's. A whole number of at least 0 is a count, one below 0 an integer and one with a point a number.
+- **The types of the game file, in its order.** A shape (`@`) is written as the state is. The options are an `interface` / a `struct` with public fields, each field's `about` its doc comment and its `rust:` key its Rust type; their defaults follow as `export const DEFAULT_OPTIONS: Options = { ... };` (under a fixed doc comment) and `impl Default for Options`. A choice is a union of its words (`"ready" | "playing"`) / an `enum`. The events are a union of objects told apart by `type` (`| { type: "eat"; at: Point; score: number }`) / an `enum` whose variants carry their fields (`Eat { at: Point, score: u32 }`). The state is an `interface` / a `struct`. In TypeScript, what a transition with events returns follows the state (`export interface TickResult { state: GameState; events: GameEvent[]; }`, named by the layout's `result`) when the game reports any. An item's description is its doc comment. An option with no `default` fails by name.
 - **Rust's derives** are worked out: `Clone`, `Debug` and `PartialEq` always, `Copy` when the type holds no list and no text, `Eq` when it holds no `number` (an `f64`), looking through the game's own shapes it holds. A wrapped type is taken to be both.
 - **Every creation, transition, function and predicate**, in the order the layout's `topics` gives (for snake `movement`, `steering`, `eating`, `collisions`) and in each topic's own order. TypeScript writes them as functions; Rust writes them as the methods of one `impl` of the state.
 
@@ -675,18 +685,20 @@ A choice word's `about` is not written yet.
 
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 
-**What is read.** Fields, choice words, events, `Where`, `Providing` with its `In <language>, written as` lines, `Wraps` (with `called as`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names` and `features`, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do` and `emit`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` blocks. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `any`, `every`, `take`, `remove` and `But refuses` are not read yet.
+**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names` and `features`, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `any`, `every`, `take` and `remove` are not read yet.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 
 **How each kind of item is written.**
 
-- **A function (`%`) or predicate (`?`)** reads the state: a TypeScript function of the state named `get...` or `is...`, a Rust `&self` method, marked `#[must_use]` when it is public. A `give` under a guard returns early and the last `give` is the result.
+- **A function (`%`) or predicate (`?`)** reads the state: a TypeScript function of the state named `get...` or `is...`, a Rust `&self` method, marked `#[must_use]` when it is public. A `give` under a guard returns early and the last `give` is the result. One that reads nothing of the state or the options, itself or through another item, is written without it: `getSlidePath(level, place, direction)` / `Self::slide_path(&level, place, direction)`.
 - **A transition whose changes all come at its end** (guards that leave, then changes that do not read or repeat one another, by name or through one of the game's items) is one next state built once in TypeScript: `return { ...state, a, b };`, with `return state;` under each guard. This is how `setDirection` and `takeQueuedDirection` are written.
 - **Any other transition is written step by step.** TypeScript keeps the state in a variable named for it (`let game = state;` for `game state`), and each change replaces it (`game = { ...game, status: "paused" };`), so a later sentence reads what an earlier one changed, exactly as in Rust, where each change is made to `self` in place. Changes in a row that do not read or repeat one another are made at once (`game = { ...game, score: ..., foodEaten: ..., food: null };`), so the state is copied once for all of them. The parameter is never changed and the function stays pure.
 - **A transition that reports events** (it has an `emit`, or does an item that has) collects them in `events` and returns them with the state in TypeScript (`{ state: game, events }`, typed by the layout name `result`) and alone in Rust (`Vec<Event>`). `do` of such an item hands its events on (`events.push(...dieResult.events)`, `events.extend(self.die(...))`).
 - **TypeScript gives the state alone** when a transition provides a yes or no: a caller reads it as whether the state changed (`next !== state`). Rust returns the value. Rust cannot write a transition that both gives and reports events yet.
-- **A creation (`+`)** takes no state. Its first `let` lines come first, then the state is built once with every field (`let game: GameState = { options, snake: ..., ... };` in TypeScript, `let mut state = Self { options, snake: ..., ... };` in Rust), and the rest is written step by step on that variable. It returns the state with its events: `{ state: game, events }`, and `(state, events)` from a Rust function with no `self`, named by the layout (`new game: new`). Before the state exists, an option is read from the input (`options.width`).
+- **A creation (`+`)** takes no state. Its first `let` and `refuse` lines come first, then the state is what the creation it begins with gives (`startLevel(level)` / `Self::start_level(level)`), or is built once with every field (`let game: GameState = { options, snake: ..., ... };` in TypeScript, `let mut state = Self { options, snake: ..., ... };` in Rust), and the rest is written step by step on that variable. It returns the state with its events: `{ state: game, events }`, and `(state, events)` from a Rust function with no `self`, named by the layout (`new game: new`). Before the state exists, an option is read from the input (`options.width`). In Rust a creation that changes nothing after the state is built returns it at once, a field moved from an input is written last, since the others may still read that input, and a public creation is `#[must_use]`.
+- **A refusal** is `if (condition) throw new RangeError("...");` in TypeScript, and in Rust `assert!(<the opposite>, "...")`, or `panic!("...")` where there is no condition or the refusal proves a name is there (`let Some(level) = level else { panic!("...") };`). A value in the message is put in by name (`{MAX_GEMS}`) or handed after it. The doc comment gains a `# Panics` section.
+- **An `each` block** is `for (const cell of list) { ... }` / `for &cell in &list { ... }`, and over `a up to b` `for (let i = a; i < b; i++)` / `for i in a..b`.
 - **An item with a native block** for a language is that block, under the doc comment its description gives. The other languages are written from its `Then`.
 
 **How the values are written.**
@@ -703,10 +715,13 @@ A choice word's `about` is not written yet.
 - **`those _name_ in list where condition`** is `list.filter((name) => condition)` in TypeScript and `list.iter().copied().filter(|&name| condition).collect()` in Rust, and `length of list` is `list.length` / `list.len()`.
 - **A rule under a call** is a function written in the place of the input it is handed as: `getOpenPath(state.piece, direction, (point) => ...)` in TypeScript and `open_path(self.piece, direction, |point| ...)` in Rust. A number it gives in Rust is turned into the type its hyway type maps to. Snake hands no rule, so `features/library/hyway-rules.feature` tries it on a small game of its own, with the wrappings of `open path` and `shortest steps`. A rule left out, one the function does not take, one that names too many things, and a line under a sentence that is no rule each fail by name (`hyway cannot call "open path" without its rule "open"`).
 - **An export that lends its result** (a wrapping whose Rust line says `providing Option<&<item>>`) is given `.copied()`, as `random_item(&self.empty_cells(), random).copied()`.
+- **What Rust borrows.** A number, a choice, a point and any shape that holds no list and no text are copied. Anything else is lent to the game's items that take it (`level: &Level`, `points: &[GridPoint]`) and cloned only where it is kept and stays where it was: a list of the state put in another field or given (`self.gems.clone()`), or something borrowed (`spots.to_vec()`). A creation takes what becomes a field of its state as its own. Clones made into a field that is there already reuse its room (`self.gems.clone_from(&self.level.gems)`).
+- **A value like another** (`bare with gems`) is `{ ...bare, gems }` / `Level { gems, ..bare }`.
+- **A part of what may be nothing** is `solution?.length ?? null` / `.map(|found| found.len())`, and `solution?.[0] ?? null` / `.and_then(|found| found.first().copied())`.
 - **Equality** is `===` / `==`, or the export a type wrapping names with `equal by` (TypeScript's `isSameGridPoint`); `list has item` is `includes` or `some((each) => equal)` in TypeScript and `contains(&item)` in Rust.
-- **Lists.** `first of` and `last of` are `getRequiredItem(list, 0)` and an index in Rust. `without its last` is `slice(0, -1)` / `iter().take(len - 1).copied().collect()`, and `item followed by list` is `[item, ...list]` / `std::iter::once(item).chain(list).collect()`. Setting a field to itself `without its first` is `pop_front()` on a Rust deque. A list of the state that is kept is cloned in Rust.
+- **Lists.** `first of` and `last of` are `getRequiredItem(list, 0)` and an index in Rust. `without its last` is `slice(0, -1)` / `iter().take(len - 1).copied().collect()`, and `item followed by list` is `[item, ...list]` / `std::iter::once(item).chain(list).collect()`. Setting a field to itself `without its first` is `pop_front()` on a Rust deque, and setting one to `those` of itself is `retain`.
 
-**Layout is the formatter's.** The writer breaks the lines the first slice needed (a guard goes on one line when it fits in 100 columns, and otherwise opens a block in TypeScript or puts each input of the call on its own line in Rust). Everything else it writes on one line and leaves to Prettier and rustfmt, as the build will: the scenarios for the second slice compare code with its layout taken out (no white space, no comma before a closing bracket).
+**Layout is the formatter's.** In TypeScript a guard goes on one line when it fits in 100 columns and otherwise opens a block, and a side of a sum or product gets the parentheses Prettier would add. Everything else the writer writes on one line and leaves to Prettier and rustfmt, as the build will: the scenarios compare code with its layout taken out (no white space, no comma before a closing bracket).
 
 **What had to change in snake** so that one source could write both languages:
 

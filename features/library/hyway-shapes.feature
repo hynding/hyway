@@ -1,0 +1,364 @@
+@typescript
+Feature: Shapes, constants, refusals and creations of a game's own in a hyway file
+
+    Background:
+        Given the hyway wrappings under "languages/hyway"
+        And the hyway game:
+            """
+            # Orchard
+
+            ## max trees = 12
+
+            The most trees an orchard has.
+
+            ## slope = -1.5
+
+            ## options (*)
+
+                rows: { type: count, default: 3 }
+
+            ## plan (@)
+
+            Where the trees stand.
+
+                width: count
+                trees: list of grid point
+                gate: grid point
+
+            ## event (!)
+
+                pick:
+                    at: grid point
+
+            ## orchard state ($)
+
+                plan
+                trees: list of grid point
+                gate: grid point
+                picked: count
+            """
+
+    Rule: A game's own shapes and constants are written with its types
+
+        Background:
+            Given the hyway topic:
+                """
+                # Orchard picking
+
+                ## trees per row = 4
+
+                Trees planted side by side.
+
+                ## room (%)
+
+                    Providing *count*
+                    Then give max trees - trees per row * 2
+                """
+
+        Scenario Outline: <part> in <language>
+            When I write the hyway file in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | part                     | language   | text                                     |
+                | a constant               | typescript | export const MAX_TREES = 12;             |
+                | a constant               | rust       | pub const MAX_TREES: usize = 12;         |
+                | a constant's description | rust       | /// The most trees an orchard has.       |
+                | a fraction               | rust       | pub const SLOPE: f64 = -1.5;             |
+                | a topic's own constant   | typescript | const TREES_PER_ROW = 4;                 |
+                | a topic's own constant   | rust       | const TREES_PER_ROW: usize = 4;          |
+                | a shape                  | typescript | export interface Plan {                  |
+                | a shape                  | rust       | pub struct Plan {                        |
+                | what a shape derives     | rust       | #[derive(Clone, Debug, PartialEq, Eq)]   |
+                | a constant's use         | typescript | return MAX_TREES - TREES_PER_ROW * 2;    |
+                | a constant's use         | rust       | MAX_TREES - TREES_PER_ROW * 2            |
+
+    Rule: A creation refuses what it cannot start with, and may start with another creation
+
+        Background:
+            Given the hyway topic:
+                """
+                # Orchard planting
+
+                ## planted (~+)
+
+                    Where _plan_
+                    Then set trees to trees of plan
+                    set gate to gate of plan
+                    set picked to 0
+
+                ## regrown (+)
+
+                    Where _plan_
+                    But refuses when width of plan < 1 or width of plan > max trees with "width must be 1 to {max trees}, not {width of plan}"
+                    And unless trees of plan has gate of plan with "a tree must stand at the gate"
+                    Then do planted with plan
+
+                ## picked over (+)
+
+                    Where _plan_
+                    Then refuse with "there must be a tree" when trees of plan is empty
+                    let _nearest_ be first of trees of plan
+                    do planted with plan
+                    set gate to nearest
+                    add 1 to picked
+
+                ## never (+)
+
+                    Where _plan_
+                    Then refuse with "not today"
+                    do planted with plan
+
+                ## tried plan (~%)
+
+                    Where _plan_
+                    Providing plan or nothing
+                    Then give nothing when trees of plan is empty
+                    give plan
+
+                ## grown (+)
+
+                    Where _plan_
+                    Then let _tried_ be tried plan of plan
+                    refuse with "nothing grows here" when tried is nothing
+                    do planted with tried
+
+                ## opened (+)
+
+                    Where _plan_
+                    Then set trees to no trees
+                    set gate to gate of plan
+                    set picked to 0
+                    emit pick with at -> gate
+
+                ## reopened (+)
+
+                    Where _plan_
+                    Then do opened with plan
+                """
+
+        Scenario Outline: a value that must be there in <language>
+            When I write the hyway item "grown" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text                                                                |
+                | typescript | if (tried === null) throw new RangeError("nothing grows here");     |
+                | typescript | return planted(tried);                                              |
+                | rust       | let tried = Self::tried_plan(&plan);                                |
+                | rust       | let Some(tried) = tried else {                                      |
+                | rust       | panic!("nothing grows here");                                       |
+
+        Scenario Outline: a creation cannot start with one that reports events, in <language>
+            Then writing the hyway item "reopened" in <language> should fail with 'hyway cannot start with "opened" yet: it reports events'
+
+            Examples:
+                | language   |
+                | typescript |
+                | rust       |
+
+        Scenario: a state built from an input that is also read, in typescript
+            When I write the hyway item "planted" in typescript
+            Then the written text should be:
+                """
+                function planted(plan: Plan): OrchardState {
+                  const orchard: OrchardState = { plan, trees: plan.trees, gate: plan.gate, picked: 0 };
+                  return orchard;
+                }
+                """
+
+        Scenario: a state built from an input that is also read, in rust
+            When I write the hyway item "planted" in rust
+            Then the written text should be:
+                """
+                    fn planted(plan: Plan) -> Self {
+                        Self { trees: plan.trees.clone(), gate: plan.gate, picked: 0, plan }
+                    }
+                """
+
+        Scenario: refusals before a state that another creation gives, in typescript
+            When I write the hyway item "regrown" in typescript
+            Then the written text should be:
+                """
+                export function regrown(plan: Plan): OrchardState {
+                  if (plan.width < 1 || plan.width > MAX_TREES) {
+                    throw new RangeError(`width must be 1 to ${MAX_TREES}, not ${plan.width}`);
+                  }
+                  if (!plan.trees.some((each) => isSameGridPoint(each, plan.gate))) {
+                    throw new RangeError("a tree must stand at the gate");
+                  }
+                  return planted(plan);
+                }
+                """
+
+        Scenario: refusals before a state that another creation gives, in rust
+            When I write the hyway item "regrown" in rust
+            Then the written text should be:
+                """
+                    /// # Panics
+                    ///
+                    /// When its input is refused, with the message that says why.
+                    #[must_use]
+                    pub fn regrown(plan: Plan) -> Self {
+                        assert!((1..=MAX_TREES).contains(&plan.width), "width must be 1 to {MAX_TREES}, not {}", plan.width);
+                        assert!(plan.trees.contains(&plan.gate), "a tree must stand at the gate");
+                        Self::planted(plan)
+                    }
+                """
+
+        Scenario: a state that another creation gives and that changes after, in typescript
+            When I write the hyway item "picked over" in typescript
+            Then the written text should be:
+                """
+                export function pickedOver(plan: Plan): OrchardState {
+                  if (plan.trees.length === 0) throw new RangeError("there must be a tree");
+                  const nearest = getRequiredItem(plan.trees, 0);
+                  let orchard = planted(plan);
+                  orchard = { ...orchard, gate: nearest, picked: orchard.picked + 1 };
+                  return orchard;
+                }
+                """
+
+        Scenario: a state that another creation gives and that changes after, in rust
+            When I write the hyway item "picked over" in rust
+            Then the written text should be:
+                """
+                    /// # Panics
+                    ///
+                    /// When its input is refused, with the message that says why.
+                    #[must_use]
+                    pub fn picked_over(plan: Plan) -> Self {
+                        assert!(!plan.trees.is_empty(), "there must be a tree");
+                        let nearest = plan.trees[0];
+                        let mut state = Self::planted(plan);
+                        state.gate = nearest;
+                        state.picked += 1;
+                        state
+                    }
+                """
+
+        Scenario Outline: a refusal with no condition in <language>
+            When I write the hyway item "never" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text                               |
+                | typescript | throw new RangeError("not today"); |
+                | rust       | panic!("not today");               |
+
+    Rule: Values made from others, items that need no state and blocks that run once per item
+
+        Background:
+            Given the hyway topic:
+                """
+                # Orchard tending
+
+                ## widened (%)
+
+                    Where _plan_
+                    And _more_ is *count*
+                    Providing plan
+                    Then give plan with width -> width of plan + more
+
+                ## twice widened (%)
+
+                    Providing plan
+                    Then give widened of plan, 2
+
+                ## taken (~?)
+
+                    Where _spots_ is list of *grid point*
+                    And _spot_ is *grid point*
+                    Then give spots has spot
+
+                ## blocked (%)
+
+                    Providing yes or no
+                    Then give taken of trees, gate
+
+                ## standing (~?)
+
+                    Where _spot_ is *grid point*
+                    Then give trees has spot
+
+                ## corner (%)
+
+                    Providing yes or no
+                    Then give standing of a grid point with x -> 0, y -> 0
+
+                ## pick all (#)
+
+                    Then each _tree_ in trees
+                        emit pick with at -> tree
+                        add 1 to picked
+                    each _row_ in 1 up to rows
+                        add row to picked
+                    set trees to trees of plan
+                    set plan to widened of plan, 1
+
+                ## way (~%)
+
+                    Providing list of *direction* or nothing
+                    Then give visiting directions of gate, trees
+                        where path of _cell_, _direction_ is trees
+
+                ## way length (%)
+
+                    Providing *count* or nothing
+                    Then give length of way
+
+                ## first turn (%)
+
+                    Providing *direction* or nothing
+                    Then give first of way
+
+                ## last turn (%)
+
+                    Providing *direction* or nothing
+                    Then give last of way
+
+                ## replant (#)
+
+                    Where _spots_ is list of *grid point*
+                    Then set trees to spots
+                """
+
+        Scenario Outline: <item> in <language>: <case>
+            When I write the hyway item "<item>" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item          | case                                | language   | text                                                                      |
+                | widened       | an item that reads no state         | typescript | export function getWidened(plan: Plan, more: number): Plan {              |
+                | widened       | an item that reads no state         | rust       | pub fn widened(plan: &Plan, more: usize) -> Plan {                        |
+                | widened       | a value with a field changed        | typescript | return { ...plan, width: plan.width + more };                             |
+                | widened       | a value with a field changed        | rust       | Plan { width: plan.width + more, ..plan.clone() }                         |
+                | twice widened | a call to an item that needs none   | typescript | return getWidened(state.plan, 2);                                         |
+                | twice widened | the state's own value lent          | rust       | Self::widened(&self.plan, 2)                                              |
+                | taken         | a list taken as a slice             | rust       | fn is_taken(spots: &[GridPoint], spot: GridPoint) -> bool {               |
+                | blocked       | the state's own list lent           | rust       | Self::is_taken(&self.trees, self.gate)                                    |
+                | corner        | a call handed a new value           | typescript | return isStanding(state, { x: 0, y: 0 });                                 |
+                | corner        | a call handed a new value           | rust       | self.is_standing(GridPoint { x: 0, y: 0 })                                |
+                | pick all      | a block for each item               | typescript | for (const tree of orchard.trees) {                                       |
+                | pick all      | a block for each item               | rust       | for &tree in &self.trees {                                                |
+                | pick all      | a block for each whole number       | typescript | for (let row = 1; row < orchard.options.rows; row++) {                    |
+                | pick all      | a list copied over another          | rust       | self.trees.clone_from(&self.plan.trees);                                  |
+                | way length    | the length of what may be nothing   | typescript | return getWay(state)?.length ?? null;                                     |
+                | way length    | the length of what may be nothing   | rust       | self.way().map(\|found\| found.len())                                     |
+                | first turn    | the first of what may be nothing    | typescript | return getWay(state)?.[0] ?? null;                                        |
+                | first turn    | the first of what may be nothing    | rust       | self.way().and_then(\|found\| found.first().copied())                     |
+                | last turn     | the last of what may be nothing     | typescript | return getWay(state)?.at(-1) ?? null;                                     |
+                | last turn     | the last of what may be nothing     | rust       | self.way().and_then(\|found\| found.last().copied())                      |
+                | replant       | a borrowed list kept               | rust       | self.trees = spots.to_vec();                                              |

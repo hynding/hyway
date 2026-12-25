@@ -89,6 +89,7 @@ pub struct GameState {
 
 impl GameState {
     /// Creates a game in the "ready" status; call `start` (or `set direction`) to begin.
+    #[must_use]
     pub fn new(options: Options, random: &mut impl Rng) -> (Self, Vec<Event>) {
         let mut events = Vec::new();
         let row = options.height / 2;

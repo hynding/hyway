@@ -122,7 +122,23 @@ Rules that change the game are **transitions**, marked `(#)`. They read like the
 - A field gets its value with an arrow, `emit move with head -> next, tail`, and a pair whose two sides are the same name is written once.
 - TypeScript writes a transition as a function returning a new state and its events; Rust writes it as a method that changes the state and returns the events. The hyway file says what changes, not how, so a faster way to write it reaches every game (`optimization.md` lists what is planned).
 
-What starts a game is a **creation**, marked `(+)`: `## new game (+)`. It is written like a transition, but has no state yet, so it first sets every field the state has.
+What starts a game is a **creation**, marked `(+)`: `## new game (+)`. It is written like a transition, but has no state yet, so it first sets every field the state has. A game may have several, and one may begin with what another gives:
+
+```text
+## new game (+)
+
+    Where _options_
+    And _random_
+    But refuses when gems of options > max gems with "gems must be at most {max gems}"
+    Then let _level_ be retried result of generation attempts
+        where attempt is tried level of options, random
+    refuse with "could not generate a level with these options" when level is nothing
+    do start level with level
+```
+
+- `But refuses when` checks what the item is given before anything else, and `refuse with` stops on the way. Both are an error with that message.
+- `max gems` is a constant, `## max gems = 12`. A shape only this game has is an item too, `## level (@)`.
+- `each _cell_ in collected` with lines indented under it runs them once per item.
 
 The kinds and their symbols:
 

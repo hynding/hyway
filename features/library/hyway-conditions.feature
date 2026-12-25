@@ -162,6 +162,6 @@ Feature: Conditions in a hyway file
                 | far yard  | typescript | return state.yard.filter((spot) => spot.x > 3 && !isSameGridPoint(spot, state.door));                         |
                 | far yard  | rust       | self.yard.iter().copied().filter(\|&spot\| spot.x > 3 && spot != self.door).collect()                         |
                 | tidy      | typescript | nests: state.nests.filter((nest) => nest < state.hens)                                                        |
-                | tidy      | rust       | self.nests = self.nests.iter().copied().filter(\|&nest\| nest < self.hens).collect();                         |
+                | tidy      | rust       | self.nests.retain(\|&nest\| nest < self.hens);                                                                |
                 | odd nests | typescript | const odd = state.nests.filter((nest) => nest % 2 === 1);                                                     |
                 | odd nests | rust       | let odd: Vec<_> = self.nests.iter().copied().filter(\|&nest\| nest % 2 == 1).collect();                       |

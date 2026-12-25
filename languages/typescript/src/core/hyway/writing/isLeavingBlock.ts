@@ -1,7 +1,9 @@
 import type { HywaySentence } from "../HywaySentence.js";
 
-/** Whether the sentences always leave their item: the last is a `give` or a `stop` with no guard. */
+const LEAVING_KINDS: ReadonlySet<string> = new Set(["give", "stop", "refuse"]);
+
+/** Whether the sentences always leave their item: the last is a `give`, `stop` or `refuse` with no guard. */
 export function isLeavingBlock(sentences: readonly HywaySentence[]): boolean {
   const last = sentences.at(-1);
-  return (last?.kind === "give" || last?.kind === "stop") && last.guard === null;
+  return last !== undefined && LEAVING_KINDS.has(last.kind) && last.guard === null;
 }

@@ -1,6 +1,7 @@
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayField } from "../HywayField.js";
 import type { HywayItem } from "../HywayItem.js";
+import { getConstants } from "./getConstants.js";
 import { getRustDerives } from "./getRustDerives.js";
 import type { HywayGame } from "./HywayGame.js";
 import type { RustExpressions } from "./RustExpressions.js";
@@ -16,7 +17,7 @@ const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
 /**
  * Writes the types a game file defines as Rust: a choice as an enum of its words, the
- * options and the state as structs with public fields, the events as an enum whose
+ * options, shapes and the state as structs with public fields, the events as an enum whose
  * variants carry their fields, and the options' defaults as `Default`.
  */
 export class RustTypes {
@@ -32,12 +33,21 @@ export class RustTypes {
       "*": (item) => [this.getStructLines(item), this.getDefaultLines(item)],
       "!": (item) => [this.getEnumLines(item, (event) => `${this.getEvent(event)},`)],
       $: (item) => [this.getStructLines(item)],
+      "@": (item) => [this.getStructLines(item)],
     };
   }
 
-  /** Each type as its lines, in the order the game file defines them. */
+  /** Each constant as its lines, then each type, in the order the game file defines them. */
   getBlocks(): string[][] {
-    return this.game.file.items.flatMap((item) => this.writers[item.kind]?.(item) ?? []);
+    const types = this.game.file.items.flatMap((item) => this.writers[item.kind]?.(item) ?? []);
+    return [...this.getConstantBlocks(), ...types];
+  }
+
+  private getConstantBlocks(): string[][] {
+    return getConstants(this.game).map(({ name, value, type, description, isPublic }) => [
+      ...description.map((line) => `/// ${line}`),
+      `${isPublic ? "pub " : ""}const ${name}: ${this.expressions.getTypeName(type)} = ${value};`,
+    ]);
   }
 
   /** The type's doc comment and derives, then its declaration up to its opening brace. */

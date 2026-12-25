@@ -155,6 +155,7 @@ export class RustNumbers {
       each: none,
       those: none,
       make: none,
+      with: none,
       none,
     };
   }

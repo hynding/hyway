@@ -6,6 +6,8 @@ import { getParsedExpression } from "./getParsedExpression.js";
 const ANSWERING = /^where _([^_]+)_ is (.+?) (when|unless) (.+)$/;
 /** `where next node of _node_, _step_ is value`: a rule that gives a value. */
 const GIVING = /^where (.+?) of (_[^_]+_(?:, _[^_]+_)*) is (.+)$/;
+/** `where attempt is value`: a rule that is asked about nothing. */
+const PLAIN = /^where ([^_]+?) is (.+)$/;
 const NAME = /_([^_]+)_/g;
 
 const findAnswering = (line: string): HywayRule | null => {
@@ -21,7 +23,13 @@ const findGiving = (line: string): HywayRule | null => {
   return { kind: "rule", name, items, word: null, value: getParsedExpression(value) };
 };
 
+const findPlain = (line: string): HywayRule | null => {
+  const [name = "", value = ""] = getCaptures(PLAIN, line) ?? [];
+  if (name === "") return null;
+  return { kind: "rule", name, items: [], word: null, value: getParsedExpression(value) };
+};
+
 /** Reads a line under a call as the rule it hands to the call; null when it is not one. */
 export function findParsedRule(line: string): HywayRule | null {
-  return findAnswering(line) ?? findGiving(line);
+  return findAnswering(line) ?? findGiving(line) ?? findPlain(line);
 }

@@ -30,6 +30,7 @@ const INNER: ExpressionHandlers<Inner> = {
   each: (expression) => [expression.list, expression.value],
   those: (expression) => [expression.list, expression.condition],
   make: (expression) => expression.pairs.map((pair) => pair.value),
+  with: (expression) => [expression.value, ...expression.pairs.map((pair) => pair.value)],
 };
 
 /** The expressions that stand directly inside `expression`; none for a name, a number or an empty list. */
