@@ -6,7 +6,7 @@ pub mod wasm;
 
 use std::collections::VecDeque;
 
-use hyway_core::data_structures::arrays::{random_item, unoccupied_indices};
+use hyway_core::data_structures::arrays::random_unoccupied_index;
 use hyway_core::data_structures::grids::{is_point_in_grid, stepped_point, wrapped_point};
 use hyway_core::math::geometry::is_direction_queueable;
 use hyway_core::math::ramp::ramped_number;
@@ -172,16 +172,12 @@ impl GameState {
             return events;
         };
         let is_eating = self.food == Some(next);
-        let body = if is_eating {
-            self.snake.clone()
+        let body_length = if is_eating {
+            self.snake.len()
         } else {
-            self.snake
-                .iter()
-                .take(self.snake.len() - 1)
-                .copied()
-                .collect()
+            self.snake.len() - 1
         };
-        if body.contains(&next) {
+        if self.snake.range(..body_length).any(|each| *each == next) {
             events.extend(self.die(DeathReason::SelfCollision));
             return events;
         }
@@ -190,7 +186,8 @@ impl GameState {
         } else {
             Some(self.snake[self.snake.len() - 1])
         };
-        self.snake = std::iter::once(next).chain(body).collect();
+        self.snake.truncate(body_length);
+        self.snake.push_front(next);
         events.push(Event::Move { head: next, tail });
         if is_eating {
             events.extend(self.eat(random));
@@ -233,38 +230,28 @@ impl GameState {
         .expect("the number fits in a u32")
     }
 
-    /// Cells the snake does not cover, row by row.
+    /// Picks a cell the snake does not cover; nothing when it covers them all.
     ///
     /// # Panics
     ///
     /// When a number does not fit in the type it is turned into.
-    #[must_use]
-    pub fn empty_cells(&self) -> Vec<Point> {
-        let occupied: Vec<_> = self
+    fn place_food(&self, random: &mut impl Rng) -> Option<Point> {
+        let occupied = self
             .snake
             .iter()
             .copied()
-            .map(|part| part.y * self.options.width + part.x)
-            .collect();
-        let free = unoccupied_indices(
+            .map(|part| part.y * self.options.width + part.x);
+        let index = random_unoccupied_index(
             usize::try_from(self.options.width * self.options.height)
                 .expect("the number fits in a usize"),
-            occupied
-                .iter()
-                .map(|&item| usize::try_from(item).expect("the number fits in a usize"))
-                .collect::<Vec<_>>(),
+            occupied.map(|item| usize::try_from(item).expect("the number fits in a usize")),
+            random,
         );
-        free.iter()
-            .copied()
-            .map(|index| Point {
-                x: i32::try_from(index).expect("the number fits in an i32") % self.options.width,
-                y: i32::try_from(index).expect("the number fits in an i32") / self.options.width,
-            })
-            .collect()
-    }
-
-    fn place_food(&self, random: &mut impl Rng) -> Option<Point> {
-        random_item(&self.empty_cells(), random).copied()
+        let index = index?;
+        Some(Point {
+            x: i32::try_from(index).expect("the number fits in an i32") % self.options.width,
+            y: i32::try_from(index).expect("the number fits in an i32") / self.options.width,
+        })
     }
 
     /// Scores the food under the head and places the next one; the game is won when no cell is left.

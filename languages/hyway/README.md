@@ -29,6 +29,7 @@ Everything the snake game uses, what Ice slide adds (`random subset`, `open path
 | random subset | `core/data-structures/arrays/random-subset.hyway` |
 | required item | `core/data-structures/arrays/required-item.hyway` |
 | unoccupied indices | `core/data-structures/arrays/unoccupied-indices.hyway` |
+| random unoccupied index | `core/data-structures/arrays/random-unoccupied-index.hyway` |
 | step graph | `core/data-structures/graphs/step-graph.hyway` |
 | shortest steps | `core/data-structures/graphs/shortest-steps.hyway` |
 | grid point | `core/data-structures/grids/grid-point.hyway` |

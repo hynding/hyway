@@ -4,14 +4,21 @@ import { findChoiceWord } from "./findChoiceWord.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import type { RustLists } from "./RustLists.js";
+import type { RustNumbers } from "./RustNumbers.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
-/** Writes a value where a hyway type and a Rust number type are expected; "" expects neither. */
-type GetFitted = (expression: HywayExpression, type: string, wanted: string) => string;
-/** The Rust number type a value is kept in; "" when it is no number or is not known. */
-type GetNatural = (expression: HywayExpression) => string;
+
+/** What writing a condition needs of the writer of the expressions around it. */
+interface Expressions {
+  readonly scope: HywayScope;
+  readonly numbers: RustNumbers;
+  readonly lists: RustLists;
+  /** Writes a value where a hyway type and a Rust number type are expected; "" expects neither. */
+  getFitted(expression: HywayExpression, type: string, wanted: string): string;
+}
 
 const EMPTY = "empty";
 
@@ -21,13 +28,11 @@ const isSame = (left: HywayExpression, right: HywayExpression): boolean =>
 /** Writes conditions as Rust, true when they hold (`when`) or when they do not (`unless`). */
 export class RustConditions {
   private readonly scope: HywayScope;
-  private readonly getFitted: GetFitted;
-  private readonly getNatural: GetNatural;
+  private readonly expressions: Expressions;
 
-  constructor(scope: HywayScope, getFitted: GetFitted, getNatural: GetNatural) {
-    this.scope = scope;
-    this.getFitted = getFitted;
-    this.getNatural = getNatural;
+  constructor(expressions: Expressions) {
+    this.scope = expressions.scope;
+    this.expressions = expressions;
   }
 
   getCondition(expression: HywayExpression, word: GuardWord): string {
@@ -36,7 +41,7 @@ export class RustConditions {
     if (expression.kind === "is") return this.getComparison(expression, word);
     if (expression.kind === "compare") return this.getOrder(expression, word);
     if (expression.kind === "and") return this.getJoined(expression, word);
-    if (expression.kind === "has") return `${not}${this.getSearch(expression)}`;
+    if (expression.kind === "has") return `${not}${this.expressions.lists.getSearch(expression)}`;
     if (expression.kind === "not") {
       return this.getCondition(expression.value, isNegated ? "when" : "unless");
     }
@@ -44,18 +49,14 @@ export class RustConditions {
     return this.findRange(expression, word) ?? this.getAnyOf(expression, word);
   }
 
-  private getSearch({ list, item }: Of<"has">): string {
-    const itemType = typeNames.getItem(getTypeOf(this.scope, list));
-    return `${this.getValue(list, "")}.contains(&${this.getValue(item, itemType)})`;
-  }
-
   private getValue(expression: HywayExpression, type: string): string {
-    return this.getFitted(expression, type, "");
+    return this.expressions.getFitted(expression, type, "");
   }
 
   /** The right side of a comparison, as the Rust number type its left side is kept in. */
   private getRightSide(expression: Of<"is" | "compare">, type: string): string {
-    return this.getFitted(expression.right, type, this.getNatural(expression.left));
+    const wanted = this.expressions.numbers.getNatural(expression.left);
+    return this.expressions.getFitted(expression.right, type, wanted);
   }
 
   private getOrder(expression: Of<"compare">, word: GuardWord): string {

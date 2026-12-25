@@ -1,0 +1,39 @@
+# random unoccupied index (%)
+
+A uniformly random index from 0 up to `count` that is not in `occupied`, or nothing when all are.
+
+    Where _count_ is *count*
+    And _occupied_ is list of *count*
+    And _random_
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getRandomUnoccupiedIndex from hyway/core
+        In rust, random_unoccupied_index from hyway_core::data_structures::arrays
+            taking _occupied_ as impl IntoIterator<Item = usize>
+            because it goes through the indices once, so a caller need not collect them
+
+    Steps
+        When I pick a random unoccupied index of _count_ slots with _occupied_ occupied and a fixed random of _value_
+            native
+        Then the random unoccupied index should be _index_
+            native
+
+    Scenario Outline: a random unoccupied index is the one a random item of the unoccupied indices would be
+        When I pick a random unoccupied index of <count> slots with "<occupied>" occupied and a fixed random of <random>
+        Then the random unoccupied index should be "<index>"
+
+        Examples:
+            | count | occupied | random | index |
+            | 4     | 1,3      | 0      | 0     |
+            | 4     | 1,3      | 0.5    | 2     |
+            | 4     | 0,1      | 0      | 2     |
+            | 5     |          | 0.99   | 4     |
+            | 4     | 1,1,9    | 0.99   | 3     |
+            | 3     | 0,1,2    | 0.5    | none  |
+            | 0     |          | 0.5    | none  |
+
+## Notes
+
+- It draws the random once, and not at all when every index is occupied, as `random item` of `unoccupied indices` does, so a seed gives the same with either. It counts the free indices in place of listing them.
+- Both steps are `native`: a fixed random has no wrapping yet.

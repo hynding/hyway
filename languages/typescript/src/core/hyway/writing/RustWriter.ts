@@ -214,19 +214,25 @@ export class RustWriter {
     if (sentence.kind === "refuse" && narrowed === null) {
       return [`${indent}${this.getRefusal(sentence, sentence.guard)}`];
     }
-    const statement =
-      sentence.kind === "refuse" ? this.getRefusal(sentence, null) : this.getStatement(sentence);
-    if (sentence.guard === null) return [`${indent}${statement}`];
-    const inner = `${indent}${INDENT}${statement}`;
-    if (narrowed !== null) return this.getPresentLines(narrowed, [inner], depth);
+    const statements = this.getStatements(sentence);
+    if (sentence.guard === null) return statements.map((statement) => `${indent}${statement}`);
+    const inner = statements.map((statement) => `${indent}${INDENT}${statement}`);
+    if (narrowed !== null) return this.getPresentLines(narrowed, inner, depth);
     const { condition, word } = sentence.guard;
-    return [`${indent}if ${this.expressions.getCondition(condition, word)} {`, inner, `${indent}}`];
+    return [
+      `${indent}if ${this.expressions.getCondition(condition, word)} {`,
+      ...inner,
+      `${indent}}`,
+    ];
   }
 
   /** The name holding what is there from here on, and what is done first when nothing is. */
   private getPresentLines(narrowed: string, inner: readonly string[], depth: number): string[] {
     const indent = INDENT.repeat(depth);
     const name = this.expressions.getPath(narrowed);
+    // Nothing given for nothing is what `?` says, which Clippy asks for.
+    const isPassedOn = inner.length === 1 && inner[0]?.trim() === "return None;";
+    if (isPassedOn) return [`${indent}let ${name} = ${name}?;`];
     return [`${indent}let Some(${name}) = ${name} else {`, ...inner, `${indent}};`];
   }
 
@@ -276,9 +282,15 @@ export class RustWriter {
     return getRustRefusal(sentence, held, (value, type) => this.expressions.getValue(value, type));
   }
 
-  /** One sentence as a statement, without its guard. */
+  /** One sentence as statements, without its guard. */
+  private getStatements(sentence: Exclude<HywaySentence, { kind: "when" | "each" }>): string[] {
+    if (sentence.kind === "refuse") return [this.getRefusal(sentence, null)];
+    if (sentence.kind !== "add" && sentence.kind !== "set") return [this.getStatement(sentence)];
+    return this.changes.getStatements(sentence);
+  }
+
   private getStatement(
-    sentence: Exclude<HywaySentence, { kind: "when" | "each" | "refuse" }>,
+    sentence: Exclude<HywaySentence, { kind: "when" | "each" | "refuse" | "add" | "set" }>,
   ): string {
     switch (sentence.kind) {
       case "give":
@@ -293,9 +305,6 @@ export class RustWriter {
         return this.getEmitStatement(sentence);
       case "unknown":
         throw new RangeError(`hyway cannot read this sentence yet: "${sentence.text}"`);
-      case "add":
-      case "set":
-        return this.changes.getStatement(sentence);
     }
   }
 
@@ -311,14 +320,16 @@ export class RustWriter {
   }
 
   private getDeclaration(sentence: Sentence<"let">): string {
-    const { numbers } = this.expressions;
+    const { numbers, lists } = this.expressions;
     const type = getTypeOf(this.scope, sentence.value);
-    const value = this.expressions.getGiven(sentence.value, type, "");
+    const unmade = lists.findUnmade(sentence.name, sentence.value);
+    const value = unmade ?? this.expressions.getGiven(sentence.value, type, "");
     numbers.locals.set(sentence.name, numbers.getNatural(sentence.value));
     if (typeNames.isList(type)) {
       numbers.localItems.set(sentence.name, numbers.getItemType(sentence.value));
     }
     this.scope.locals.set(sentence.name, type);
+    if (unmade !== null) return unmade;
     // A list made item by item does not say what it is collected into, so the name says it.
     const isCollected = COLLECTED_KINDS.has(sentence.value.kind);
     const kept = isCollected ? ": Vec<_>" : "";

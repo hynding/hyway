@@ -1,4 +1,6 @@
 import type { HywayExpression } from "../HywayExpression.js";
+import { getFlowingNames } from "./getFlowingNames.js";
+import { getKeptParts } from "./getKeptParts.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import type { RustNumbers } from "./RustNumbers.js";
@@ -13,15 +15,94 @@ interface Expressions {
   getPath(name: string): string;
   getValue(expression: HywayExpression, type: string): string;
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
+  getGiven(expression: HywayExpression, type: string, wanted: string): string;
   getCondition(expression: HywayExpression, word: "when" | "unless"): string;
 }
+
+const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
 /** Writes the lists made from other lists as Rust iterators, still to be collected. */
 export class RustLists {
   private readonly expressions: Expressions;
+  /** The names that stand for a list still to be gone through. */
+  private readonly flowing: ReadonlySet<string>;
+  /** The names that stand for the start of a field, of which only the length is written. */
+  private readonly parts: ReadonlyMap<string, string>;
 
   constructor(expressions: Expressions) {
     this.expressions = expressions;
+    this.flowing = getFlowingNames(expressions.scope);
+    this.parts = getKeptParts(expressions.scope);
+  }
+
+  /** The declaration of a name whose list is not made; null for a name that is given its value. */
+  findUnmade(name: string, value: HywayExpression): string | null {
+    if (this.flowing.has(name)) {
+      return `let ${toSnakeCase(name)} = ${this.getIterator(value, "")};`;
+    }
+    return this.parts.has(name)
+      ? `let ${this.getLengthName(name)} = ${this.getPartLength(value)};`
+      : null;
+  }
+
+  /** Whether a list holds an item. */
+  getSearch({ list, item }: Of<"has">): string {
+    const searched = this.expressions.getValue(
+      item,
+      typeNames.getItem(getTypeOf(this.expressions.scope, list)),
+    );
+    const field = list.kind === "name" ? this.parts.get(list.name) : undefined;
+    if (list.kind !== "name" || field === undefined) {
+      return `${this.expressions.getValue(list, "")}.contains(&${searched})`;
+    }
+    const part = `${this.expressions.getPath(field)}.range(..${this.getLengthName(list.name)})`;
+    return `${part}.any(|each| *each == ${searched})`;
+  }
+
+  /**
+   * The field called `field` set to an item followed by what it held, or by the start of it:
+   * the statements that change it in place. Null for any other value.
+   */
+  findPutFirst(field: string, { first, rest }: Of<"followed">, itemType: string): string[] | null {
+    const path = this.expressions.getPath(field);
+    const pushed = `${path}.push_front(${this.expressions.getGiven(first, itemType, "")});`;
+    if (rest.kind === "name" && this.parts.get(rest.name) === field) {
+      return [`${path}.truncate(${this.getLengthName(rest.name)});`, pushed];
+    }
+    const list = rest.kind === "without" && rest.end === "last" ? rest.list : rest;
+    if (list.kind !== "name" || list.name !== field) return null;
+    // The item may be read from the end that is dropped, so it is dropped last.
+    return rest.kind === "without" ? [pushed, `${path}.pop_back();`] : [pushed];
+  }
+
+  private getLengthName(name: string): string {
+    return `${toSnakeCase(name)}_length`;
+  }
+
+  /** How many items of its field a value from the start of one holds. */
+  private getPartLength(value: HywayExpression): string {
+    if (value.kind === "choose") {
+      const condition = this.expressions.getCondition(value.condition, "when");
+      const lengths = [value.chosen, value.otherwise].map((side) => this.getPartLength(side));
+      return `if ${condition} { ${lengths.join(" } else { ")} }`;
+    }
+    if (value.kind === "without") return `${this.getPartLength(value.list)} - 1`;
+    return `${this.expressions.getValue(value, "")}.len()`;
+  }
+
+  /** The items of a list, as an iterator of `wanted` numbers if they are numbers. */
+  getIterator(list: HywayExpression, wanted: string): string {
+    if (list.kind === "each") return this.getEach(list, wanted);
+    const { numbers } = this.expressions;
+    const items = this.getItemsOnce(list);
+    const item = numbers.getConverted("item", numbers.getItemType(list), wanted);
+    return item === "item" ? items : `${items}.map(|item| ${item})`;
+  }
+
+  private getItemsOnce(list: HywayExpression): string {
+    if (list.kind === "those") return this.getThose(list);
+    const isFlowing = list.kind === "name" && this.flowing.has(list.name);
+    return isFlowing ? this.expressions.getPath(list.name) : this.getItems(list);
   }
 
   /** One value per item of a list or whole number of a run, each a `wanted` number if it is one. */

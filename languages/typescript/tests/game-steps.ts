@@ -6,6 +6,7 @@ import { getRandomItem } from "@/core/data-structures/arrays/getRandomItem";
 import { getRequiredItem } from "@/core/data-structures/arrays/getRequiredItem";
 import { getRequiredItems } from "@/core/data-structures/arrays/getRequiredItems";
 import { getShuffledArray } from "@/core/data-structures/arrays/getShuffledArray";
+import { getRandomUnoccupiedIndex } from "@/core/data-structures/arrays/getRandomUnoccupiedIndex";
 import { getUnoccupiedIndices } from "@/core/data-structures/arrays/getUnoccupiedIndices";
 import { getWrappedPoint } from "@/core/data-structures/grids/getWrappedPoint";
 import type { Direction } from "@/core/math/geometry/Direction";
@@ -197,14 +198,31 @@ Then(
   },
 );
 
+const parseIndices = (indices: string): number[] =>
+  indices
+    .split(",")
+    .filter((entry) => entry !== "")
+    .map(Number);
+
 When(
   "I list the unoccupied indices of {int} slots with {string} occupied",
   function (this: LibraryWorld, count: number, occupied: string) {
-    const occupiedIndices = occupied
-      .split(",")
-      .filter((entry) => entry !== "")
-      .map(Number);
-    this.text = getUnoccupiedIndices(count, occupiedIndices).join(",");
+    this.text = getUnoccupiedIndices(count, parseIndices(occupied)).join(",");
+  },
+);
+
+When(
+  "I pick a random unoccupied index of {int} slots with {string} occupied and a fixed random of {float}",
+  function (this: LibraryWorld, count: number, occupied: string, fixed: number) {
+    const index = getRandomUnoccupiedIndex(count, parseIndices(occupied), () => fixed);
+    this.text = String(index ?? "none");
+  },
+);
+
+Then(
+  "the random unoccupied index should be {string}",
+  function (this: LibraryWorld, expected: string) {
+    assert.strictEqual(this.text, expected);
   },
 );
 

@@ -77,6 +77,6 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 - Never write into `languages/typescript` or `languages/rust` from a `.hyway` file's point of view: a wrapping describes, it does not replace.
 - Do not invent syntax. If the grammar cannot say something, write it the closest legal way, add the gap to "Open points" in `docs/hyway/grammar.md`, and say so in your report.
-- Do not bend a `.hyway` file to make the written code faster. The writer is where that is solved, for every game: add the cost and when it will be dealt with to `docs/hyway/optimization.md`.
+- Do not bend a `.hyway` file to make the written code faster. The writer is where that is solved, for every game: add the cost and when it will be dealt with to `docs/hyway/optimization.md`. A change to the writer for speed says what it gained on `tools/benchmark`. In a wrapping, say `taking _input_ as impl IntoIterator<Item = ...>` where the Rust export goes through a list once, so that callers need not collect one.
 - When you change code that a `.hyway` file describes, change the file in the same pull request, and the other way round.
 - Before a pull request is ready for review, update whatever describes the change: `docs/hyway/`, `AGENTS.md`, the READMEs and the skills.

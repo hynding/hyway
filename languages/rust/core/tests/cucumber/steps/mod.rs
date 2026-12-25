@@ -12,6 +12,7 @@ mod ramped_number;
 pub mod random_boolean;
 mod random_integer;
 mod random_item;
+mod random_unoccupied_index;
 mod random_walk;
 mod retried_result;
 mod seeded_rng;

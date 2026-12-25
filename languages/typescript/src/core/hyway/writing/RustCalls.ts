@@ -8,6 +8,7 @@ import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
+import { isTakingRustIterator } from "./isTakingRustIterator.js";
 import type { RustLists } from "./RustLists.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import type { RustOwnership } from "./RustOwnership.js";
@@ -76,6 +77,9 @@ export class RustCalls {
       const wanted = taken[index] ?? "";
       const type = types[index] ?? "";
       if (input.kind === "rule") return getRustRule(input, type, this.expressions);
+      if (isTakingRustIterator(item, index)) {
+        return this.expressions.lists.getIterator(input, wanted);
+      }
       const expected = item?.inputs[index];
       return item === undefined || expected === undefined || item.sentences.length === 0
         ? this.getHanded(input, type, wanted)

@@ -62,7 +62,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - A call of an export that takes rules has one `where` line under it for each, and a condition that several rules share is a predicate of its own.
 - Scenarios in the file are the same as the feature file's, and every step sentence has its meaning under `## Steps` (or in a wrapping's `Steps` block).
 - What starts a new state is a creation (`(+)`), `## Layout` lists every topic under `topics`, and `reports: events` is there only when a renderer uses the events.
-- A change that makes written-out code do more work than careful hand-written code is listed in `docs/hyway/optimization.md` with when it will be dealt with.
+- A change that makes written-out code do more work than careful hand-written code is listed in `docs/hyway/optimization.md` with when it will be dealt with, and one made for speed gives its numbers from `tools/benchmark` before and after.
 - Short forms are used and safe: no label a heading already says, no `And` after `Then`, and no bare field name or choice word that two things in scope could answer to.
 - Code and the `.hyway` file that describes it changed together.
 
