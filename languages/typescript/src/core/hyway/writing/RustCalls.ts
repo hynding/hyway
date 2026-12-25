@@ -98,11 +98,20 @@ export class RustCalls {
   /** A value handed to a call that expects a `type`, whose numbers it takes as `wanted`. */
   private getHanded(input: HywayExpression, type: string, wanted: string): string {
     const { lists } = this.expressions;
+    if (input.kind === "call" && this.isLentToChange(type)) {
+      return `&mut ${this.getCall(input)}`;
+    }
     if (input.kind === "each") return `${lists.getEach(input, wanted)}.collect::<Vec<_>>()`;
     if (input.kind === "those") return `${lists.getThose(input)}.collect::<Vec<_>>()`;
     return typeNames.isList(type)
       ? lists.getFittedList(input, wanted)
       : this.expressions.getFitted(input, type, wanted);
+  }
+
+  /** Whether Rust takes the type as a borrow it changes, as it does a source of randomness. */
+  private isLentToChange(type: string): boolean {
+    const written = this.expressions.scope.items.get(type)?.wraps.rust?.writtenAs;
+    return written?.startsWith("&mut ") === true;
   }
 
   private getWrapped(item: HywayItem, { phrase, inputs, rules }: Call): string {

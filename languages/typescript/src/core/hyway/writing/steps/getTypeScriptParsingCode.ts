@@ -3,6 +3,7 @@ import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { getGameScope } from "./getGameScope.js";
 import { getGameTypeNames } from "./getGameTypeNames.js";
 import { getTypeScriptSteps } from "./getTypeScriptSteps.js";
+import { getUsedEntries } from "./getUsedEntries.js";
 import { isMentioned } from "./isMentioned.js";
 import { TypeScriptParsing } from "./TypeScriptParsing.js";
 
@@ -24,9 +25,7 @@ export function getTypeScriptParsingCode(game: HywayGame): string {
     .flatMap((step) => step.body)
     .join("\n");
   const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
-  const entries = new TypeScriptParsing(game, expressions)
-    .getEntries()
-    .filter(({ name }) => isMentioned(steps, name));
+  const entries = getUsedEntries(new TypeScriptParsing(game, expressions).getEntries(), steps);
   const code = entries.map((entry) => entry.getLines().join("\n")).join("\n\n");
   const [defaults] = DEFAULTS.exec(code) ?? [];
   const types = getGameTypeNames(game, code, (phrase) => expressions.getTypeName(phrase));

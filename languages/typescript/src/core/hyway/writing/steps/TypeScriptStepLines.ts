@@ -1,5 +1,4 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import type { HywayExpression } from "../../HywayExpression.js";
 import type { HywaySentence } from "../../HywaySentence.js";
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getFound } from "../getFound.js";
@@ -9,28 +8,29 @@ import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
-import { getWrittenForm } from "./getWrittenForm.js";
+import { getTableChoice } from "./getTableChoice.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
+import { isHeldInWorld } from "./isHeldInWorld.js";
+import { isTableLine } from "./isTableLine.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
+import { TypeScriptStepExpectations } from "./TypeScriptStepExpectations.js";
 
 type Line<Kind extends HywayStepLine["kind"]> = Extract<HywayStepLine, { kind: Kind }>;
 type Sentence<Kind extends HywaySentence["kind"]> = Extract<HywaySentence, { kind: Kind }>;
 
 const GAME = "this.game";
 const WORLD = "this";
-/** The name a search gives each item of the list it looks through. */
-const EACH = "each";
 
 /** Writes the lines of one step's meaning as TypeScript, reading the game through the world. */
 export class TypeScriptStepLines {
-  private readonly game: HywayGame;
   private readonly plan: HywayStepPlan;
   private readonly expressions: TypeScriptExpressions;
+  private readonly expectations: TypeScriptStepExpectations;
 
   constructor(game: HywayGame, plan: HywayStepPlan) {
-    this.game = game;
     this.plan = plan;
     this.expressions = new TypeScriptExpressions(plan.scope, GAME, `${GAME}.options`);
+    this.expectations = new TypeScriptStepExpectations(game, plan, this.expressions);
   }
 
   /** The lines as code. Throws a RangeError for a line hyway cannot write yet. */
@@ -39,23 +39,31 @@ export class TypeScriptStepLines {
   }
 
   private getLine(line: HywayStepLine): string[] {
+    if (isTableLine(line)) return [this.getTableRead(line)];
     switch (line.kind) {
       case "sentence":
         return this.getSentence(line.sentence);
       case "each":
         return this.getEach(line);
       case "expect":
-        return [this.getExpected(line)];
+        return this.expectations.getExpected(line);
       case "present":
         return this.getPresent(line.name);
-      case "fill":
-        return [`${WORLD}.options = ${typeScriptParsingNames.options}(table);`];
+      case "refused":
+        return [this.getRefused(line)];
       case "written":
         return [];
       case "native":
       case "unknown":
         throw new RangeError(`hyway cannot write the step line "${line.text}" yet`);
     }
+  }
+
+  private getTableRead(line: Line<"fill" | "table">): string {
+    if (line.kind === "fill") return `${WORLD}.options = ${typeScriptParsingNames.options}(table);`;
+    this.plan.scope.locals.set(line.name, line.type);
+    const reader = typeScriptParsingNames.getTableReaderName(getTableChoice(line.type));
+    return `const ${toCamelCase(line.name)} = ${reader}(table);`;
   }
 
   private getSentence(sentence: HywaySentence): string[] {
@@ -75,19 +83,30 @@ export class TypeScriptStepLines {
 
   /** A transition: the world takes the state it gives, and its events when it reports any. */
   private getDone(sentence: Sentence<"do">): string {
-    const { scope } = this.plan;
-    const item = getFound(scope.items.get(sentence.phrase), `an item called "${sentence.phrase}"`);
-    const isStarting = itemKinds.isCreation(item.kind);
-    const given = this.expressions.getInputs(sentence.phrase, sentence.inputs, []);
-    // There is no state yet to read when one is started: its fields come from the world.
-    const inputs = sentence.inputs.map((input, index) => {
-      const isField =
-        input.kind === "name" && scope.state.fields.some((f) => f.name === input.name);
-      return isStarting && isField ? `${WORLD}.${toCamelCase(input.name)}` : (given[index] ?? "");
-    });
-    const call = `${this.expressions.getItemName(item)}(${(isStarting ? inputs : [GAME, ...inputs]).join(", ")})`;
-    if (!isEventful(scope.items, sentence.phrase)) return `${WORLD}.state = ${call};`;
+    const call = this.getStateCall(sentence);
+    if (!isEventful(this.plan.scope.items, sentence.phrase)) return `${WORLD}.state = ${call};`;
     return `({ state: ${WORLD}.state, events: ${WORLD}.events } = ${call});`;
+  }
+
+  /** A call of a transition or a creation. A creation has no state yet to read: its fields come from the world. */
+  private getStateCall({ phrase, inputs }: Sentence<"do">): string {
+    const { scope } = this.plan;
+    const item = getFound(scope.items.get(phrase), `an item called "${phrase}"`);
+    const isStarting = itemKinds.isCreation(item.kind);
+    const given = this.expressions.getInputs(phrase, inputs, []);
+    const taken = inputs.map((input, index) =>
+      isStarting && isHeldInWorld(scope, input)
+        ? `${WORLD}.${toCamelCase(input.name)}`
+        : (given[index] ?? ""),
+    );
+    const name = this.expressions.getItemName(item);
+    return `${name}(${(isStarting ? taken : [GAME, ...taken]).join(", ")})`;
+  }
+
+  private getRefused({ sentence, message }: Line<"refused">): string {
+    const text = toCamelCase(message);
+    const expected = `{ name: "RangeError", ${text === "message" ? text : `message: ${text}`} }`;
+    return `assert.throws(() => ${this.getStateCall(sentence)}, ${expected});`;
   }
 
   private getSet(sentence: Sentence<"set">): string {
@@ -122,41 +141,5 @@ export class TypeScriptStepLines {
     const type = getTypeOf(scope, { kind: "name", name });
     scope.locals.set(name, typeNames.getPresent(type));
     return [`const ${local} = ${value};`, `assert.ok(${local} !== null);`];
-  }
-
-  /** The placeholder the step compares a value with as a scenario writes it, if `value` is one. */
-  private isCompared(value: HywayExpression): boolean {
-    return (
-      value.kind === "name" &&
-      this.plan.placeholders.some(({ name, use }) => name === value.name && use === "compared")
-    );
-  }
-
-  private isPlaceholder(value: HywayExpression): boolean {
-    return value.kind === "name" && this.plan.placeholders.some(({ name }) => name === value.name);
-  }
-
-  private getWritten(value: HywayExpression): string {
-    const form = getWrittenForm(this.game, getTypeOf(this.plan.scope, value));
-    return typeScriptParsingNames.getWritten(form, this.expressions.getValue(value, ""));
-  }
-
-  private getExpected(line: Line<"expect">): string {
-    const { condition, isNegated } = line;
-    if (!isNegated && condition.kind === "is" && this.isPlaceholder(condition.right)) {
-      const expected = this.expressions.getValue(condition.right, "");
-      const actual = this.isCompared(condition.right)
-        ? this.getWritten(condition.left)
-        : this.expressions.getValue(condition.left, "");
-      return `assert.equal(${actual}, ${expected});`;
-    }
-    if (condition.kind === "has" && this.isCompared(condition.item)) {
-      const itemType = typeNames.getItem(getTypeOf(this.plan.scope, condition.list));
-      const writer = typeScriptParsingNames.getWriterName(getWrittenForm(this.game, itemType));
-      const list = this.expressions.getValue(condition.list, "");
-      const sought = this.expressions.getValue(condition.item, "");
-      return `assert.ok(${isNegated ? "!" : ""}${list}.some((${EACH}) => ${writer}(${EACH}) === ${sought}));`;
-    }
-    return `assert.ok(${this.expressions.getCondition(condition, isNegated ? "unless" : "when")});`;
   }
 }

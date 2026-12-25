@@ -1,57 +1,84 @@
 import type { DataTable } from "@cucumber/cucumber";
 import { getRequiredItems } from "hyway/core";
 import { DEFAULT_OPTIONS } from "../src/index.ts";
-import type { Cell, Direction, GameEvent, Options } from "../src/index.ts";
+import type { Cell, Direction, GameEvent, GameStatus, Options } from "../src/index.ts";
 
-const CELL_SYMBOLS: Record<Cell, string> = { ice: ".", rock: "#", gem: "*", piece: "@" };
+const OPTION_READERS: Partial<Record<string, (value: string) => Partial<Options>>> = {
+  width: (value) => ({ width: Number(value) }),
+  height: (value) => ({ height: Number(value) }),
+  rocks: (value) => ({ rocks: Number(value) }),
+  gems: (value) => ({ gems: Number(value) }),
+};
 
-const SYMBOL_CELLS: Partial<Record<string, Cell>> = {
+/** Reads a two-column table of option names and values; the rest keep their defaults. */
+export function parseOptions(table: DataTable): Options {
+  return table.raw().reduce<Options>((options, row) => {
+    const [name, value] = getRequiredItems(row, 0, 2);
+    const read = OPTION_READERS[name];
+    if (read === undefined) throw new Error(`unknown option "${name}"`);
+    return { ...options, ...read(value) };
+  }, DEFAULT_OPTIONS);
+}
+
+const CELL_WORDS: Partial<Record<string, Cell>> = {
   ".": "ice",
   "#": "rock",
   "*": "gem",
   "@": "piece",
 };
 
-function parseCell(symbol: string): Cell {
-  const cell = SYMBOL_CELLS[symbol];
-  if (cell === undefined) throw new Error(`unknown cell "${symbol}"`);
-  return cell;
+/** Reads a cell as a scenario writes it. */
+export function parseCell(text: string): Cell {
+  const word = CELL_WORDS[text];
+  if (word === undefined) throw new Error(`unknown cell "${text}"`);
+  return word;
 }
 
-/** Reads a board table: "@" piece, "#" rock, "*" gem, "." ice. */
-export function parseBoard(table: DataTable): Cell[][] {
+/** Reads the step's table, row by row, as a scenario writes each cell. */
+export function parseCellTable(table: DataTable): Cell[][] {
   return table.raw().map((row) => row.map(parseCell));
 }
 
-/** Writes a board in the same notation, so failures read like the scenario. */
-export function formatBoard(grid: readonly (readonly Cell[])[]): string {
-  return grid.map((row) => row.map((cell) => CELL_SYMBOLS[cell]).join(" ")).join("\n");
+const STATUS_NAMES: Record<GameStatus, string> = { playing: "playing", won: "won" };
+
+/** Writes a status as a scenario writes it. */
+export function statusName(status: GameStatus): string {
+  return STATUS_NAMES[status];
 }
 
-const OPTION_NAMES: Record<string, keyof Options> = {
-  width: "width",
-  height: "height",
-  rocks: "rocks",
-  gems: "gems",
+const DIRECTION_WORDS: Partial<Record<string, Direction>> = {
+  up: "up",
+  down: "down",
+  left: "left",
+  right: "right",
 };
 
-/** Reads a two-column table of canonical option names and values. */
-export function parseOptions(table: DataTable): Options {
-  return table.raw().reduce<Options>((options, row) => {
-    const [name, value] = getRequiredItems(row, 0, 2);
-    const key = OPTION_NAMES[name];
-    if (key === undefined) throw new Error(`unknown ice slide option "${name}"`);
-    return { ...options, [key]: Number(value) };
-  }, DEFAULT_OPTIONS);
+/** Reads a direction as a scenario writes it. */
+export function parseDirection(text: string): Direction {
+  const word = DIRECTION_WORDS[text];
+  if (word === undefined) throw new Error(`unknown direction "${text}"`);
+  return word;
 }
 
-/** Reads a canonical direction such as "up". */
-export function parseDirection(name: string): Direction {
-  if (name === "up" || name === "down" || name === "left" || name === "right") return name;
-  throw new Error(`unknown direction "${name}"`);
+const DIRECTION_NAMES: Record<Direction, string> = {
+  up: "up",
+  down: "down",
+  left: "left",
+  right: "right",
+};
+
+/** Writes a direction as a scenario writes it. */
+export function directionName(direction: Direction): string {
+  return DIRECTION_NAMES[direction];
 }
 
-/** Canonical event name used in scenarios, e.g. "collect". */
+const EVENT_NAMES: Record<GameEvent["type"], string> = {
+  slide: "slide",
+  collect: "collect",
+  win: "win",
+};
+
+/** Writes an event as a scenario writes it. */
 export function eventName(event: GameEvent): string {
-  return event.type;
+  return EVENT_NAMES[event.type];
 }

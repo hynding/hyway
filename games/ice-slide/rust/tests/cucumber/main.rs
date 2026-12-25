@@ -5,7 +5,9 @@
 )]
 
 mod parsing;
-mod steps;
+mod steps {
+    mod game;
+}
 mod world;
 
 use cucumber::World as _;
