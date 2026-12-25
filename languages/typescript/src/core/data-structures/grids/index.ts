@@ -1,6 +1,10 @@
+export * from "./getMatchingPoints.js";
 export * from "./getOpenPath.js";
+export * from "./getRandomWalk.js";
 export * from "./getSteppedPoint.js";
+export * from "./getVisitingDirections.js";
 export * from "./getWrappedPoint.js";
 export type * from "./GridPoint.js";
 export * from "./isPointInGrid.js";
 export * from "./isSameGridPoint.js";
+export type * from "./WalkPlan.js";

@@ -1,0 +1,27 @@
+# retried result (%)
+
+The first result an attempt gives, trying at most `attempts` times, or nothing when none gives one.
+
+    Where _attempts_ is *count*
+    And _attempt_ is rule giving <item> or nothing
+    Providing <item> or nothing
+
+    Wraps
+        In typescript, getRetriedResult from hyway/core
+        In rust, retried_result from hyway_core::math::random
+
+    Steps
+        When I retry at most _attempts_ times an attempt that works on try _try_
+            native
+        Then the retried result should be _result_
+            native
+
+    Scenario: a retried result is the first an attempt gives
+        When I retry at most 5 times an attempt that works on try 3
+        Then the retried result should be "3"
+
+## Notes
+
+- For building something at random that does not always work out, such as a level with room for its gems.
+- A caller hands it the rule in a line under the call: `where attempt is tried level of options, random`. It is asked about nothing.
+- The steps are `native`: they count the tries.

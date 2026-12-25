@@ -1,0 +1,31 @@
+# visiting directions (%)
+
+The fewest directions to move in from `start` that pass every one of `targets`, or nothing when they cannot all be passed.
+
+    Where _start_ is *grid point*
+    And _targets_ is list of *grid point*
+    And _path_ is rule of *grid point*, *direction* giving list of *grid point*
+    Providing list of *direction* or nothing
+
+    Wraps
+        In typescript, getVisitingDirections from hyway/core
+        In rust, visiting_directions from hyway_core::data_structures::grids
+            called as visiting_directions(_start_, &_targets_, _path_)
+            because it borrows the targets
+
+    Steps
+        When I find the visiting directions from _start_ to _targets_ on a 4x4 grid with _closed_ closed
+            native
+        Then the visiting directions should be _directions_
+            native
+
+    Scenario: the visiting directions are the fewest that pass every target
+        When I find the visiting directions from 0,0 to "3,2 0,3" on a 4x4 grid with "3,0" closed
+        Then the visiting directions should be "down,right,up"
+
+## Notes
+
+- A caller hands it the rule in a line under the call: `where path of _cell_, _direction_ is slide path of level, cell, direction`. The path is what one move passes, ends where the move stops, and is empty for a move that leads nowhere.
+- Of two equally short ways, the one whose directions come first (up, down, left, right) wins.
+- Fails for more than 20 targets: the work can double with each.
+- The steps are `native`: they read points written `x,y` with spaces between.

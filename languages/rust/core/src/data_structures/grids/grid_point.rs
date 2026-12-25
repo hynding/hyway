@@ -1,5 +1,5 @@
 /// A cell position in a grid; y grows downward.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GridPoint {
     /// Column.
     pub x: i32,

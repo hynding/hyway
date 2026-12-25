@@ -12,6 +12,7 @@ import type { Direction } from "@/core/math/geometry/Direction";
 import { isDirectionQueueable } from "@/core/math/geometry/isDirectionQueueable";
 import { isRectOverlapping } from "@/core/math/geometry/isRectOverlapping";
 import type { Rect } from "@/core/math/geometry/Rect";
+import { getRetriedResult } from "@/core/math/random/getRetriedResult";
 import { getSeededRandom } from "@/core/math/random/getSeededRandom";
 import { getRampedNumber } from "@/core/math/ramp/getRampedNumber";
 import { parseDirection } from "./parseDirection";
@@ -24,6 +25,22 @@ const parseRect = (text: string): Rect => {
   const [x, y, width, height] = getRequiredItems(text.split(",").map(Number), 0, 4);
   return { x, y, width, height };
 };
+
+When(
+  "I retry at most {int} times an attempt that works on try {int}",
+  function (this: LibraryWorld, attempts: number, working: number) {
+    let tried = 0;
+    const result = getRetriedResult(attempts, () => {
+      tried++;
+      return tried === working ? tried : null;
+    });
+    this.text = String(result ?? "none");
+  },
+);
+
+Then("the retried result should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
 
 Given("the game line {string}", function (this: LibraryWorld, line: string) {
   this.line = line.split(",").map((value) => (value === "" ? null : Number(value)));

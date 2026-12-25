@@ -138,16 +138,16 @@ Feature: Rules a hyway file hands to a library function
             Then the written text should be:
                 """
                     #[must_use]
-                    pub fn <name>(&self) -> Option<Vec<usize>> {
+                    pub fn <name>(&self) -> <steps> {
                         let graph = StepGraph { node_count: self.options.limit, step_count: 2, start: 0 };
                         shortest_steps(graph, |node, step| (node + step).min(self.door), |node| node == self.door)
                     }
                 """
 
             Examples:
-                | item     | name     |
-                | way out  | way_out  |
-                | way back | way_back |
+                | item     | name     | steps              |
+                | way out  | way_out  | Option<Vec<usize>> |
+                | way back | way_back | Option<Vec<usize>> |
 
     Rule: A rule can give any value the function asks for
 

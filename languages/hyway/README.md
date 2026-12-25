@@ -15,7 +15,7 @@ Folders mirror the libraries (`languages/typescript/src/core/<area>`, `languages
 
 ## What is wrapped so far
 
-Everything the snake game uses, and what Ice slide will (`random subset`, `step graph`, `shortest steps`, `open path`):
+Everything the snake game uses, what Ice slide will (`random subset`, `open path`, `visiting directions`, `walk plan`, `random walk`, `matching points`, `retried result`), and what a game with a search of its own can (`step graph`, `shortest steps`):
 
 | Phrase | File |
 | --- | --- |
@@ -24,6 +24,7 @@ Everything the snake game uses, and what Ice slide will (`random subset`, `step 
 | direction queueable | `core/math/geometry/direction-queueable.hyway` |
 | random | `core/math/random/random.hyway` |
 | seeded random | `core/math/random/seeded-random.hyway` |
+| retried result | `core/math/random/retried-result.hyway` |
 | random item | `core/data-structures/arrays/random-item.hyway` |
 | random subset | `core/data-structures/arrays/random-subset.hyway` |
 | required item | `core/data-structures/arrays/required-item.hyway` |
@@ -32,6 +33,10 @@ Everything the snake game uses, and what Ice slide will (`random subset`, `step 
 | shortest steps | `core/data-structures/graphs/shortest-steps.hyway` |
 | grid point | `core/data-structures/grids/grid-point.hyway` |
 | open path | `core/data-structures/grids/open-path.hyway` |
+| visiting directions | `core/data-structures/grids/visiting-directions.hyway` |
+| walk plan | `core/data-structures/grids/walk-plan.hyway` |
+| random walk | `core/data-structures/grids/random-walk.hyway` |
+| matching points | `core/data-structures/grids/matching-points.hyway` |
 | stepped point | `core/data-structures/grids/stepped-point.hyway` |
 | wrapped point | `core/data-structures/grids/wrapped-point.hyway` |
 | point in grid | `core/data-structures/grids/point-in-grid.hyway` |

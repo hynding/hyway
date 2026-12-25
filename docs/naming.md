@@ -33,6 +33,11 @@ A shared function has one **canonical name**: a short English phrase naming what
 | random boolean | `getRandomBoolean` | `random_boolean` | matches |
 | stepped point | `getSteppedPoint` | `stepped_point` | matches |
 | open path | `getOpenPath` | `open_path` | matches (`isOpen` / `is_open` is a function the caller gives) |
+| visiting directions | `getVisitingDirections` | `visiting_directions` | matches (`getPath` / `path` is a function the caller gives) |
+| walk plan, random walk | `WalkPlan`, `getRandomWalk` | `WalkPlan`, `random_walk` | matches (`getPath` / `path` is a function the caller gives) |
+| matching points | `getMatchingPoints` | `matching_points` | matches (`isMatch` / `is_match` is a function the caller gives) |
+| retried result | `getRetriedResult` | `retried_result` | matches (`getAttempt` / `attempt` is a function the caller gives) |
+| directions | `DIRECTIONS` | `Direction::ALL` | idiom |
 | step graph, shortest steps | `StepGraph`, `getShortestSteps` | `StepGraph`, `shortest_steps` | matches |
 | wrapped point | `getWrappedPoint` | `wrapped_point` | matches |
 | point in grid | `isPointInGrid` | `is_point_in_grid` | matches |

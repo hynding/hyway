@@ -1,5 +1,6 @@
 export * from "./Coordinate.js";
 export type * from "./CoordinateObject.js";
+export * from "./DIRECTIONS.js";
 export * from "./DIRECTION_DELTAS.js";
 export * from "./DIRECTION_OPPOSITES.js";
 export type * from "./Direction.js";

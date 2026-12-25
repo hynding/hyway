@@ -12,6 +12,9 @@ pub enum Direction {
 }
 
 impl Direction {
+    /// The four directions, in the order ties between them are settled in: up, down, left, right.
+    pub const ALL: [Self; 4] = [Self::Up, Self::Down, Self::Left, Self::Right];
+
     /// The direction pointing the other way.
     #[must_use]
     pub fn opposite(self) -> Self {
