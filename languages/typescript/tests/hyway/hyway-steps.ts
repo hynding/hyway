@@ -14,13 +14,12 @@ import { getHywayStepsCode } from "@/core/hyway/getHywayStepsCode";
 import { getHywayWorldCode } from "@/core/hyway/getHywayWorldCode";
 import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
 import type { LibraryWorld } from "../world";
+import { getUnlaidText } from "./getUnlaidText";
 import { getSources } from "./world";
 
 // The suite runs from languages/typescript.
 const REPOSITORY = resolve(process.cwd(), "../..");
 const EXTENSION = ".hyway";
-const WHITE_SPACE = /\s+/g;
-const TRAILING_COMMA = /,([)\]}])/g;
 
 const getFileText = (file: string): string => readFileSync(join(REPOSITORY, file), "utf8");
 
@@ -67,13 +66,6 @@ Given(
     this.hyway.topics = getHywayTexts(folder).filter((text) => text !== this.hyway.game);
   },
 );
-
-/**
- * Code with its layout taken out: no white space, and no comma before a closing bracket,
- * which a formatter adds when it breaks a line.
- */
-const getUnlaidText = (code: string): string =>
-  code.replaceAll(WHITE_SPACE, "").replaceAll(TRAILING_COMMA, "$1");
 
 Given("the hyway wrappings under {string}", function (this: LibraryWorld, folder: string) {
   this.hyway.wrappings = getHywayTexts(folder);

@@ -1,7 +1,8 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { ASSETS, assetUrl } from "./assets.ts";
-import type { BoardRenderer, Engine, Snapshot } from "./engine.ts";
+import type { Engine, Snapshot } from "./engine.ts";
+import type { BoardRenderer } from "./renderer.ts";
 
 const element = (id: string) => getRequiredElement(id, HTMLElement);
 const image = (id: string) => getRequiredElement(id, HTMLImageElement);
@@ -44,7 +45,10 @@ export function startGame(engine: Engine, renderer: BoardRenderer): void {
     engine.newLevel();
   });
   bindDirectionInput(window, (direction) => {
-    if (engine.slide(direction)) act(() => undefined)();
+    const { moves } = engine.snapshot();
+    engine.slide(direction);
+    // A blocked slide costs no move: the hint stays and nothing is drawn again.
+    if (engine.snapshot().moves !== moves) act(() => undefined)();
   });
   element("restart").addEventListener(
     "click",

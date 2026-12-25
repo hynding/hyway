@@ -1,58 +1,52 @@
-import type { Direction, Engine, GridPoint, Snapshot, Status } from "./engine.ts";
+import { getRequiredItem, getRequiredItems } from "hyway/core";
+import type { Direction, GameStatus, GridPoint } from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
 
-/** Shape of the wasm-bindgen `IceSlide` class (see `rust/src/wasm.rs`). */
+/** The grid points a flat `[x, y, ...]` array holds. */
+const getGridPointList = (flat: Int32Array): GridPoint[] =>
+  Array.from({ length: flat.length / 2 }, (_, index) => {
+    const [x, y] = getRequiredItems(flat, index * 2, 2);
+    return { x, y };
+  });
+
+/** Shape of the wasm-bindgen `IceSlideGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
   width(): number;
   height(): number;
-  /** Flat `[x, y, ...]`. */
   rocks(): Int32Array;
-  /** Flat `[x, y, ...]`. */
   gems(): Int32Array;
-  /** `[x, y]`. */
   piece(): Int32Array;
   moves(): number;
   par(): number | undefined;
   status(): string;
-  slide(direction: string): boolean;
-  hint(): string | undefined;
+  slide(direction: string): void;
   restart(): void;
   new_level(): void;
+  hint(): string | undefined;
 }
 
-/** Each point is `x, y` in the flat arrays of `RustGame`. */
-const POINT_FIELD_COUNT = 2;
-
-function toPoints(flat: Int32Array): GridPoint[] {
-  const points: GridPoint[] = [];
-  for (let i = 0; i < flat.length; i += POINT_FIELD_COUNT) {
-    const [x = 0, y = 0] = flat.subarray(i, i + POINT_FIELD_COUNT);
-    points.push({ x, y });
-  }
-  return points;
-}
-
+/** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot(): Snapshot {
-      const [piece = { x: 0, y: 0 }] = toPoints(game.piece());
-      return {
-        width: game.width(),
-        height: game.height(),
-        rocks: toPoints(game.rocks()),
-        gems: toPoints(game.gems()),
-        piece,
-        moves: game.moves(),
-        par: game.par() ?? null,
-        status: game.status() as Status,
-      };
+    snapshot: (): Snapshot => ({
+      width: game.width(),
+      height: game.height(),
+      rocks: getGridPointList(game.rocks()),
+      gems: getGridPointList(game.gems()),
+      piece: getRequiredItem(getGridPointList(game.piece()), 0),
+      moves: game.moves(),
+      par: game.par() ?? null,
+      status: game.status() as GameStatus,
+    }),
+    slide: (direction) => {
+      game.slide(direction);
     },
-    slide: (direction) => game.slide(direction),
-    hint: () => (game.hint() as Direction | undefined) ?? null,
     restart: () => {
       game.restart();
     },
     newLevel: () => {
       game.new_level();
     },
+    hint: () => (game.hint() as Direction | undefined) ?? null,
   };
 }

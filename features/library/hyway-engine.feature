@@ -3,18 +3,22 @@ Feature: The hyway language's engine
 
     Rule: A game's hyway files write the adapters its game already has
 
-        Scenario Outline: snake's <part> in <language> is written from its hyway files, whatever its layout
-            Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"
+        Scenario Outline: <game>'s <part> in <language> is written from its hyway files, whatever its layout
+            Given the hyway game "games/<game>/hyway/game.hyway" with every topic under "games/<game>/hyway"
             And the hyway wrappings under "languages/hyway"
             When I write the game's <part> in <language>
-            Then the file "<file>" should be the written text, whatever its layout
+            Then the file "games/<game>/<file>" should be the written text, whatever its layout
 
             Examples:
-                | part      | language   | file                                  |
-                | interface | typescript | games/snake/ui/engine.ts              |
-                | engine    | typescript | games/snake/ui/engine-typescript.ts   |
-                | engine   | rust       | games/snake/ui/engine-rust.ts         |
-                | bindings | rust       | games/snake/rust/src/wasm.rs          |
+                | game      | part      | language   | file                    |
+                | snake     | interface | typescript | ui/engine.ts            |
+                | snake     | engine    | typescript | ui/engine-typescript.ts |
+                | snake     | engine    | rust       | ui/engine-rust.ts       |
+                | snake     | bindings  | rust       | rust/src/wasm.rs        |
+                | ice-slide | interface | typescript | ui/engine.ts            |
+                | ice-slide | engine    | typescript | ui/engine-typescript.ts |
+                | ice-slide | engine    | rust       | ui/engine-rust.ts       |
+                | ice-slide | bindings  | rust       | rust/src/wasm.rs        |
 
     Rule: A game that draws nothing, sets every option and shows one shape
 
@@ -684,7 +688,7 @@ Feature: The hyway language's engine
                 | engine   | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of count, through an engine yet      |
                 | bindings | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of count, through an engine yet      |
                 | engine   | typescript | an item the game does not have   | level   |        | mode         | vanish | restart: new lamp | hyway cannot find an item called "vanish"                              |
-                | engine   | typescript | an item that is not a transition | level   |        | mode         | glow: brightness | restart: new lamp | hyway cannot do "brightness" through an engine: it is not a transition |
+                | engine   | typescript | an item that is not a transition | level   |        | mode         | glow: lamp state | restart: new lamp | hyway cannot do "lamp state" through an engine: it is not a transition |
                 | engine   | typescript | an input that is not a choice    | level   |        | mode         | dim    | restart: new lamp | hyway cannot give "amount" to "dim" through an engine yet              |
                 | bindings | rust       | a second choice                  | level   |        | mode         | blend  | restart: new lamp | hyway cannot give "second" to "blend" through an engine yet            |
                 | engine   | typescript | nothing that starts a new game   | level   |        | mode         | flicker | again: flicker   | hyway cannot find what starts a new game among what the engine does    |

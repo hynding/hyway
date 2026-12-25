@@ -1,0 +1,124 @@
+# Ice slide
+
+Ice slide: slide a piece across the ice until a rock or the edge stops it, and collect
+every gem in as few slides as you can. Levels are generated from a seed and always solvable;
+the solver gives each level its par. Pure and UI-agnostic: `slide` gives the events to animate.
+
+## min board length = 4
+
+The narrowest and shortest board.
+
+## max board length = 16
+
+The widest and tallest board.
+
+## min gems = 1
+
+The fewest gems a generated level has.
+
+## max gems = 12
+
+The solver keeps one bit per gem, so its work can double with each.
+
+## options (*)
+
+How a level is generated.
+
+    width: { type: count, default: 8, about: "Columns, 4 to 16." }
+    height: { type: count, default: 8, about: "Rows, 4 to 16." }
+    rocks:
+        type: count
+        default: 10
+        about: Rocks on the board, at most half of its cells.
+    gems: { type: count, default: 5, about: "Gems to collect, 1 to 12." }
+
+## cell (|)
+
+What one cell of the board shows.
+
+    ice: Nothing but ice.
+    rock: A rock, which stops the piece on the cell before it.
+    gem: A gem not collected yet.
+    piece: The piece.
+
+## status (|)
+
+Whether the level is still being played.
+
+    playing: There are gems left.
+    won: The last gem is collected.
+
+## level (@)
+
+A level as it starts: where the rocks and gems are and where the piece begins.
+
+    width: count
+    height: count
+    rocks: list of grid point
+    gems: list of grid point
+    start: grid point
+
+## event (!)
+
+What a slide reports, for the renderer to animate.
+
+    slide:
+        from: grid point
+        to: grid point
+    collect:
+        at: grid point
+    win: {}
+
+## game state ($)
+
+A level and how far it has been played.
+
+    level
+    piece: grid point
+    gems:
+        type: list of grid point
+        about: The gems not collected yet, in the level's order.
+    moves: { type: count, rust: u32 }
+    par:
+        type: count or nothing
+        about: The fewest slides that solve the level from its start, if it can be solved.
+    status
+
+## Layout
+
+    topics: new game, sliding, collecting, solving
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: SlideResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    random: seeded random
+    shows:
+        width: width of level
+        height: height of level
+        rocks: rocks of level
+        gems
+        piece
+        moves
+        par
+        status
+    does:
+        slide
+        restart
+        new level: new game
+        hint

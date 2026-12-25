@@ -22,5 +22,5 @@ When("I start two new games with seed {int}", function (this: IceSlideWorld, see
 });
 
 Then("a new game should fail with {string}", function (this: IceSlideWorld, message: string) {
-  assert.throws(() => newGame(this.options), { name: "RangeError", message });
+  assert.throws(() => newGame(this.options, getSeededRandom(0)), { name: "RangeError", message });
 });

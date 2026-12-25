@@ -6,6 +6,7 @@ import { RustExpressions } from "../RustExpressions.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { getGameTypeNames } from "../steps/getGameTypeNames.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
+import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
 import { getEventReaderBlocks } from "./getEventReaderBlocks.js";
 import type { HywayDone } from "./HywayDone.js";
@@ -49,25 +50,29 @@ const getReaderName = (type: string): string => `get${type}List`;
 
 /** What a method of the Rust class gives, as TypeScript sees it. */
 const getReturned = ({ shows }: Writing, shown: HywayShown): string => {
-  if (shown.kind === "plain" || shown.kind === "choice") {
-    return RETURNED[shows.getType(shown)] ?? "number";
+  if (shown.shape !== "") {
+    const numbers = shows.getNumberType(shown);
+    return getFound(TYPED_ARRAYS[numbers], `a typed array of ${numbers} for "${shown.name}"`);
   }
-  const numbers = shows.getNumberType(shown);
-  return getFound(TYPED_ARRAYS[numbers], `a typed array of ${numbers} for "${shown.name}"`);
+  const returned = RETURNED[shows.getPresentType(shown)] ?? "number";
+  return typeNames.isOptional(shown.type) ? `${returned} | undefined` : returned;
 };
 
-/** One value of the snapshot, read from the Rust class's method of the same name. */
-const getShownLine = ({ getTypeName }: Writing, shown: HywayShown): string => {
+/** A value read from the Rust class's method of the same name. */
+const getShownValue = ({ getTypeName }: Writing, shown: HywayShown): string => {
   const call = `game.${toSnakeCase(shown.name)}()`;
   const list = `${getReaderName(getTypeName(shown.shape))}(${call})`;
+  const word = getTypeName(typeNames.getPresent(shown.type));
   const values = {
     plain: call,
-    choice: `${call} as ${getTypeName(shown.type)}`,
+    optionalPlain: `${call} ?? null`,
+    choice: `${call} as ${word}`,
+    optionalChoice: `(${call} as ${word} | undefined) ?? null`,
     shape: `getRequiredItem(${list}, 0)`,
     shapes: list,
     optionalShape: `${list}[0] ?? null`,
   };
-  return `${toCamelCase(shown.name)}: ${values[shown.kind]},`;
+  return values[shown.kind];
 };
 
 const getTaken = (done: HywayDone): string[] =>
@@ -86,7 +91,8 @@ const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
 
 /** One function per shape the engine shows, which reads a flat array as a list of it. */
 const getReaderBlocks = (writing: Writing): string[][] => {
-  const flat = writing.plan.shows.filter((shown) => shown.shape !== "");
+  const { shows, asked } = writing.plan;
+  const flat = [...shows, ...asked].filter((shown) => shown.shape !== "");
   return [...new Map(flat.map((shown) => [shown.shape, shown])).values()].map((shown) => {
     const { shape } = shown;
     const { fields } = getFound(writing.game.items.get(shape), `an item called "${shape}"`);
@@ -106,18 +112,19 @@ const getReaderBlocks = (writing: Writing): string[][] => {
 /** The bound class as an interface: a method per value it shows and per thing it does. */
 const getShapeLines = (writing: Writing): string[] => {
   const className = `${toPascalCase(writing.game.file.title)}Game`;
+  const getGivenLine = (shown: HywayShown): string =>
+    `${toSnakeCase(shown.name)}(): ${getReturned(writing, shown)};`;
   return [
     `/** Shape of the wasm-bindgen \`${className}\` class (see \`rust/src/wasm.rs\`). */`,
     "export interface RustGame {",
-    ...writing.plan.shows.map(
-      (shown) => `${toSnakeCase(shown.name)}(): ${getReturned(writing, shown)};`,
-    ),
+    ...writing.plan.shows.map(getGivenLine),
     ...writing.plan.does.map((done) => {
       const taken = getTaken(done).map((name) => `${name}: string`);
       const answer = done.isAnswering ? "boolean" : "void";
       const given = done.isReporting ? EVENTS_ARRAY : answer;
       return `${toSnakeCase(done.name)}(${taken.join(", ")}): ${given};`;
     }),
+    ...writing.plan.asked.map(getGivenLine),
     "}",
   ];
 };
@@ -150,9 +157,14 @@ export function getRustEngineCode(game: HywayGame, bound: HywayGame): string {
     "export function createRustEngine(game: RustGame): Engine {",
     "return {",
     "snapshot: (): Snapshot => ({",
-    ...writing.plan.shows.map((shown) => getShownLine(writing, shown)),
+    ...writing.plan.shows.map(
+      (shown) => `${toCamelCase(shown.name)}: ${getShownValue(writing, shown)},`,
+    ),
     "}),",
     ...writing.plan.does.flatMap((done) => getDoneLines(writing, done)),
+    ...writing.plan.asked.map(
+      (shown) => `${toCamelCase(shown.name)}: () => ${getShownValue(writing, shown)},`,
+    ),
     "};",
     "}",
   ];

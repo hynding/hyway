@@ -106,6 +106,7 @@ impl Game {
         .to_string()
     }
 
+    /// Milliseconds between ticks; speeds up as food is eaten.
     #[must_use]
     pub fn interval_ms(&self) -> u32 {
         self.state.tick_interval_ms()

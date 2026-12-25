@@ -1,6 +1,8 @@
 import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { ASSETS, SLIDE_MS_PER_CELL, assetUrl } from "../assets.ts";
-import type { BoardRenderer, GridPoint, Snapshot } from "../engine.ts";
+import type { GridPoint } from "../../typescript/src/index.ts";
+import type { Snapshot } from "../engine.ts";
+import type { BoardRenderer } from "../renderer.ts";
 
 const CELL_PX = 40;
 

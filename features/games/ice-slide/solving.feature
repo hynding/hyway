@@ -20,6 +20,7 @@ Feature: Ice slide solving
             | . | # | * | . |
             | . | . | . | . |
         Then the level should have no solution
+        And the hint should be "none"
 
     Scenario: the solution starts from where the piece is now
         Given the board
@@ -29,6 +30,7 @@ Feature: Ice slide solving
             | . | . | * | . |
         When I slide "down"
         Then the solution should be "right,up,left"
+        And the hint should be "right"
 
     Scenario: a won level needs no more slides
         Given the board

@@ -143,6 +143,7 @@ export function getRustBindingsCode(game: HywayGame): string {
     getConstructorLines(writing, does),
     ...plan.shows.map((shown) => shows.getLines(shown)),
     ...plan.does.map((done) => does.getLines(done)),
+    ...plan.asked.map((shown) => shows.getLines(shown)),
   ];
   const { reported } = plan;
   const body = [

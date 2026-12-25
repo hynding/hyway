@@ -1,9 +1,10 @@
 import { setWorldConstructor, World } from "@cucumber/cucumber";
+import { DEFAULT_OPTIONS } from "../src/index.ts";
 import type { GameEvent, GameState, Options } from "../src/index.ts";
 
 /** Scenario state for the ice slide steps: the game under test and what the last slide did. */
 export class IceSlideWorld extends World {
-  options: Options = {};
+  options: Options = DEFAULT_OPTIONS;
   state: GameState | null = null;
   hasMoved = false;
   events: GameEvent[] = [];

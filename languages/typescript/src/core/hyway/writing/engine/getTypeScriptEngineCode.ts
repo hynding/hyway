@@ -1,5 +1,4 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
@@ -21,19 +20,10 @@ interface Writing {
   readonly expressions: TypeScriptExpressions;
 }
 
-const getItemName = ({ game, expressions }: Writing, phrase: string): string =>
-  expressions.getItemName(getFound(game.items.get(phrase), `an item called "${phrase}"`));
-
-/** One value of the snapshot; a list is copied, since the state's own is not to be changed. */
-const getShownLine = (writing: Writing, shown: HywayShown): string => {
-  const name = toCamelCase(shown.source);
-  const paths = {
-    state: `${STATE}.${name}`,
-    options: `${STATE}.${OPTIONS}.${name}`,
-    item: shown.owner === "item" ? `${getItemName(writing, shown.source)}(${STATE})` : "",
-  };
-  const value = shown.kind === "shapes" ? `[...${paths[shown.owner]}]` : paths[shown.owner];
-  return `${toCamelCase(shown.name)}: ${value},`;
+/** A value as it is read from the state; a list is copied, since the state's own is not to be changed. */
+const getShownValue = ({ expressions }: Writing, { source, type, kind }: HywayShown): string => {
+  const value = expressions.getValue(source, type);
+  return kind === "shapes" ? `[...${value}]` : value;
 };
 
 /** The call of a transition: the state first unless it starts one, then what it takes. */
@@ -74,13 +64,13 @@ const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   ];
 };
 
-const getImportLines = (writing: Writing, types: readonly string[]): string[] => {
-  const called = [
-    ...writing.plan.does.map((done) => writing.expressions.getItemName(done.item)),
-    ...writing.plan.shows
-      .filter((shown) => shown.owner === "item")
-      .map((shown) => getItemName(writing, shown.source)),
-  ];
+/** The items of the game the engine calls, and the types it names, brought in from the game. */
+const getImportLines = (writing: Writing, types: readonly string[], code: string): string[] => {
+  const { game, expressions } = writing;
+  const called = [...game.items.values()]
+    .filter((item) => item.sentences.length > 0)
+    .map((item) => expressions.getItemName(item))
+    .filter((name) => code.includes(`${name}(${STATE}`) || code.includes(` = ${name}(`));
   return [
     `import { ${[...new Set(called)].sort().join(", ")} } from "${GAME_MODULE}";`,
     `import type { ${[...types].sort().join(", ")} } from "${GAME_MODULE}";`,
@@ -93,7 +83,10 @@ const getImportLines = (writing: Writing, types: readonly string[]): string[] =>
  * given, draws from the random it is given, and keeps the latest state.
  */
 export function getTypeScriptEngineCode(game: HywayGame): string {
-  const expressions = new TypeScriptExpressions(getGameScope(game), STATE, `${STATE}.${OPTIONS}`);
+  const isKept = game.state.fields.some((field) => field.name === game.options.phrase);
+  // A state that does not keep the options is read beside the ones the engine was given.
+  const optionsPath = isKept ? `${STATE}.${OPTIONS}` : OPTIONS;
+  const expressions = new TypeScriptExpressions(getGameScope(game), STATE, optionsPath);
   const writing: Writing = { game, plan: getEnginePlan(game), expressions };
   const { plan } = writing;
   const state = expressions.getTypeName(game.state.phrase);
@@ -107,12 +100,15 @@ export function getTypeScriptEngineCode(game: HywayGame): string {
     `let ${STATE}: ${state} = ${getState(getCall(writing, plan.start), plan.start)};`,
     "return {",
     "snapshot: (): Snapshot => ({",
-    ...plan.shows.map((shown) => getShownLine(writing, shown)),
+    ...plan.shows.map((shown) => `${toCamelCase(shown.name)}: ${getShownValue(writing, shown)},`),
     "}),",
     ...plan.does.flatMap((done) => getDoneLines(writing, done)),
+    ...plan.asked.map(
+      (shown) => `${toCamelCase(shown.name)}: () => ${getShownValue(writing, shown)},`,
+    ),
     "};",
     "}",
-  ];
-  const imports = getImportLines(writing, [state, options, ...random]);
-  return [imports.join("\n"), body.join("\n")].join("\n\n").concat("\n");
+  ].join("\n");
+  const imports = getImportLines(writing, [state, options, ...random], body);
+  return [imports.join("\n"), body].join("\n\n").concat("\n");
 }

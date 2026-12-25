@@ -5,7 +5,7 @@
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
-`snake/hyway/` also holds snake written in the hyway language (`game.hyway` plus one file per feature topic). It is a hand-written pilot: nothing is generated from it yet, and `snake/typescript` and `snake/rust` are still the source. See `docs/hyway/guide.md`.
+`snake/hyway/` and `ice-slide/hyway/` hold those games written in the hyway language (`game.hyway` plus one file per feature topic). Their logic, features and engine adapters are written out from there and committed, and the library's tests fail when the two part ways, so change them together. See `docs/hyway/guide.md`.
 
 Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli`):
 

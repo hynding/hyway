@@ -197,3 +197,4 @@ Feature: Markdown
         Scenario: the hyway files in the repository are already in that layout
             Then every ".hyway" file under "languages/hyway" should be written back unchanged
             And every ".hyway" file under "games/snake/hyway" should be written back unchanged
+            And every ".hyway" file under "games/ice-slide/hyway" should be written back unchanged

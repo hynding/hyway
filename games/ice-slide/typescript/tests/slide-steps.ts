@@ -9,7 +9,7 @@ import type { IceSlideWorld } from "./world.ts";
 export function slideOnce(world: IceSlideWorld, direction: Direction): void {
   const result = slide(world.game, direction);
   world.state = result.state;
-  world.hasMoved = result.moved;
+  world.hasMoved = result.events.length > 0;
   world.events = result.events;
 }
 

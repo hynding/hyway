@@ -33,7 +33,10 @@ export class RustBindingShows {
     this.expressions = expressions;
     this.values = {
       plain: (shown) => this.getPath(shown),
-      choice: (shown) => this.getWord(shown),
+      optionalPlain: (shown) => this.getPath(shown),
+      choice: (shown) => this.getWord(shown, this.getPath(shown)),
+      optionalChoice: (shown) =>
+        `${this.getPath(shown)}.map(|${EACH}| ${this.getWord(shown, EACH)})`,
       shape: (shown) => `vec![${this.getMembers(shown, this.getPath(shown))}]`,
       shapes: (shown) =>
         `${this.getPath(shown)}.iter().flat_map(|${EACH}| [${this.getMembers(shown, EACH)}]).collect()`,
@@ -42,7 +45,9 @@ export class RustBindingShows {
     };
     this.notes = {
       plain: () => "",
-      choice: (shown) => `${getListed(this.getItem(shown.type).fields.map(({ name }) => name))}.`,
+      optionalPlain: () => "`undefined` when there is none.",
+      choice: (shown) => `${this.getWords(shown)}.`,
+      optionalChoice: (shown) => `${this.getWords(shown)}, or \`undefined\` when there is none.`,
       shape: (shown) => `\`[${this.getNames(shown)}]\`.`,
       shapes: (shown) => `Flat \`[${this.getNames(shown)}, ...]\`.`,
       optionalShape: (shown) => `\`[${this.getNames(shown)}]\`, or empty when there is none.`,
@@ -51,9 +56,10 @@ export class RustBindingShows {
 
   /** The method that shows one value, under what a host should know of it. */
   getLines(shown: HywayShown): string[] {
-    const note = [this.notes[shown.kind](shown), shown.about].filter((part) => part !== "");
+    const [first = "", ...others] = shown.about;
+    const note = [this.notes[shown.kind](shown), first].filter((part) => part !== "").join(" ");
     return [
-      ...(note.length === 0 ? [] : [`/// ${note.join(" ")}`]),
+      ...[note, ...others].filter((line) => line !== "").map((line) => `/// ${line}`),
       "#[must_use]",
       `pub fn ${toSnakeCase(shown.name)}(&self) -> ${this.getType(shown)} {`,
       this.values[shown.kind](shown),
@@ -61,23 +67,27 @@ export class RustBindingShows {
     ];
   }
 
-  /** The type the method gives: the value's own, a text for a word, numbers for a shape. */
-  getType(shown: HywayShown): string {
-    if (shown.kind === "choice") return "String";
-    if (shown.kind !== "plain") return `Vec<${this.getNumberType(shown)}>`;
-    return shown.type === typeNames.yesOrNo ? "bool" : this.getNumberType(shown);
+  /** The type the method gives. */
+  private getType(shown: HywayShown): string {
+    const type = this.getPresentType(shown);
+    const isWrapped = shown.shape === "" && typeNames.isOptional(shown.type);
+    return isWrapped ? `Option<${type}>` : type;
+  }
+
+  /** What the method gives when there is a value: its own type, a text for a word, numbers for a shape. */
+  getPresentType(shown: HywayShown): string {
+    if (shown.shape !== "") return `Vec<${this.getNumberType(shown)}>`;
+    if (shown.kind === "choice" || shown.kind === "optionalChoice") return "String";
+    const isYesOrNo = typeNames.getPresent(shown.type) === typeNames.yesOrNo;
+    return isYesOrNo ? "bool" : this.getNumberType(shown);
   }
 
   /** The number type the value, or each field of its shape, is kept in. */
   getNumberType(shown: HywayShown): string {
     const { numbers } = this.expressions;
-    if (shown.kind !== "plain") {
-      const shape = this.getItem(shown.shape);
-      return numbers.getMember(shape, shape.fields[0]?.name ?? "");
-    }
-    if (shown.owner === "item") return numbers.getProvided(this.getItem(shown.source));
-    const owner = shown.owner === "state" ? this.game.state : this.game.options;
-    return numbers.getMember(owner, shown.source);
+    if (shown.shape === "") return numbers.getNatural(shown.source);
+    const shape = this.getItem(shown.shape);
+    return numbers.getMember(shape, shape.fields[0]?.name ?? "");
   }
 
   private getItem(phrase: string): HywayItem {
@@ -85,10 +95,7 @@ export class RustBindingShows {
   }
 
   private getPath(shown: HywayShown): string {
-    if (shown.owner === "item") {
-      return `self.state.${this.expressions.getItemName(this.getItem(shown.source))}()`;
-    }
-    return `self.${shown.owner}.${toSnakeCase(shown.source)}`;
+    return this.expressions.getValue(shown.source, "");
   }
 
   private getNames(shown: HywayShown): string {
@@ -104,12 +111,19 @@ export class RustBindingShows {
       .join(", ");
   }
 
-  private getWord(shown: HywayShown): string {
-    const type = this.expressions.getTypeName(shown.type);
-    const arms = this.getItem(shown.type).fields.map(
+  private getWords(shown: HywayShown): string {
+    const { fields } = this.getItem(typeNames.getPresent(shown.type));
+    return getListed(fields.map(({ name }) => name));
+  }
+
+  /** The word of the choice `value` is, as a text. */
+  private getWord(shown: HywayShown, value: string): string {
+    const choice = this.getItem(typeNames.getPresent(shown.type));
+    const type = this.expressions.getTypeName(choice.phrase);
+    const arms = choice.fields.map(
       (word) =>
         `${type}::${word.keys[LANGUAGE] ?? toPascalCase(word.name)} => "${toCamelCase(word.name)}",`,
     );
-    return [`match ${this.getPath(shown)} {`, ...arms, "}", ".to_string()"].join("\n");
+    return [`match ${value} {`, ...arms, "}", ".to_string()"].join("\n");
   }
 }

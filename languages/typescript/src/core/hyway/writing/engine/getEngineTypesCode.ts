@@ -38,7 +38,7 @@ export function getEngineTypesCode(game: HywayGame): string {
     "/** What a renderer reads from a game, whichever language runs it. */",
     "export interface Snapshot {",
     ...plan.shows.flatMap((shown) => [
-      ...getTypeScriptDocLines(shown.about === "" ? [] : [shown.about], ""),
+      ...getTypeScriptDocLines(shown.about, ""),
       `${toCamelCase(shown.name)}: ${getTypeName(shown.type)};`,
     ]),
     "}",
@@ -48,6 +48,10 @@ export function getEngineTypesCode(game: HywayGame): string {
     "export interface Engine {",
     "snapshot(): Snapshot;",
     ...plan.does.flatMap((done) => getDoneLines(done, events, getTypeName)),
+    ...plan.asked.flatMap((shown) => [
+      ...getTypeScriptDocLines(shown.about, ""),
+      `${toCamelCase(shown.name)}(): ${getTypeName(shown.type)};`,
+    ]),
     "}",
   ];
   const code = [snapshot, engine].map((lines) => lines.join("\n"));
