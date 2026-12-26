@@ -64,7 +64,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - What starts a new state is a creation (`(+)`), `## Layout` lists every topic under `topics`, and `reports: events` is there only when a renderer uses the events.
 - A change that makes written-out code do more work than careful hand-written code is listed in `docs/hyway/optimization.md` with when it will be dealt with, and one made for speed gives its numbers from `tools/benchmark` before and after.
 - Short forms are used and safe: no label a heading already says, no `And` after `Then`, and no bare field name or choice word that two things in scope could answer to.
-- Code and the `.hyway` file that describes it changed together.
+- Code and the `.hyway` file that describes it changed together, and `npm run hyway -- build --check` passes: a written-out file is never edited by hand.
 
 ### Tests
 - New behavior and bug fixes have tests; each test checks one behavior and is named by it.

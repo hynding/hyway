@@ -5,7 +5,7 @@
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
-`snake/hyway/` and `ice-slide/hyway/` hold those games written in the hyway language (`game.hyway` plus one file per feature topic). Their logic, features, tests and engine adapters are written out from there and committed, and the library's tests fail when the two part ways, so change them together. See `docs/hyway/guide.md`.
+`snake/hyway/` and `ice-slide/hyway/` hold those games written in the hyway language (`game.hyway` plus one file per feature topic). Their logic, features, tests and engine adapters are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
 
 On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
 

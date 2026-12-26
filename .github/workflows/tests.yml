@@ -118,6 +118,31 @@ jobs:
         working-directory: ./games
         run: for ui in */ui; do npx tsc -p "$ui"; done
 
+  # The written-out files of the games that have hyway files, byte for byte. Their code is in both
+  # languages, so a pull request that touches either one runs it.
+  hyway:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix languages/typescript install
+
+      - name: Written-out files are as the hyway files say
+        run: npm run hyway -- build --check
+
   rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
