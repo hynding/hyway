@@ -281,7 +281,7 @@ export class TypeScriptWriter {
         if (this.isTransition) return [`return ${this.getResult()};`];
         return [`return ${this.expressions.getValue(sentence.value, this.getProvidedType())};`];
       case "let":
-        return [this.getDeclaration(sentence)];
+        return [this.expressions.getDeclaration(sentence.name, sentence.value)];
       case "unknown":
         throw new RangeError(`hyway cannot read this sentence yet: "${sentence.text}"`);
       case "add":
@@ -320,12 +320,6 @@ export class TypeScriptWriter {
     const value = this.expressions.getValue(change.value, change.type);
     if (change.kind === "append") return `${key}: [...${path}, ${value}]`;
     return change.kind === "increase" ? `${key}: ${path} + ${value}` : `${key}: ${value}`;
-  }
-
-  private getDeclaration(sentence: Sentence<"let">): string {
-    const value = this.expressions.getValue(sentence.value, "");
-    this.scope.locals.set(sentence.name, getTypeOf(this.scope, sentence.value));
-    return `const ${this.expressions.getPath(sentence.name)} = ${value};`;
   }
 
   /** Another transition done to the state; one that reports events hands them on. */

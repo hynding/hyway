@@ -49,6 +49,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | merged line | `getMergedLine` | `merged_line` | matches |
 | random item | `getRandomItem` | `random_item` | matches |
 | shuffled array | `getShuffledArray` | `shuffled_array` | matches |
+| prepended items | `getPrependedItems` | `VecDeque::push_front` in place | idiom |
 | unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
 | random unoccupied index | `getRandomUnoccupiedIndex` | `random_unoccupied_index` | matches |
 | direction queueable | `isDirectionQueueable` | `is_direction_queueable` | matches |

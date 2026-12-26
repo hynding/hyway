@@ -5,7 +5,6 @@ import { getInnerExpressions } from "./getInnerExpressions.js";
 import { getReadNames } from "./getReadNames.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isLeavingBlock } from "./isLeavingBlock.js";
-import { isRustDeque } from "./isRustDeque.js";
 import { itemKinds } from "./itemKinds.js";
 
 /** The sentences that may change the state. */
@@ -74,19 +73,22 @@ const isKept = (
 };
 
 /**
- * The names Rust need not copy a list for, each with the field of the state it is the start
+ * The names a list need not be copied for, each with the field of the state it is the start
  * of: a `let` names all of the field, or all but its last item, and the name is only searched
  * before the field is set to an item followed by it. The length of the start says it all.
+ * `isListed` says which fields the language keeps in a list it can use this way.
  */
-export function getKeptParts(scope: HywayScope): ReadonlyMap<string, string> {
-  const { item, state } = scope;
+export function getKeptParts(
+  { item }: HywayScope,
+  isListed: (field: string) => boolean,
+): ReadonlyMap<string, string> {
   const parts = new Map<string, string>();
   if (itemKinds.isCreation(item.kind)) return parts;
   item.sentences.forEach((sentence, start) => {
     if (sentence.kind !== "let") return;
     const { name, value } = sentence;
     const field = findWhole(value);
-    if (field === null || !isRustDeque(state, field)) return;
+    if (field === null || !isListed(field)) return;
     if (isKept(item.sentences, { start, field, name })) parts.set(name, field);
   });
   return parts;

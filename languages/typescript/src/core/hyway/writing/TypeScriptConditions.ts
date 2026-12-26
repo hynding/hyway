@@ -4,6 +4,7 @@ import { getOppositeOrder } from "./getOppositeOrder.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
+import type { TypeScriptParts } from "./TypeScriptParts.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
@@ -19,10 +20,12 @@ const EACH = "each";
 /** Writes conditions as TypeScript, true when they hold (`when`) or when they do not (`unless`). */
 export class TypeScriptConditions {
   private readonly scope: HywayScope;
+  private readonly parts: TypeScriptParts;
   private readonly getValue: GetValue;
 
-  constructor(scope: HywayScope, getValue: GetValue) {
+  constructor(scope: HywayScope, parts: TypeScriptParts, getValue: GetValue) {
     this.scope = scope;
+    this.parts = parts;
     this.getValue = getValue;
   }
 
@@ -70,12 +73,15 @@ export class TypeScriptConditions {
   }
 
   private getSearch(list: HywayExpression, item: HywayExpression): string {
-    const items = this.getValue(list, "");
     const itemType = typeNames.getItem(getTypeOf(this.scope, list));
     const sought = this.getValue(item, itemType);
     const equality = this.findEquality(itemType);
+    const isFound = equality === null ? `${EACH} === ${sought}` : `${equality}(${EACH}, ${sought})`;
+    const partSearch = this.parts.findSearch(list, isFound);
+    if (partSearch !== null) return partSearch;
+    const items = this.getValue(list, "");
     if (equality === null) return `${items}.includes(${sought})`;
-    return `${items}.some((${EACH}) => ${equality}(${EACH}, ${sought}))`;
+    return `${items}.some((${EACH}) => ${isFound})`;
   }
 
   private getComparison(expression: Of<"is">, word: GuardWord): string {

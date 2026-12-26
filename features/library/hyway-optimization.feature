@@ -121,6 +121,93 @@ Feature: Written-out code that does no work it need not
                 | cut   | what is put back is not its start          | let rest: Vec<_> = self.train.iter().skip(1).copied().collect();                    |
                 | push  | it is not kept in a list open at both ends | self.parked = std::iter::once(next).chain(self.parked.clone()).collect();           |
 
+    Rule: TypeScript copies a list once to put an item before the start of it
+
+        Background:
+            Given the hyway topic:
+                """
+                # Yard shunting
+
+                ## pull (#)
+
+                    Where _next_ is *count*
+                    And _held_ is *yes or no*
+                    Then let _rest_ be train when held, otherwise train without its last
+                    when rest has next
+                        add 1 to moves
+                        stop
+                    set train to next followed by rest
+
+                ## shunt (#)
+
+                    Where _next_ is *count*
+                    Then set train to next followed by train without its last
+
+                ## couple (#)
+
+                    Where _next_ is *count*
+                    Then set train to next followed by train
+
+                ## count (#)
+
+                    Where _next_ is *count*
+                    Then let _rest_ be train without its last
+                    set moves to length of rest
+                    set train to next followed by rest
+
+                ## swap (#)
+
+                    Where _next_ is *count*
+                    Then let _rest_ be train without its last
+                    add next to train
+                    set train to next followed by rest
+
+                ## cut (#)
+
+                    Where _next_ is *count*
+                    Then let _rest_ be train without its first
+                    set train to next followed by rest
+
+                ## join (#)
+
+                    Where _next_ is *count*
+                    And _cars_ is list of *count*
+                    Then let _rest_ be cars without its last
+                    set train to next followed by rest
+                """
+
+        Scenario: the start of a list that is searched and then put back is its length
+            When I write the hyway item "pull" in typescript
+            Then the written text should be:
+                """
+                export function pull(state: YardState, next: number, held: boolean): YardState {
+                  let yard = state;
+                  const restLength = held ? yard.train.length : yard.train.length - 1;
+                  if (yard.train.some((each, index) => index < restLength && each === next)) {
+                    yard = { ...yard, moves: yard.moves + 1 };
+                    return yard;
+                  }
+                  yard = { ...yard, train: getPrependedItems(next, yard.train, restLength) };
+                  return yard;
+                }
+                """
+
+        Scenario Outline: <item>: <case>
+            When I write the hyway item "<item>" in typescript
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item   | case                                                | text                                                                |
+                | shunt  | the start of a list is not made first               | train: getPrependedItems(next, state.train, state.train.length - 1) |
+                | couple | a whole list is spread                              | train: [next, ...state.train]                                       |
+                | count  | a start that is read for more than a search is made | const rest = yard.train.slice(0, -1);                               |
+                | swap   | a start is made when the list changes meanwhile     | const rest = yard.train.slice(0, -1);                               |
+                | cut    | what is not the start is made                       | const rest = yard.train.slice(1);                                   |
+                | join   | the start of a list not of the state is made        | const rest = cars.slice(0, -1);                                     |
+
     Rule: Rust hands on a list that is gone through once without collecting it
 
         Background:

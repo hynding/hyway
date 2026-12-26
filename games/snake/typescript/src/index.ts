@@ -4,6 +4,7 @@
  */
 
 import {
+  getPrependedItems,
   getRampedNumber,
   getRandomUnoccupiedIndex,
   getRequiredItem,
@@ -154,15 +155,15 @@ export function tick(state: GameState, random: Rng): TickResult {
     return { state: game, events };
   }
   const isEating = game.food !== null && isSameGridPoint(next, game.food);
-  const body = isEating ? game.snake : game.snake.slice(0, -1);
-  if (body.some((each) => isSameGridPoint(each, next))) {
+  const bodyLength = isEating ? game.snake.length : game.snake.length - 1;
+  if (game.snake.some((each, index) => index < bodyLength && isSameGridPoint(each, next))) {
     const dieResult = die(game, "self");
     game = dieResult.state;
     events.push(...dieResult.events);
     return { state: game, events };
   }
   const tail = isEating ? null : getRequiredItem(game.snake, game.snake.length - 1);
-  game = { ...game, snake: [next, ...body] };
+  game = { ...game, snake: getPrependedItems(next, game.snake, bodyLength) };
   events.push({ type: "move", head: next, tail });
   if (isEating) {
     const eatResult = eat(game, random);

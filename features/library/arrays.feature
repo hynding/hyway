@@ -42,6 +42,28 @@ Feature: Arrays
             | 0     | 1.5   | 1.5 items from index 0 are outside an array of 4 items |
             | 0     | -1    | -1 items from index 0 are outside an array of 4 items |
 
+    Scenario Outline: prepended items are an item and the start of an array
+        Given the items "a,b,c"
+        When I prepend "x" to the first <length> items
+        Then the prepended items should be "<items>"
+        And the items should still be "a,b,c"
+
+        Examples:
+            | length | items   |
+            | 3      | x,a,b,c |
+            | 2      | x,a,b   |
+            | 0      | x       |
+
+    Scenario Outline: prepending to more items than there are fails
+        Given the items "a,b,c"
+        Then prepending "x" to the first <length> items should fail with "<message>"
+
+        Examples:
+            | length | message                   |
+            | 4      | cannot take 4 of 3 items  |
+            | -1     | cannot take -1 of 3 items |
+            | 1.5    | cannot take 1.5 of 3 items |
+
     Scenario: adjacent mathends
         Given the following array
             | 0 | 2 | 0 | 2 |

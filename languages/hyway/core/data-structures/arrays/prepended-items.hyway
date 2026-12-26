@@ -1,0 +1,51 @@
+# prepended items (%)
+
+A new list of `first` and then the first `length` of `items`.
+
+    Where _first_ is <item>
+    And _items_ is list of <item>
+    And _length_ is *count*
+    Providing list of <item>
+    But refuses when length > length of items with "cannot take {length} of {length of items} items"
+
+    Wraps
+        In typescript, getPrependedItems from hyway/core
+        In rust, called as std::iter::once(_first_).chain(_items_[.._length_].iter().copied()).collect()
+            because a Rust game changes the ends of its own list in place, so the library has no export for it
+
+    Steps
+        Given the items _items_
+        When I prepend _first_ to the first _length_ items
+            let _prepended_ be prepended items of first, items, length
+        Then the prepended items should be _expected_
+            expect prepended is expected
+        Then prepending _first_ to the first _length_ items should fail with _message_
+            expect prepended items of first, items, length refuses with message
+
+    @typescript
+    Scenario Outline: prepended items are an item and the start of an array
+        Given the items "a,b,c"
+        When I prepend "x" to the first <length> items
+        Then the prepended items should be "<items>"
+
+        Examples:
+            | length | items   |
+            | 3      | x,a,b,c |
+            | 2      | x,a,b   |
+            | 0      | x       |
+
+    @typescript
+    Scenario Outline: prepending to more items than there are fails
+        Given the items "a,b,c"
+        Then prepending "x" to the first <length> items should fail with "<message>"
+
+        Examples:
+            | length | message                   |
+            | 4      | cannot take 4 of 3 items  |
+            | -1     | cannot take -1 of 3 items |
+            | 1.5    | cannot take 1.5 of 3 items |
+
+## Notes
+
+- In the logic this is what `next followed by body` is written as in TypeScript, where `body` is a list less its last item: the list is copied once instead of twice. Write that sentence, not this call.
+- `length` is a `count`, so hyway itself never passes -1 or 1.5.

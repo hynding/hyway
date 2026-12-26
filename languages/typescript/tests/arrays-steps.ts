@@ -5,6 +5,7 @@ import { getAdjacentMathendArray } from "@/core/data-structures/arrays/getAdjace
 import { getFlattenedArray } from "@/core/data-structures/arrays/getFlattenedArray";
 import { getStringSplitArray } from "@/core/data-structures/arrays/getStringSplitArray";
 import { getGroupConsolidatedCollectionArray } from "@/core/data-structures/arrays/getGroupConsolidatedCollectionArray";
+import { getPrependedItems } from "@/core/data-structures/arrays/getPrependedItems";
 import { getRandomIndex } from "@/core/data-structures/arrays/getRandomIndex";
 import { getRandomIndexOf } from "@/core/data-structures/arrays/getRandomIndexOf";
 import { getRequiredItem } from "@/core/data-structures/arrays/getRequiredItem";
@@ -18,6 +19,31 @@ const parseNumbers = (text: string): number[] => parseItems(text).map(Number);
 
 /** An index as steps write it, with "none" for no index. */
 const formatIndex = (index: number | null): string => (index === null ? "none" : String(index));
+
+When(
+  "I prepend {string} to the first {float} items",
+  function (this: LibraryWorld, first: string, length: number) {
+    this.text = getPrependedItems(first, this.items, length).join(",");
+  },
+);
+
+Then("the prepended items should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+Then("the items should still be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.items.join(","), expected);
+});
+
+Then(
+  "prepending {string} to the first {float} items should fail with {string}",
+  function (this: LibraryWorld, first: string, length: number, message: string) {
+    assert.throws(() => getPrependedItems(first, this.items, length), {
+      name: "RangeError",
+      message,
+    });
+  },
+);
 
 When(
   "I request the default adjacent mathends of {string}",

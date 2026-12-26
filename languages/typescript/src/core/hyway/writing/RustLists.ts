@@ -3,6 +3,7 @@ import { getFlowingNames } from "./getFlowingNames.js";
 import { getKeptParts } from "./getKeptParts.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isRustDeque } from "./isRustDeque.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import { typeNames } from "./typeNames.js";
 
@@ -32,7 +33,8 @@ export class RustLists {
   constructor(expressions: Expressions) {
     this.expressions = expressions;
     this.flowing = getFlowingNames(expressions.scope);
-    this.parts = getKeptParts(expressions.scope);
+    const { state } = expressions.scope;
+    this.parts = getKeptParts(expressions.scope, (field) => isRustDeque(state, field));
   }
 
   /** The declaration of a name whose list is not made; null for a name that is given its value. */
