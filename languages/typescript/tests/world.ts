@@ -72,6 +72,8 @@ export class LibraryWorld extends World {
   factory: ElementFactoryType | undefined;
   /** The event types a factory's listener heard, in order. */
   heard: string[] = [];
+  /** Removes the listeners a scenario added to its page. */
+  stopListening: (() => void) | undefined;
   /** The folder a node scenario writes files in. */
   folder: string | undefined;
   /** The data format scenarios' options and outcome. */

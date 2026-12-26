@@ -1,0 +1,95 @@
+// A TextMate grammar for .hyway files, used by the site's highlighter. The format is described in
+// docs/hyway/grammar.md: Markdown whose blocks indented by four spaces are what the toolchain reads.
+
+const INLINE_PATTERNS = [
+  { name: "string.quoted.double.hyway", match: '"[^"]*"' },
+  { name: "variable.name.introduced.hyway", match: "(?<!\\w)_[a-z][a-z0-9 ]*_(?!\\w)" },
+  { name: "entity.name.type.hyway", match: "(?<!\\*)\\*[a-z][a-z0-9 ]*\\*(?!\\*)" },
+  { name: "constant.numeric.hyway", match: "\\b\\d+(\\.\\d+)?\\b" },
+  { name: "keyword.operator.hyway", match: "->|[<>]=?|[+*]|(?<= )-(?= )" },
+];
+
+const SENTENCE_START = [
+  "let",
+  "set",
+  "do",
+  "give",
+  "stop",
+  "emit",
+  "each",
+  "when",
+  "otherwise when",
+  "otherwise",
+  "where",
+  "expect",
+  "refuse with",
+  "fill",
+  "add",
+].join("|");
+
+export const hywayGrammar = {
+  name: "hyway",
+  scopeName: "source.hyway",
+  patterns: [
+    { include: "#heading" },
+    { include: "#scenario" },
+    { include: "#block" },
+    { include: "#prose" },
+  ],
+  repository: {
+    heading: {
+      match: "^(#{1,2} )(.*?)(\\s\\([^)]*\\)|\\s=\\s.*)?$",
+      captures: {
+        1: { name: "punctuation.definition.heading.hyway" },
+        2: { name: "entity.name.function.heading.hyway" },
+        3: { name: "keyword.other.kind.hyway" },
+      },
+    },
+    /** Gherkin, for as long as the lines are indented deeper than the word that starts it. */
+    scenario: {
+      begin: "^ {4}((?:Scenario Outline|Scenario|Background):)(.*)$",
+      beginCaptures: {
+        1: { name: "keyword.control.gherkin.hyway" },
+        2: { name: "entity.name.function.scenario.hyway" },
+      },
+      while: "^(?= {5,}|\\s*$)",
+      patterns: [
+        { name: "keyword.control.gherkin.hyway", match: "^\\s*(Given|When|Then|And|But)\\b" },
+        { name: "keyword.control.gherkin.hyway", match: "^\\s*Examples:" },
+        { name: "punctuation.separator.table.hyway", match: "\\|" },
+        { name: "variable.parameter.hyway", match: "<[a-z][^>]*>" },
+        { name: "string.quoted.double.hyway", match: '"[^"]*"' },
+        { name: "constant.numeric.hyway", match: "(?<![\\w-])-?\\d+(\\.\\d+)?\\b" },
+      ],
+    },
+    block: {
+      begin: "^(?= {4})",
+      end: "$",
+      patterns: [
+        {
+          name: "keyword.control.gherkin.hyway",
+          match:
+            "^ {4}(Where|And|Providing|Then|But refuses|Given|When|Wraps|In [a-z]+)(?= |$)|(?<=^ {4}Then )(?:let|set|do|give|stop|emit|each|when|refuse with)\\b",
+        },
+        {
+          match: "^\\s+(about|why):(.*)$",
+          captures: { 1: { name: "support.type.property.hyway" } },
+        },
+        {
+          match: "^\\s+([a-z][a-z0-9 ]*)(:)(?= |$)",
+          captures: { 1: { name: "support.type.property.hyway" } },
+        },
+        { name: "keyword.control.hyway", match: `^\\s+(?:${SENTENCE_START})(?= |$)` },
+        {
+          name: "keyword.control.hyway",
+          match:
+            "(?<= )(?:each|when|unless|otherwise|not|and|or|up to|divided down by|modulo|nothing)(?= |$|,)",
+        },
+        // `yes or no` is a type, so its `or` is not the word that joins two conditions.
+        { name: "meta.type.hyway", match: "\\byes or no\\b" },
+        ...INLINE_PATTERNS,
+      ],
+    },
+    prose: { name: "string.other.code.hyway", match: "`[^`]+`" },
+  },
+};

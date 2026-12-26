@@ -1,6 +1,7 @@
 import { getFixedSteps } from "hyway/core";
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
+import { bindPageLeave } from "hyway/web/input/bindPageLeave";
 import { TICKS_PER_SECOND } from "../typescript/src/constants.ts";
 import { ICONS, assetUrl } from "./assets.ts";
 import type { Action, Engine, ObstacleKind, SceneRenderer, Snapshot } from "./engine.ts";
@@ -72,7 +73,10 @@ function updateHud(snapshot: Snapshot): void {
   element("overlay-hint").textContent = info.hint;
 }
 
-/** Directions act, Space or P pauses, Enter restarts after a loss; the buttons pause and restart. */
+/**
+ * Directions act, Space or P pauses, Enter restarts after a loss; the buttons pause and restart.
+ * Leaving the page pauses a game that is being played; coming back leaves it paused.
+ */
 function bindControls(engine: Engine): void {
   const restart = () => {
     engine.restart();
@@ -87,6 +91,9 @@ function bindControls(engine: Engine): void {
     } else if (e.code === "Enter" && engine.snapshot().status === "lost") {
       restart();
     }
+  });
+  bindPageLeave(window, () => {
+    if (engine.snapshot().status === "playing") engine.togglePause();
   });
   element("pause").addEventListener("click", () => {
     engine.togglePause();

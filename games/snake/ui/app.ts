@@ -1,5 +1,6 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
+import { bindPageLeave } from "hyway/web/input/bindPageLeave";
 import { ASSETS, assetUrl } from "./assets.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 import type { BoardRenderer } from "./renderer.ts";
@@ -57,7 +58,10 @@ export function startGame(engine: Engine, renderer: BoardRenderer): void {
   draw();
 }
 
-/** Arrow keys and swipes steer, Space and the pause button pause, the restart button restarts. */
+/**
+ * Arrow keys and swipes steer, Space and the pause button pause, the restart button restarts.
+ * Leaving the page pauses a game that is being played; coming back leaves it paused.
+ */
 function bindControls(engine: Engine, act: (action: () => void) => void): void {
   const togglePause = () => {
     act(() => {
@@ -71,6 +75,9 @@ function bindControls(engine: Engine, act: (action: () => void) => void): void {
     if (e.code !== "Space") return;
     e.preventDefault();
     togglePause();
+  });
+  bindPageLeave(window, () => {
+    if (engine.snapshot().status === "playing") togglePause();
   });
   element("pause").addEventListener("click", togglePause);
   element("restart").addEventListener("click", () => {

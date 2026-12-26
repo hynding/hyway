@@ -838,6 +838,109 @@ a.card:hover {
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
 }
+.engine-switch [aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+.split__heading {
+  margin-top: 0;
+}
+
+/* tabs: the game and its code */
+.tab-list {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-5);
+}
+.tab {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.tab:hover {
+  color: var(--color-text);
+}
+.tab[aria-selected="true"] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+}
+.tab:focus-visible,
+.file-button:focus-visible {
+  outline-offset: -3px;
+}
+.file-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.file-button {
+  font: var(--font-size-sm) / var(--line-body) var(--font-mono);
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.file-button:hover {
+  background: var(--color-surface-sunken);
+}
+.file-button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+/* A link to a tab or a file stops below the sticky header, with the tabs in view. */
+.tab-panel,
+.code-file {
+  scroll-margin-top: 18rem;
+}
+.code-file__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.code-file pre {
+  margin-top: 0;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+/* highlighted code: `.code-<kind>` from scripts/lib/highlight.mjs */
+.code-comment {
+  color: var(--color-text-muted);
+}
+.code-keyword {
+  color: var(--color-accent);
+}
+.code-function {
+  color: var(--color-text);
+  font-weight: 700;
+}
+.code-string,
+.code-string-expression {
+  color: var(--color-success);
+}
+.code-constant,
+.code-parameter {
+  color: var(--color-warning);
+}
+.code-introduced {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.code-type {
+  font-style: italic;
+}
 [hidden] {
   display: none !important;
 }

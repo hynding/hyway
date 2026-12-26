@@ -7,6 +7,8 @@
 
 `snake/hyway/` and `ice-slide/hyway/` hold those games written in the hyway language (`game.hyway` plus one file per feature topic). Their logic, features, tests and engine adapters are written out from there and committed, and the library's tests fail when the two part ways, so change them together. See `docs/hyway/guide.md`.
 
+On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
+
 Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli`):
 
 ```sh
