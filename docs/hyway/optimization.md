@@ -10,7 +10,18 @@ The code hyway writes should do no more work than careful hand-written code. Thi
 
 ## What it costs today
 
-Measured with [`tools/benchmark`](../../tools/benchmark/README.md) on 2026-12-25 (Rust in release mode, TypeScript on Node 22), before and after stage 2, in nanoseconds per call. Each number is the lower of two runs on the same machine.
+Stage 3, measured with [`tools/benchmark`](../../tools/benchmark/README.md) on 2026-12-26 (TypeScript on Node 22), before and after, in nanoseconds per call. Each number is the lower of two runs on the same machine, taken in turns.
+
+| Call | TypeScript before | TypeScript now |
+| --- | --- | --- |
+| Snake: `tick`, length 3 | 124 | 92 |
+| Snake: `tick`, length 40 | 366 | 238 |
+| Snake: `tick`, length 200 | 1696 | 843 |
+| Snake: a `tick` that eats | 5114 | 4149 |
+
+Ice slide's code did not change, and neither did Rust's. That machine was slower on the day than the one below, so compare the columns of one table only.
+
+Stage 2, measured the same way on 2026-12-25 (Rust in release mode):
 
 | Call | Rust before | Rust now | TypeScript before | TypeScript now |
 | --- | --- | --- | --- | --- |
@@ -22,19 +33,11 @@ Measured with [`tools/benchmark`](../../tools/benchmark/README.md) on 2026-12-25
 | Ice slide: `slide` | 69 | 67 | 332 | 441 |
 | Ice slide: `solution` | 6233 | 6191 | 32704 | 40760 |
 
-Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what differs there is the measuring: TypeScript's numbers are only good to about a third. A tick runs once every 60 to 140 milliseconds, so none of this can be felt in snake; games with more state, or a solver, will feel it sooner. What is left grows with the snake: TypeScript copies it every tick, and both languages search it.
+Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what differs there is the measuring: TypeScript's numbers are only good to about a third. A tick runs once every 60 to 140 milliseconds, so none of this can be felt in snake; games with more state, or a solver, will feel it sooner. What is left grows with the snake: TypeScript copies it once every tick, since a state it handed out never changes, and both languages search it.
 
 ## Planned
 
-**Stages 1 and 2: with Ice slide's move to hyway, and straight after.** Done, see below.
-
-**Stage 3: with the TypeScript output's own pass, before a third game.**
-
-| Cost | Where it shows | Instead |
-| --- | --- | --- |
-| The state is copied again for changes that depend on one another | `tick`, `eat` | Work the values out into `const`s first and build the next state once per way out |
-| A list is walked with a function per item | `body.some((each) => ...)` | A plain loop inside a library export, if the benchmark shows a gain |
-| `events` is an empty list for every transition that reports nothing this time | `tick` on a paused game | One frozen empty list |
+**Stages 1 to 3: with Ice slide's move to hyway, and straight after.** Done, see below.
 
 **Stage 4: with the renderers, when hyway writes them.** This is the work around the game, not in it.
 
@@ -44,7 +47,21 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 | Rust's `food` crosses as a list to read one point, and a choice as a new text each time | `ui/engine-rust.ts`, `rust/src/wasm.rs` | One flat array per snapshot, with a choice as its place among its words, as events already cross |
 | A renderer draws everything again each tick | `ui/dom-*` | Draw what the events say has changed |
 
+## Tried and left out
+
+Stage 3 planned these for TypeScript. Each was written by hand into snake (and the loop into Ice slide too), measured, and left out because it gained too little for what it does to the code.
+
+| Tried | What it gained |
+| --- | --- |
+| The next state built once per way out of `eat`, with its values worked out first, in place of two copies | Nothing that can be told from noise: the state has nine fields, and the list in it is what costs |
+| A plain loop in place of `some` with a function per item | About a tenth of a `tick`, and nothing in Ice slide, whose lists are short |
+| One frozen empty list of events for a transition that reports nothing | Nothing: a `tick` of a paused game takes about 10 nanoseconds either way |
+
+Try them again if a game keeps a state of many more fields, or searches lists of hundreds.
+
 ## Done
+
+- **TypeScript copies a list once to put an item before the start of it.** `set snake to next followed by body`, where `body` is the snake or all but its last item, sliced the snake and then spread the slice. A name for the start of one of the state's lists that is only searched and then put back is now its length, as in Rust, and `getPrependedItems` makes the new list at its full size and fills it in one pass. Any other use of the name, or a change to the field meanwhile, makes the list as before.
 
 - **Rust changes the ends of a list in place.** `set snake to next followed by snake`, and `... followed by snake without its last`, are `push_front` and `pop_back` on a field Rust keeps in a `VecDeque`. A `let` that names all of such a field or all but its last item, is only searched, and is then put back behind a new first item is not a list at all but a length (`body_length`): the search looks at that much of the field and the change drops the rest. The snake was copied twice a tick and is now not copied. Any other use of the name, or a change to the field before it is put back, makes the list anew as before.
 - **A list gone through once is not collected.** Where a wrapping says the Rust export takes an input as `impl IntoIterator<...>`, a list made for it is handed on as an iterator, with its numbers turned on the way. A `let` in between stays one when only the next sentence reads it.

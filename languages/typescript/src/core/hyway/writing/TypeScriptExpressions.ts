@@ -21,6 +21,7 @@ import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
 import { itemKinds } from "./itemKinds.js";
 import { TypeScriptConditions } from "./TypeScriptConditions.js";
+import { TypeScriptParts } from "./TypeScriptParts.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
@@ -60,13 +61,15 @@ export class TypeScriptExpressions {
   private readonly scope: HywayScope;
   private readonly stateName: string;
   private readonly optionsPath: string;
+  private readonly parts: TypeScriptParts;
   private readonly conditions: TypeScriptConditions;
 
   constructor(scope: HywayScope, stateName: string, optionsPath: string) {
     this.scope = scope;
     this.stateName = stateName;
     this.optionsPath = optionsPath;
-    this.conditions = new TypeScriptConditions(scope, (expression, type) =>
+    this.parts = new TypeScriptParts(scope, this);
+    this.conditions = new TypeScriptConditions(scope, this.parts, (expression, type) =>
       this.getValue(expression, type),
     );
   }
@@ -91,6 +94,13 @@ export class TypeScriptExpressions {
     return `${owner}.${toCamelCase(name)}`;
   }
 
+  /** A name given a value, whose type it holds from here on; only a length for the start of a list. */
+  getDeclaration(name: string, value: HywayExpression): string {
+    const made = this.getValue(value, "");
+    this.scope.locals.set(name, getTypeOf(this.scope, value));
+    return this.parts.findUnmade(name, value) ?? `const ${this.getPath(name)} = ${made};`;
+  }
+
   /** A value where a `type` is expected: one of the type's choice words, or any expression. */
   getValue(expression: HywayExpression, type: string): string {
     const word = findChoiceWord(this.scope, expression, typeNames.getPresent(type));
@@ -112,8 +122,7 @@ export class TypeScriptExpressions {
       },
       without: (expression) =>
         `${this.getValue(expression.list, "")}.slice(${SLICES[expression.end]})`,
-      followed: (expression) =>
-        `[${this.getValue(expression.first, "")}, ...${this.getValue(expression.rest, "")}]`,
+      followed: (expression) => this.parts.getFollowed(expression),
       is: getCondition,
       compare: getCondition,
       not: getCondition,

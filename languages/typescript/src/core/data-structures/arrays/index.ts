@@ -5,6 +5,7 @@ export * from "./getEqualRuns.js";
 export * from "./getBootstrapSample.js";
 export * from "./getFlattenedArray.js";
 export * from "./getMostFrequentIndex.js";
+export * from "./getPrependedItems.js";
 export * from "./getRandomSubset.js";
 export * from "./getRandomIndex.js";
 export * from "./getRandomIndexOf.js";
