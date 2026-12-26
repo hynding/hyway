@@ -2,7 +2,7 @@
 
 `.hyway` files that present the hand-written libraries to the hyway language. Start with `docs/hyway/guide.md`; the reference is `docs/hyway/grammar.md`.
 
-**Status: phase 0.** These files are written by hand to settle the format. No toolchain reads them yet, so nothing is generated from them and nothing checks them against the libraries.
+**Status.** `hyway build` reads the wrappings to write the games that have hyway files (see "Building" in `docs/hyway/grammar.md`). Nothing checks a wrapping against the library export it names yet, and the maps are not read: the writers hold what they say.
 
 ## Layout
 

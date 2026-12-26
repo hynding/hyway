@@ -33,7 +33,7 @@ Writes and maintains `.hyway` files, the hyway language's documents: wrappings o
 | hyway-review | Drafted |
 | hyway-refactor | Drafted |
 | hyway-savig | Drafted (recipes pending) |
-| hyway-write | Drafted (hyway language phase 0: written by hand, no toolchain yet) |
+| hyway-write | Drafted (`hyway build` writes a game's files; see `docs/hyway/grammar.md`, Building) |
 
 ## Open questions
 

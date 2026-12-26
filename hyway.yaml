@@ -1,2 +1,9 @@
 # The hyway language's settings for this repository (see docs/hyway/grammar.md).
 hyway: 1 # the format version every .hyway file here is written in
+
+# What lays out the code `hyway build` writes, by file ending: a command, run from this folder, that
+# reads the code from its standard input and gives it back. {file} is the path it is written to.
+formatters:
+  ts: node node_modules/prettier/bin/prettier.cjs --stdin-filepath {file}
+  yaml: node node_modules/prettier/bin/prettier.cjs --stdin-filepath {file}
+  rs: rustfmt --edition 2021 --emit stdout

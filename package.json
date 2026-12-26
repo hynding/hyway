@@ -4,6 +4,7 @@
   "description": "Repo-wide lint and format tooling. Each package keeps its own build and test scripts.",
   "type": "module",
   "scripts": {
+    "hyway": "npm --prefix languages/typescript run --silent hyway --",
     "lint": "npm run lint:ts && npm run format:check",
     "lint:ts": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix . && prettier --write .",
