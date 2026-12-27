@@ -1,6 +1,6 @@
 # hyway grammar
 
-The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`), written by hand before any toolchain exists; the pilots it was checked against are in `languages/hyway/` and `games/snake/hyway/`.
+The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`). The files it was tried on are in `languages/hyway/`, `games/snake/hyway/` and `games/ice-slide/hyway/`, and `hyway build` writes those two games from them (see "Building").
 
 ## A file
 
@@ -36,7 +36,26 @@ The format's version is said once for the whole project, in `hyway.yaml` at the 
 
 ```yaml
 hyway: 1
+formatters:
+  rs: rustfmt --edition 2021 --emit stdout
 ```
+
+`formatters` gives the command that lays out written-out code, by file ending. It is run from the project's root without a shell, one file at a time; it reads the code from its standard input and gives it back, and `{file}` in it stands for the path the code is written to. A file whose ending has none is written as it is.
+
+### Building
+
+`npm run hyway -- build` writes every file that the hyway files of every game say, and `npm run hyway -- build snake` those of one game (`games/snake`). For a game that is:
+
+| Files | Written when |
+| --- | --- |
+| `typescript/src/index.ts`, `rust/src/lib.rs` | always |
+| `features/games/<title>/<topic>.feature` | the topic has scenarios |
+| `rust/src/wasm.rs`, `ui/engine.ts`, `ui/engine-typescript.ts`, `ui/engine-rust.ts` | `game.hyway` has an `## Engine` |
+| `typescript/tests/{game-steps,parsing,world}.ts`, `typescript/cucumber.yaml`, `rust/tests/cucumber/{main,parsing,world}.rs`, `rust/tests/cucumber/steps/game.rs` | `game.hyway` has `## Steps` |
+
+It writes only the files that differ, and none of a game's until all of them have been laid out, so a sentence it cannot read or a formatter that fails leaves the game as it was. It never deletes: the feature file of a topic that was removed or renamed is removed by hand.
+
+With `--check` it writes nothing, lists the files that are not as the hyway files say and fails when there are any. The checks on a pull request run it, so a game's committed files are byte for byte what its hyway files write. `features/library/hyway-build.feature` holds the scenarios.
 
 ### Front matter
 

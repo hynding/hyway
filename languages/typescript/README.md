@@ -44,3 +44,5 @@ When using as a dependency from `node_modules` directly from HTML, you can use s
 ### Node.js
 
 Import from "hyway/node"
+
+`getHywayCommandResult(["build", "--check"], folder)` runs the hyway language's build over the project that `folder` is in. In this repository it is `npm run hyway -- build` (see "Building" in `docs/hyway/grammar.md`); the package has no command of its own yet.

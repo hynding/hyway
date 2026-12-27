@@ -12,6 +12,7 @@ import type { ElementFactoryType } from "@/web/dom-helpers/ElementFactoryType";
 import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
 import type { Iteration } from "@/web/components/directives/Iteration";
 import type { NodeChild } from "@/web/renderers/NodeChild";
+import type { HywayCommandResult } from "@/node/hyway/HywayCommandResult";
 import type { DataFormatsState } from "./data-formats/world";
 import { getHywayState, type HywayState } from "./hyway/world";
 import { getMachineLearningState, type MachineLearningState } from "./machine-learning/world";
@@ -82,6 +83,8 @@ export class LibraryWorld extends World {
   markdown: MarkdownDocument | undefined;
   /** The hyway files a scenario writes code from. */
   hyway: HywayState = getHywayState();
+  /** What the hyway command a scenario ran said. */
+  hywayCommand: HywayCommandResult | undefined;
   /** The sampling and machine learning scenarios' random, data and models. */
   machineLearning: MachineLearningState = getMachineLearningState();
   /** What an attempted action returned, or the error it threw. */
