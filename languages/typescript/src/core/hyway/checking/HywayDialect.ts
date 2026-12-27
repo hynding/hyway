@@ -8,9 +8,6 @@ import type { HywaySignature } from "./HywaySignature.js";
 export interface HywayDialect {
   /** What an input of the function is called, by its hyway name and type. */
   getInputName: (name: string, type: string) => string;
-  /** A list of, or a perhaps missing, value of the type `text`. */
-  getListType: (text: string) => string;
-  getOptionalType: (text: string) => string;
   /** The type of a function handed in, asked about `taken` and giving `provides`. */
   getRuleType: (taken: readonly string[], provides: string) => string;
   /** One way of writing each input's type, for the several that callers need not tell apart. */

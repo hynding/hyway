@@ -18,7 +18,7 @@ export const typeNames = {
   toList: (type: string): string => `${LIST}${type}`,
   isList: (type: string): boolean => type.startsWith(LIST),
   isOptional: (type: string): boolean => type.endsWith(OPTIONAL),
-  isNumber: (type: string): boolean => NUMBERS.has(type),
+  isNumber: (type: string): type is "number" | "integer" | "count" => NUMBERS.has(type),
   isRule: (type: string): boolean => RULE.test(type),
   /** The types of what a rule is asked about, and the type of what it gives. */
   getRule: (type: string): { readonly taken: readonly string[]; readonly provides: string } => {

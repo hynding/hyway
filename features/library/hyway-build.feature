@@ -6,7 +6,8 @@ Feature: Building games from their hyway files
     only lists them.
 
     Background:
-        Given the project's file "games/lamp/hyway/game.hyway" is
+        Given the project has each language's map
+        And the project's file "games/lamp/hyway/game.hyway" is
             """
             # Lamp
 

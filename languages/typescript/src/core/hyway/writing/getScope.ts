@@ -2,6 +2,7 @@ import { getFound } from "./getFound.js";
 import type { HywayGame } from "./HywayGame.js";
 import type { HywayScope } from "./HywayScope.js";
 import { itemKinds } from "./itemKinds.js";
+import { getGameScope } from "./steps/getGameScope.js";
 import { typeNames } from "./typeNames.js";
 
 /**
@@ -15,6 +16,5 @@ export function getScope(game: HywayGame, phrase: string): HywayScope {
   if (!itemKinds.isWritten(item.kind) || isTakingRule) {
     throw new RangeError(`hyway cannot write "${phrase}" yet`);
   }
-  const { state, options, items, names } = game;
-  return { item, state, options, items, names, locals: new Map() };
+  return { ...getGameScope(game), item };
 }

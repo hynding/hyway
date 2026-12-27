@@ -1,7 +1,7 @@
 import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayField } from "../HywayField.js";
 import type { HywayItem } from "../HywayItem.js";
-import { getConstantName } from "./getConstantName.js";
+import { findMappedValue } from "../maps/findMappedValue.js";
 import { getConstants } from "./getConstants.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
 import type { HywayGame } from "./HywayGame.js";
@@ -10,7 +10,6 @@ import type { TypeScriptExpressions } from "./TypeScriptExpressions.js";
 import { typeNames } from "./typeNames.js";
 
 const INDENT = "  ";
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false" };
 /** The layout name of what a transition with events returns, and what it is when the layout has none. */
 const RESULT = "result";
 const DEFAULT_RESULT = "TickResult";
@@ -77,15 +76,16 @@ export class TypeScriptTypes {
 
   /** The value each option has unless a caller says otherwise. */
   private getDefaultsLines(item: HywayItem): string[] {
+    const { map } = this.game;
     const values = item.fields.map((field) => {
       const value = field.keys.default;
       if (value === undefined) {
         throw new RangeError(`hyway cannot write the option "${field.name}": it has no default`);
       }
-      return `${INDENT}${toCamelCase(field.name)}: ${VALUES[value] ?? value},`;
+      return `${INDENT}${toCamelCase(field.name)}: ${findMappedValue(value, map) ?? value},`;
     });
     const type = this.expressions.getTypeName(item.phrase);
-    const name = `DEFAULT_${getConstantName(item.phrase)}`;
+    const name = map.naming.constant(`default ${item.phrase}`);
     return [`/** ${DEFAULTS_DOC} */`, `export const ${name}: ${type} = {`, ...values, "};"];
   }
 

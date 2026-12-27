@@ -1,27 +1,22 @@
-import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
-import { builtInTypes } from "../writing/builtInTypes.js";
+import { findMappedType } from "../maps/findMappedType.js";
 import { typeNames } from "../writing/typeNames.js";
 import type { CheckedLanguage } from "./CheckedLanguage.js";
 import { getOwnType } from "./getOwnType.js";
 
-/** A built-in type, or one a wrapping presents, by the name the language gives it. */
-const getNamedType = (type: string, { language, items }: CheckedLanguage): string => {
+/** A type a wrapping presents, by the name the language gives it. */
+const getNamedType = (type: string, { language, map, items }: CheckedLanguage): string => {
   const wrapped = items.get(type)?.wraps[language];
-  return builtInTypes[language][type] ?? wrapped?.writtenAs ?? wrapped?.name ?? toPascalCase(type);
+  return wrapped?.writtenAs ?? wrapped?.name ?? map.naming.type(type);
 };
 
 /** The hyway `type` as a library function in the checked language declares it. */
 export function getDialectType(type: string, checked: CheckedLanguage): string {
-  const { dialect } = checked;
   const getType = (part: string): string => getDialectType(part, checked);
   if (typeNames.isRule(type)) {
     const { taken, provides } = typeNames.getRule(type);
-    return dialect.getRuleType(taken.map(getType), getType(provides));
+    return checked.dialect.getRuleType(taken.map(getType), getType(provides));
   }
-  if (typeNames.isOptional(type)) {
-    return dialect.getOptionalType(getType(typeNames.getPresent(type)));
-  }
-  if (typeNames.isList(type)) return dialect.getListType(getType(typeNames.getItem(type)));
-  if (type.startsWith("<")) return getOwnType(type);
-  return getNamedType(type, checked);
+  const mapped = findMappedType(type, checked.map, getType);
+  if (mapped !== null) return mapped;
+  return type.startsWith("<") ? getOwnType(type) : getNamedType(type, checked);
 }

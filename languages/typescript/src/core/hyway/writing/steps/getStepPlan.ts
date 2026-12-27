@@ -7,6 +7,7 @@ import type { HywayGame } from "../HywayGame.js";
 import type { HywayScope } from "../HywayScope.js";
 import { typeNames } from "../typeNames.js";
 import { findPlaceholderSource } from "./findPlaceholderSource.js";
+import { getGameScope } from "./getGameScope.js";
 import { getKeptNames } from "./getKeptNames.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
@@ -82,13 +83,13 @@ const getPlaceholder = (scope: HywayScope, step: HywayStep, name: string): Hyway
  * its lines. Throws a RangeError when no line of the step fixes a placeholder's type.
  */
 export function getStepPlan(game: HywayGame, step: HywayStep): HywayStepPlan {
-  const { state, options, items, names } = game;
+  const { options } = game;
   const events = game.file.items.find((item) => item.kind === EVENTS_KIND);
   const locals = new Map(getKeptNames(game).map(({ name, type }) => [name, type]));
   // The world holds the options, whether or not the state does.
   locals.set(options.phrase, options.phrase);
   if (events !== undefined) locals.set(EVENTS, typeNames.toList(events.phrase));
-  const scope = { item: getStepItem(step.sentence), state, options, items, names, locals };
+  const scope = { ...getGameScope(game), item: getStepItem(step.sentence), locals };
   const placeholders = [...step.sentence.matchAll(PLACEHOLDER)].map(([, name = ""]) =>
     getPlaceholder(scope, step, name),
   );

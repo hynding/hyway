@@ -1,6 +1,7 @@
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayField } from "../HywayField.js";
 import type { HywayItem } from "../HywayItem.js";
+import { findMappedValue } from "../maps/findMappedValue.js";
 import { getConstants } from "./getConstants.js";
 import { getRustDerives } from "./getRustDerives.js";
 import type { HywayGame } from "./HywayGame.js";
@@ -11,7 +12,6 @@ const INDENT = "    ";
 const BODY_INDENT = `${INDENT}${INDENT}`;
 const VALUE_INDENT = `${BODY_INDENT}${INDENT}`;
 const LANGUAGE = "rust";
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false" };
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
@@ -96,7 +96,8 @@ export class RustTypes {
       if (value === undefined) {
         throw new RangeError(`hyway cannot write the option "${field.name}": it has no default`);
       }
-      return `${VALUE_INDENT}${toSnakeCase(field.name)}: ${VALUES[value] ?? value},`;
+      const written = findMappedValue(value, this.game.map) ?? value;
+      return `${VALUE_INDENT}${toSnakeCase(field.name)}: ${written},`;
     });
     return [
       `impl Default for ${this.expressions.getTypeName(item.phrase)} {`,

@@ -1,16 +1,15 @@
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
+import { getGameScope } from "./getGameScope.js";
 import type { HywayKeptName } from "./HywayKeptName.js";
 
 const getKept = (game: HywayGame, line: HywayStepLine): HywayKeptName[] => {
   if (line.kind === "each") return line.lines.flatMap((inner) => getKept(game, inner));
   if (line.kind !== "sentence" || line.sentence.kind !== "let") return [];
   const { name, value } = line.sentence;
-  const { state, options, items, names } = game;
-  const scope = { item: state, state, options, items, names, locals: new Map<string, string>() };
   const phrase = value.kind === "call" ? value.phrase : "";
-  return [{ name, type: getTypeOf(scope, value), phrase }];
+  return [{ name, type: getTypeOf(getGameScope(game), value), phrase }];
 };
 
 /**

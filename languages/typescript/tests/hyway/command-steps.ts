@@ -13,11 +13,21 @@ const runCommand = async (world: LibraryWorld, words: string): Promise<void> => 
   );
 };
 
-Given("the project's file {string} is", function (this: LibraryWorld, file: string, text: string) {
-  this.folder ??= mkdtempSync(join(tmpdir(), "hyway-project-"));
-  const path = join(this.folder, file);
+const writeProjectFile = (world: LibraryWorld, file: string, text: string): void => {
+  world.folder ??= mkdtempSync(join(tmpdir(), "hyway-project-"));
+  const path = join(world.folder, file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
+};
+
+Given("the project's file {string} is", function (this: LibraryWorld, file: string, text: string) {
+  writeProjectFile(this, file, text);
+});
+
+Given("the project has each language's map", function (this: LibraryWorld) {
+  for (const [language, map] of Object.entries(this.hyway.maps)) {
+    writeProjectFile(this, `languages/hyway/maps/${language}.yaml`, map);
+  }
 });
 
 Given("I ran the hyway command {string}", async function (this: LibraryWorld, words: string) {

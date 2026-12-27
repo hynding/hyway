@@ -1,5 +1,7 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { getMappedOperation } from "../maps/getMappedOperation.js";
+import { findStateOperation } from "./findStateOperation.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
@@ -13,7 +15,6 @@ type Side = "left" | "leftType" | "right" | "rightType";
 /** Writes a value where a hyway type is expected; "" expects none. */
 type GetValue = (expression: HywayExpression, type: string) => string;
 
-const EMPTY = "empty";
 /** The name a search gives each item of the list it looks through. */
 const EACH = "each";
 
@@ -84,15 +85,20 @@ export class TypeScriptConditions {
     return `${items}.some((${EACH}) => ${isFound})`;
   }
 
+  /** `is nothing` and `is empty` as the map writes them; null for any other comparison. */
+  private findStateCheck(expression: Of<"is">, word: GuardWord): string | null {
+    const operation = findStateOperation(this.scope, expression, word);
+    if (operation === null) return null;
+    const value = this.getValue(expression.left, "");
+    return getMappedOperation(this.scope.map, operation, { value, list: value });
+  }
+
   private getComparison(expression: Of<"is">, word: GuardWord): string {
-    const operator = word === "unless" ? "!==" : "===";
+    const check = this.findStateCheck(expression, word);
+    if (check !== null) return check;
     const leftType = getTypeOf(this.scope, expression.left);
     const rightType = getTypeOf(this.scope, expression.right);
     const left = this.getValue(expression.left, "");
-    if (rightType === typeNames.nothing) return `${left} ${operator} null`;
-    if (expression.right.kind === "name" && expression.right.name === EMPTY) {
-      return `${left}.length ${operator} 0`;
-    }
     const right = this.getValue(expression.right, leftType);
     const equality = this.findEquality(leftType);
     const isSame = equality === null ? `${left} === ${right}` : `${equality}(${left}, ${right})`;
@@ -100,7 +106,7 @@ export class TypeScriptConditions {
     if (present !== null) {
       return word === "unless" ? `!(${present} && ${isSame})` : `${present} && ${isSame}`;
     }
-    if (equality === null) return `${left} ${operator} ${right}`;
+    if (equality === null) return `${left} ${word === "unless" ? "!==" : "==="} ${right}`;
     return word === "unless" ? `!${isSame}` : isSame;
   }
 
@@ -109,6 +115,7 @@ export class TypeScriptConditions {
     const isLeftOptional = typeNames.isOptional(sides.leftType);
     const isRightOptional = typeNames.isOptional(sides.rightType);
     if (sides.rightType === "" || isLeftOptional === isRightOptional) return null;
-    return `${isLeftOptional ? sides.left : sides.right} !== null`;
+    const value = isLeftOptional ? sides.left : sides.right;
+    return getMappedOperation(this.scope.map, "{value} is not nothing", { value });
   }
 }

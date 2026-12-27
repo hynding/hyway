@@ -18,7 +18,7 @@ const getDoneLines = (done: HywayDone, events: string, getTypeName: GetTypeName)
   const taken = done.inputs
     .filter((input) => input.kind === "choice")
     .map((input) => `${toCamelCase(input.name)}: ${getTypeName(input.type)}`);
-  const answer = done.isAnswering ? "boolean" : "void";
+  const answer = done.isAnswering ? getTypeName(typeNames.yesOrNo) : "void";
   return [
     ...(done.isStarting ? [] : getTypeScriptDocLines(done.item.description, "")),
     `${toCamelCase(done.name)}(${taken.join(", ")}): ${done.isReporting ? events : answer};`,

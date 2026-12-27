@@ -321,7 +321,8 @@ Feature: Checking wrappings against the libraries
     Rule: The command checks every wrapping of the project
 
         Background:
-            Given the project's file "hyway.yaml" is
+            Given the project has each language's map
+            And the project's file "hyway.yaml" is
                 """
                 hyway: 1
                 """

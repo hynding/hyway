@@ -9,8 +9,8 @@ import { typeNames } from "./typeNames.js";
 
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
 
-/** Rust's number type for each of hyway's, as `languages/hyway/maps/rust.yaml` gives them. */
-const MAPPED: Readonly<Record<string, string>> = { number: "f64", integer: "i64", count: "usize" };
+/** What Rust's `len` gives, whatever the map keeps a count in. */
+const LENGTH_TYPE = "usize";
 /** A whole number type: whether it is signed, and its width in bits or `size`. */
 const WHOLE = /^([iu])(\d+|size)$/;
 const PREDICATE = "?";
@@ -59,7 +59,8 @@ export class RustNumbers {
   /** The number type a value of the hyway type `type` is kept in; `written` is its language key. */
   getKept(type: string, written: string | undefined): string {
     if (written !== undefined && WHOLE.test(written)) return written;
-    return MAPPED[typeNames.getPresent(type)] ?? "";
+    const present = typeNames.getPresent(type);
+    return typeNames.isNumber(present) ? this.scope.map.types[present] : "";
   }
 
   /**
@@ -187,7 +188,7 @@ export class RustNumbers {
     const item = this.scope.items.get(phrase);
     if (owner === undefined || inputs.length > 1) return this.getProvided(item);
     if (ITEM_PHRASES.has(phrase)) return this.getItemType(owner);
-    if (phrase === LENGTH) return this.getKept(typeNames.count, undefined);
+    if (phrase === LENGTH) return LENGTH_TYPE;
     const type = this.scope.items.get(typeNames.getPresent(getTypeOf(this.scope, owner)));
     const isField = type?.fields.some((field) => field.name === phrase) === true;
     return isField ? this.getMember(type, phrase) : this.getProvided(item);

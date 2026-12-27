@@ -2,12 +2,14 @@ import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js"
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
-import { builtInTypes } from "./builtInTypes.js";
+import { findMappedType } from "../maps/findMappedType.js";
+import { findMappedValue } from "../maps/findMappedValue.js";
+import { getMappedItemName } from "../maps/getMappedItemName.js";
+import { getMappedOperation } from "../maps/getMappedOperation.js";
 import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
-import { getConstantName } from "./getConstantName.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
@@ -24,11 +26,6 @@ import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
-
-/** The methods that take the lesser and the greater of two numbers. */
-const PICKS = { smaller: "min", larger: "max" };
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "None" };
-const PREDICATE = "?";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
@@ -61,11 +58,9 @@ export class RustExpressions {
   }
 
   getTypeName(type: string): string {
-    if (typeNames.isOptional(type)) {
-      return `Option<${this.getTypeName(typeNames.getPresent(type))}>`;
-    }
-    if (typeNames.isList(type)) return `Vec<${this.getTypeName(typeNames.getItem(type))}>`;
-    return this.scope.names[type] ?? builtInTypes.rust[type] ?? toPascalCase(type);
+    const { map, names } = this.scope;
+    const mapped = findMappedType(type, map, (inner) => this.getTypeName(inner));
+    return mapped ?? names[type] ?? map.naming.type(type);
   }
 
   /** The type a game's own item takes an input as: a borrow of what is not copied nor kept. */
@@ -78,8 +73,7 @@ export class RustExpressions {
 
   /** The name of the method a game's own item is written as. */
   getItemName(item: HywayItem): string {
-    const start = item.kind === PREDICATE ? "is " : "";
-    return this.scope.names[item.phrase] ?? toSnakeCase(`${start}${item.phrase}`);
+    return this.scope.names[item.phrase] ?? getMappedItemName(item, this.scope.map);
   }
 
   getPath(name: string): string {
@@ -165,8 +159,9 @@ export class RustExpressions {
   /** The lesser or greater of two numbers, as a method of the left one. */
   private getPick(expression: Of<"pick">, target: string): string {
     const left = this.getSide(expression, expression.left, target);
-    const right = this.getSide(expression, expression.right, target);
-    return `${isOneRustTerm(left) ? left : `(${left})`}.${PICKS[expression.end]}(${right})`;
+    const b = this.getSide(expression, expression.right, target);
+    const a = isOneRustTerm(left) ? left : `(${left})`;
+    return getMappedOperation(this.scope.map, `${expression.end} of {a} and {b}`, { a, b });
   }
 
   /**
@@ -183,7 +178,7 @@ export class RustExpressions {
     if (getTypeOf(this.scope, expression) !== typeNames.count) {
       throw new RangeError(`hyway cannot write "${operator}" in rust yet, but for two counts`);
     }
-    return `${left} ${operator === "modulo" ? "%" : "/"} ${right}`;
+    return getMappedOperation(this.scope.map, `{a} ${operator} {b}`, { a: left, b: right });
   }
 
   /** The fields of a value of a type, one for each pair. */
@@ -232,11 +227,11 @@ export class RustExpressions {
 
   /** A word, a name in scope, or one of the game's own items that takes no input. */
   private getNamed(name: string): string {
-    const value = VALUES[name];
-    if (value !== undefined) return value;
+    const value = findMappedValue(name, this.scope.map);
+    if (value !== null) return value;
     const item = findReference(this.scope, name) === null ? this.scope.items.get(name) : undefined;
     if (item === undefined) return this.getPath(name);
-    if (itemKinds.isConstant(item.kind)) return getConstantName(name);
+    if (itemKinds.isConstant(item.kind)) return this.scope.map.naming.constant(name);
     return this.calls.getCall({ phrase: name, inputs: [], rules: [] });
   }
 }

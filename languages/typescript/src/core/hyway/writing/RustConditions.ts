@@ -1,6 +1,8 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { getMappedOperation } from "../maps/getMappedOperation.js";
 import { findChoiceWord } from "./findChoiceWord.js";
+import { findStateOperation } from "./findStateOperation.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
@@ -19,8 +21,6 @@ interface Expressions {
   /** Writes a value where a hyway type and a Rust number type are expected; "" expects neither. */
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
 }
-
-const EMPTY = "empty";
 
 const isSame = (left: HywayExpression, right: HywayExpression): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
@@ -107,15 +107,12 @@ export class RustConditions {
     return `${word === "unless" ? "!" : ""}matches!(${value}, ${words.join(" | ")})`;
   }
 
-  /** `is nothing` and `is empty` as the methods that ask it; null for any other comparison. */
+  /** `is nothing` and `is empty` as the map writes them; null for any other comparison. */
   private findStateCheck(expression: Of<"is">, word: GuardWord): string | null {
-    const isNegated = word === "unless";
-    const left = this.getValue(expression.left, "");
-    if (getTypeOf(this.scope, expression.right) === typeNames.nothing) {
-      return `${left}.${isNegated ? "is_some" : "is_none"}()`;
-    }
-    const isEmptiness = expression.right.kind === "name" && expression.right.name === EMPTY;
-    return isEmptiness ? `${isNegated ? "!" : ""}${left}.is_empty()` : null;
+    const operation = findStateOperation(this.scope, expression, word);
+    if (operation === null) return null;
+    const value = this.getValue(expression.left, "");
+    return getMappedOperation(this.scope.map, operation, { value, list: value });
   }
 
   /** Two values compared; when only one side may be nothing, the other is wrapped to meet it. */
