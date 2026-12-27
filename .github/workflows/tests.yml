@@ -140,6 +140,9 @@ jobs:
           npm ci --ignore-scripts
           npm --prefix languages/typescript install
 
+      - name: Wrappings match the library exports they name
+        run: npm run hyway -- check
+
       - name: Written-out files are as the hyway files say
         run: npm run hyway -- build --check
 

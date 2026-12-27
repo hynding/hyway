@@ -5,7 +5,7 @@ description: Write or change .hyway files, the hyway language's Markdown documen
 
 # Hyway Write
 
-> Status: `npm run hyway -- build <game>` (from the repository's root, after `npm install` there and in `languages/typescript`, with `rustfmt` installed) writes a game's code, features, tests and adapters from its hyway files, laid out. Never edit those files by hand: change the `.hyway` file and build. Nothing checks a wrapping against its export yet, so there you are the checker. The library suite (`features/library/markdown.feature`) fails when a `.hyway` file has more than one blank line between blocks, a blank line at its end, or spaces on a blank line inside a block.
+> Status: `npm run hyway -- build <game>` (from the repository's root, after `npm install` there and in `languages/typescript`, with `rustfmt` installed) writes a game's code, features, tests and adapters from its hyway files, laid out. Never edit those files by hand: change the `.hyway` file and build. `npm run hyway -- check` compares every wrapping with the library exports it names. The library suite (`features/library/markdown.feature`) fails when a `.hyway` file has more than one blank line between blocks, a blank line at its end, or spaces on a blank line inside a block.
 
 Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every rule before writing. Copy the shape of an existing file: `languages/hyway/core/math/ramp/ramped-number.hyway` for a wrapping, `games/snake/hyway/` for a game.
 
@@ -50,6 +50,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 4. `Wraps` gets one `In <language>, <export> from <module>` line per language that has the export. A type whose language needs an export to compare two values gets an `In <language>, equal by <export> from <module>` line. Add `called as` only when the use is not `export(inputs in order)`. Every `called as`, `written as`, `providing` or `changing` line is followed by a `because` line.
 5. The `Steps` block (labelled, since a wrapping has no `## Steps` heading) and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).
 6. Add the phrase to the table in `languages/hyway/README.md`.
+7. Run `npm run hyway -- check` and mend whichever side is wrong. When you change a library export that has a wrapping, change the wrapping in the same commit. A `called as` line that does more than hand the inputs over, and a `But refuses`, are not checked: read those yourself.
 
 ## A game
 

@@ -10,6 +10,7 @@ export * from "./getHywayRunnerCode.js";
 export * from "./getHywaySettings.js";
 export * from "./getHywayStepsCode.js";
 export * from "./getHywayWorldCode.js";
+export * from "./getHywayWrappingProblems.js";
 export * from "./getParsedHyway.js";
 export type * from "./HywayEngine.js";
 export type * from "./HywayExport.js";

@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** Snake and Ice slide are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Only the renderers, the assets and the manifests are still written by hand. The other games are not written in hyway yet, nothing checks a wrapping against the export it names, and the toolchain is in TypeScript only so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open either game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
+**Status.** Snake and Ice slide are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Only the renderers, the assets and the manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The other games are not written in hyway yet, and the toolchain is in TypeScript only so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open either game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
 
 ## The two sorts of file
 
@@ -188,7 +188,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 ## Writing one
 
 1. Find or choose the canonical phrase (`docs/naming.md`). It is the title and the file name. A file starts at its title, with no front matter.
-2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature.
+2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature. `npm run hyway -- check` says where it and the export part ways.
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
 4. Put the topic's scenarios at the end of its file and any new step sentence under `## Steps` in `game.hyway`.
 5. Say what a renderer reads from the game and does to it under `## Engine` in `game.hyway`; the adapters between the game and its renderers are written from it (grammar, Engine).
@@ -197,4 +197,4 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## What comes next
 
-Reading these files and writing whole games from them is done for the first two games. Still to come: checking wrappings against the real exports, reading the language maps, writing the renderers and assets, moving the other games over, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files, checking wrappings against the real exports and writing whole games is done for the first two games. Still to come: reading the language maps, a wrapping for every export, writing the renderers and assets, moving the other games over, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

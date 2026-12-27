@@ -2,6 +2,7 @@ import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js"
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { builtInTypes } from "./builtInTypes.js";
 import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
@@ -27,14 +28,6 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 /** The methods that take the lesser and the greater of two numbers. */
 const PICKS = { smaller: "min", larger: "max" };
 const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "None" };
-/** The built-in types, as `languages/hyway/maps/rust.yaml` spells them; the map is not read yet. */
-const TYPES: Readonly<Record<string, string>> = {
-  number: "f64",
-  integer: "i64",
-  count: "usize",
-  "yes or no": "bool",
-  text: "String",
-};
 const PREDICATE = "?";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
@@ -72,7 +65,7 @@ export class RustExpressions {
       return `Option<${this.getTypeName(typeNames.getPresent(type))}>`;
     }
     if (typeNames.isList(type)) return `Vec<${this.getTypeName(typeNames.getItem(type))}>`;
-    return this.scope.names[type] ?? TYPES[type] ?? toPascalCase(type);
+    return this.scope.names[type] ?? builtInTypes.rust[type] ?? toPascalCase(type);
   }
 
   /** The type a game's own item takes an input as: a borrow of what is not copied nor kept. */

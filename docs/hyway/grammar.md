@@ -269,6 +269,17 @@ Wraps
 
 `In rust, called as _items_[_index_]` has no export and imports nothing: it is how a language's own syntax stands in for an export another language needs.
 
+**`npm run hyway -- check`** compares every wrapping with the exports it names, in both languages, and the checks on a pull request run it. The libraries stay hand-written: it reads each export where it is declared and says where the two part ways, by file (`features/library/hyway-check.feature` holds the scenarios):
+
+- an export that is not there: no file is named after it, or the `index.ts` or `mod.rs` of its folder does not export it;
+- inputs of another number, name, order or type. An input is called what the wrapping calls it, in the language's own case; a rule is `is ...` when it gives a yes or no and otherwise `get ...` in TypeScript, and only the first of these in Rust; a random is `rng` in Rust;
+- a borrow that the `called as` line leaves out, or one too many (`&_items_`);
+- another result than `Providing`, or than the `providing` line where there is one;
+- other fields or words than the wrapping lists, or in another order;
+- a line for a language that hyway cannot read.
+
+`readonly`, an `Iterable` or `ArrayLike` in place of a list, a default, a slice or deque in place of a `Vec`, `FnMut` in place of `Fn` and lifetimes make no difference to a wrapping, so none of them is reported. The check reads declarations and compiles nothing: a `called as` line that does more than hand the inputs over (`_items_[_index_]`) is not judged, and neither is a refusal.
+
 ## Names
 
 A name is one or more lowercase words separated by single spaces: `tick interval ms`, `input queue`. It is the canonical phrase of `docs/naming.md`, and each language's map spells it (`tickIntervalMs`, `tick_interval_ms`).

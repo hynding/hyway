@@ -3,9 +3,10 @@ import { join } from "path";
 import { getHywaySettings } from "../../core/hyway/getHywaySettings.js";
 import type { HywayCommandResult } from "./HywayCommandResult.js";
 import { findHywayRoot } from "./findHywayRoot.js";
+import { getHywayCheckResult } from "./getHywayCheckResult.js";
 import { getHywayGameResult } from "./getHywayGameResult.js";
 
-const USAGE = "usage: hyway build [--check] [game...]";
+const USAGE = "usage: hyway build [--check] [game...]\n       hyway check";
 const CHECK = "--check";
 const GAMES = "games";
 
@@ -60,7 +61,8 @@ const getBuildResult = async (
  * Runs the hyway command in `folder` with the words that follow its name:
  * `build [--check] [game...]` writes the files that each game's hyway files say, or with
  * `--check` lists the ones that differ and fails, for the games named or for every game of
- * the project that has hyway files. The project is the nearest folder with a `hyway.yaml`.
+ * the project that has hyway files; `check` lists where the wrappings part ways with the
+ * library exports they name. The project is the nearest folder with a `hyway.yaml`.
  */
 export async function getHywayCommandResult(
   words: readonly string[],
@@ -68,8 +70,11 @@ export async function getHywayCommandResult(
 ): Promise<HywayCommandResult> {
   const [command, ...rest] = words;
   const names = rest.filter((word) => word !== CHECK);
-  if (command !== "build" || names.some((name) => name.startsWith("-"))) return getFailure(USAGE);
+  const isBuild = command === "build" && !names.some((name) => name.startsWith("-"));
+  const isCheck = command === "check" && rest.length === 0;
+  if (!isBuild && !isCheck) return getFailure(USAGE);
   const root = findHywayRoot(folder);
   if (root === null) return getFailure("no hyway.yaml in this folder or one above it");
+  if (isCheck) return getResultOf("languages/hyway", () => getHywayCheckResult(root));
   return getBuildResult(root, names, rest.includes(CHECK) ? "check" : "write");
 }
