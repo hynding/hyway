@@ -4,6 +4,7 @@ import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywayRule } from "../HywayRule.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { builtInTypes } from "./builtInTypes.js";
 import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
@@ -28,14 +29,6 @@ type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
 
 const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "null" };
-/** The built-in types, as `languages/hyway/maps/typescript.yaml` spells them; the map is not read yet. */
-const TYPES: Readonly<Record<string, string>> = {
-  number: "number",
-  integer: "number",
-  count: "number",
-  "yes or no": "boolean",
-  text: "string",
-};
 /** How the name of a game's own item starts, by its kind. */
 const NAME_STARTS: Readonly<Record<string, string>> = { "%": "get ", "?": "is " };
 /** What `slice` takes to leave out one end of a list. */
@@ -77,7 +70,7 @@ export class TypeScriptExpressions {
   getTypeName(type: string): string {
     if (typeNames.isOptional(type)) return `${this.getTypeName(typeNames.getPresent(type))} | null`;
     if (typeNames.isList(type)) return `${this.getTypeName(typeNames.getItem(type))}[]`;
-    return this.scope.names[type] ?? TYPES[type] ?? toPascalCase(type);
+    return this.scope.names[type] ?? builtInTypes.typescript[type] ?? toPascalCase(type);
   }
 
   /** The name of the function a game's own item is written as. */

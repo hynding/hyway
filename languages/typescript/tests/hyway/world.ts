@@ -9,10 +9,21 @@ export interface HywayState {
   topic: string;
   topics: string[];
   wrappings: string[];
+  /** The library files a scenario gives, by their language and the export they declare. */
+  exports: Map<string, string>;
+  /** What a check of the first wrapping found. */
+  problems: string[];
 }
 
 /** A scenario's hyway state before any file is given. */
-export const getHywayState = (): HywayState => ({ game: "", topic: "", topics: [], wrappings: [] });
+export const getHywayState = (): HywayState => ({
+  game: "",
+  topic: "",
+  topics: [],
+  wrappings: [],
+  exports: new Map(),
+  problems: [],
+});
 
 /** The state as the sources a writer takes: the scenario's own topic, if it has one, comes first. */
 export const getSources = (state: HywayState): HywaySources => ({
