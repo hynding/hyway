@@ -6,6 +6,7 @@ import type { HywayImport } from "./HywayImport.js";
 import { RustExpressions } from "./RustExpressions.js";
 import { RustTypes } from "./RustTypes.js";
 import { RustWriter } from "./RustWriter.js";
+import { getGameScope } from "./steps/getGameScope.js";
 
 const SELF = "self";
 /** The standard library's collections a field may be kept in, each brought in when it is named. */
@@ -34,9 +35,8 @@ const getFeatureLines = (game: HywayGame): string[] =>
  * on, the types its game file defines, and every item of its topics as a method of the state.
  */
 export function getRustFileCode(game: HywayGame): string {
-  const { state, options, items, names } = game;
-  const scope = { item: state, state, options, items, names, locals: new Map<string, string>() };
-  const expressions = new RustExpressions(scope, SELF, SELF);
+  const { state } = game;
+  const expressions = new RustExpressions(getGameScope(game), SELF, SELF);
   const types = new RustTypes(game, expressions).getBlocks();
   const methods = getWrittenItems(game, (phrase) =>
     new RustWriter(getScope(game, phrase)).writeItem(),

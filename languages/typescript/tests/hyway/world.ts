@@ -1,4 +1,7 @@
+import { resolve } from "path";
+import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
 import type { HywaySources } from "@/core/hyway/HywaySources";
+import { readHywayMaps } from "@/node/hyway/readHywayMaps";
 
 /**
  * Scenario state for the hyway language steps: the hyway files a scenario writes code from.
@@ -9,11 +12,16 @@ export interface HywayState {
   topic: string;
   topics: string[];
   wrappings: string[];
+  /** Each language's map: the project's own, unless a scenario changes it. */
+  maps: Record<HywayLanguage, string>;
   /** The library files a scenario gives, by their language and the export they declare. */
   exports: Map<string, string>;
   /** What a check of the first wrapping found. */
   problems: string[];
 }
+
+// The suite runs from languages/typescript.
+const MAPS = readHywayMaps(resolve(process.cwd(), "../.."));
 
 /** A scenario's hyway state before any file is given. */
 export const getHywayState = (): HywayState => ({
@@ -21,6 +29,7 @@ export const getHywayState = (): HywayState => ({
   topic: "",
   topics: [],
   wrappings: [],
+  maps: { ...MAPS },
   exports: new Map(),
   problems: [],
 });
@@ -30,4 +39,5 @@ export const getSources = (state: HywayState): HywaySources => ({
   game: state.game,
   topics: [state.topic, ...state.topics].filter((topic) => topic !== ""),
   wrappings: state.wrappings,
+  maps: state.maps,
 });

@@ -23,9 +23,10 @@ Given(
 );
 
 When("I check the hyway wrapping", function (this: LibraryWorld) {
-  const { wrappings, exports } = this.hyway;
+  const { wrappings, maps, exports } = this.hyway;
   const [problems = []] = getHywayWrappingProblems(
     wrappings,
+    maps,
     (language, _module, name) => exports.get(`${language} ${name}`) ?? null,
   );
   this.hyway.problems = problems;

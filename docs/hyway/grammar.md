@@ -280,9 +280,26 @@ Wraps
 
 `readonly`, an `Iterable` or `ArrayLike` in place of a list, a default, a slice or deque in place of a `Vec`, `FnMut` in place of `Fn` and lifetimes make no difference to a wrapping, so none of them is reported. The check reads declarations and compiles nothing: a `called as` line that does more than hand the inputs over (`_items_[_index_]`) is not judged, and neither is a refusal.
 
+## Maps
+
+`languages/hyway/maps/<language>.yaml` says what one language calls the things every game has. The writers and `hyway check` read it, so a change there changes every written-out file that says it (`features/library/hyway-maps.feature` holds the scenarios). Its sections:
+
+| Section | Says | Keys |
+| --- | --- | --- |
+| `naming` | How a phrase becomes a name: a casing (`camelCase`, `PascalCase`, `snake_case`, `UPPER_SNAKE_CASE`), or what the name starts with and a casing (`get + PascalCase`, `is_ + snake_case`) | `function` (`%`), `predicate` (`?`), `transition` (`#`), `creation` (`+`), `type` (every kind of type), `constant` |
+| `types` | What a type is called | `number`, `integer`, `count`, `yes or no`, `text`, `list of {item}`, `{type} or nothing` |
+| `values` | How a word is written, in the logic and as an option's default | `"yes"`, `"no"`, `nothing` |
+| `operations` | How the simplest operations are written | `smaller of {a} and {b}`, `larger of {a} and {b}`, `{a} divided down by {b}`, `{a} modulo {b}`, `{value} is nothing`, `{value} is not nothing`, `{list} is empty`, `{list} is not empty` |
+| `reserved` | Phrases the language cannot use as names, with the names to use for them (`move: apply_move` in Rust). It may be left out | any phrase |
+
+- A `{name}` in a key stands for code that is already written, and what the map says for the key puts it in its place: `smaller of {a} and {b}: "Math.min({a}, {b})"`.
+- A map says every key above and no other. One that is left out, one hyway does not read, a casing it does not know and a `{name}` that is missing or unknown each fail by name (`the rust map does not say types: count`).
+- A game's layout wins over the map: a name under `names` is used in place of the one the map gives, reserved phrases included. A `rust:` key wins for the type of one field.
+- What depends on more than the words stays with the language's writer: the case of fields, inputs, local names and choice words, lists made from other lists, comparing two values, borrowing and changing in place in Rust, how a state changes, the types that cross from Rust to the browser, and what the test files need for themselves. A new language needs a map and a writer.
+
 ## Names
 
-A name is one or more lowercase words separated by single spaces: `tick interval ms`, `input queue`. It is the canonical phrase of `docs/naming.md`, and each language's map spells it (`tickIntervalMs`, `tick_interval_ms`).
+A name is one or more lowercase words separated by single spaces: `tick interval ms`, `input queue`. It is the canonical phrase of `docs/naming.md`, and each language spells it its own way (`tickIntervalMs`, `tick_interval_ms`; see Maps).
 
 - The words `a`, `an`, `the` before a name are ignored: `the snake` is `snake`.
 - Reserved words cannot start or end a name: the expression words `of`, `is`, `not`, `and`, `or`, `with`, `without`, `in`, `as`, `where`, `when`, `otherwise`, `unless`, `followed`, `by`, `each`, `those`, `any`, `every`, `first`, `last`, `length`, `kind`, `has`, `from`, `nothing`, `yes`, `no`, `be`, `to`, `its`.
@@ -319,7 +336,7 @@ A choice word is written bare: `status is won`, `set direction to right`, `do di
 | a canonical phrase | A `type`, `choice`, `options`, `state` or `events` item: `grid point`, `direction` |
 | `<name>` in angle brackets | A placeholder for any one type, the same wherever it repeats in the item: `list of <item>` |
 
-A language's map says what each type is in that language. A field may override it for one language (see Fields).
+A language's map says what each type is in that language (see Maps). A field may override it for one language (see Fields).
 
 ## Logic
 

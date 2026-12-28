@@ -1,5 +1,4 @@
 import type { HywayItem } from "../HywayItem.js";
-import { getConstantName } from "./getConstantName.js";
 import { getOrderedTopics } from "./getOrderedTopics.js";
 import type { HywayGame } from "./HywayGame.js";
 import { itemKinds } from "./itemKinds.js";
@@ -20,7 +19,7 @@ export function getConstants(game: HywayGame): Constant[] {
   return [...game.file.items, ...topics]
     .filter((item: HywayItem) => itemKinds.isConstant(item.kind))
     .map((item) => ({
-      name: getConstantName(item.phrase),
+      name: game.map.naming.constant(item.phrase),
       value: item.value ?? "",
       type: item.provides ?? "",
       description: item.description,

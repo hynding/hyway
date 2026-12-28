@@ -1,7 +1,5 @@
-# How Rust spells what a .hyway file says. Draft for phase 0: no toolchain reads it yet.
+# How Rust spells what every .hyway file says; "Maps" in docs/hyway/grammar.md lists the keys.
 # It governs code that hyway writes out; a library export keeps the name its wrapping gives.
-language: rust
-tag: "@rust"
 
 naming:
   function: snake_case # ramped number -> ramped_number
@@ -9,14 +7,7 @@ naming:
   transition: snake_case # toggle pause -> toggle_pause
   creation: snake_case # from grid -> from_grid; a layout names `new game` `new`
   type: PascalCase # grid point -> GridPoint
-  choice: PascalCase # death reason -> DeathReason
-  choice word: PascalCase variant # spawn food -> SpawnFood
-  constant: UPPER_SNAKE_CASE
-  field: snake_case # input queue -> input_queue
-  input: snake_case
-  folder: snake_case
-  file: "{name}.rs"
-  index: mod.rs
+  constant: UPPER_SNAKE_CASE # max gems -> MAX_GEMS
 
 types:
   number: f64
@@ -26,7 +17,6 @@ types:
   text: String
   list of {item}: "Vec<{item}>"
   "{type} or nothing": "Option<{type}>"
-  random: "&mut impl Rng"
 
 values:
   "yes": "true"
@@ -39,36 +29,11 @@ operations:
   # Right for counts only: below zero Rust's / and % round toward zero, where hyway rounds down.
   "{a} divided down by {b}": "{a} / {b}"
   "{a} modulo {b}": "{a} % {b}"
-  length of {list}: "{list}.len()"
-  each {item} in {list} as {value}: "{list}.iter().map(|{item}| {value}).collect()"
-  those {item} in {list} where {condition}: "{list}.iter().filter(|{item}| {condition}).collect()"
-  any {item} in {list} where {condition}: "{list}.iter().any(|{item}| {condition})"
-  every {item} in {list} where {condition}: "{list}.iter().all(|{item}| {condition})"
-  "{list} has {item}": "{list}.contains(&{item})"
+  "{value} is nothing": "{value}.is_none()"
+  "{value} is not nothing": "{value}.is_some()"
   "{list} is empty": "{list}.is_empty()"
-  # `add` goes by the field's type: a number grows, a list gains the item. `take` is for numbers, `remove` for lists.
-  add {number} to {field}: "{field} += {number};"
-  take {number} from {field}: "{field} -= {number};"
-  remove {item} from {list}: "{list}.retain(|each| each != &{item});"
-  # `add {item} to {list}`, `followed by` and `without its first/last` depend on the collection (Vec or VecDeque):
-  # see docs/hyway/optimization.md, stage 2.
+  "{list} is not empty": "!{list}.is_empty()"
 
-# How `is`, `has` and `remove from` compare two values. Every written-out type derives PartialEq.
-equality:
-  values: "{a} == {b}"
-  nothing: "{a} == Some({b})" # when one side may be nothing
-
-transition:
-  shape: method
-  state: "&mut self"
-  provides: "Vec<Event>"
-  set: "self.{field} = {value};"
-
-events:
-  shape: enum # one variant per event, its fields as the variant's fields
-
-# `But refuses when` states what is refused, so the assertion is its opposite.
-refusal: 'assert!(!({condition}), "{message}")'
-
+# Phrases that cannot be names in Rust, and the names used for them.
 reserved:
   move: apply_move # move is a Rust keyword

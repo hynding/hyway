@@ -2,13 +2,13 @@
 
 `.hyway` files that present the hand-written libraries to the hyway language. Start with `docs/hyway/guide.md`; the reference is `docs/hyway/grammar.md`.
 
-**Status.** `hyway build` reads the wrappings to write the games that have hyway files (see "Building" in `docs/hyway/grammar.md`). `npm run hyway -- check`, at the repository's root, compares each wrapping with the library exports it names ("Wraps" in the grammar), so change the two together. The maps are not read yet: the writers hold what they say.
+**Status.** `hyway build` reads the wrappings to write the games that have hyway files (see "Building" in `docs/hyway/grammar.md`). `npm run hyway -- check`, at the repository's root, compares each wrapping with the library exports it names ("Wraps" in the grammar), so change the two together. Both read the maps ("Maps" in the grammar): after a change to one, run `npm run hyway -- build` and commit what it writes.
 
 ## Layout
 
 ```
 core/<area>/<canonical-phrase>.hyway   a wrapping: one export of hyway/core and hyway-core under its canonical phrase
-maps/<language>.yaml                   how that language spells names, types and built-in operations in written-out code
+maps/<language>.yaml                   how that language spells names, types, values and simple operations in written-out code
 ```
 
 Folders mirror the libraries (`languages/typescript/src/core/<area>`, `languages/rust/core/src/<area>`), in kebab-case.

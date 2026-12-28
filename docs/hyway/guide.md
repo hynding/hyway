@@ -174,7 +174,7 @@ The kinds that hold data need no label, because the heading has said what follow
 
 ## Names are plain words
 
-A name is the canonical phrase itself, spaces included: `tick interval ms`, `input queue`, `food eaten`. Each language's map (`languages/hyway/maps/<language>.yaml`) spells it: `tickIntervalMs`, `tick_interval_ms`. Leading `a`, `an` and `the` are ignored, so a line can read as a sentence.
+A name is the canonical phrase itself, spaces included: `tick interval ms`, `input queue`, `food eaten`. Each language spells it its own way: `tickIntervalMs`, `tick_interval_ms`. How a language names functions, types and constants, what it calls `count`, `list of` and `nothing`, and how it writes `smaller of` is in its map, `languages/hyway/maps/<language>.yaml` (grammar, Maps). Leading `a`, `an` and `the` are ignored, so a line can read as a sentence.
 
 ## Where files go
 
@@ -197,4 +197,4 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## What comes next
 
-Reading these files, checking wrappings against the real exports and writing whole games is done for the first two games. Still to come: reading the language maps, a wrapping for every export, writing the renderers and assets, moving the other games over, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done for the first two games. Still to come: a wrapping for every export, writing the renderers and assets, moving the other games over, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

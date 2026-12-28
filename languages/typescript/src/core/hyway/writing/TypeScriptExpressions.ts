@@ -1,16 +1,17 @@
 import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
-import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywayRule } from "../HywayRule.js";
 import type { HywaySentence } from "../HywaySentence.js";
-import { builtInTypes } from "./builtInTypes.js";
+import { findMappedType } from "../maps/findMappedType.js";
+import { findMappedValue } from "../maps/findMappedValue.js";
+import { getMappedItemName } from "../maps/getMappedItemName.js";
+import { getMappedOperation } from "../maps/getMappedOperation.js";
 import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getCallInputs } from "./getCallInputs.js";
-import { getConstantName } from "./getConstantName.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
@@ -28,9 +29,6 @@ import { typeNames } from "./typeNames.js";
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
 
-const VALUES: Readonly<Record<string, string>> = { yes: "true", no: "false", nothing: "null" };
-/** How the name of a game's own item starts, by its kind. */
-const NAME_STARTS: Readonly<Record<string, string>> = { "%": "get ", "?": "is " };
 /** What `slice` takes to leave out one end of a list. */
 const SLICES = { first: "1", last: "0, -1" };
 /** The phrase that counts a list's items. */
@@ -43,9 +41,6 @@ const OPTIONAL_PARTS: Partial<Record<string, string>> = {
 };
 /** The values written as an object, which an arrow function gives in parentheses. */
 const OBJECT_KINDS: ReadonlySet<string> = new Set(["make", "with"]);
-/** The `Math` functions that take the lesser and the greater of two numbers. */
-const PICKS = { smaller: "min", larger: "max" };
-
 /**
  * Writes hyway expressions as TypeScript, reading the state through the variable `stateName`
  * and the options through `optionsPath`.
@@ -68,15 +63,14 @@ export class TypeScriptExpressions {
   }
 
   getTypeName(type: string): string {
-    if (typeNames.isOptional(type)) return `${this.getTypeName(typeNames.getPresent(type))} | null`;
-    if (typeNames.isList(type)) return `${this.getTypeName(typeNames.getItem(type))}[]`;
-    return this.scope.names[type] ?? builtInTypes.typescript[type] ?? toPascalCase(type);
+    const { map, names } = this.scope;
+    const mapped = findMappedType(type, map, (inner) => this.getTypeName(inner));
+    return mapped ?? names[type] ?? map.naming.type(type);
   }
 
   /** The name of the function a game's own item is written as. */
   getItemName(item: HywayItem): string {
-    const start = NAME_STARTS[item.kind] ?? "";
-    return this.scope.names[item.phrase] ?? toCamelCase(`${start}${item.phrase}`);
+    return this.scope.names[item.phrase] ?? getMappedItemName(item, this.scope.map);
   }
 
   getPath(name: string): string {
@@ -125,8 +119,8 @@ export class TypeScriptExpressions {
       math: (expression) => this.getMath(expression),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
       pick: (expression) => {
-        const sides = `${this.getValue(expression.left, "")}, ${this.getValue(expression.right, "")}`;
-        return `Math.${PICKS[expression.end]}(${sides})`;
+        const [a, b] = [this.getValue(expression.left, ""), this.getValue(expression.right, "")];
+        return getMappedOperation(this.scope.map, `${expression.end} of {a} and {b}`, { a, b });
       },
       range: () => {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
@@ -146,13 +140,12 @@ export class TypeScriptExpressions {
   }
 
   private getMath(expression: Of<"math">): string {
-    const isFloored = expression.operator === "divided down by";
-    const operator = isFloored ? "/" : expression.operator;
-    const [left = "", right = ""] = [expression.left, expression.right].map((side) =>
+    const { operator } = expression;
+    const [a = "", b = ""] = [expression.left, expression.right].map((side) =>
       getTypeScriptOperand(this.getValue(side, ""), side, operator),
     );
-    if (isFloored) return `Math.floor(${left} / ${right})`;
-    return `${left} ${operator === "modulo" ? "%" : operator} ${right}`;
+    if (operator !== "divided down by" && operator !== "modulo") return `${a} ${operator} ${b}`;
+    return getMappedOperation(this.scope.map, `{a} ${operator} {b}`, { a, b });
   }
 
   /**
@@ -223,11 +216,11 @@ export class TypeScriptExpressions {
 
   /** A word, a name in scope, or one of the game's own items that takes no input. */
   private getNamed(name: string): string {
-    const value = VALUES[name];
-    if (value !== undefined) return value;
+    const value = findMappedValue(name, this.scope.map);
+    if (value !== null) return value;
     const item = findReference(this.scope, name) === null ? this.scope.items.get(name) : undefined;
     if (item === undefined) return this.getPath(name);
-    if (itemKinds.isConstant(item.kind)) return getConstantName(name);
+    if (itemKinds.isConstant(item.kind)) return this.scope.map.naming.constant(name);
     return this.getCall({ phrase: name, inputs: [], rules: [] });
   }
 

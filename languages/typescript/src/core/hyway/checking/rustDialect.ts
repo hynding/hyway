@@ -51,8 +51,6 @@ export const rustDialect: HywayDialect = {
       typeNames.isRule(type) && typeNames.getRule(type).provides === typeNames.yesOrNo;
     return RANDOM_NAMES[type] ?? toSnakeCase(isQuestion ? `is ${name}` : name);
   },
-  getListType: (text) => `Vec<${text}>`,
-  getOptionalType: (text) => `Option<${text}>`,
   getRuleType: (taken, provides) => `impl Fn(${taken.join(", ")}) -> ${provides}`,
   getPlainInputType: (type) =>
     type

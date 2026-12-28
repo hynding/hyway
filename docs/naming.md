@@ -22,7 +22,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 - A language-specific idiom is fine when the other language has no equivalent (a Rust method `Direction::opposite()` for TS `getOppositeDirection`). List it in the table below.
 - Share decisions, not mutation styles. When one language would change its input in place and another would return a copy, the shared function is the pure part (a predicate or a returned value) and each caller applies it in its own idiom. Example: `isDirectionQueueable` decides; TS spreads into a new array, Rust calls `push_back`.
 - Cucumber step text uses the canonical phrase (`When I merge the game line`), so one scenario binds in every language.
-- The hyway language uses the canonical phrase itself as the name, spaces included (`ramped number`, `tick interval ms`). A wrapping in `languages/hyway/` records the name each language gives the export, and `languages/hyway/maps/<language>.yaml` records how each language spells a phrase in written-out code. See `docs/hyway/guide.md`.
+- The hyway language uses the canonical phrase itself as the name, spaces included (`ramped number`, `tick interval ms`). A wrapping in `languages/hyway/` records the name each language gives the export, and `languages/hyway/maps/<language>.yaml` says how that language names functions, types and constants in written-out code. See "Maps" in `docs/hyway/grammar.md`.
 
 ## Current shared names
 

@@ -4,6 +4,7 @@ import { getUsedImports } from "./getUsedImports.js";
 import { getWrittenItems } from "./getWrittenItems.js";
 import type { HywayGame } from "./HywayGame.js";
 import type { HywayImport } from "./HywayImport.js";
+import { getGameScope } from "./steps/getGameScope.js";
 import { TypeScriptExpressions } from "./TypeScriptExpressions.js";
 import { TypeScriptTypes } from "./TypeScriptTypes.js";
 import { TypeScriptWriter } from "./TypeScriptWriter.js";
@@ -49,9 +50,7 @@ const getImportBlocks = (uses: readonly HywayImport[]): string[][] => {
  * defines and every item of its topics, a blank line between each.
  */
 export function getTypeScriptFileCode(game: HywayGame): string {
-  const { state, options, items, names } = game;
-  const scope = { item: state, state, options, items, names, locals: new Map<string, string>() };
-  const expressions = new TypeScriptExpressions(scope, STATE, STATE);
+  const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
   const writeItem = (phrase: string): string =>
     new TypeScriptWriter(getScope(game, phrase)).writeItem();
   const written = [

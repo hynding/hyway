@@ -45,6 +45,16 @@ Given("the hyway wrapping:", function (this: LibraryWorld, text: string) {
 });
 
 Given(
+  /^the (\w+) map with "(.+)" as "(.+)"$/s,
+  function (this: LibraryWorld, name: string, entry: string, changed: string) {
+    const language = getLanguage(name);
+    const map = this.hyway.maps[language];
+    assert.ok(map.includes(entry), `the ${language} map does not say ${entry}`);
+    this.hyway.maps[language] = map.replace(entry, () => changed);
+  },
+);
+
+Given(
   "the hyway game {string} with its topic {string}",
   function (this: LibraryWorld, game: string, topic: string) {
     this.hyway.game = getFileText(game);

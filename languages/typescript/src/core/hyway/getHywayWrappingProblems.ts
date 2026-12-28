@@ -8,6 +8,8 @@ import { typeScriptDialect } from "./checking/typeScriptDialect.js";
 import { getParsedHyway } from "./getParsedHyway.js";
 import type { HywayItem } from "./HywayItem.js";
 import type { HywayLanguage } from "./HywayLanguage.js";
+import type { HywaySources } from "./HywaySources.js";
+import { getHywayMap } from "./maps/getHywayMap.js";
 
 const LANGUAGES: readonly HywayLanguage[] = ["typescript", "rust"];
 const DIALECTS: Readonly<Record<HywayLanguage, HywayDialect>> = {
@@ -54,22 +56,29 @@ const getLanguageProblems = (
  * language. Says of an export that it is not there, that its inputs have another number,
  * name, order or type, that its call leaves out a borrow, and that it gives something else
  * or holds other fields or words. It reads declarations and does not compile them, so what a
- * `called as` line does beyond handing over the inputs is not checked. Throws a YamlError
- * for fields that are not YAML.
+ * `called as` line does beyond handing over the inputs is not checked. `maps` are the texts of
+ * the languages' maps. Throws a RangeError for a map hyway cannot use, and a YamlError for a
+ * map or fields that are not YAML.
  */
 export function getHywayWrappingProblems(
   wrappings: readonly string[],
+  maps: HywaySources["maps"],
   findSource: FindSource,
 ): string[][] {
   const files = wrappings.map((text) => getParsedHyway(text).items);
   const items = new Map(files.flat().map((item) => [item.phrase, item]));
-  const getItemProblems = (item: HywayItem): string[] => {
-    return LANGUAGES.flatMap((language) =>
-      getLanguageProblems(item, { language, dialect: DIALECTS[language], items }, findSource).map(
-        (problem) => `${language}: ${problem}`,
+  const checkedLanguages = LANGUAGES.map((language) => ({
+    language,
+    map: getHywayMap(maps[language], language),
+    dialect: DIALECTS[language],
+    items,
+  }));
+  const getItemProblems = (item: HywayItem): string[] =>
+    checkedLanguages.flatMap((checked) =>
+      getLanguageProblems(item, checked, findSource).map(
+        (problem) => `${checked.language}: ${problem}`,
       ),
     );
-  };
   return wrappings.map((text, index) => {
     const wrapped = files[index] ?? [];
     const unread = getUnreadLines(text).map((line) => `hyway cannot read "${line}"`);

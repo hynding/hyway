@@ -76,8 +76,6 @@ export const typeScriptDialect: HywayDialect = {
     const isQuestion = typeNames.getRule(type).provides === typeNames.yesOrNo;
     return toCamelCase(`${isQuestion ? "is" : "get"} ${name}`);
   },
-  getListType: (text) => (text.includes(" ") ? `(${text})[]` : `${text}[]`),
-  getOptionalType: (text) => `${text} | null`,
   getRuleType: (taken, provides) => `(${taken.join(", ")}) => ${provides}`,
   getPlainInputType: getPlainType,
   getFieldText: (name, type) => `${toCamelCase(name)}: ${type}`,
