@@ -14,13 +14,15 @@ export interface HywayItem {
   readonly isPrivate: boolean;
   readonly description: readonly string[];
   readonly inputs: readonly { readonly name: string; readonly type: string }[];
-  /** What a constant (`=`) stands for, as its heading writes it; null for any other item. */
+  /** The number a constant (`=`) stands for, as its heading writes it; null for a table and any other item. */
   readonly value: string | null;
   readonly provides: string | null;
   /** By language: the type it keeps what the item provides in, where `Providing` says one. */
   readonly providedAs: Readonly<Record<string, string>>;
   readonly sentences: readonly HywaySentence[];
   readonly fields: readonly HywayField[];
+  /** The cells of each row of a constant's table, its header first; none for any other item. */
+  readonly rows: readonly (readonly string[])[];
   readonly wraps: Readonly<Record<string, HywayExport>>;
   readonly native: Readonly<Record<string, readonly string[]>>;
 }

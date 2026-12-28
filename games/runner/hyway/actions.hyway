@@ -1,0 +1,200 @@
+# Runner actions
+
+Up jumps, down slides, right shoots and left kicks. One attack runs at a time, also while
+jumping or sliding, so mixed obstacles are handled together. An action that cannot run yet waits
+a few ticks for its chance.
+
+## muzzle height = 100
+
+Altitude of a shot above the player's feet.
+
+## sliding muzzle height = 40
+
+Altitude of a shot in a slide.
+
+## projectile width = 24
+
+A shot's width.
+
+## projectile height = 12
+
+A shot's height.
+
+## possible (~?)
+
+Whether the player can do an action now: jump and slide on the ground, and attack when no other
+attack is running.
+
+    Where _action_
+    Then give not airborne when action is jump or action is slide
+    give attack is none
+
+## start jump (~#)
+
+Leaves the ground, also out of a slide.
+
+    Then set velocity to jump velocity
+    set slide ticks left to 0
+    do take up with jumping
+    emit jump
+
+## start slide (~#)
+
+Starts a slide, or makes the one that is running last.
+
+    Then set slide ticks left to slide duration
+    do take up with sliding
+    emit slide
+
+## start shot (~#)
+
+Fires a shot from in front of the player.
+
+    Then set attack to shooting
+    set attack ticks to 0
+    let _muzzle_ be sliding muzzle height when movement is sliding, otherwise muzzle height
+    let _body_ be a rect with x -> player x + player width, y -> altitude + muzzle, width -> projectile width, height -> projectile height
+    add a projectile with id -> next id, body to projectiles
+    emit shoot with projectile id -> next id
+    add 1 to next id
+
+## start kick (~#)
+
+Kicks at what is behind the player.
+
+    Then set attack to kicking
+    set attack ticks to 0
+    emit kick
+
+## perform (~#)
+
+Does an action that is possible.
+
+    Where _action_
+    Then when action is jump
+        do start jump
+    otherwise when action is slide
+        do start slide
+    otherwise when action is shoot
+        do start shot
+    otherwise
+        do start kick
+
+## buffer action (~#)
+
+Keeps one pending copy of an action, with a fresh timer.
+
+    Where _action_
+    Then let _others_ be those _waiting_ in buffered actions where action of waiting is not action
+    set buffered actions to others
+    add a buffered action with action, ticks left -> action buffer ticks to buffered actions
+
+## act (#)
+
+Does an action for the player: jump, slide, shoot or kick. One that cannot run yet waits a few
+ticks for its chance, and a slide in the air also drops the player faster. An action while the
+game is ready starts it.
+
+    Where _action_
+    Then do start
+    stop unless status is playing
+    when possible of action
+        do perform with action
+        stop
+    when action is slide
+        set velocity to smaller of velocity and -fast fall velocity
+    do buffer action with action
+
+## retry actions (~#)
+
+Does the waiting actions that have become possible and drops the ones whose time is up.
+
+    Then let _waiting actions_ be buffered actions
+    set buffered actions to no buffered actions
+    each _waiting_ in waiting actions
+        when possible of action of waiting
+            do perform with action of waiting
+        otherwise when ticks left of waiting > 1
+            let _left_ be ticks left of waiting - 1
+            add waiting with ticks left -> left to buffered actions
+
+## Scenarios
+
+    Background:
+        Given the options
+            | base spawn gap | 100000 |
+            | level distance | 100000 |
+        And a new game
+        And the game has started
+
+    Scenario: running into a drone loses
+        Given a "drone" at 900
+        When the game ticks 40 times
+        Then the status should be "lost"
+        And the death cause should be "drone"
+
+    Scenario: a shot defeats a drone
+        Given a "drone" at 900
+        When I press "shoot"
+        And the game ticks 5 times
+        Then the "drone" should be defeated
+        And the events should be "defeat"
+        When the game ticks 40 times
+        Then the status should be "playing"
+
+    Scenario: a shot from a slide passes under a drone
+        Given a "drone" at 900
+        When I press "slide,shoot"
+        And the game ticks 40 times
+        Then the status should be "lost"
+
+    Scenario: a second shot waits for the first to finish
+        Given the options
+            | base spawn gap      | 100000 |
+            | level distance      | 100000 |
+            | action buffer ticks | 20     |
+        And a new game
+        And the game has started
+        When I press "shoot,shoot"
+        Then the number of shots should be 1
+        When the game ticks 12 times
+        Then the number of shots should be 1
+        When the game ticks
+        Then the number of shots should be 2
+
+    Scenario: a brute catches the player from behind
+        Given a "brute" at -200
+        When the game ticks 90 times
+        Then the status should be "lost"
+        And the death cause should be "brute"
+
+    Scenario: a kick defeats a brute within reach
+        Given a "brute" at -200
+        And the game has ticked 60 times
+        When I press "kick"
+        And the game ticks 30 times
+        Then the "brute" should be defeated
+        And the status should be "playing"
+
+    Scenario: a kick before the brute is within reach misses
+        Given a "brute" at -200
+        When I press "kick"
+        And the game ticks 90 times
+        Then the status should be "lost"
+
+    Scenario: jump and shoot clear a hurdle and a drone
+        Given a "hurdle" at 700
+        And a "drone" at 1100
+        When I press "jump,shoot"
+        And the game ticks 60 times
+        Then the status should be "playing"
+        And the "drone" should be defeated
+
+    Scenario: slide and kick clear a beam and a brute
+        Given a "beam" at 1700
+        And a "brute" at -200
+        And the game has ticked 62 times
+        When I press "slide,kick"
+        And the game ticks 40 times
+        Then the status should be "playing"
+        And the "brute" should be defeated

@@ -30,6 +30,7 @@ const getStepItem = (phrase: string): HywayItem => ({
   providedAs: {},
   sentences: [],
   fields: [],
+  rows: [],
   wraps: {},
   native: {},
 });

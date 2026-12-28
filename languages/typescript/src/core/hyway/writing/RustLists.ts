@@ -24,6 +24,8 @@ interface Expressions {
   getCondition(expression: HywayExpression, word: "when" | "unless"): string;
 }
 
+/** A function handed one name and nothing else: `Self::moved(piece)`. */
+const PLAIN_CALL = /^((?:\w+::)*\w+)\((\w+)\)$/;
 /** What a closure takes that does not read what it is handed. */
 const UNREAD = "_";
 
@@ -120,6 +122,12 @@ export class RustLists {
       this.expressions.getGiven(value, "", wanted),
     );
     const taken = getReadNames(value).includes(name) ? item : UNREAD;
+    const [, called = "", handed = ""] = PLAIN_CALL.exec(made) ?? [];
+    // Clippy asks for the function itself where a closure only hands its item on. A list or a
+    // text is lent as a slice, which only a closure turns `&Vec<T>` and `&String` into.
+    const kind = typeNames.getItem(getTypeOf(this.expressions.scope, list));
+    const isSliced = typeNames.isList(kind) || kind === "text";
+    if (handed === item && !isSliced) return `${this.getItems(list)}.map(${called})`;
     return `${this.getItems(list)}.map(|${taken}| ${made})`;
   }
 

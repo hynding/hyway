@@ -1,0 +1,98 @@
+# Runner waves
+
+Waves of obstacles, each a mix of actions to chain in quick succession. Bigger waves unlock as
+the game goes on.
+
+## wave count = 10
+
+How many waves `wave pieces` holds, numbered from 0.
+
+## wave pieces = list of *wave piece*
+
+Every wave, piece by piece.
+
+    | wave | kind   | offset |
+    | 0    | hurdle | 0      |
+    | 1    | beam   | 0      |
+    | 2    | drone  | 0      |
+    | 3    | brute  | 0      |
+    | 4    | hurdle | 0      |
+    | 4    | drone  | 600    |
+    | 5    | beam   | 0      |
+    | 5    | hurdle | 900    |
+    | 6    | hurdle | 0      |
+    | 6    | brute  | 0      |
+    | 7    | drone  | 0      |
+    | 7    | beam   | 700    |
+    | 8    | hurdle | 0      |
+    | 8    | beam   | 900    |
+    | 8    | drone  | 1700   |
+    | 9    | beam   | 0      |
+    | 9    | drone  | 700    |
+    | 9    | brute  | 0      |
+
+## picked pieces (~%)
+
+The pieces of the wave numbered `picked`.
+
+    Where _picked_ is *count*
+    Providing list of *wave piece*
+    Then give those _piece_ in wave pieces where wave of piece is picked
+
+## wave length (~%)
+
+How many obstacles the wave numbered `picked` has.
+
+    Where _picked_ is *count*
+    Providing *count*
+    Then let _pieces_ be picked pieces of picked
+    give length of pieces
+
+## spawn obstacle (~#)
+
+Brings one obstacle of a wave to the edge of the view it comes from.
+
+    Where _piece_ is *wave piece*
+    Then let _body_ be obstacle body of kind of piece, start x of piece
+    add an obstacle with id -> next id, kind -> kind of piece, body, defeated -> no, ticks -> 0 to obstacles
+    emit spawn with obstacle id -> next id, kind -> kind of piece
+    add 1 to next id
+
+## spawn wave (~#)
+
+Brings the next wave once the distance reaches it: a random one no bigger than the wave size.
+The gap to the one after it is measured from the wave's last obstacle.
+
+    Where _random_
+    Then stop when distance < next wave distance
+    let _most_ be wave size
+    let _fitting_ be those _wave_ in 0 up to wave count where wave length of wave <= most
+    let _picked_ be random item of fitting, random
+    stop when picked is nothing
+    let _reach_ be distance + spawn gap
+    each _piece_ in picked pieces of picked
+        do spawn obstacle with piece
+        set next wave distance to larger of next wave distance and reach + offset of piece
+
+## Scenarios
+
+    Background:
+        Given the options
+            | base spawn gap | 300 |
+            | min spawn gap  | 300 |
+            | max wave size  | 1   |
+        And a new game
+        And the game has started
+
+    Scenario: a wave spawns once the distance reaches the spawn gap
+        When the game ticks 19 times
+        Then the number of obstacles should be 0
+        When the game ticks
+        Then the number of obstacles should be 1
+        And the events should include "spawn"
+
+    Scenario: the next wave waits for another spawn gap
+        When the game ticks 39 times
+        Then the number of obstacles should be 1
+        When the game ticks
+        Then the number of obstacles should be 2

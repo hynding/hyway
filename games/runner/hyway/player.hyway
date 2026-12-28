@@ -1,0 +1,198 @@
+# Runner player
+
+The player runs in place while the world scrolls past. Up jumps: a jump clears a hurdle, and one
+pressed in the air waits a few ticks for the landing. Down slides under a beam, and in the air it
+drops the player faster.
+
+## player x = 480
+
+The player's left edge, which never moves.
+
+## player width = 80
+
+The player's width.
+
+## player height = 160
+
+The player's height on its feet.
+
+## sliding height = 70
+
+The player's height in a slide.
+
+## jump velocity = 30
+
+Upward speed at the start of a jump; gravity takes it to an apex of 240 in 15 ticks.
+
+## gravity = 2
+
+Speed lost on every tick in the air.
+
+## fast fall velocity = 24
+
+Downward speed that a slide in the air snaps to, so the player lands sooner.
+
+## slide duration = 36
+
+Ticks a slide lasts.
+
+## shoot duration = 12
+
+Ticks a shot keeps the player's arms.
+
+## kick duration = 16
+
+Ticks a kick keeps them.
+
+## airborne (?)
+
+Whether the player is off the ground.
+
+    Then give altitude > 0 or velocity > 0
+
+## player body (%)
+
+The player's hit box, lower in a slide.
+
+    Providing *rect*
+    Then let _tall_ be sliding height when movement is sliding, otherwise player height
+    give a rect with x -> player x, y -> altitude, width -> player width, height -> tall
+
+## take up (~#)
+
+Changes what the legs do and starts its animation over.
+
+    Where _next_ is *movement*
+    Then stop when movement is next
+    set movement to next
+    set movement ticks to 0
+
+## step air (~#)
+
+One tick of a jump or a fall.
+
+    Then add velocity to altitude
+    when altitude <= 0
+        set altitude to 0
+        set velocity to 0
+        do take up with running
+        emit land
+        stop
+    set velocity to velocity - gravity
+    do take up with jumping when velocity > 0
+    do take up with falling unless velocity > 0
+
+## step slide (~#)
+
+One tick of a slide.
+
+    Then stop unless movement is sliding
+    set slide ticks left to slide ticks left - 1
+    do take up with running when slide ticks left is 0
+
+## step attack (~#)
+
+One tick of a shot or a kick.
+
+    Then stop when attack is none
+    add 1 to attack ticks
+    let _duration_ be shoot duration when attack is shooting, otherwise kick duration
+    stop when attack ticks < duration
+    set attack to none
+    set attack ticks to 0
+
+## step player (~#)
+
+Advances the player's physics and timers by one tick.
+
+    Then add 1 to movement ticks
+    when airborne
+        do step air
+    otherwise
+        do step slide
+    do step attack
+
+## Scenarios
+
+    Background:
+        Given the options
+            | base spawn gap | 100000 |
+            | level distance | 100000 |
+        And a new game
+        And the game has started
+
+    Scenario: running into a hurdle loses
+        Given a "hurdle" at 900
+        When the game ticks 22 times
+        Then the status should be "playing"
+        When the game ticks
+        Then the status should be "lost"
+        And the death cause should be "hurdle"
+        And the events should be "die"
+
+    Scenario: jumping clears a hurdle
+        Given a "hurdle" at 700
+        When I press "jump"
+        And the game ticks 40 times
+        Then the status should be "playing"
+
+    Scenario: a jump rises to its apex and lands
+        When I press "jump"
+        Then the player should be "jumping"
+        When the game ticks 15 times
+        Then the altitude should be 240
+        And the player should be "falling"
+        When the game ticks 16 times
+        Then the altitude should be 0
+        And the player should be "running"
+        And the events should include "land"
+
+    Scenario: a jump pressed just before landing runs on landing
+        Given I have pressed "jump"
+        And the game has ticked 26 times
+        When I press "jump"
+        And the game ticks 10 times
+        Then the player should be "jumping"
+
+    Scenario: a jump pressed too early in the air is dropped
+        Given I have pressed "jump"
+        And the game has ticked 5 times
+        When I press "jump"
+        And the game ticks 30 times
+        Then the player should be "running"
+
+    Scenario: running into a beam loses
+        Given a "beam" at 900
+        When the game ticks 40 times
+        Then the status should be "lost"
+        And the death cause should be "beam"
+
+    Scenario: sliding passes under a beam
+        Given a "beam" at 700
+        When I press "slide"
+        And the game ticks 40 times
+        Then the status should be "playing"
+
+    Scenario Outline: a slide lasts 36 ticks
+        When I press "slide"
+        And the game ticks <ticks> times
+        Then the player should be "<movement>"
+
+        Examples:
+            | ticks | movement |
+            | 35    | sliding  |
+            | 36    | running  |
+
+    Scenario: a slide in the air drops the player and slides on landing
+        Given I have pressed "jump"
+        And the game has ticked 5 times
+        When I press "slide"
+        And the game ticks 7 times
+        Then the altitude should be 0
+        And the player should be "sliding"
+
+    Scenario: a jump ends a slide
+        Given I have pressed "slide"
+        And the game has ticked 3 times
+        When I press "jump"
+        Then the player should be "jumping"

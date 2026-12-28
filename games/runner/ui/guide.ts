@@ -1,5 +1,5 @@
+import type { ObstacleKind } from "../typescript/src/index.ts";
 import { assetUrl } from "./assets.ts";
-import type { ObstacleKind } from "./engine.ts";
 import { OBSTACLE_SHEETS } from "./sprites.ts";
 import type { SpriteSheet } from "./sprites.ts";
 import { toPercent } from "./toPercent.ts";

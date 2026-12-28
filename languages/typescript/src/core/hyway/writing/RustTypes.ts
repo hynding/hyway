@@ -6,6 +6,7 @@ import { getConstants } from "./getConstants.js";
 import { getRustDerives } from "./getRustDerives.js";
 import type { HywayGame } from "./HywayGame.js";
 import type { RustExpressions } from "./RustExpressions.js";
+import { typeNames } from "./typeNames.js";
 
 const INDENT = "    ";
 /** Inside the function of an `impl`, and inside the value that function builds. */
@@ -44,10 +45,16 @@ export class RustTypes {
   }
 
   private getConstantBlocks(): string[][] {
-    return getConstants(this.game).map(({ name, value, type, description, isPublic }) => [
-      ...description.map((line) => `/// ${line}`),
-      `${isPublic ? "pub " : ""}const ${name}: ${this.expressions.getTypeName(type)} = ${value};`,
-    ]);
+    return getConstants(this.game).map(({ name, value, rows, type, description, isPublic }) => {
+      const declared = `${isPublic ? "pub " : ""}const ${name}`;
+      const written = this.expressions.getTypeName(typeNames.getItem(type));
+      const lines = rows.map((row) => `${INDENT}${this.expressions.getValue(row, "")},`);
+      const made =
+        rows.length === 0
+          ? [`${declared}: ${written} = ${value};`]
+          : [`${declared}: [${written}; ${rows.length}] = [`, ...lines, "];"];
+      return [...description.map((line) => `/// ${line}`), ...made];
+    });
   }
 
   /** The type's doc comment and derives, then its declaration up to its opening brace. */

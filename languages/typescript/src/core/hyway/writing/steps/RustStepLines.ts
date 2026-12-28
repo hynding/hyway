@@ -6,6 +6,7 @@ import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
+import { RustChanges } from "../RustChanges.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getTableCell } from "./getTableCell.js";
@@ -128,6 +129,10 @@ export class RustStepLines {
       if (sentence.kind === "let") return [this.getLet(sentence)];
       if (sentence.kind === "do") return this.getDone(sentence);
       if (sentence.kind === "set") return [this.getSet(sentence)];
+      if (sentence.kind === "add") {
+        this.isChanging = true;
+        return new RustChanges(this.expressions).getStatements(sentence);
+      }
     }
     throw new RangeError(`hyway cannot write the step line "${sentence.text}" yet`);
   }

@@ -1,111 +1,99 @@
 import { getRequiredItem, getRequiredItems } from "hyway/core";
-import { PROJECTILE_HEIGHT, PROJECTILE_WIDTH } from "../typescript/src/constants.ts";
 import type {
   Attack,
-  Engine,
   GameStatus,
   Movement,
+  Obstacle,
   ObstacleKind,
-  ObstacleView,
-  ProjectileView,
-  Snapshot,
-} from "./engine.ts";
+  Projectile,
+  Rect,
+} from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
+
+/** Numbers a rect takes. */
+const RECT_SIZE = 4;
+
+/** The rects a flat `[x, y, width, height, ...]` array holds. */
+const getRectList = (flat: Int32Array): Rect[] =>
+  Array.from({ length: flat.length / RECT_SIZE }, (_, index) => {
+    const [x, y, width, height] = getRequiredItems(flat, index * RECT_SIZE, RECT_SIZE);
+    return { x, y, width, height };
+  });
+
+/** Gives a flat array's numbers one after another. */
+type Next = () => number;
+
+const OBSTACLE_KIND_WORDS: readonly ObstacleKind[] = ["hurdle", "beam", "drone", "brute"];
+
+const getRect = (next: Next): Rect => ({ x: next(), y: next(), width: next(), height: next() });
+
+const getObstacle = (next: Next): Obstacle => ({
+  id: next(),
+  kind: getRequiredItem(OBSTACLE_KIND_WORDS, next()),
+  body: getRect(next),
+  defeated: next() === 1,
+  ticks: next(),
+});
+
+const getProjectile = (next: Next): Projectile => ({ id: next(), body: getRect(next) });
+
+/** The value `read` makes of a flat array's numbers. */
+const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+  let index = 0;
+  return read(() => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
+  });
+};
 
 /** Shape of the wasm-bindgen `RunnerGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
   status(): string;
-  /** Obstacle kind, or empty while alive. */
-  death_cause(): string;
+  death_cause(): string | undefined;
   death_ticks(): number;
   distance(): number;
   speed(): number;
   level(): number;
   score(): number;
+  player_body(): Int32Array;
   movement(): string;
+  movement_ticks(): number;
   attack(): string;
-  /** `[x, altitude, width, height, movement ticks, attack ticks]`. */
-  player(): Int32Array;
-  /** Flat `[id, kind code, x, altitude, width, height, defeated, ticks, ...]`. */
-  obstacles(): Int32Array;
-  /** Flat `[id, x, altitude, ...]`. */
-  projectiles(): Int32Array;
-  act(action: string): boolean;
+  attack_ticks(): number;
+  obstacles(): Float64Array;
+  projectiles(): Float64Array;
+  act(action: string): void;
   toggle_pause(): void;
   tick(): void;
   restart(): void;
 }
 
-const PLAYER_FIELD_COUNT = 6;
-const OBSTACLE_STRIDE = 8;
-const PROJECTILE_STRIDE = 3;
-
-function obstacleViews(flat: Int32Array, kinds: readonly ObstacleKind[]): ObstacleView[] {
-  const views: ObstacleView[] = [];
-  for (let i = 0; i < flat.length; i += OBSTACLE_STRIDE) {
-    const [id, kind, x, altitude, width, height, defeated, ticks] = getRequiredItems(
-      flat,
-      i,
-      OBSTACLE_STRIDE,
-    );
-    views.push({
-      id,
-      kind: getRequiredItem(kinds, kind),
-      x,
-      altitude,
-      width,
-      height,
-      defeated: defeated === 1,
-      ticks,
-    });
-  }
-  return views;
-}
-
-function projectileViews(flat: Int32Array): ProjectileView[] {
-  const views: ProjectileView[] = [];
-  for (let i = 0; i < flat.length; i += PROJECTILE_STRIDE) {
-    const [id, x, altitude] = getRequiredItems(flat, i, PROJECTILE_STRIDE);
-    views.push({ id, x, altitude, width: PROJECTILE_WIDTH, height: PROJECTILE_HEIGHT });
-  }
-  return views;
-}
-
-function playerView(game: RustGame): Snapshot["player"] {
-  const [x, altitude, width, height, movementTicks, attackTicks] = getRequiredItems(
-    game.player(),
-    0,
-    PLAYER_FIELD_COUNT,
-  );
+/** The Rust game as an engine: its flat values turned back into the game's own. */
+export function createRustEngine(game: RustGame): Engine {
   return {
-    x,
-    altitude,
-    width,
-    height,
-    movement: game.movement() as Movement,
-    movementTicks,
-    attack: game.attack() as Attack,
-    attackTicks,
-  };
-}
-
-/** `kinds` is `RunnerGame.obstacle_kinds()` split on commas: kind names by code. */
-export function createRustEngine(game: RustGame, kinds: readonly ObstacleKind[]): Engine {
-  return {
-    snapshot(): Snapshot {
-      return {
-        status: game.status() as GameStatus,
-        deathCause: game.death_cause() === "" ? null : (game.death_cause() as ObstacleKind),
-        deathTicks: game.death_ticks(),
-        distance: game.distance(),
-        speed: game.speed(),
-        level: game.level(),
-        score: game.score(),
-        player: playerView(game),
-        obstacles: obstacleViews(game.obstacles(), kinds),
-        projectiles: projectileViews(game.projectiles()),
-      };
+    snapshot: (): Snapshot => ({
+      status: game.status() as GameStatus,
+      deathCause: (game.death_cause() as ObstacleKind | undefined) ?? null,
+      deathTicks: game.death_ticks(),
+      distance: game.distance(),
+      speed: game.speed(),
+      level: game.level(),
+      score: game.score(),
+      playerBody: getRequiredItem(getRectList(game.player_body()), 0),
+      movement: game.movement() as Movement,
+      movementTicks: game.movement_ticks(),
+      attack: game.attack() as Attack,
+      attackTicks: game.attack_ticks(),
+      obstacles: getFlatValue(game.obstacles(), (next) =>
+        Array.from({ length: next() }, () => getObstacle(next)),
+      ),
+      projectiles: getFlatValue(game.projectiles(), (next) =>
+        Array.from({ length: next() }, () => getProjectile(next)),
+      ),
+    }),
+    act: (action) => {
+      game.act(action);
     },
-    act: (action) => void game.act(action),
     togglePause: () => {
       game.toggle_pause();
     },

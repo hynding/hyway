@@ -1,5 +1,5 @@
 import type { Animation } from "hyway/core";
-import type { ObstacleKind } from "./engine.ts";
+import type { ObstacleKind } from "../typescript/src/index.ts";
 
 /**
  * A horizontal strip of equal frames and the animations that play them. To use real art, drop a

@@ -3,6 +3,7 @@ import type { HywaySentence } from "../../HywaySentence.js";
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getFound } from "../getFound.js";
 import { getTypeOf } from "../getTypeOf.js";
+import { getTypeScriptChange } from "../getTypeScriptChange.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
@@ -76,6 +77,7 @@ export class TypeScriptStepLines {
       if (sentence.kind === "let") return [this.getLet(sentence)];
       if (sentence.kind === "do") return [this.getDone(sentence)];
       if (sentence.kind === "set") return [this.getSet(sentence)];
+      if (sentence.kind === "add") return [this.getAdded(sentence)];
     }
     throw new RangeError(`hyway cannot write the step line "${sentence.text}" yet`);
   }
@@ -116,6 +118,11 @@ export class TypeScriptStepLines {
     const text = toCamelCase(message);
     const expected = `{ name: "RangeError", ${text === "message" ? text : `message: ${text}`} }`;
     return `assert.throws(() => ${this.getStateCall(sentence)}, ${expected});`;
+  }
+
+  private getAdded(sentence: Sentence<"add">): string {
+    const writing = { scope: this.plan.scope, expressions: this.expressions, stateName: GAME };
+    return `${WORLD}.state = { ...${GAME}, ${getTypeScriptChange(writing, sentence)} };`;
   }
 
   private getSet(sentence: Sentence<"set">): string {

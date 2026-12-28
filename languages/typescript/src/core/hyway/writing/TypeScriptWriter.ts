@@ -4,11 +4,11 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
-import { getChange } from "./getChange.js";
 import { getChangeRuns } from "./getChangeRuns.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
+import { getTypeScriptChange } from "./getTypeScriptChange.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
 import { getTypeScriptRefusal } from "./getTypeScriptRefusal.js";
 import { getWithLocals } from "./getWithLocals.js";
@@ -312,16 +312,9 @@ export class TypeScriptWriter {
     }
   }
 
-  /** One key of the next state: a list with the value added, a number raised by it, or the value. */
   private getChangeEntry(sentence: Sentence<"add" | "set">): string {
-    const change = getChange(this.scope, sentence);
-    const key = toCamelCase(change.field);
-    // An input of the same name hides the field, but what is added to is the field.
-    const path = `${this.stateName}.${key}`;
-    const value = this.expressions.getValue(change.value, change.type);
-    if (change.kind === "append") return `${key}: [...${path}, ${value}]`;
-    if (change.kind === "increase") return `${key}: ${path} + ${value}`;
-    return key === value ? key : `${key}: ${value}`;
+    const { scope, expressions, stateName } = this;
+    return getTypeScriptChange({ scope, expressions, stateName }, sentence);
   }
 
   /** Another transition done to the state; one that reports events hands them on. */

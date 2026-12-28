@@ -1,3 +1,4 @@
+import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getChange } from "./getChange.js";
 import type { HywayChange } from "./HywayChange.js";
@@ -9,6 +10,8 @@ type Change = Extract<HywaySentence, { kind: "add" | "set" }>;
 
 const DEQUE = "VecDeque";
 const CLONED = /^(.+)\.clone\(\)$/;
+/** The operators a number is worked with in place. */
+const IN_PLACE: ReadonlySet<string> = new Set(["+", "-", "*"]);
 /** A method of the state, which borrows all of it. */
 const METHOD = /\bself\.\w+\(/;
 
@@ -56,8 +59,13 @@ export class RustChanges {
     return cloned === "" ? `${path} = ${given};` : `${path}.clone_from(&${cloned});`;
   }
 
-  /** A field set to itself less some of its items drops them; null for any other change. */
-  private findInPlace({ field, value }: HywayChange, path: string): string | null {
+  /**
+   * A field set to itself less some of its items drops them, and a number set to itself worked
+   * with another is worked in place; null for any other change.
+   */
+  private findInPlace(change: HywayChange, path: string): string | null {
+    const { field, value } = change;
+    if (value.kind === "math") return this.findWorked(change, value, path);
     if (value.kind !== "without" && value.kind !== "those") return null;
     if (value.list.kind !== "name" || value.list.name !== field) return null;
     if (value.kind === "without") {
@@ -66,6 +74,17 @@ export class RustChanges {
     const [item, held] = this.expressions.lists.getTest(value);
     const taken = this.expressions.lists.isCopied(value.list) ? `&${item}` : item;
     return METHOD.test(held) ? null : `${path}.retain(|${taken}| ${held});`;
+  }
+
+  /** `path -= other` for a field set to itself less another number, and so for a sum or product. */
+  private findWorked(
+    change: HywayChange,
+    { left, operator, right }: Extract<HywayExpression, { kind: "math" }>,
+    path: string,
+  ): string | null {
+    const isOwn = left.kind === "name" && this.expressions.getValue(left, "") === path;
+    if (!isOwn || !IN_PLACE.has(operator)) return null;
+    return `${path} ${operator}= ${this.expressions.getFitted(right, change.type, this.getKept(change))};`;
   }
 
   private getAssigned(change: HywayChange): string {

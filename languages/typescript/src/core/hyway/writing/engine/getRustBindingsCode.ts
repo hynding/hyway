@@ -57,15 +57,19 @@ const getExpectLines = (writing: Writing, inputs: number): string[] => {
   ];
 };
 
-/** The game's random made from the host's seed, in the number type its export takes. */
-const getSeededLines = ({ plan, expressions }: Writing): string[] => {
+/**
+ * The game's random made from the host's seed, in the number type its export takes, for the
+ * lines that start a game: one that draws from it needs it to change.
+ */
+const getSeededLines = ({ plan, expressions }: Writing, start: readonly string[]): string[] => {
   const [seed] = plan.seeded?.inputs ?? [];
   if (plan.seeded === null || seed === undefined) return [];
   expressions.numbers.locals.set(seed.name, SEED_TYPE);
   const { phrase } = plan.seeded;
   const inputs = [{ kind: "name", name: seed.name }] as const;
   const made = expressions.getValue({ kind: "call", phrase, inputs, rules: [] }, "");
-  return [`let mut rng = ${made};`];
+  const isDrawn = start.some((line) => line.includes(`&mut ${RANDOM}`));
+  return [`let ${isDrawn ? "mut " : ""}${RANDOM} = ${made};`];
 };
 
 /** What the class holds beside the state, each only if one of its methods reads it. */
@@ -92,6 +96,7 @@ const getConstructorLines = (
   const options = expressions.getTypeName(game.options.phrase);
   const isWhole = names.length === game.options.fields.length;
   const rest = isWhole ? [] : [`..${options}::default()`];
+  const start = does.getStartLines(plan.start, "");
   return [
     "#[wasm_bindgen(constructor)]",
     "#[must_use]",
@@ -99,8 +104,8 @@ const getConstructorLines = (
     names.length === 0
       ? `let options = ${options}::default();`
       : `let options = ${options} { ${[...names, ...rest].join(", ")} };`,
-    ...getSeededLines(writing),
-    ...does.getStartLines(plan.start, ""),
+    ...getSeededLines(writing, start),
+    ...start,
     `Game { ${["state", ...held].join(", ")} }`,
     "}",
   ];

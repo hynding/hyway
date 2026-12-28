@@ -27,12 +27,22 @@ const findInValue = (value: HywayExpression, name: string): Source => {
   return pair === undefined ? null : { kind: "field", owner: value.type, name: pair.name };
 };
 
+/** What is added is of the type of the list's items, or of the number it is added to. */
+const findInAddition = (
+  { field, value }: Extract<HywaySentence, { kind: "add" }>,
+  name: string,
+): Source => {
+  if (!isNamed(value, name)) return findInValue(value, name);
+  return { kind: "like", expression: { kind: "name", name: field }, isItem: true };
+};
+
 const findInSentence = (sentence: HywaySentence, name: string): Source => {
   if (sentence.kind === "do") {
     const { phrase, inputs } = sentence;
     return findInValue({ kind: "call", phrase, inputs, rules: [] }, name);
   }
   if (sentence.kind === "let") return findInValue(sentence.value, name);
+  if (sentence.kind === "add") return findInAddition(sentence, name);
   if (sentence.kind !== "set") return null;
   if (isNamed(sentence.value, name)) return { kind: "field", owner: "", name: sentence.field };
   return findInValue(sentence.value, name);

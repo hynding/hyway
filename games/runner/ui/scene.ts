@@ -1,6 +1,7 @@
 import { getAnimationFrame } from "hyway/core";
-import { VIEW_HEIGHT, VIEW_WIDTH } from "../typescript/src/constants.ts";
-import type { Box, ObstacleView, PlayerView, Snapshot } from "./engine.ts";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../typescript/src/index.ts";
+import type { Obstacle, Rect } from "../typescript/src/index.ts";
+import type { Snapshot } from "./engine.ts";
 import { OBSTACLE_SHEETS, PLAYER_SHEET, PROJECTILE_SHEET } from "./sprites.ts";
 import type { SpriteSheet } from "./sprites.ts";
 
@@ -26,18 +27,12 @@ export interface SpritePlacement {
  * Animations for the player, most specific first, so a sheet can define combined poses
  * ("jumping-shooting") or fall back to the attack or movement alone.
  */
-export function playerCues(
-  snapshot: Pick<Snapshot, "player" | "status" | "deathCause" | "deathTicks">,
-): AnimationCue[] {
+export function playerCues(snapshot: Snapshot): AnimationCue[] {
   if (snapshot.status === "lost") return deathCues(snapshot);
-  const player: PlayerView = snapshot.player;
-  const movement = { name: player.movement, ticks: player.movementTicks };
-  if (player.attack === "none") return [movement];
-  return [
-    { name: `${player.movement}-${player.attack}`, ticks: player.attackTicks },
-    { name: player.attack, ticks: player.attackTicks },
-    movement,
-  ];
+  const { attack, attackTicks: ticks } = snapshot;
+  const movement = { name: snapshot.movement, ticks: snapshot.movementTicks };
+  if (attack === "none") return [movement];
+  return [{ name: `${movement.name}-${attack}`, ticks }, { name: attack, ticks }, movement];
 }
 
 /** The death animation for what hit the player (`hit-hurdle`, ...), falling back to a plain `hit`. */
@@ -57,7 +52,7 @@ export function deathAnimationTicks(snapshot: Pick<Snapshot, "deathCause" | "dea
   return 0;
 }
 
-export function obstacleCues(obstacle: ObstacleView): AnimationCue[] {
+export function obstacleCues(obstacle: Obstacle): AnimationCue[] {
   const idle = { name: "idle", ticks: obstacle.ticks };
   return obstacle.defeated ? [{ name: "defeated", ticks: obstacle.ticks }, idle] : [idle];
 }
@@ -73,12 +68,12 @@ export function spriteFrame(sheet: SpriteSheet, cues: readonly AnimationCue[]): 
   );
 }
 
-/** Places a sheet's frame bottom-center on a hit box. */
-export function placeSprite(sheet: SpriteSheet, box: Box, frame: number): SpritePlacement {
+/** Places a sheet's frame bottom-center on a hit box, whose y is the altitude of its bottom edge. */
+export function placeSprite(sheet: SpriteSheet, body: Rect, frame: number): SpritePlacement {
   return {
     frame,
-    left: box.x + box.width / 2 - sheet.drawWidth / 2,
-    top: GROUND_Y - box.altitude - sheet.drawHeight,
+    left: body.x + body.width / 2 - sheet.drawWidth / 2,
+    top: GROUND_Y - body.y - sheet.drawHeight,
     width: sheet.drawWidth,
     height: sheet.drawHeight,
   };
@@ -107,19 +102,19 @@ export function sceneSprites(snapshot: Snapshot): SceneSprite[] {
     return {
       key: `obstacle-${obstacle.id}`,
       sheet,
-      placement: placeSprite(sheet, obstacle, spriteFrame(sheet, obstacleCues(obstacle))),
+      placement: placeSprite(sheet, obstacle.body, spriteFrame(sheet, obstacleCues(obstacle))),
     };
   });
   const projectiles = snapshot.projectiles.map((projectile) => ({
     key: `projectile-${projectile.id}`,
     sheet: PROJECTILE_SHEET,
-    placement: placeSprite(PROJECTILE_SHEET, projectile, 0),
+    placement: placeSprite(PROJECTILE_SHEET, projectile.body, 0),
   }));
   const playerFrame = spriteFrame(PLAYER_SHEET, playerCues(snapshot));
   const player = {
     key: "player",
     sheet: PLAYER_SHEET,
-    placement: placeSprite(PLAYER_SHEET, snapshot.player, playerFrame),
+    placement: placeSprite(PLAYER_SHEET, snapshot.playerBody, playerFrame),
   };
   return [...obstacles, ...projectiles, player].filter((sprite) =>
     isPlacementVisible(sprite.placement),

@@ -1,8 +1,8 @@
-import { VIEW_HEIGHT, VIEW_WIDTH } from "../../typescript/src/constants.ts";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../../typescript/src/index.ts";
 import { assetUrl } from "../assets.ts";
-import type { SceneRenderer } from "../engine.ts";
 import { PARALLAX_LAYERS, layerOffset } from "../parallax.ts";
 import type { ParallaxLayer } from "../parallax.ts";
+import type { SceneRenderer } from "../renderer.ts";
 import { sceneSprites } from "../scene.ts";
 import type { SceneSprite } from "../scene.ts";
 import { toPercent } from "../toPercent.ts";

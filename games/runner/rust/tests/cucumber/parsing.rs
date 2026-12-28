@@ -1,79 +1,90 @@
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
 use cucumber::gherkin::Step;
 use game_runner::{Action, Event, Movement, ObstacleKind, Options, Status};
 
-/// Reads a two-column table of canonical option names and values.
+/// Reads a two-column table of option names and values; the rest keep their defaults.
 pub fn parse_options(step: &Step) -> Options {
-    let rows = &step.table.as_ref().expect("step needs a table").rows;
-    rows.iter().fold(Options::default(), |options, row| {
-        apply_option(options, &row[0], &row[1])
-    })
-}
-
-fn apply_option(mut options: Options, name: &str, value: &str) -> Options {
-    let number = || {
-        value
-            .parse::<i64>()
-            .unwrap_or_else(|_| panic!("{name} needs a number"))
-    };
-    if name == "action buffer ticks" {
-        options.action_buffer_ticks =
-            u32::try_from(number()).unwrap_or_else(|_| panic!("{name} needs a count"));
-        return options;
+    let mut options = Options::default();
+    for row in &step.table.as_ref().expect("the step has a table").rows {
+        read_option(&mut options, &row[0], &row[1]);
     }
-    *number_option(&mut options, name) = number();
     options
 }
 
-/// The whole-number option a canonical name refers to.
-fn number_option<'a>(options: &'a mut Options, name: &str) -> &'a mut i64 {
+fn read_option(options: &mut Options, name: &str, value: &str) {
     match name {
-        "base speed" => &mut options.base_speed,
-        "max speed" => &mut options.max_speed,
-        "speed step" => &mut options.speed_step,
-        "level distance" => &mut options.level_distance,
-        "base spawn gap" => &mut options.base_spawn_gap,
-        "min spawn gap" => &mut options.min_spawn_gap,
-        "spawn gap step" => &mut options.spawn_gap_step,
-        "max wave size" => &mut options.max_wave_size,
-        "levels per wave size" => &mut options.levels_per_wave_size,
-        other => panic!("unknown runner option {other:?}"),
+        "base speed" => options.base_speed = value.parse().expect("base speed"),
+        "max speed" => options.max_speed = value.parse().expect("max speed"),
+        "speed step" => options.speed_step = value.parse().expect("speed step"),
+        "level distance" => options.level_distance = value.parse().expect("level distance"),
+        "base spawn gap" => options.base_spawn_gap = value.parse().expect("base spawn gap"),
+        "min spawn gap" => options.min_spawn_gap = value.parse().expect("min spawn gap"),
+        "spawn gap step" => options.spawn_gap_step = value.parse().expect("spawn gap step"),
+        "max wave size" => options.max_wave_size = value.parse().expect("max wave size"),
+        "levels per wave size" => {
+            options.levels_per_wave_size = value.parse().expect("levels per wave size");
+        }
+        "action buffer ticks" => {
+            options.action_buffer_ticks = value.parse().expect("action buffer ticks");
+        }
+        other => panic!("unknown option {other:?}"),
     }
 }
 
-/// Reads actions written as "jump,shoot".
-pub fn parse_actions(text: &str) -> Vec<Action> {
-    text.split(',')
-        .map(|name| match name {
-            "jump" => Action::Jump,
-            "slide" => Action::Slide,
-            "shoot" => Action::Shoot,
-            "kick" => Action::Kick,
-            other => panic!("unknown action {other:?}"),
-        })
-        .collect()
+/// Writes a status as a scenario writes it.
+pub fn status_name(status: Status) -> &'static str {
+    match status {
+        Status::Ready => "ready",
+        Status::Playing => "playing",
+        Status::Paused => "paused",
+        Status::Lost => "lost",
+    }
 }
 
-pub fn parse_obstacle_kind(name: &str) -> ObstacleKind {
-    match name {
+/// Reads an action as a scenario writes it.
+pub fn parse_action(text: &str) -> Action {
+    match text {
+        "jump" => Action::Jump,
+        "slide" => Action::Slide,
+        "shoot" => Action::Shoot,
+        "kick" => Action::Kick,
+        other => panic!("unknown action {other:?}"),
+    }
+}
+
+/// Reads an obstacle kind as a scenario writes it.
+pub fn parse_obstacle_kind(text: &str) -> ObstacleKind {
+    match text {
         "hurdle" => ObstacleKind::Hurdle,
         "beam" => ObstacleKind::Beam,
         "drone" => ObstacleKind::Drone,
         "brute" => ObstacleKind::Brute,
-        other => panic!("unknown obstacle {other:?}"),
+        other => panic!("unknown obstacle kind {other:?}"),
     }
 }
 
-pub fn obstacle_kind_name(kind: Option<ObstacleKind>) -> &'static str {
-    match kind {
-        Some(ObstacleKind::Hurdle) => "hurdle",
-        Some(ObstacleKind::Beam) => "beam",
-        Some(ObstacleKind::Drone) => "drone",
-        Some(ObstacleKind::Brute) => "brute",
-        None => "none",
+/// Writes an obstacle kind as a scenario writes it.
+pub fn obstacle_kind_name(obstacle_kind: ObstacleKind) -> &'static str {
+    match obstacle_kind {
+        ObstacleKind::Hurdle => "hurdle",
+        ObstacleKind::Beam => "beam",
+        ObstacleKind::Drone => "drone",
+        ObstacleKind::Brute => "brute",
     }
 }
 
-/// Canonical event name used in scenarios.
+/// Writes a movement as a scenario writes it.
+pub fn movement_name(movement: Movement) -> &'static str {
+    match movement {
+        Movement::Running => "running",
+        Movement::Jumping => "jumping",
+        Movement::Falling => "falling",
+        Movement::Sliding => "sliding",
+    }
+}
+
+/// Writes an event as a scenario writes it.
 pub fn event_name(event: Event) -> &'static str {
     match event {
         Event::Jump => "jump",
@@ -87,20 +98,14 @@ pub fn event_name(event: Event) -> &'static str {
     }
 }
 
-pub fn status_name(status: Status) -> &'static str {
-    match status {
-        Status::Ready => "ready",
-        Status::Playing => "playing",
-        Status::Paused => "paused",
-        Status::Lost => "lost",
-    }
-}
-
-pub fn movement_name(movement: Movement) -> &'static str {
-    match movement {
-        Movement::Running => "running",
-        Movement::Jumping => "jumping",
-        Movement::Falling => "falling",
-        Movement::Sliding => "sliding",
-    }
+/// Gives the message that making something is refused with.
+pub fn refusal_message<Made>(make: impl FnOnce() -> Made) -> String {
+    let Err(refusal) = catch_unwind(AssertUnwindSafe(make)) else {
+        panic!("nothing was refused");
+    };
+    refusal
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| refusal.downcast_ref::<&str>().map(ToString::to_string))
+        .expect("a refusal has a message")
 }

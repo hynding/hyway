@@ -42,11 +42,19 @@ export class TypeScriptTypes {
   /** Each constant as its lines, then each type, in the order the game file defines them. */
   getBlocks(): string[][] {
     const types = this.game.file.items.flatMap((item) => this.writers[item.kind]?.(item) ?? []);
-    const constants = getConstants(this.game).map(({ name, value, description, isPublic }) => [
-      ...getTypeScriptDocLines(description, ""),
-      `${isPublic ? "export " : ""}const ${name} = ${value};`,
-    ]);
-    return [...constants, ...types];
+    return [...this.getConstantBlocks(), ...types];
+  }
+
+  private getConstantBlocks(): string[][] {
+    return getConstants(this.game).map(({ name, value, rows, type, description, isPublic }) => {
+      const declared = `${isPublic ? "export " : ""}const ${name}`;
+      const lines = rows.map((row) => `${INDENT}${this.expressions.getValue(row, "")},`);
+      const made =
+        rows.length === 0
+          ? [`${declared} = ${value};`]
+          : [`${declared}: readonly ${this.expressions.getTypeName(type)} = [`, ...lines, "];"];
+      return [...getTypeScriptDocLines(description, ""), ...made];
+    });
   }
 
   /** The type's doc comment, then its declaration from `export` to `rest`. */

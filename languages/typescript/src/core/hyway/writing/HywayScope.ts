@@ -14,5 +14,7 @@ export interface HywayScope {
   readonly items: ReadonlyMap<string, HywayItem>;
   readonly names: Readonly<Record<string, string>>;
   readonly map: HywayMap;
+  /** The types the libraries keep values in: the map's, whatever the game's layout changes. */
+  readonly libraryTypes: HywayMap["types"];
   readonly locals: Map<string, string>;
 }

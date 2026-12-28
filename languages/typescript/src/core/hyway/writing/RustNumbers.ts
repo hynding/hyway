@@ -73,6 +73,15 @@ export class RustNumbers {
     return typeNames.isNumber(present) ? this.scope.map.types[present] : "";
   }
 
+  /** `getKept` for what `item` holds, takes or provides: a wrapped one keeps the map's own types. */
+  private getItemKept(item: HywayItem, type: string, written: string | undefined): string {
+    const present = typeNames.getPresent(type);
+    const isWrapped = Object.keys(item.wraps).length > 0;
+    const isOwnType = written !== undefined && WHOLE.test(written);
+    if (!isWrapped || isOwnType || !typeNames.isNumber(present)) return this.getKept(type, written);
+    return this.scope.libraryTypes[present];
+  }
+
   /**
    * The number type of an expression as it is written with no conversion. Two sides of
    * different types take the left side's.
@@ -105,13 +114,14 @@ export class RustNumbers {
   /** The number type of the field called `name` of a shape. */
   getMember(owner: HywayItem | undefined, name: string): string {
     const field = owner?.fields.find((candidate) => candidate.name === name);
-    return field === undefined ? "" : this.getKept(field.type, field.keys[LANGUAGE]);
+    if (owner === undefined || field === undefined) return "";
+    return this.getItemKept(owner, field.type, field.keys[LANGUAGE]);
   }
 
   /** What an item provides to a caller. */
   getProvided(item: HywayItem | undefined): string {
     if (item === undefined || item.kind === PREDICATE) return "";
-    return this.getKept(item.provides ?? "", item.providedAs[LANGUAGE]);
+    return this.getItemKept(item, item.provides ?? "", item.providedAs[LANGUAGE]);
   }
 
   /**
@@ -120,9 +130,10 @@ export class RustNumbers {
    */
   getTaken(phrase: string): string[] {
     const item = this.scope.items.get(phrase);
-    const taking = item?.wraps[LANGUAGE]?.taking ?? {};
-    return (item?.inputs ?? []).map((input) =>
-      this.getKept(typeNames.getItem(input.type), taking[input.name]),
+    if (item === undefined) return [];
+    const taking = item.wraps[LANGUAGE]?.taking ?? {};
+    return item.inputs.map((input) =>
+      this.getItemKept(item, typeNames.getItem(input.type), taking[input.name]),
     );
   }
 

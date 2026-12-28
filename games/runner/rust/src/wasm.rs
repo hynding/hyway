@@ -1,23 +1,16 @@
 //! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API:
 //! typed arrays and strings instead of nested structs.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    reason = "JavaScript numbers: ids, ticks and distances stay far below 2^31 and 2^53"
-)]
 
+use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{Action, Attack, GameState, Movement, ObstacleKind, Options, SeededRng, Status};
+use crate::{
+    Action, Attack, GameState, Movement, Obstacle, ObstacleKind, Options, Projectile, Rect, Status,
+};
 
-/// Obstacle kinds by the code `obstacles()` uses for them.
-const OBSTACLE_KINDS: [ObstacleKind; 4] = [
-    ObstacleKind::Hurdle,
-    ObstacleKind::Beam,
-    ObstacleKind::Drone,
-    ObstacleKind::Brute,
-];
+fn flat_usize(each: usize) -> f64 {
+    f64::from(u32::try_from(each).expect("the number fits in a u32"))
+}
 
 fn parse_action(name: &str) -> Option<Action> {
     match name {
@@ -29,40 +22,59 @@ fn parse_action(name: &str) -> Option<Action> {
     }
 }
 
-fn kind_code(kind: ObstacleKind) -> i32 {
-    OBSTACLE_KINDS
-        .iter()
-        .position(|&k| k == kind)
-        .expect("every kind has a code") as i32
+fn obstacle_kind_place(each: ObstacleKind) -> f64 {
+    match each {
+        ObstacleKind::Hurdle => 0.0,
+        ObstacleKind::Beam => 1.0,
+        ObstacleKind::Drone => 2.0,
+        ObstacleKind::Brute => 3.0,
+    }
+}
+
+fn push_rect(flat: &mut Vec<f64>, each: Rect) {
+    flat.push(f64::from(each.x));
+    flat.push(f64::from(each.y));
+    flat.push(f64::from(each.width));
+    flat.push(f64::from(each.height));
+}
+
+fn push_obstacle(flat: &mut Vec<f64>, each: Obstacle) {
+    flat.push(f64::from(each.id));
+    flat.push(obstacle_kind_place(each.kind));
+    push_rect(flat, each.body);
+    flat.push(f64::from(u8::from(each.defeated)));
+    flat.push(f64::from(each.ticks));
+}
+
+fn push_projectile(flat: &mut Vec<f64>, each: Projectile) {
+    flat.push(f64::from(each.id));
+    push_rect(flat, each.body);
 }
 
 #[wasm_bindgen(js_name = RunnerGame)]
 pub struct Game {
     state: GameState,
     rng: SeededRng,
+    options: Options,
 }
 
 #[wasm_bindgen(js_class = RunnerGame)]
 impl Game {
-    /// A new game with the default options and the given caps.
     #[wasm_bindgen(constructor)]
     #[must_use]
     pub fn new(seed: u32, max_speed: i32, max_wave_size: i32) -> Game {
         let options = Options {
-            max_speed: i64::from(max_speed),
-            max_wave_size: i64::from(max_wave_size),
+            max_speed,
+            max_wave_size,
             ..Options::default()
         };
+        let rng = SeededRng::new(u64::from(seed));
+        let state = GameState::new(options);
         Game {
-            state: GameState::new(options),
-            rng: SeededRng::new(u64::from(seed)),
+            state,
+            rng,
+            options,
         }
-    }
-
-    /// `"hurdle,beam,drone,brute"`: obstacle kind names in code order.
-    #[must_use]
-    pub fn obstacle_kinds() -> String {
-        "hurdle,beam,drone,brute".to_string()
     }
 
     /// `"ready"`, `"playing"`, `"paused"` or `"lost"`.
@@ -77,49 +89,65 @@ impl Game {
         .to_string()
     }
 
-    /// The obstacle kind that hit the player, or empty while alive.
+    /// `"hurdle"`, `"beam"`, `"drone"` or `"brute"`, or `undefined` when there is none. What hit the player.
     #[must_use]
-    pub fn death_cause(&self) -> String {
-        match self.state.death_cause {
-            Some(ObstacleKind::Hurdle) => "hurdle",
-            Some(ObstacleKind::Beam) => "beam",
-            Some(ObstacleKind::Drone) => "drone",
-            Some(ObstacleKind::Brute) => "brute",
-            None => "",
-        }
-        .to_string()
+    pub fn death_cause(&self) -> Option<String> {
+        self.state.death_cause.map(|each| {
+            match each {
+                ObstacleKind::Hurdle => "hurdle",
+                ObstacleKind::Beam => "beam",
+                ObstacleKind::Drone => "drone",
+                ObstacleKind::Brute => "brute",
+            }
+            .to_string()
+        })
     }
 
-    /// Ticks since the player was hit.
+    /// Ticks since the player was hit; drives the death animation.
     #[must_use]
-    pub fn death_ticks(&self) -> u32 {
+    pub fn death_ticks(&self) -> i32 {
         self.state.death_ticks
     }
 
+    /// World units scrolled so far.
     #[must_use]
-    pub fn distance(&self) -> f64 {
-        self.state.distance as f64
+    pub fn distance(&self) -> i32 {
+        self.state.distance
     }
 
+    /// World units scrolled per tick; rises each level up to `max speed`.
     #[must_use]
-    pub fn speed(&self) -> f64 {
-        self.state.speed() as f64
+    pub fn speed(&self) -> i32 {
+        self.state.speed()
     }
 
+    /// The level of difficulty: one per `level distance` run.
     #[must_use]
-    pub fn level(&self) -> f64 {
-        self.state.level() as f64
+    pub fn level(&self) -> i32 {
+        self.state.level()
     }
 
+    /// Points for the distance run and for each defeated obstacle.
     #[must_use]
-    pub fn score(&self) -> f64 {
-        self.state.score as f64
+    pub fn score(&self) -> i32 {
+        self.state.score()
+    }
+
+    /// `[x, y, width, height]`. The player's hit box, lower in a slide.
+    #[must_use]
+    pub fn player_body(&self) -> Vec<i32> {
+        vec![
+            self.state.player_body().x,
+            self.state.player_body().y,
+            self.state.player_body().width,
+            self.state.player_body().height,
+        ]
     }
 
     /// `"running"`, `"jumping"`, `"falling"` or `"sliding"`.
     #[must_use]
     pub fn movement(&self) -> String {
-        match self.state.player.movement {
+        match self.state.movement {
             Movement::Running => "running",
             Movement::Jumping => "jumping",
             Movement::Falling => "falling",
@@ -128,10 +156,16 @@ impl Game {
         .to_string()
     }
 
+    /// Ticks since `movement` last changed; drives animation.
+    #[must_use]
+    pub fn movement_ticks(&self) -> i32 {
+        self.state.movement_ticks
+    }
+
     /// `"none"`, `"shooting"` or `"kicking"`.
     #[must_use]
     pub fn attack(&self) -> String {
-        match self.state.player.attack {
+        match self.state.attack {
             Attack::None => "none",
             Attack::Shooting => "shooting",
             Attack::Kicking => "kicking",
@@ -139,71 +173,59 @@ impl Game {
         .to_string()
     }
 
-    /// `[x, altitude, width, height, movement ticks, attack ticks]`.
+    /// Ticks since `attack` started.
     #[must_use]
-    pub fn player(&self) -> Vec<i32> {
-        let p = &self.state.player;
-        let r = p.rect();
-        vec![
-            r.x,
-            r.y,
-            r.width,
-            r.height,
-            p.movement_ticks as i32,
-            p.attack_ticks as i32,
-        ]
+    pub fn attack_ticks(&self) -> i32 {
+        self.state.attack_ticks
     }
 
-    /// Flat `[id, kind code, x, altitude, width, height, defeated (0/1), ticks, ...]`.
+    /// As one flat array, each list after its length.
     #[must_use]
-    pub fn obstacles(&self) -> Vec<i32> {
-        self.state
-            .obstacles
-            .iter()
-            .flat_map(|o| {
-                let r = o.rect();
-                [
-                    o.id as i32,
-                    kind_code(o.kind),
-                    r.x,
-                    r.y,
-                    r.width,
-                    r.height,
-                    i32::from(o.defeated),
-                    o.ticks as i32,
-                ]
-            })
-            .collect()
+    pub fn obstacles(&self) -> Vec<f64> {
+        let shown = &self.state.obstacles;
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        flat.push(flat_usize(shown.len()));
+        for each in shown {
+            push_obstacle(flat, *each);
+        }
+        numbers
     }
 
-    /// Flat `[id, x, altitude, ...]`.
+    /// As one flat array, each list after its length.
     #[must_use]
-    pub fn projectiles(&self) -> Vec<i32> {
-        self.state
-            .projectiles
-            .iter()
-            .flat_map(|p| [p.id as i32, p.x, p.altitude])
-            .collect()
+    pub fn projectiles(&self) -> Vec<f64> {
+        let shown = &self.state.projectiles;
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        flat.push(flat_usize(shown.len()));
+        for each in shown {
+            push_projectile(flat, *each);
+        }
+        numbers
     }
 
-    /// Sends `"jump"`, `"slide"`, `"shoot"` or `"kick"`; returns false for any other name.
-    pub fn act(&mut self, action: &str) -> bool {
-        let Some(action) = parse_action(action) else {
-            return false;
-        };
-        self.state.act(action);
-        true
+    /// Does an action for the player: jump, slide, shoot or kick. One that cannot run yet waits a few
+    /// ticks for its chance, and a slide in the air also drops the player faster. An action while the
+    /// game is ready starts it.
+    pub fn act(&mut self, action: &str) {
+        if let Some(read) = parse_action(action) {
+            self.state.act(read);
+        }
     }
 
+    /// Pauses a game that is being played, or resumes a paused one.
     pub fn toggle_pause(&mut self) {
         self.state.toggle_pause();
     }
 
+    /// Advances the game by one tick. While it is lost it only counts `death ticks`, so the host can time
+    /// a death animation; in any other status but playing it does nothing.
     pub fn tick(&mut self) {
         self.state.tick(&mut self.rng);
     }
 
     pub fn restart(&mut self) {
-        self.state = GameState::new(self.state.options);
+        self.state = GameState::new(self.options);
     }
 }

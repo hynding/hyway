@@ -1,24 +1,12 @@
 use cucumber::World;
 use game_runner::{Event, GameState, Options};
+use hyway_core::math::random::SeededRng;
 
-/// Scenario state for the runner steps: the game under test and the events of the last step.
+/// Scenario state for the Runner steps: what one step leaves for the next.
 #[derive(Debug, Default, World)]
 pub struct RunnerWorld {
     pub options: Options,
     pub state: Option<GameState>,
     pub events: Vec<Event>,
-}
-
-impl RunnerWorld {
-    pub fn game(&self) -> &GameState {
-        self.state
-            .as_ref()
-            .expect("no game: add a step that creates a new game")
-    }
-
-    pub fn game_mut(&mut self) -> &mut GameState {
-        self.state
-            .as_mut()
-            .expect("no game: add a step that creates a new game")
-    }
+    pub random: Option<SeededRng>,
 }

@@ -1,6 +1,7 @@
 @typescript @rust
 Feature: Runner status
-    The game waits until the first action, pauses on request and scores distance plus defeated obstacles.
+    The game waits until the first action, pauses on request and scores distance plus defeated
+    obstacles.
 
     Background:
         Given the options
@@ -33,7 +34,7 @@ Feature: Runner status
 
     Scenario: the score counts distance and defeated obstacles
         Given the game has started
-        And a drone at 900
+        And a "drone" at 900
         When I press "shoot"
         And the game ticks 20 times
         Then the distance should be 300
@@ -41,7 +42,7 @@ Feature: Runner status
 
     Scenario: a lost game only counts ticks since the hit, for the death animation
         Given the game has started
-        And a hurdle at 560
+        And a "hurdle" at 560
         And the game has ticked 1 times
         When the game ticks 30 times
         Then the death ticks should be 30
@@ -50,7 +51,7 @@ Feature: Runner status
 
     Scenario: a lost game ignores actions
         Given the game has started
-        And a hurdle at 560
+        And a "hurdle" at 560
         When the game ticks
         Then the status should be "lost"
         When I press "jump"

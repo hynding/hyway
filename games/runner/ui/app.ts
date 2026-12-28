@@ -2,10 +2,12 @@ import { getFixedSteps } from "hyway/core";
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { bindPageLeave } from "hyway/web/input/bindPageLeave";
-import { TICKS_PER_SECOND } from "../typescript/src/constants.ts";
+import { TICKS_PER_SECOND } from "../typescript/src/index.ts";
+import type { Action, ObstacleKind } from "../typescript/src/index.ts";
 import { ICONS, assetUrl } from "./assets.ts";
-import type { Action, Engine, ObstacleKind, SceneRenderer, Snapshot } from "./engine.ts";
+import type { Engine, Snapshot } from "./engine.ts";
 import { renderGuide } from "./guide.ts";
+import type { SceneRenderer } from "./renderer.ts";
 import { deathAnimationTicks } from "./scene.ts";
 
 const MS_PER_SECOND = 1000;

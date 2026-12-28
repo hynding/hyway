@@ -1,0 +1,280 @@
+# Runner
+
+Infinite runner in a wide 2.4:1 view. Jump hurdles, slide under beams, shoot drones and kick the
+brutes chasing from behind, as speed and waves of obstacles build up to configurable caps.
+Tick-based, pure and UI-agnostic: the host calls `tick` 60 times a second, sends actions with
+`act`, and renders the resulting state. Distances are whole world units and times are ticks;
+altitude grows upward from the ground, and x grows rightward across the view.
+
+## ticks per second = 60
+
+How often the host calls `tick`.
+
+## view width = 2400
+
+The width of the view, 2.4 times its height: close to the 2.39:1 cinema ratio.
+
+## view height = 1000
+
+The height of the view.
+
+## largest wave size = 3
+
+The most obstacles a wave in `wave pieces` has, and so the highest max wave size.
+
+## options (*)
+
+    base speed: { type: count, default: 15, about: World units per tick at the start. }
+    max speed: { type: count, default: 36 }
+    speed step: { type: count, default: 1, about: Speed added per level. }
+    level distance:
+        type: count
+        default: 3000
+        about: "Distance per level; speed, spawn gap and wave size change once per level."
+    base spawn gap:
+        type: count
+        default: 1400
+        about: Distance between waves of obstacles at the start.
+    min spawn gap: { type: count, default: 500 }
+    spawn gap step: { type: count, default: 40, about: Spawn gap removed per level. }
+    max wave size: { type: count, default: 3, about: Most obstacles in one wave. }
+    levels per wave size:
+        type: count
+        default: 8
+        about: Levels between each increase of the wave size.
+    action buffer ticks:
+        type: count
+        default: 8
+        about: "Ticks an action waits for its chance to run, so quick key sequences aren't lost."
+
+## status (|)
+
+    ready: A new game that waits for the first action.
+    playing: The player runs on every tick.
+    paused: Ticks do nothing until the game is resumed.
+    lost: An obstacle hit the player.
+
+## action (|)
+
+What the player can do.
+
+    jump: Over a hurdle.
+    slide: Under a beam.
+    shoot: At a drone ahead.
+    kick: At a brute behind.
+
+## obstacle kind (|)
+
+    hurdle: Low enough to jump over.
+    beam: High enough to slide under.
+    drone: Flies in ahead and falls to a shot.
+    brute: Chases from behind and falls to a kick.
+
+## movement (|)
+
+What the player's legs do.
+
+    running: On the ground.
+    jumping: On the way up.
+    falling: On the way down.
+    sliding: Low along the ground.
+
+## attack (|)
+
+What the player's arms do.
+
+    none: Nothing.
+    shooting: Firing a shot.
+    kicking: Kicking behind.
+
+## obstacle (@)
+
+    id: count
+    kind: obstacle kind
+    body: { type: rect, about: Its hit box; y is the altitude of its bottom edge. }
+    defeated: yes or no
+    ticks:
+        type: count
+        about: "Ticks since it spawned or was defeated; drives animation."
+
+## projectile (@)
+
+    id: count
+    body: { type: rect, about: Its hit box; y is the altitude of its bottom edge. }
+
+## buffered action (@)
+
+An action that could not run yet, retried each tick until it runs or expires.
+
+    action
+    ticks left: count
+
+## wave piece (@)
+
+One obstacle of a wave.
+
+    wave: { type: count, about: The number of its wave. }
+    kind: obstacle kind
+    offset:
+        type: count
+        about: "Distance into the wave: further ahead for obstacles ahead, further back for chasers."
+
+## event (!)
+
+    jump: {}
+    land: {}
+    slide: {}
+    shoot:
+        projectile id: count
+    kick: {}
+    defeat:
+        obstacle id: count
+        kind: obstacle kind
+    spawn:
+        obstacle id: count
+        kind: obstacle kind
+    die:
+        cause: obstacle kind
+
+## game state ($)
+
+    options
+    status
+    distance: { type: count, about: World units scrolled so far. }
+    next wave distance: { type: count, about: Distance at which the next wave spawns. }
+    altitude: { type: integer, about: How high the player's feet are. }
+    velocity: { type: integer, about: The player's vertical speed; positive is up. }
+    movement
+    movement ticks:
+        type: count
+        about: "Ticks since `movement` last changed; drives animation."
+    slide ticks left: count
+    attack
+    attack ticks: { type: count, about: Ticks since `attack` started. }
+    obstacles: list of obstacle
+    projectiles: list of projectile
+    buffered actions: list of buffered action
+    defeated: { type: count, about: Obstacles shot or kicked so far. }
+    death cause: { type: obstacle kind or nothing, about: What hit the player. }
+    death ticks:
+        type: count
+        about: "Ticks since the player was hit; drives the death animation."
+    next id: count
+
+## Layout
+
+    topics: status, progression, waves, player, actions, obstacles, movement
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: TickResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        types:
+            count: i32
+            integer: i32
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    options: max speed, max wave size
+    random: seeded random
+    shows:
+        status
+        death cause
+        death ticks
+        distance
+        speed
+        level
+        score
+        player body
+        movement
+        movement ticks
+        attack
+        attack ticks
+        obstacles
+        projectiles
+    does:
+        act
+        toggle pause
+        tick
+        restart: new game
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given a new game
+        let _random_ be seeded random of 1
+        do new game with options
+    Given the game has started
+        do start
+    Given the game is paused
+        do toggle pause
+    When I toggle pause
+        do toggle pause
+    Given a _kind_ at _x_
+        let _body_ be obstacle body of kind, x
+        add an obstacle with id -> next id, kind, body, defeated -> no, ticks -> 0 to obstacles
+        add 1 to next id
+    Given the distance is _units_
+        set distance to units
+    When the game ticks
+        do tick with random
+    When the game ticks _times_ times
+        each _turn_ in 0 up to times
+            do tick with random
+    Given the game has ticked _times_ times
+        each _turn_ in 0 up to times
+            do tick with random
+    When I press _actions_
+        each _pressed_ in actions
+            do act with pressed
+    Given I have pressed _actions_
+        each _pressed_ in actions
+            do act with pressed
+    Then a new game should fail with _message_
+        expect new game with options refuses with message
+    Then the status should be _expected_
+        expect status is expected
+    Then the death cause should be _expected_
+        expect death cause is expected
+    Then the death ticks should be _expected_
+        expect death ticks is expected
+    Then the distance should be _expected_
+        expect distance is expected
+    Then the score should be _expected_
+        expect score is expected
+    Then the speed should be _expected_
+        expect speed is expected
+    Then the spawn gap should be _expected_
+        expect spawn gap is expected
+    Then the wave size should be _expected_
+        expect wave size is expected
+    Then the player should be _expected_
+        expect movement is expected
+    Then the altitude should be _expected_
+        expect altitude is expected
+    Then the _kind_ should be defeated
+        where _kind_ is *obstacle kind*
+        expect any _obstacle_ in obstacles where kind of obstacle is kind and defeated of obstacle
+    Then the number of obstacles should be _expected_
+        expect length of obstacles is expected
+    Then the number of shots should be _expected_
+        expect length of projectiles is expected
+    Then the events should be _expected_
+        expect events is expected
+    Then the events should include _expected_
+        expect events has expected
+    Then there should be no events
+        expect events is empty

@@ -98,23 +98,32 @@ const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   return done.isAnswering ? [`${start} ${call},`] : [`${start} {`, `${call};`, "},"];
 };
 
+/** The highest number the repo's code uses without a name. */
+const MAX_BARE_NUMBER = 2;
+
+const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceAll(" ", "_");
+
 /** One function per shape the engine shows, which reads a flat array as a list of it. */
 const getReaderBlocks = (writing: Writing): string[][] => {
   const { shows, asked } = writing.plan;
   const flat = [...shows, ...asked].filter((shown) => shown.shape !== "");
-  return [...new Map(flat.map((shown) => [shown.shape, shown])).values()].map((shown) => {
+  return [...new Map(flat.map((shown) => [shown.shape, shown])).values()].flatMap((shown) => {
     const { shape } = shown;
     const { fields } = getFound(writing.game.items.get(shape), `an item called "${shape}"`);
     const type = writing.getTypeName(shape);
     const members = fields.map(({ name }) => toCamelCase(name)).join(", ");
-    return [
+    const isNamed = fields.length > MAX_BARE_NUMBER;
+    const size = isNamed ? `${toConstantName(shape)}_SIZE` : String(fields.length);
+    const named = [`/** Numbers a ${shape} takes. */`, `const ${size} = ${fields.length};`];
+    const reader = [
       `/** The ${shape}s a flat \`[${members}, ...]\` array holds. */`,
       `const ${getReaderName(type)} = (flat: ${getReturned(writing, shown)}): ${type}[] =>`,
-      `Array.from({ length: flat.length / ${fields.length} }, (_, index) => {`,
-      `const [${members}] = getRequiredItems(flat, index * ${fields.length}, ${fields.length});`,
+      `Array.from({ length: flat.length / ${size} }, (_, index) => {`,
+      `const [${members}] = getRequiredItems(flat, index * ${size}, ${size});`,
       `return { ${members} };`,
       "});",
     ];
+    return isNamed ? [named, reader] : [reader];
   });
 };
 
