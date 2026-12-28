@@ -7,9 +7,10 @@ import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
+import { getNamesReadIn } from "./getNamesReadIn.js";
+import { getRustDeclaration } from "./getRustDeclaration.js";
 import { getRustPanicsSection } from "./getRustPanicsSection.js";
 import { getRustRefusal } from "./getRustRefusal.js";
-import { getTypeOf } from "./getTypeOf.js";
 import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isEventful } from "./isEventful.js";
@@ -18,6 +19,7 @@ import { isStateless } from "./isStateless.js";
 import { itemKinds } from "./itemKinds.js";
 import { RustChanges } from "./RustChanges.js";
 import { RustExpressions } from "./RustExpressions.js";
+import { RustLoops } from "./RustLoops.js";
 import { typeNames } from "./typeNames.js";
 
 type Guard = NonNullable<HywaySentence["guard"]>;
@@ -35,8 +37,6 @@ const OPTIONS = "options";
 const CHANGING_KINDS: ReadonlySet<string> = new Set(["add", "set", "do"]);
 /** The sentences only a transition may hold: they change the state, leave without a value or report. */
 const STATE_KINDS: ReadonlySet<string> = new Set(["add", "set", "stop", "do", "emit"]);
-/** The values that are lists made item by item. */
-const COLLECTED_KINDS: ReadonlySet<string> = new Set(["each", "those", "without", "followed"]);
 /** A statement that leaves the method, and the value it leaves with. */
 const RETURN = /^(\s*)return(?: (.+))?;$/;
 
@@ -55,6 +55,7 @@ export class RustWriter {
   private readonly creation: HywayCreation | null;
   private readonly expressions: RustExpressions;
   private readonly changes: RustChanges;
+  private readonly loops: RustLoops;
 
   constructor(scope: HywayScope) {
     this.scope = scope;
@@ -66,6 +67,10 @@ export class RustWriter {
         ? new RustExpressions(scope, SELF, `${SELF}.${OPTIONS}`)
         : new RustExpressions(scope, NEW_STATE, OPTIONS);
     this.changes = new RustChanges(this.expressions);
+    this.loops = new RustLoops(this.expressions, {
+      getBlockLines: (sentences, depth) => this.getBlockLines(sentences, depth),
+      getDeclaration: (sentence) => getRustDeclaration(this.expressions, sentence),
+    });
   }
 
   writeItem(): string {
@@ -145,8 +150,13 @@ export class RustWriter {
   /** A new state: the names worked out first, the state with every field, then the rest. */
   private getCreationLines(creation: HywayCreation): string[] {
     const indent = INDENT.repeat(BODY_DEPTH);
-    const opening = this.getBlockLines(creation.opening, BODY_DEPTH);
-    const built = this.getStartValue(creation);
+    const { ownership } = this.expressions;
+    const restNames = getNamesReadIn(creation.rest);
+    const setNames = getNamesReadIn([...creation.sets.values()]);
+    const opening = ownership.withReadAfter([...setNames, ...restNames], () =>
+      this.getBlockLines(creation.opening, BODY_DEPTH),
+    );
+    const built = ownership.withReadAfter(restNames, () => this.getStartValue(creation));
     const isChanging = getAllSentences(creation.rest).some(({ kind }) => CHANGING_KINDS.has(kind));
     const keyword = isChanging ? "let mut" : "let";
     const isDone = creation.rest.length === 0 && this.getResult() === NEW_STATE;
@@ -166,10 +176,16 @@ export class RustWriter {
     const moved = fields.filter(
       ({ name, type }) => !sets.has(name) && !this.expressions.ownership.isCopied(type),
     );
-    const entries = [...fields.filter((field) => !moved.includes(field)), ...moved].map((field) => {
+    const ordered = [...fields.filter((field) => !moved.includes(field)), ...moved];
+    const entries = ordered.map((field, index) => {
       const sentence = sets.get(field.name);
       const key = toSnakeCase(field.name);
-      return sentence === undefined ? key : `${key}: ${this.changes.getFirstValue(sentence)}`;
+      if (sentence === undefined) return key;
+      const later = ordered.slice(index + 1).flatMap(({ name }) => sets.get(name) ?? []);
+      const value = this.expressions.ownership.withReadAfter(getNamesReadIn(later), () =>
+        this.changes.getFirstValue(sentence),
+      );
+      return key === value ? key : `${key}: ${value}`;
     });
     return `Self { ${entries.join(", ")} }`;
   }
@@ -191,9 +207,12 @@ export class RustWriter {
   }
 
   private getBlockLines(sentences: readonly HywaySentence[], depth: number): string[] {
-    return sentences.flatMap((sentence) => {
+    return sentences.flatMap((sentence, index) => {
       const narrowed = findNarrowedName(this.scope, sentence);
-      const lines = this.getSentenceLines(sentence, depth);
+      const names = getNamesReadIn(sentences.slice(index + 1));
+      const lines = this.expressions.ownership.withReadAfter(names, () =>
+        this.getSentenceLines(sentence, depth),
+      );
       if (narrowed !== null) {
         const type = this.scope.locals.get(narrowed) ?? "";
         this.scope.locals.set(narrowed, typeNames.getPresent(type));
@@ -205,7 +224,7 @@ export class RustWriter {
   private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
     const indent = INDENT.repeat(depth);
     if (sentence.kind === "when") return this.getWhenLines(sentence, depth);
-    if (sentence.kind === "each") return this.getEachLines(sentence, depth);
+    if (sentence.kind === "each") return this.loops.getLines(sentence, depth);
     if (!this.isTransition && STATE_KINDS.has(sentence.kind)) {
       throw new RangeError(`hyway cannot write "${sentence.text}" in "${this.scope.item.phrase}"`);
     }
@@ -258,21 +277,6 @@ export class RustWriter {
     return [...lines, `${indent}}`];
   }
 
-  /** A block run once per item of a list or whole number of a run, whose name holds it meanwhile. */
-  private getEachLines({ name, list, sentences }: Sentence<"each">, depth: number): string[] {
-    const { expressions } = this;
-    const [item, inner] = expressions.lists.withItem(name, list, () =>
-      this.getBlockLines(sentences, depth + 1),
-    );
-    const items = expressions.getValue(list.kind === "range" ? list.from : list, "");
-    const head =
-      list.kind === "range"
-        ? `${item} in ${items}..${expressions.getValue(list.to, "")}`
-        : `&${item} in ${expressions.ownership.getBorrowed(items, list)}`;
-    const indent = INDENT.repeat(depth);
-    return [`${indent}for ${head} {`, ...inner, `${indent}}`];
-  }
-
   /** A refusal: with a guard, an assertion of what must hold instead. */
   private getRefusal(sentence: Sentence<"refuse">, guard: Guard | null): string {
     const held =
@@ -298,7 +302,7 @@ export class RustWriter {
       case "stop":
         return this.getResult() === "" ? "return;" : `return ${this.getResult()};`;
       case "let":
-        return this.getDeclaration(sentence);
+        return getRustDeclaration(this.expressions, sentence);
       case "do":
         return this.getDoStatement(sentence);
       case "emit":
@@ -319,23 +323,6 @@ export class RustWriter {
     return this.expressions.getGiven(sentence.value, type, wanted);
   }
 
-  private getDeclaration(sentence: Sentence<"let">): string {
-    const { numbers, lists } = this.expressions;
-    const type = getTypeOf(this.scope, sentence.value);
-    const unmade = lists.findUnmade(sentence.name, sentence.value);
-    const value = unmade ?? this.expressions.getGiven(sentence.value, type, "");
-    numbers.locals.set(sentence.name, numbers.getNatural(sentence.value));
-    if (typeNames.isList(type)) {
-      numbers.localItems.set(sentence.name, numbers.getItemType(sentence.value));
-    }
-    this.scope.locals.set(sentence.name, type);
-    if (unmade !== null) return unmade;
-    // A list made item by item does not say what it is collected into, so the name says it.
-    const isCollected = COLLECTED_KINDS.has(sentence.value.kind);
-    const kept = isCollected ? ": Vec<_>" : "";
-    return `let ${this.expressions.getPath(sentence.name)}${kept} = ${value};`;
-  }
-
   /** Another transition done to the state; one that reports events hands them on. */
   private getDoStatement(sentence: Sentence<"do">): string {
     const { phrase, inputs } = sentence;
@@ -348,10 +335,13 @@ export class RustWriter {
 
   private getEmitStatement(sentence: Sentence<"emit">): string {
     const events = this.getEvents();
-    const types = events.fields.find((field) => field.name === sentence.event)?.keys ?? {};
+    const carried = events.fields.find((field) => field.name === sentence.event)?.fields ?? [];
     const pairs = sentence.pairs.map((pair) => {
       const key = toSnakeCase(pair.name);
-      const value = this.expressions.getValue(pair.value, types[pair.name] ?? "");
+      const field = carried.find(({ name }) => name === pair.name);
+      const type = field?.type ?? "";
+      const wanted = this.expressions.numbers.getKept(type, field?.keys.rust);
+      const value = this.expressions.getGiven(pair.value, type, wanted);
       return key === value ? key : `${key}: ${value}`;
     });
     const name = `${this.expressions.getTypeName(events.phrase)}::${toPascalCase(sentence.event)}`;

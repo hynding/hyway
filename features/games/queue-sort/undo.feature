@@ -1,11 +1,11 @@
 @typescript @rust
-Feature: Queue sort undo and restart
+Feature: Queue sort undo
     Undo takes back pours one at a time, newest first. Restart goes back to the queues as dealt.
 
     Background:
         Given the queues
-            | A | B | B | . |
-            | C | B | . | . |
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
             | . | . | . | . |
 
     Scenario: undo takes back the last pour
@@ -13,8 +13,8 @@ Feature: Queue sort undo and restart
         And I undo
         Then the events should be "undo"
         And the queues should be
-            | A | B | B | . |
-            | C | B | . | . |
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
             | . | . | . | . |
         And the moves should be 0
 
@@ -23,9 +23,9 @@ Feature: Queue sort undo and restart
         And I pour queue 1 into queue 3
         And I undo
         Then the queues should be
-            | A | B | B | . |
-            | C | . | . | . |
-            | B | . | . | . |
+            | 1 | 2 | 2 | . |
+            | 3 | . | . | . |
+            | 2 | . | . | . |
         And the moves should be 1
 
     Scenario: undo with no pours does nothing
@@ -40,9 +40,9 @@ Feature: Queue sort undo and restart
 
     Scenario: undo after a stuck pour lets play go on
         Given the queues
-            | A | B |
-            | C | . |
-            | B | . |
+            | 1 | 2 |
+            | 3 | . |
+            | 2 | . |
         When I pour queue 1 into queue 3
         Then the events should be "pour,fill,stuck"
         And the status should be "stuck"
@@ -54,8 +54,8 @@ Feature: Queue sort undo and restart
         And I select queue 2
         And I restart
         Then the queues should be
-            | A | B | B | . |
-            | C | B | . | . |
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
             | . | . | . | . |
         And the moves should be 0
         And no queue should be selected

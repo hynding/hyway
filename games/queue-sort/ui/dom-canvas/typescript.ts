@@ -4,6 +4,6 @@ import { createTypeScriptEngine } from "../engine-typescript.ts";
 import { createCanvasRenderer } from "./render.ts";
 
 startGame(
-  createTypeScriptEngine(),
+  (options) => createTypeScriptEngine(options, Math.random),
   createCanvasRenderer(getRequiredElement("board", HTMLCanvasElement)),
 );

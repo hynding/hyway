@@ -1,13 +1,30 @@
-//! Step text to values and back, with no assertions.
-
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use cucumber::gherkin::Step;
 use game_shepherd::{Critter, Event, Kind, Options, Status};
 
-/// Reads a canonical kind word: "left", "right" or "stray".
-pub fn parse_kind(word: &str) -> Kind {
-    match word {
+/// Reads a two-column table of option names and values; the rest keep their defaults.
+pub fn parse_options(step: &Step) -> Options {
+    let mut options = Options::default();
+    for row in &step.table.as_ref().expect("the step has a table").rows {
+        read_option(&mut options, &row[0], &row[1]);
+    }
+    options
+}
+
+fn read_option(options: &mut Options, name: &str, value: &str) {
+    match name {
+        "rounds" => options.rounds = value.parse().expect("rounds"),
+        "pen size" => options.pen_size = value.parse().expect("pen size"),
+        "stray chance" => options.stray_chance = value.parse().expect("stray chance"),
+        "spread" => options.spread = value.parse().expect("spread"),
+        other => panic!("unknown option {other:?}"),
+    }
+}
+
+/// Reads a kind as a scenario writes it.
+pub fn parse_kind(text: &str) -> Kind {
+    match text {
         "left" => Kind::Left,
         "right" => Kind::Right,
         "stray" => Kind::Stray,
@@ -15,6 +32,7 @@ pub fn parse_kind(word: &str) -> Kind {
     }
 }
 
+/// Writes a kind as a scenario writes it.
 pub fn kind_name(kind: Kind) -> &'static str {
     match kind {
         Kind::Left => "left",
@@ -23,6 +41,7 @@ pub fn kind_name(kind: Kind) -> &'static str {
     }
 }
 
+/// Writes a status as a scenario writes it.
 pub fn status_name(status: Status) -> &'static str {
     match status {
         Status::Playing => "playing",
@@ -32,7 +51,8 @@ pub fn status_name(status: Status) -> &'static str {
     }
 }
 
-pub fn event_name(event: &Event) -> &'static str {
+/// Writes an event as a scenario writes it.
+pub fn event_name(event: Event) -> &'static str {
     match event {
         Event::Sorted { .. } => "sorted",
         Event::Penned { .. } => "penned",
@@ -40,50 +60,42 @@ pub fn event_name(event: &Event) -> &'static str {
     }
 }
 
-/// Reads "0.2,0.3,0.4".
-pub fn parse_features(text: &str) -> Vec<f64> {
-    text.split(',')
-        .map(|value| value.parse().expect("features are numbers"))
-        .collect()
+/// Reads a number.
+pub fn parse_number(text: &str) -> f64 {
+    text.trim().parse().expect("a number")
 }
 
-/// Options from a two-column table of canonical option names and values.
-pub fn parse_options(step: &Step) -> Options {
-    let table = step.table.as_ref().expect("the step needs a table");
-    let mut options = Options::default();
-    for row in &table.rows {
-        let value = &row[1];
-        match row[0].as_str() {
-            "rounds" => options.rounds = value.parse().expect("rounds is a number"),
-            "pen size" => options.pen_size = value.parse().expect("pen size is a number"),
-            "stray chance" => options.stray_chance = value.parse().expect("a number"),
-            "spread" => options.spread = value.parse().expect("spread is a number"),
-            other => panic!("unknown option {other:?}"),
+/// Reads the step's table: a critter per row, under the names of its fields.
+pub fn parse_critter_table(step: &Step) -> Vec<Critter> {
+    let table = step.table.as_ref().expect("the step has a table");
+    let (names, rows) = table
+        .rows
+        .split_first()
+        .expect("the table names its fields");
+    let read_row = |row: &Vec<String>| {
+        let read = |name: &str| {
+            let place = names.iter().position(|each| each == name);
+            row[place.expect("the table has a column for each field")].clone()
+        };
+        Critter {
+            look: read("look")
+                .split(',')
+                .map(parse_number)
+                .collect::<Vec<_>>(),
+            kind: parse_kind(&read("kind")),
         }
-    }
-    options
+    };
+    rows.iter().map(read_row).collect()
 }
 
-/// Critters from a table of pen, then each feature, with a header row.
-pub fn parse_pens(step: &Step) -> Vec<Critter> {
-    let table = step.table.as_ref().expect("the step needs a table");
-    table.rows[1..]
-        .iter()
-        .map(|row| Critter {
-            kind: parse_kind(&row[0]),
-            features: parse_features(&row[1..].join(",")),
-        })
-        .collect()
-}
-
-/// The message `action` panics with; fails when it does not panic.
-pub fn panic_message<T>(action: impl FnOnce() -> T) -> String {
-    let payload = catch_unwind(AssertUnwindSafe(action))
-        .err()
-        .expect("expected a failure, but it succeeded");
-    payload
-        .downcast_ref::<&str>()
-        .map(ToString::to_string)
-        .or_else(|| payload.downcast_ref::<String>().cloned())
-        .expect("the panic has a message")
+/// Gives the message that making something is refused with.
+pub fn refusal_message<Made>(make: impl FnOnce() -> Made) -> String {
+    let Err(refusal) = catch_unwind(AssertUnwindSafe(make)) else {
+        panic!("nothing was refused");
+    };
+    refusal
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| refusal.downcast_ref::<&str>().map(ToString::to_string))
+        .expect("a refusal has a message")
 }

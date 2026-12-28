@@ -1,0 +1,23 @@
+# shuffled array (%)
+
+A copy of the items in an order picked uniformly at random.
+
+    Where _items_ is list of <item>
+    And _random_
+    Providing list of <item>
+
+    Wraps
+        In typescript, getShuffledArray from hyway/core
+        In rust, shuffled_array from hyway_core::data_structures::arrays
+            called as shuffled_array(&_items_, _random_)
+            because it borrows the slice
+
+    Steps
+        When I shuffle _items_ with a fixed random of _fixed_
+            native
+        Then the shuffled array should be _expected_
+            native
+
+    Scenario: a shuffled array swaps each item, from the last down, with one the random picks
+        When I shuffle "a,b,c,d" with a fixed random of 0
+        Then the shuffled array should be "b,c,d,a"

@@ -1,8 +1,9 @@
+import { getTrailingRunLength } from "hyway/core";
 import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { itemUrl } from "../assets.ts";
-import type { BoardRenderer, Item, View } from "../engine.ts";
-import { queueEffects, queueGrid, topRunLength } from "../layout.ts";
+import { queueEffects, queueGrid } from "../layout.ts";
 import type { QueueEffects } from "../layout.ts";
+import type { BoardRenderer, View } from "../renderer.ts";
 import { boardGeometry, boardHeight, itemCorner, tubeAt } from "./geometry.ts";
 import type { BoardGeometry, TubeRect } from "./geometry.ts";
 
@@ -29,9 +30,9 @@ interface Frame {
   progress: number;
 }
 
-const images = new Map<Item, HTMLImageElement>();
+const images = new Map<number, HTMLImageElement>();
 /** Loads once; `onLoad` redraws when the image arrives. */
-function itemImage(item: Item, onLoad: () => void): HTMLImageElement {
+function itemImage(item: number, onLoad: () => void): HTMLImageElement {
   const cached = images.get(item);
   if (cached !== undefined) return cached;
   const image = new Image();
@@ -69,8 +70,8 @@ function drawTube(frame: Frame, tube: TubeRect, index: number): void {
 }
 
 /** How far each item of a queue rises: the selected run is lifted, landed items fall into place. */
-function itemRise(frame: Frame, index: number, queue: readonly Item[]): (slot: number) => number {
-  const lifted = frame.view.snapshot.selected === index ? topRunLength(queue) : 0;
+function itemRise(frame: Frame, index: number, queue: readonly number[]): (slot: number) => number {
+  const lifted = frame.view.snapshot.selected === index ? getTrailingRunLength(queue) : 0;
   const landed = frame.effects.landed.get(index) ?? 0;
   const falling = frame.geometry.lift * (1 - frame.progress) ** 2;
   return (slot) => {

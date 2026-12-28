@@ -1,44 +1,55 @@
-import type { Engine, Snapshot, Status } from "./engine.ts";
+import { getRequiredItem } from "hyway/core";
+import type { GameStatus, GridPoint, Tile } from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
+
+/** Gives a flat array's numbers one after another. */
+type Next = () => number;
+
+const getGridPoint = (next: Next): GridPoint => ({ x: next(), y: next() });
+
+const getTile = (next: Next): Tile => ({ id: next(), value: next(), at: getGridPoint(next) });
+
+/** The value `read` makes of a flat array's numbers. */
+const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+  let index = 0;
+  return read(() => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
+  });
+};
 
 /** Shape of the wasm-bindgen `Game2048` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
   size(): number;
-  /** Flat `[id, value, row, col, ...]`. */
-  tiles(): Uint32Array;
+  tiles(): Float64Array;
   score(): number;
   best(): number;
   status(): string;
-  move(direction: string): boolean;
+  apply_move(direction: string): void;
   restart(): void;
-  keep_playing(): void;
+  continue_game(): void;
 }
 
-/** Each tile is `id, value, row, col` in `RustGame.tiles()`. */
-const TILE_FIELD_COUNT = 4;
-
+/** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot(): Snapshot {
-      const flat = game.tiles();
-      const tiles = [];
-      for (let i = 0; i < flat.length; i += TILE_FIELD_COUNT) {
-        const [id = 0, value = 0, row = 0, col = 0] = flat.subarray(i, i + TILE_FIELD_COUNT);
-        tiles.push({ id, value, row, col });
-      }
-      return {
-        size: game.size(),
-        tiles,
-        score: game.score(),
-        best: game.best(),
-        status: game.status() as Status,
-      };
+    snapshot: (): Snapshot => ({
+      size: game.size(),
+      tiles: getFlatValue(game.tiles(), (next) =>
+        Array.from({ length: next() }, () => getTile(next)),
+      ),
+      score: game.score(),
+      best: game.best(),
+      status: game.status() as GameStatus,
+    }),
+    move: (direction) => {
+      game.apply_move(direction);
     },
-    move: (direction) => game.move(direction),
     restart: () => {
       game.restart();
     },
-    keepPlaying: () => {
-      game.keep_playing();
+    continueGame: () => {
+      game.continue_game();
     },
   };
 }

@@ -11,7 +11,10 @@ import type { HywayMap } from "../maps/HywayMap.js";
  */
 export interface HywayGame {
   readonly language: HywayLanguage;
+  /** The language's map, with the types the game's layout keeps its numbers in. */
   readonly map: HywayMap;
+  /** The types the libraries keep values in: the map's, whatever the game's layout changes. */
+  readonly libraryTypes: HywayMap["types"];
   readonly file: HywayFile;
   readonly topics: readonly HywayFile[];
   readonly items: ReadonlyMap<string, HywayItem>;

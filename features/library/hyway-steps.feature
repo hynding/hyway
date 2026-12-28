@@ -138,6 +138,8 @@ Feature: The hyway language's steps
                         expect crowded
                     Then the pond should not be fed
                         expect not fed is size
+                    Then the pond should be lucky
+                        expect length of fish is luck
                     Then the size should be _expected_
                         expect size is expected
                 """
@@ -393,6 +395,11 @@ Feature: The hyway language's steps
                 assert.ok(this.game.fed !== this.game.options.size);
                 });
 
+                Then("the pond should be lucky", function (this: PondWorld) {
+                const luck = this.known(this.luck, "luck");
+                assert.equal(this.game.fish.length, luck);
+                });
+
                 Then("the size should be {int}", function (this: PondWorld, expected: number) {
                 assert.equal(this.game.options.size, expected);
                 });
@@ -435,7 +442,14 @@ Feature: The hyway language's steps
                 #[then("the pond should not be fed")]
                 fn the_pond_should_not_be_fed(world: &mut PondWorld) {
                 let game = world.state.as_ref().expect("no game: add a step that creates a new game");
-                assert!(game.fed != game.options.size);
+                assert_ne!(game.fed, game.options.size);
+                }
+
+                #[then("the pond should be lucky")]
+                fn the_pond_should_be_lucky(world: &mut PondWorld) {
+                let game = world.state.as_ref().expect("no game: add a step that creates a new game");
+                let luck = world.luck.as_ref().expect("no luck: add a step that sets it");
+                assert_eq!(game.fish.len(), *luck);
                 }
 
                 #[then(expr = "the size should be {int}")]
@@ -672,8 +686,8 @@ Feature: The hyway language's steps
                 | steps   | rust       | a sentence that is not a step's   | count  | glows           | give count                              | hyway cannot write the step line "give count" yet                          |
                 | steps   | typescript | a placeholder no line gives a type | count | shows _text_    | set count to 1                          | hyway cannot find the type of "text" in the step "the sign shows _text_"   |
                 | steps   | rust       | a placeholder no line gives a type | count | shows _text_    | set count to 1                          | hyway cannot find the type of "text" in the step "the sign shows _text_"   |
-                | steps   | typescript | a value no scenario can write     | count  | shows _written_ | expect notes is written                 | hyway cannot write "list of count" as a scenario writes it yet             |
-                | steps   | rust       | a value no scenario can write     | count  | shows _written_ | expect notes is written                 | hyway cannot write "list of count" as a scenario writes it yet             |
+                | steps   | typescript | a value no scenario can write     | count  | shows _written_ | expect place is written                 | hyway cannot write "spot or nothing" as a scenario writes it yet           |
+                | steps   | rust       | a value no scenario can write     | count  | shows _written_ | expect place is written                 | hyway cannot write "spot or nothing" as a scenario writes it yet           |
                 | steps   | typescript | an item the game does not have    | count  | glows           | do vanish                               | hyway cannot find an item called "vanish"                                  |
                 | steps   | rust       | an item the game does not have    | count  | glows           | do vanish                               | hyway cannot find an item called "vanish"                                  |
                 | steps   | typescript | a field the state does not have   | count  | glows           | set size to 1                           | hyway cannot find the field "size" of the state                            |
@@ -683,7 +697,7 @@ Feature: The hyway language's steps
                 | parsing | typescript | a pattern of one field            | count  | is at _spot_    | where _spot_ is *spot* written "x"      | hyway cannot read values written "x" yet                                   |
                 | parsing | rust       | a pattern of one field            | count  | is at _spot_    | where _spot_ is *spot* written "x"      | hyway cannot read values written "x" yet                                   |
 
-        Scenario Outline: A table that is not rows of a choice's words in <language>
+        Scenario Outline: A table that is not rows of a choice's words or of numbers in <language>
             Given the hyway game:
                 """
                 # Sign
@@ -703,12 +717,210 @@ Feature: The hyway language's steps
                         where _row_ is list of *count* from the table
                         set count to length of row
                 """
-            Then writing the game's steps in <language> should fail with 'hyway cannot read a table as "list of count" yet, only as a list of lists of a choice'
+            Then writing the game's steps in <language> should fail with 'hyway cannot read a table as "list of count" yet, only as a list of lists of a choice or of counts, or as a list of a shape'
 
             Examples:
                 | language   |
                 | typescript |
                 | rust       |
+
+    Rule: A step reads a table of shapes and lists of numbers, and makes a kept value from itself
+
+        Background:
+            Given the hyway game:
+                """
+                # Orchard
+
+                ## options (*)
+
+                    rows: { type: count, default: 1 }
+
+                ## sort (|)
+
+                    apple: Red.
+                    pear: Green.
+
+                ## fruit (@)
+
+                    marks: list of number
+                    sort
+                    age: { type: count, about: "In days." }
+
+                ## orchard state ($)
+
+                    options
+                    fruits: list of fruit
+                    sizes: list of count
+
+                ## Steps
+
+                    Given the fruits
+                        where _rows_ is list of *fruit* from the table
+                        let _known fruits_ be rows
+                    Given only the _sort_ stays
+                        let _known fruits_ be picked of known fruits, sort
+                    Given the known fruits are planted
+                        set fruits to known fruits
+                    Given a fruit with _marks_
+                        let _found_ be a fruit with marks, sort -> pear, age -> 1
+                    Given sizes of _sizes_
+                        set sizes to sizes
+                    Then the fruits should be the known ones
+                        expect fruits is known fruits
+                    Then the sizes should be _expected_
+                        expect sizes is expected
+                    Then there should be _count_ of _sort_
+                        expect count of sort is count
+                    Then the sizes should not be those of _other_ rows
+                        expect rows is not other
+                """
+            And the hyway topic:
+                """
+                # Orchard picking
+
+                ## picked (%)
+
+                    Where _fruits_ is list of *fruit*
+                    And _wanted_ is *sort*
+                    Providing list of *fruit*
+                    Then give those _fruit_ in fruits where sort of fruit is wanted
+
+                ## count (%)
+
+                    Where _wanted_ is *sort*
+                    Providing *count*
+                    Then give length of picked of fruits, wanted
+                """
+
+        Scenario Outline: <part> in <language>: <case>
+            When I write the game's <part> in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | part    | language   | case                                   | text                                                                             |
+                | steps   | typescript | a table of shapes                      | const rows = parseFruitTable(table);\nthis.knownFruits = rows;                   |
+                | steps   | rust       | a table of shapes                      | let rows = parse_fruit_table(step);\nworld.known_fruits = Some(rows);            |
+                | world   | typescript | a kept value from a table              | knownFruits: Fruit[] \| null = null;                                             |
+                | world   | rust       | a kept value from a table              | pub known_fruits: Option<Vec<Fruit>>,                                            |
+                | steps   | typescript | a kept value made from itself          | const knownFruits = this.known(this.knownFruits, "known fruits");\nthis.knownFruits = getPicked(knownFruits, sort); |
+                | steps   | rust       | a kept value made from itself          | world.known_fruits = Some(OrchardState::picked(known_fruits, sort));             |
+                | steps   | rust       | a kept value kept by the game too      | game.fruits = known_fruits.to_vec();                                             |
+                | steps   | rust       | a kept value compared                  | assert_eq!(game.fruits, *known_fruits);                                          |
+                | steps   | typescript | a list of numbers read                 | const marks = marksText.split(",").map(Number);                                  |
+                | steps   | rust       | a list of numbers read                 | let marks = marks_text.split(',').map(parse_number).collect::<Vec<_>>();         |
+                | steps   | typescript | a list of numbers compared             | assert.equal(this.game.sizes.map(String).join(","), expected);                   |
+                | steps   | rust       | a list of numbers compared             | game.sizes.iter().copied().map(count_text).collect::<Vec<_>>().join(",")         |
+                | steps   | typescript | a placeholder handed to a call         | assert.equal(getCount(this.game, sort), count);                                  |
+                | steps   | rust       | a placeholder handed to a call         | assert_eq!(game.count(sort), count);                                             |
+                | steps   | rust       | two values that differ                 | assert_ne!(game.options.rows, other);                                            |
+                | parsing | typescript | a row under the names of its fields    | const read = (name: string): string => getRequiredItem(row, names.indexOf(name)); |
+                | parsing | typescript | each field read as its type            | marks: read("marks").split(",").map(Number),\nsort: parseSort(read("sort")),\nage: Number(read("age")), |
+                | parsing | typescript | what the module calls                  | import { getRequiredItem } from "hyway/core";                                    |
+                | parsing | rust       | a row under the names of its fields    | let place = names.iter().position(\|each\| each == name);                        |
+                | parsing | rust       | each field read as its type            | sort: parse_sort(&read("sort")),\nage: parse_count(&read("age")),                |
+                | parsing | rust       | a number read                          | pub fn parse_number(text: &str) -> f64 {\ntext.trim().parse().expect("a number") |
+                | parsing | rust       | a number written                       | pub fn count_text(count: usize) -> String {\ncount.to_string()                   |
+
+    Rule: A step reads a board of numbers and holds a number between two others
+
+        Background:
+            Given the hyway game:
+                """
+                # 99 boards
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+                    most boards on a stack: { type: count, default: 9 }
+
+                ## board state ($)
+
+                    options
+                    rows: list of list of count
+
+                ## Steps
+
+                    Given the options
+                        fill options from the table
+                    Given the board
+                        where _board_ is list of list of *count* from the table
+                        set rows to board
+                    Given the board _board_
+                        set rows to board
+                    When I add _count_ and one more
+                        do add with count + 1
+                    When I add what is left
+                        let _left_ be left of options
+                        expect left is not nothing
+                        do add with left
+                    Then there should be between _least_ and _most_ rows
+                        expect length of rows >= least and length of rows <= most
+                    Then board _board_ should be full
+                        where _board_ is *count*
+                        let _place_ be board - 1
+                        expect full of place
+                    Then board _board_ should be fuller than _other_
+                        expect fuller of board - 1, other - 1
+                """
+            And the hyway topic:
+                """
+                # 99 boards adding
+
+                ## add (#)
+
+                    Where _count_
+                    Then add no counts to rows
+
+                ## left (%)
+
+                    Where _options_
+                    Providing *count* or nothing
+                    Then give size of options
+
+                ## full (?)
+
+                    Where _place_ is *count*
+                    Then give place > 0
+
+                ## fuller (?)
+
+                    Where _place_ is *count*
+                    And _other_ is *count*
+                    Then give place > other
+                """
+
+        Scenario Outline: <part> in <language>
+            When I write the game's <part> in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | part    | language   | text                                                                                                 |
+                | steps   | typescript | function (this: Game99BoardsWorld, table: DataTable) {\nconst board = parseCountTable(table);         |
+                | steps   | rust       | fn the_board(world: &mut Game99BoardsWorld, step: &Step) {                                           |
+                | steps   | rust       | let board = parse_count_table(step);                                                                 |
+                | steps   | typescript | assert.ok(this.game.rows.length >= least && this.game.rows.length <= most);                          |
+                | steps   | rust       | assert!((least..=most).contains(&game.rows.len()));                                                  |
+                | parsing | typescript | return table.raw().map((row) => row.map((text) => (text === "." ? 0 : Number(text))));                |
+                | parsing | rust       | pub fn parse_count_table(step: &Step) -> Vec<Vec<usize>> {                                           |
+                | parsing | rust       | { options.most_boards_on_a_stack = value.parse().expect("most boards on a stack"); }                 |
+                | steps   | typescript | const board = parseCountRows(boardText);                                                             |
+                | steps   | rust       | let board = parse_count_rows(&board_text);                                                           |
+                | parsing | typescript | export function parseCountRows(text: string): number[][] {                                           |
+                | parsing | rust       | pub fn parse_count_rows(text: &str) -> Vec<Vec<usize>> {                                             |
+                | steps   | typescript | this.state = add(this.game, count + 1);                                                              |
+                | steps   | rust       | game.add(count + 1);                                                                                 |
+                | steps   | typescript | const options = this.options;\nconst left = getLeft(options);\nassert.ok(left !== null);             |
+                | steps   | rust       | let left = BoardState::left(options);\nlet left = left.expect("left is nothing");\ngame.add(left);   |
+                | steps   | typescript | const place = board - 1;\nassert.ok(isFull(place));                                                  |
+                | steps   | rust       | let place = board - 1;\nassert!(BoardState::is_full(place));                                         |
+                | steps   | typescript | assert.ok(isFuller(board - 1, other - 1));                                                           |
+                | steps   | rust       | assert!(BoardState::is_fuller(board - 1, other - 1));                                                |
 
     Rule: A game that reports nothing, keeps nothing and reads nothing
 

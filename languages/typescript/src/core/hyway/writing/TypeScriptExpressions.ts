@@ -15,12 +15,14 @@ import { getCallInputs } from "./getCallInputs.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
+import { getReadNames } from "./getReadNames.js";
 import { getRuleShape } from "./getRuleShape.js";
 import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptOperand } from "./getTypeScriptOperand.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
+import { isWrittenItem } from "./isWrittenItem.js";
 import { itemKinds } from "./itemKinds.js";
 import { TypeScriptConditions } from "./TypeScriptConditions.js";
 import { TypeScriptParts } from "./TypeScriptParts.js";
@@ -31,6 +33,8 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 
 /** What `slice` takes to leave out one end of a list. */
 const SLICES = { first: "1", last: "0, -1" };
+/** The methods that say whether a condition holds for some or all of a list's items. */
+const SEARCHES = { any: "some", every: "every" };
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
 /** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
@@ -85,7 +89,19 @@ export class TypeScriptExpressions {
   getDeclaration(name: string, value: HywayExpression): string {
     const made = this.getValue(value, "");
     this.scope.locals.set(name, getTypeOf(this.scope, value));
-    return this.parts.findUnmade(name, value) ?? `const ${this.getPath(name)} = ${made};`;
+    const type = this.isMadeOfWords(value) ? `: ${this.getTypeName(value.type)}` : "";
+    return this.parts.findUnmade(name, value) ?? `const ${this.getPath(name)}${type} = ${made};`;
+  }
+
+  /** Whether a new value has a choice's word in it, which on its own TypeScript takes for any text. */
+  private isMadeOfWords(value: HywayExpression): value is Of<"make"> {
+    return (
+      value.kind === "make" &&
+      value.pairs.some((pair) => {
+        const type = findFieldType(this.scope, value.type, pair.name) ?? "";
+        return findChoiceWord(this.scope, pair.value, typeNames.getPresent(type)) !== null;
+      })
+    );
   }
 
   /** A value where a `type` is expected: one of the type's choice words, or any expression. */
@@ -116,6 +132,7 @@ export class TypeScriptExpressions {
       or: getCondition,
       and: getCondition,
       has: getCondition,
+      search: (expression) => this.getKept(expression, SEARCHES[expression.quantity]),
       math: (expression) => this.getMath(expression),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
       pick: (expression) => {
@@ -126,11 +143,18 @@ export class TypeScriptExpressions {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
       each: (expression) => this.getEach(expression),
-      those: (expression) => this.getThose(expression),
+      carried: (expression) => this.getCarried(expression),
+      those: (expression) => this.getKept(expression, "filter"),
       make: (expression) => `{ ${this.getPairs(expression.type, expression.pairs)} }`,
       with: (expression) => this.getChanged(expression),
       none: () => "[]",
     };
+  }
+
+  /** What each event of one kind carried in a field, as a list. */
+  private getCarried({ list, event, field }: Of<"carried">): string {
+    const kept = `event.type === "${toCamelCase(event)}" ? [event.${toCamelCase(field)}] : []`;
+    return `${this.getValue(list, "")}.flatMap((event) => (${kept}))`;
   }
 
   /** A value like another but for the fields the pairs name. */
@@ -160,20 +184,31 @@ export class TypeScriptExpressions {
     const made = this.getValue(value, "");
     this.scope.locals.delete(name);
     const body = OBJECT_KINDS.has(value.kind) ? `(${made})` : made;
-    if (list.kind !== "range") return `${this.getValue(list, "")}.map((${item}) => ${body})`;
-    if (list.from.kind !== "number" || list.from.text !== "0") {
-      throw new RangeError('hyway cannot write "up to" yet, but from 0');
-    }
-    return `Array.from({ length: ${this.getValue(list.to, "")} }, (_, ${item}) => ${body})`;
+    const isRead = getReadNames(value).includes(name);
+    if (list.kind === "range") return this.getNumbered(list, isRead ? `_, ${item}` : "", body);
+    return `${this.getValue(list, "")}.map((${isRead ? item : ""}) => ${body})`;
   }
 
-  /** The items a condition holds for, while the item's name holds its type. */
-  private getThose({ name, list, condition }: Of<"those">): string {
+  /** A list with what `body` makes of each whole number of a run, which `taken` names. */
+  private getNumbered({ from, to }: Of<"range">, taken: string, body: string): string {
+    if (from.kind !== "number" || from.text !== "0") {
+      throw new RangeError('hyway cannot write "up to" yet, but from 0');
+    }
+    return `Array.from({ length: ${this.getValue(to, "")} }, (${taken}) => ${body})`;
+  }
+
+  /**
+   * What the list's `method` makes of a condition, while the item's name holds its type. The
+   * whole numbers of a run are listed first.
+   */
+  private getKept({ name, list, condition }: Of<"those" | "search">, method: string): string {
     this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
     const item = this.getPath(name);
     const held = this.getCondition(condition, "when");
     this.scope.locals.delete(name);
-    return `${this.getValue(list, "")}.filter((${item}) => ${held})`;
+    const items =
+      list.kind === "range" ? this.getNumbered(list, `_, ${item}`, item) : this.getValue(list, "");
+    return `${items}.${method}((${item}) => ${held})`;
   }
 
   /** The keys of an object of a type, one for each pair. */
@@ -244,11 +279,15 @@ export class TypeScriptExpressions {
     if (member !== null) return member;
     const item = this.scope.items.get(phrase);
     const values = this.getInputs(phrase, inputs, rules);
-    if (item !== undefined && item.sentences.length > 0) {
+    if (item !== undefined && isWrittenItem(item)) {
       const taken = isStateless(this.scope, item) ? values : [this.stateName, ...values];
       return `${this.getItemName(item)}(${taken.join(", ")})`;
     }
     const wrapped = getFound(item?.wraps.typescript, `the typescript export of "${phrase}"`);
-    return `${wrapped.name}(${values.join(", ")})`;
+    if (wrapped.calledAs === null) return `${wrapped.name}(${values.join(", ")})`;
+    return (item?.inputs ?? []).reduce(
+      (written, input, index) => written.replaceAll(`_${input.name}_`, values[index] ?? ""),
+      wrapped.calledAs,
+    );
   }
 }

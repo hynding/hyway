@@ -2,6 +2,7 @@ import type { HywayWrittenForm } from "./HywayWrittenForm.js";
 
 /** What a scenario writes where a value may be nothing and is. */
 const NOTHING = '"none"';
+const ROWS = "parse_count_rows";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
@@ -15,6 +16,8 @@ const getSplitter = (separator: string): string =>
 /** How Rust's parsing module names its functions, and how step code calls them. */
 export const rustParsingNames = {
   options: "parse_options",
+  /** The function that reads rows of counts from one text. */
+  rows: ROWS,
   /** The function that gives the message a creation is refused with. */
   refusal: "refusal_message",
   /** The function that reads a table of a choice's words. */
@@ -26,6 +29,7 @@ export const rustParsingNames = {
   getWriterName,
   /** The value the text in `code` stands for. */
   getRead: (form: HywayWrittenForm, code: string): string => {
+    if (form.kind === "rows") return `${ROWS}(&${code})`;
     const reader = `parse_${toSnakeCase(form.base)}`;
     if (!form.isList) return `${reader}(&${code})`;
     return `${code}.split(${getSplitter(form.separator)}).map(${reader}).collect::<Vec<_>>()`;
@@ -34,7 +38,8 @@ export const rustParsingNames = {
   getWritten: (form: HywayWrittenForm, code: string): string => {
     const writer = getWriterName(form);
     if (form.isList) {
-      const joined = `.iter().copied().map(${writer}).collect::<Vec<_>>().join("${form.separator}")`;
+      const items = form.isCopied ? ".iter().copied()" : ".iter()";
+      const joined = `${items}.map(${writer}).collect::<Vec<_>>().join("${form.separator}")`;
       return form.isOptional
         ? `${code}.map_or(${NOTHING}.to_string(), |found| found${joined})`
         : `${code}${joined}`;

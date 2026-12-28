@@ -1,0 +1,12 @@
+# rect (@)
+
+An axis-aligned rectangle: `x`, `y` is one corner, and `width` and `height` grow from it.
+
+    x: { type: integer, rust: i32 }
+    y: { type: integer, rust: i32 }
+    width: { type: integer, rust: i32 }
+    height: { type: integer, rust: i32 }
+
+    Wraps
+        In typescript, Rect from hyway/core
+        In rust, Rect from hyway_core::math::geometry

@@ -2,6 +2,7 @@ import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js"
 import { typeNames } from "../writing/typeNames.js";
 import { getBracketed } from "./getBracketed.js";
 import { getTopLevelParts } from "./getTopLevelParts.js";
+import { getWithAnyType } from "./getWithAnyType.js";
 import type { HywayDialect } from "./HywayDialect.js";
 import type { HywaySignature } from "./HywaySignature.js";
 
@@ -28,7 +29,9 @@ const findSignature = (source: string, name: string): HywaySignature | null => {
   const found = new RegExp(String.raw`\bpub fn ${name}\b`).exec(code);
   if (found === null) return null;
   const rest = code.slice(found.index + found[0].length);
-  const taken = getBracketed(rest.startsWith("<") ? (getBracketed(rest)?.rest ?? "") : rest);
+  const generic = rest.startsWith("<") ? getBracketed(rest) : null;
+  const signature = generic === null ? rest : getWithAnyType(generic.rest, generic.inside);
+  const taken = getBracketed(signature);
   if (taken === null) return null;
   const [declared = ""] = getTopLevelParts(taken.rest, "{");
   const [provides = ""] = getTopLevelParts(declared.replace(/^ ?-> /, ""), " where ");

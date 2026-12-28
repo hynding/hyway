@@ -6,8 +6,8 @@ use super::Rng;
     clippy::cast_possible_truncation,
     reason = "scales a [0, 1) float by the span like getRandomInteger in hyway/core, so seeded results match"
 )]
-pub fn random_integer(a: i64, b: i64, rng: &mut impl Rng) -> i64 {
-    let (min, max) = (a.min(b), a.max(b));
+pub fn random_integer(bound: i64, other_bound: i64, rng: &mut impl Rng) -> i64 {
+    let (min, max) = (bound.min(other_bound), bound.max(other_bound));
     let span = (max - min + 1) as f64;
     (min + (rng.next_f64() * span) as i64).min(max)
 }

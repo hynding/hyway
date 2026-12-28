@@ -1,0 +1,27 @@
+# grid neighbour (?)
+
+Whether two grid points share an edge.
+
+    Where _first_ is *grid point*
+    And _second_ is *grid point*
+
+    Wraps
+        In typescript, isGridNeighbour from hyway/core
+        In rust, is_grid_neighbour from hyway_core::data_structures::grids
+
+    Steps
+        Then the points _x_,_y_ and _other x_,_other y_ should be neighbours: _answer_
+            native
+
+    Scenario Outline: grid neighbours share an edge
+        Then the points <first> and <second> should be neighbours: <answer>
+
+        Examples:
+            | first | second | answer |
+            | 1,1   | 1,2    | yes    |
+            | 1,1   | 1,1    | no     |
+            | 1,1   | 2,2    | no     |
+
+## Notes
+
+The step is `native`: it writes a yes or no as a word, which has no hyway form yet.

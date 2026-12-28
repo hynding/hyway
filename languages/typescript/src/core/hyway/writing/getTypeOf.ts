@@ -4,8 +4,10 @@ import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getBoundTypes } from "./getBoundTypes.js";
+import { getCarriedType } from "./getCarriedType.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getProvidedType } from "./getProvidedType.js";
+import { getSingular } from "./getSingular.js";
 import { getWithLocals } from "./getWithLocals.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
@@ -103,6 +105,7 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   or: () => typeNames.yesOrNo,
   and: () => typeNames.yesOrNo,
   has: () => typeNames.yesOrNo,
+  search: () => typeNames.yesOrNo,
   call: (expression) => getCallType(scope, expression),
   choose: (expression) =>
     getEitherType(getTypeOf(scope, expression.chosen), getTypeOf(scope, expression.otherwise)),
@@ -114,10 +117,15 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   pick: (expression) => getTypeOf(scope, expression.left),
   range: () => typeNames.toList(typeNames.count),
   each: (expression) => getEachType(scope, expression),
+  carried: (expression) =>
+    typeNames.toList(getCarriedType(scope, getTypeOf(scope, expression.list), expression)),
   those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
   with: (expression) => getTypeOf(scope, expression.value),
-  none: () => "",
+  none: (expression) => {
+    const item = getSingular(scope, expression.plural);
+    return item === "" ? "" : typeNames.toList(item);
+  },
 });
 
 /** The type of an expression; "" for a word or a phrase whose type the scope does not say. */

@@ -1,6 +1,7 @@
 import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { ASSETS, assetUrl, tileAsset } from "../assets.ts";
-import type { BoardRenderer, Snapshot } from "../engine.ts";
+import type { Snapshot } from "../engine.ts";
+import type { BoardRenderer } from "../renderer.ts";
 
 interface Sprite {
   value: number;
@@ -46,8 +47,8 @@ function updateSprites(sprites: Map<number, Sprite>, snapshot: Snapshot): void {
   const live = new Set(snapshot.tiles.map((t) => t.id));
   for (const id of sprites.keys()) if (!live.has(id)) sprites.delete(id);
   for (const t of snapshot.tiles) {
-    const tx = t.col * cell;
-    const ty = t.row * cell;
+    const tx = t.at.x * cell;
+    const ty = t.at.y * cell;
     const sprite = sprites.get(t.id);
     if (sprite === undefined) {
       sprites.set(t.id, { value: t.value, x: tx, y: ty, tx, ty, scale: SPAWN_SCALE });

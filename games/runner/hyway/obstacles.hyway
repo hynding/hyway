@@ -1,0 +1,176 @@
+# Runner obstacles
+
+One entry per kind, and the action each one calls for: jump the hurdle, slide under the beam,
+shoot the drone, kick the brute chasing from behind. Heights are set so that only that action
+gets past it.
+
+## brute width = 100
+
+A brute's width, which it starts behind the view by.
+
+## brute speed = 8
+
+World units a brute gains on the player per tick.
+
+## drone speed = 3
+
+World units a drone flies per tick, on top of the scroll speed.
+
+## kick reach = 70
+
+How far behind the player a kick reaches.
+
+## kick height = 120
+
+How high above the player's feet a kick reaches.
+
+## projectile speed = 48
+
+World units a shot flies per tick.
+
+## remove margin = 200
+
+Obstacles this far past the left edge are dropped.
+
+## obstacle body (%)
+
+The hit box of an obstacle of the kind whose left edge is at `x`.
+
+    Where _kind_ is *obstacle kind*
+    And _x_ is *integer*
+    Providing *rect*
+    Then give a rect with x, y -> 0, width -> 60, height -> 80 when kind is hurdle
+    give a rect with x, y -> 110, width -> 140, height -> 890 when kind is beam
+    give a rect with x, y -> 60, width -> 90, height -> 200 when kind is drone
+    give a rect with x, y -> 0, width -> brute width, height -> 260
+
+## start x (~%)
+
+Where an obstacle of a wave starts: ahead of the view, or behind it for a brute.
+
+    Where _piece_ is *wave piece*
+    Providing *integer*
+    Then give -brute width - offset of piece when kind of piece is brute
+    give view width + offset of piece
+
+## obstacle step (~%)
+
+How far an obstacle moves in one tick as the world scrolls by `pace`: defeated ones and ones
+ahead go left, and a brute closes in from behind.
+
+    Where _obstacle_
+    And _pace_ is *integer*
+    Providing *integer*
+    Then give -pace when defeated of obstacle
+    give brute speed when kind of obstacle is brute
+    give -pace - drone speed when kind of obstacle is drone
+    give -pace
+
+## moved body (~%)
+
+A hit box moved along x.
+
+    Where _body_ is *rect*
+    And _step_ is *integer*
+    Providing *rect*
+    Then give body with x -> x of body + step
+
+## moved obstacle (~%)
+
+An obstacle one tick later.
+
+    Where _obstacle_
+    And _pace_ is *integer*
+    Providing *obstacle*
+    Then let _step_ be obstacle step of obstacle, pace
+    let _body_ be moved body of body of obstacle, step
+    give obstacle with body, ticks -> ticks of obstacle + 1
+
+## moved projectile (~%)
+
+A shot one tick later.
+
+    Where _projectile_
+    Providing *projectile*
+    Then let _body_ be moved body of body of projectile, projectile speed
+    give projectile with body
+
+## scroll (~#)
+
+Moves the world, the obstacles and the shots by one tick.
+
+    Then let _pace_ be speed
+    add pace to distance
+    set obstacles to each _obstacle_ in obstacles as moved obstacle of obstacle, pace
+    set projectiles to each _projectile_ in projectiles as moved projectile of projectile
+
+## kick area (~%)
+
+What a kick hits: the area behind the player and half of the player's own.
+
+    Providing *rect*
+    Then give a rect with x -> player x - kick reach, y -> altitude, width -> kick reach + player width divided down by 2, height -> kick height
+
+## struck (~?)
+
+Whether a shot touches a drone, or a kick a brute.
+
+    Where _obstacle_
+    Then give no when defeated of obstacle
+    give attack is kicking and rect overlapping of kick area, body of obstacle when kind of obstacle is brute
+    give no unless kind of obstacle is drone
+    give any _projectile_ in projectiles where rect overlapping of body of projectile, body of obstacle
+
+## flying on (~?)
+
+Whether a shot has hit none of `targets` and is still in the view.
+
+    Where _projectile_
+    And _targets_ is list of *obstacle*
+    Then give no when x of body of projectile > view width
+    give not any _target_ in targets where rect overlapping of body of projectile, body of target
+
+## defeat (~#)
+
+Marks an obstacle as defeated.
+
+    Where _target_ is *obstacle*
+    Then set obstacles to each _obstacle_ in obstacles as fallen of obstacle, id of target
+    add 1 to defeated
+    emit defeat with obstacle id -> id of target, kind -> kind of target
+
+## fallen (~%)
+
+The obstacle, defeated if it is the one called `target id`.
+
+    Where _obstacle_
+    And _target id_ is *count*
+    Providing *obstacle*
+    Then give obstacle with defeated -> yes, ticks -> 0 when id of obstacle is target id
+    give obstacle
+
+## strike obstacles (~#)
+
+Defeats every drone a shot touches, with the shot, and every brute a kick reaches.
+
+    Then let _targets_ be those _obstacle_ in obstacles where struck of obstacle
+    set projectiles to those _projectile_ in projectiles where flying on of projectile, targets
+    each _target_ in targets
+        do defeat with target
+
+## staying (~?)
+
+Whether an obstacle is not yet well past the left edge. A brute that still chases always stays.
+
+    Where _obstacle_
+    Then give yes when kind of obstacle is brute and not defeated of obstacle
+    give x of body of obstacle + width of body of obstacle >= -remove margin
+
+## die (~#)
+
+Ends the game.
+
+    Where _cause_ is *obstacle kind*
+    Then set status to lost
+    set death cause to cause
+    emit die with cause

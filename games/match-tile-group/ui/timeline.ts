@@ -1,6 +1,7 @@
-import type { Drop, Explosion } from "../typescript/src/types.ts";
-import type { GameEvent, GridPoint, Snapshot, Tile } from "./engine.ts";
+import type { Drop, Explosion, GameEvent, GridPoint } from "../typescript/src/index.ts";
+import type { Snapshot } from "./engine.ts";
 import { depthFromEdge, laneLine } from "./layout.ts";
+import type { Tile } from "./tile.ts";
 
 /** One step of animation; the board waits for each to finish before the next. */
 export type Phase =
@@ -60,7 +61,7 @@ export function dropDistance(drop: Drop): number {
 /** Lane lengths by "side:line", counted from each cell's side. */
 function laneLengths(snapshot: Snapshot): Map<string, number> {
   const lengths = new Map<string, number>();
-  snapshot.cellSides.forEach((side, i) => {
+  snapshot.cellSides.flat().forEach((side, i) => {
     const point = { x: i % snapshot.width, y: Math.floor(i / snapshot.width) };
     const key = `${side}:${laneLine(point, side)}`;
     lengths.set(key, (lengths.get(key) ?? 0) + 1);
@@ -71,7 +72,7 @@ function laneLengths(snapshot: Snapshot): Map<string, number> {
 /** The opening animation: every tile falls in from its side, the far end of each lane first. */
 export function dealPhase(snapshot: Snapshot): Phase {
   const lengths = laneLengths(snapshot);
-  const delays = snapshot.cellSides.map((side, i) => {
+  const delays = snapshot.cellSides.flat().map((side, i) => {
     const point = { x: i % snapshot.width, y: Math.floor(i / snapshot.width) };
     const line = laneLine(point, side);
     const length = lengths.get(`${side}:${line}`) ?? 1;
@@ -85,9 +86,9 @@ export function dealPhase(snapshot: Snapshot): Phase {
 function phaseFor(event: GameEvent): Phase {
   switch (event.type) {
     case "swap":
-      return { kind: "swap", duration: SWAP_MS, a: event.from, b: event.to };
+      return { kind: "swap", duration: SWAP_MS, a: event.pair.one, b: event.pair.other };
     case "reject":
-      return { kind: "reject", duration: REJECT_MS, a: event.from, b: event.to };
+      return { kind: "reject", duration: REJECT_MS, a: event.pair.one, b: event.pair.other };
     case "clear": {
       const { cells, exploded, chain, points } = event;
       return { kind: "clear", duration: clearDuration(exploded), cells, exploded, chain, points };

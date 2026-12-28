@@ -3,19 +3,18 @@ import type { HywayStep } from "../../HywayStep.js";
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getFound } from "../getFound.js";
 import { getTypeOf } from "../getTypeOf.js";
+import { getWithLocals } from "../getWithLocals.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { HywayScope } from "../HywayScope.js";
 import { typeNames } from "../typeNames.js";
 import { findPlaceholderSource } from "./findPlaceholderSource.js";
-import { getGameScope } from "./getGameScope.js";
 import { getKeptNames } from "./getKeptNames.js";
+import { getStepsScope } from "./getStepsScope.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
 
 const PLACEHOLDER = /_([^_]+)_/g;
-const EVENTS_KIND = "!";
-const EVENTS = "events";
 const TEXT = "text";
 
 /** The step as an item with no inputs: what its lines are written in the scope of. */
@@ -30,6 +29,7 @@ const getStepItem = (phrase: string): HywayItem => ({
   providedAs: {},
   sentences: [],
   fields: [],
+  rows: [],
   wraps: {},
   native: {},
 });
@@ -58,6 +58,10 @@ const getSourceType = (scope: HywayScope, source: HywayPlaceholderSource): strin
       return typeNames.count;
     case "items":
       return typeNames.toList(getSourceType(scope, source.of));
+    case "inner": {
+      const item = { name: source.name, type: typeNames.getItem(getTypeOf(scope, source.list)) };
+      return getWithLocals(scope, [item], () => getSourceType(scope, source.of));
+    }
   }
 };
 
@@ -83,13 +87,11 @@ const getPlaceholder = (scope: HywayScope, step: HywayStep, name: string): Hyway
  * its lines. Throws a RangeError when no line of the step fixes a placeholder's type.
  */
 export function getStepPlan(game: HywayGame, step: HywayStep): HywayStepPlan {
-  const { options } = game;
-  const events = game.file.items.find((item) => item.kind === EVENTS_KIND);
-  const locals = new Map(getKeptNames(game).map(({ name, type }) => [name, type]));
-  // The world holds the options, whether or not the state does.
-  locals.set(options.phrase, options.phrase);
-  if (events !== undefined) locals.set(EVENTS, typeNames.toList(events.phrase));
-  const scope = { ...getGameScope(game), item: getStepItem(step.sentence), locals };
+  const scope = { ...getStepsScope(game), item: getStepItem(step.sentence) };
+  const { locals } = scope;
+  for (const { name, type } of getKeptNames(game)) {
+    if (!locals.has(name)) locals.set(name, type);
+  }
   const placeholders = [...step.sentence.matchAll(PLACEHOLDER)].map(([, name = ""]) =>
     getPlaceholder(scope, step, name),
   );

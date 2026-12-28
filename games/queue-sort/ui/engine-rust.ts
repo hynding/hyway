@@ -1,67 +1,80 @@
-import type { Engine, GameEvent, Item, Pour, Snapshot, Status } from "./engine.ts";
+import { getRequiredItem } from "hyway/core";
+import type { GameEvent, GameStatus, ListMove } from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
 
-/** Shape of the wasm-bindgen `QueueSort` class (see `rust/src/wasm.rs`). */
+/** Gives a flat array's numbers one after another. */
+type Next = () => number;
+
+const getListMove = (next: Next): ListMove => ({ from: next(), to: next(), count: next() });
+
+/** The value `read` makes of a flat array's numbers. */
+const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+  let index = 0;
+  return read(() => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
+  });
+};
+
+/** Reads what each event carries, in the order the game lists its events. */
+const EVENT_READERS: readonly ((next: Next) => GameEvent)[] = [
+  (next) => ({ type: "select", queue: next(), count: next() }),
+  (next) => ({ type: "deselect", queue: next() }),
+  (next) => ({ type: "pour", from: next(), to: next(), count: next() }),
+  (next) => ({ type: "reject", from: next(), to: next() }),
+  (next) => ({ type: "undo", from: next(), to: next(), count: next() }),
+  (next) => ({ type: "fill", queue: next() }),
+  () => ({ type: "solve" }),
+  () => ({ type: "stuck" }),
+];
+
+/** The events a flat array holds: each one's place in the list above, then what it carries. */
+const getGameEventList = (flat: Float64Array): GameEvent[] => {
+  let index = 0;
+  const next: Next = () => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
+  };
+  const events: GameEvent[] = [];
+  while (index < flat.length) events.push(getRequiredItem(EVENT_READERS, next())(next));
+  return events;
+};
+
+/** Shape of the wasm-bindgen `QueueSortGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
   queue_size(): number;
-  queue_count(): number;
-  /** Queue by queue, bottom first; 255 is an empty slot. */
-  slots(): Uint8Array;
+  queues(): Float64Array;
   selected(): number | undefined;
   moves(): number;
   status(): string;
-  /** Each returns the events as JSON. */
-  select_queue(queue: number): string;
-  pour(from: number, to: number): string;
-  undo(): string;
+  select_queue(queue: number): Float64Array;
+  pour(from: number, to: number): Float64Array;
+  undo(): Float64Array;
   restart(): void;
-  new_game(queueSize: number, kinds: number, emptyQueues: number): void;
-  /** Flat `[from, to, ...]`. */
-  solve(): Uint32Array | undefined;
+  solution(): Float64Array;
 }
 
-const EMPTY_SLOT = 255;
-
-function readQueues(game: RustGame): Item[][] {
-  const size = game.queue_size();
-  const slots = game.slots();
-  return Array.from({ length: game.queue_count() }, (_, queue) =>
-    Array.from(slots.subarray(queue * size, (queue + 1) * size)).filter(
-      (slot) => slot !== EMPTY_SLOT,
-    ),
-  );
-}
-
-function readPours(flat: Uint32Array): Pour[] {
-  return Array.from({ length: flat.length / 2 }, (_, index) => ({
-    from: flat[index * 2] ?? 0,
-    to: flat[index * 2 + 1] ?? 0,
-  }));
-}
-
-// The JSON comes from `wasm.rs`, which writes the same shapes as the TypeScript `GameEvent`s.
-const parseEvents = (json: string): GameEvent[] => JSON.parse(json) as GameEvent[];
-
+/** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
     snapshot: (): Snapshot => ({
       queueSize: game.queue_size(),
-      queues: readQueues(game),
+      queues: getFlatValue(game.queues(), (next) =>
+        Array.from({ length: next() }, () => Array.from({ length: next() }, () => next())),
+      ),
       selected: game.selected() ?? null,
       moves: game.moves(),
-      status: game.status() as Status,
+      status: game.status() as GameStatus,
     }),
-    selectQueue: (queue) => parseEvents(game.select_queue(queue)),
-    pour: (from, to) => parseEvents(game.pour(from, to)),
-    undo: () => parseEvents(game.undo()),
+    selectQueue: (queue) => getGameEventList(game.select_queue(queue)),
+    pour: (from, to) => getGameEventList(game.pour(from, to)),
+    undo: () => getGameEventList(game.undo()),
     restart: () => {
       game.restart();
     },
-    newGame: (settings) => {
-      game.new_game(settings.queueSize, settings.kinds, settings.emptyQueues);
-    },
-    solve: () => {
-      const flat = game.solve();
-      return flat === undefined ? null : readPours(flat);
-    },
+    solution: () =>
+      getFlatValue(game.solution(), (next) =>
+        next() === 0 ? null : Array.from({ length: next() }, () => getListMove(next)),
+      ),
   };
 }

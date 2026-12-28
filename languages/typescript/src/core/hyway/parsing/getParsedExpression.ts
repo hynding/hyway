@@ -8,7 +8,10 @@ type MathOperator = Extract<HywayExpression, { kind: "math" }>["operator"];
 
 const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
+const CARRIED = /^((?:(?! of ).)+) of each ([^_]+?) in (.+)$/;
 const THOSE = /^those _([^_]+)_ in (.+?) where (.+)$/;
+const SEARCH = /^(any|every) _([^_]+)_ in (.+?) where (.+)$/;
+const SEARCH_START = /\b(?:any|every) _/;
 const MAKE = /^an? (.+?) with (.+)$/;
 /** `phrase of a type with pairs`: the new value is what the phrase takes. */
 const HANDED = /^((?:(?! of | with ).)+) of (an? .+? with .+)$/;
@@ -25,6 +28,8 @@ const FOLLOWED_BY = " followed by ";
 const UP_TO = " up to ";
 const OF = " of ";
 const SEPARATOR = ", ";
+/** The phrases that take one list, so that a comma after them is that of the call which gives it. */
+const LIST_PARTS: ReadonlySet<string> = new Set(["first", "last", "length"]);
 /** The operators of one binding strength; the last one in a text is worked out last. */
 const SUMS: readonly MathOperator[] = ["+", "-"];
 const PRODUCTS: readonly MathOperator[] = ["*", "/", "divided down by", "modulo"];
@@ -65,11 +70,30 @@ const findThose: Find = (text) => {
   };
 };
 
+/** Reads `any _name_ in list where condition`, or `every`; null when `text` is neither. */
+const findSearch: Find = (text) => {
+  const [quantity, name = "", list = "", condition = ""] = getCaptures(SEARCH, text) ?? [];
+  if (quantity !== "any" && quantity !== "every") return null;
+  return {
+    kind: "search",
+    quantity,
+    name,
+    list: getParsedExpression(list),
+    condition: getParsedExpression(condition),
+  };
+};
+
 /** Reads `each _name_ in list as value`; null when `text` is not one. */
 const findEach: Find = (text) => {
   const [name = "", list = "", value = ""] = getCaptures(EACH, text) ?? [];
   if (name === "") return null;
   return { kind: "each", name, list: getParsedExpression(list), value: getParsedExpression(value) };
+};
+
+/** Reads `field of each event in list`; null when `text` is not one. */
+const findCarried: Find = (text) => {
+  const [field = "", event = "", list = ""] = getCaptures(CARRIED, text) ?? [];
+  return field === "" ? null : { kind: "carried", field, event, list: getParsedExpression(list) };
 };
 
 /** Reads `a type with pairs` and a call handed one; null when `text` is neither. */
@@ -116,11 +140,21 @@ const findComparison: Find = (text) => {
   }
 };
 
+/**
+ * The parts `split` makes of a condition. An `any` or `every` runs to the end of the text, so
+ * what joins the conditions after its `where` parts nothing.
+ */
+const getTerms = (text: string, split: (text: string) => string[]): string[] => {
+  const start = SEARCH_START.exec(text)?.index ?? text.length;
+  const terms = split(text.slice(0, start));
+  return [...terms.slice(0, -1), `${terms.at(-1) ?? ""}${text.slice(start)}`];
+};
+
 /** Reads `or`, `and`, `not` and the comparisons, in that order; null when `text` is none of them. */
 const findCondition: Find = (text) => {
-  const choices = text.split(OR);
+  const choices = getTerms(text, (whole) => whole.split(OR));
   if (choices.length > 1) return { kind: "or", terms: choices.map(getParsedExpression) };
-  const terms = getAndTerms(text);
+  const terms = getTerms(text, getAndTerms);
   if (terms.length > 1) return { kind: "and", terms: terms.map(getParsedExpression) };
   if (text.startsWith(NOT)) {
     return { kind: "not", value: getParsedExpression(text.slice(NOT.length)) };
@@ -161,7 +195,10 @@ const findLongForm: Find = (text) => {
   const pick = findPick(text);
   if (pick !== null) return pick;
   const [phrase = "", inputs = ""] = getSides(text, OF) ?? [];
-  return inputs.includes(SEPARATOR) ? getCall(phrase, inputs) : null;
+  if (!inputs.includes(SEPARATOR)) return null;
+  return LIST_PARTS.has(phrase)
+    ? { kind: "call", phrase, inputs: [getParsedExpression(inputs)], rules: [] }
+    : getCall(phrase, inputs);
 };
 
 /** Reads the last of `operators` in `text` with what stands on each side of it; null when it has none. */
@@ -199,11 +236,13 @@ const findPlainValue: Find = (text) => {
 const FORMS: readonly Find[] = [
   findChoice,
   findThose,
+  findSearch,
   findEach,
   findMadeValue,
   findChangedValue,
   findCondition,
   findListForm,
+  findCarried,
   findLongForm,
   findNumberForm,
   findPlainValue,
@@ -211,9 +250,9 @@ const FORMS: readonly Find[] = [
 
 /**
  * Reads an expression. `when ..., otherwise` binds loosest, then `those ... where`,
- * `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
- * comparisons, then `followed by` and `without its`, then a call with several inputs and
- * `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
+ * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
+ * comparisons, then `followed by` and `without its`, then `of each ... in`, then a call with
+ * several inputs and `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
  * field's `of`.
  */
 export function getParsedExpression(text: string): HywayExpression {

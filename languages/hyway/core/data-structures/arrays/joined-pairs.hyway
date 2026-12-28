@@ -1,0 +1,28 @@
+# joined pairs (%)
+
+The items in order, in groups of one or two: from the start, an item and the one after it are a pair when they are joined, and no item is in two pairs.
+
+    Where _items_ is list of <item>
+    And _joined_ is rule of <item>, <item> giving yes or no
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getJoinedPairs from hyway/core
+        In rust, joined_pairs from hyway_core::data_structures::arrays
+            called as joined_pairs(&_items_, _joined_)
+            because it borrows the slice
+
+    Steps
+        When I join equal neighbours of _items_ into pairs
+            native
+        Then the joined pairs should be _pairs_
+            native
+
+    Scenario: joined pairs take each item once, from the start
+        When I join equal neighbours of "2,2,2" into pairs
+        Then the joined pairs should be "2+2,2"
+
+## Notes
+
+- A caller hands it the rule in a line under the call: `where _first_, _second_ are joined when value of first is value of second`.
+- The steps are `native`: they write pairs with a `+`, which has no hyway form.

@@ -1,13 +1,16 @@
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getReadNames } from "./getReadNames.js";
+import { isWrittenItem } from "./isWrittenItem.js";
 
 type Items = ReadonlyMap<string, HywayItem>;
 type Change = Extract<HywaySentence, { kind: "add" | "set" }>;
 
 /** Whether the name is an item with logic of its own, which may read any field of the state. */
-const isReadingState = (items: Items, name: string): boolean =>
-  (items.get(name)?.sentences.length ?? 0) > 0;
+const isReadingState = (items: Items, name: string): boolean => {
+  const item = items.get(name);
+  return item !== undefined && isWrittenItem(item);
+};
 
 /**
  * Whether the sentence is an unguarded `add` or `set` that gives the same whether the

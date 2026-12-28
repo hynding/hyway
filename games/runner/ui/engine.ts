@@ -3,72 +3,54 @@ import type {
   Attack,
   GameStatus,
   Movement,
+  Obstacle,
   ObstacleKind,
-} from "../typescript/src/types.ts";
+  Projectile,
+  Rect,
+} from "../typescript/src/index.ts";
 
-export type { Action, Attack, GameStatus, Movement, ObstacleKind };
-
-/** An entity's hit box in world units: left edge, altitude of its bottom edge, size. */
-export interface Box {
-  x: number;
-  altitude: number;
-  width: number;
-  height: number;
-}
-
-export interface PlayerView extends Box {
-  movement: Movement;
-  movementTicks: number;
-  attack: Attack;
-  attackTicks: number;
-}
-
-export interface ObstacleView extends Box {
-  id: number;
-  kind: ObstacleKind;
-  defeated: boolean;
-  /** Ticks since it spawned or was defeated. */
-  ticks: number;
-}
-
-export interface ProjectileView extends Box {
-  id: number;
-}
-
+/** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
   status: GameStatus;
-  /** What hit the player, once "lost". */
+  /** What hit the player. */
   deathCause: ObstacleKind | null;
-  /** Ticks since the hit; drives the death animation. */
+  /** Ticks since the player was hit; drives the death animation. */
   deathTicks: number;
-  /** World units scrolled so far; drives the parallax layers. */
+  /** World units scrolled so far. */
   distance: number;
+  /** World units scrolled per tick; rises each level up to `max speed`. */
   speed: number;
+  /** The level of difficulty: one per `level distance` run. */
   level: number;
+  /** Points for the distance run and for each defeated obstacle. */
   score: number;
-  player: PlayerView;
-  obstacles: ObstacleView[];
-  projectiles: ProjectileView[];
+  /** The player's hit box, lower in a slide. */
+  playerBody: Rect;
+  movement: Movement;
+  /** Ticks since `movement` last changed; drives animation. */
+  movementTicks: number;
+  attack: Attack;
+  /** Ticks since `attack` started. */
+  attackTicks: number;
+  obstacles: Obstacle[];
+  projectiles: Projectile[];
 }
 
-/** Implemented by both the TypeScript and the Rust (WebAssembly) engine adapters. */
+/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
 export interface Engine {
   snapshot(): Snapshot;
-  /** Input while "ready" starts the game. */
+  /**
+   * Does an action for the player: jump, slide, shoot or kick. One that cannot run yet waits a few
+   * ticks for its chance, and a slide in the air also drops the player faster. An action while the
+   * game is ready starts it.
+   */
   act(action: Action): void;
+  /** Pauses a game that is being played, or resumes a paused one. */
   togglePause(): void;
-  /** One fixed step of 1/60 s. */
+  /**
+   * Advances the game by one tick. While it is lost it only counts `death ticks`, so the host can time
+   * a death animation; in any other status but playing it does nothing.
+   */
   tick(): void;
   restart(): void;
-}
-
-/** Implemented by the DOM-element and canvas renderers. */
-export interface SceneRenderer {
-  render(snapshot: Snapshot): void;
-}
-
-/** Caps a page can set from its query string, e.g. `?maxSpeed=24&maxWaveSize=2`. */
-export interface Caps {
-  maxSpeed?: number;
-  maxWaveSize?: number;
 }

@@ -9,6 +9,7 @@ import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
 import { isTakingRustIterator } from "./isTakingRustIterator.js";
+import { isWrittenItem } from "./isWrittenItem.js";
 import type { RustLists } from "./RustLists.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import type { RustOwnership } from "./RustOwnership.js";
@@ -26,6 +27,7 @@ interface Expressions {
   readonly stateName: string;
   getPath(name: string): string;
   getItemName(item: HywayItem): string;
+  getTypeName(type: string): string;
   getValue(expression: HywayExpression, type: string): string;
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
   getGiven(expression: HywayExpression, type: string, wanted: string): string;
@@ -34,6 +36,8 @@ interface Expressions {
 
 /** What an export provides when it lends an item that a caller must copy to keep. */
 const LENT_ITEM = "Option<&";
+/** What the state goes by in the game's own methods, and in those that start a new one. */
+const OWN_NAMES: ReadonlySet<string> = new Set(["self", "state"]);
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
 /** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
@@ -61,8 +65,12 @@ export class RustCalls {
     const part = this.findPart(phrase, inputs);
     if (part !== null) return part;
     const item = getFound(scope.items.get(phrase), `the rust export of "${phrase}"`);
-    if (item.sentences.length === 0) return this.getWrapped(item, call);
-    const holder = isStateless(scope, item) ? "Self::" : `${stateName}.`;
+    if (!isWrittenItem(item)) return this.getWrapped(item, call);
+    // Only the game's own methods know its type as `Self`.
+    const type = OWN_NAMES.has(stateName)
+      ? "Self"
+      : this.expressions.getTypeName(scope.state.phrase);
+    const holder = isStateless(scope, item) ? `${type}::` : `${stateName}.`;
     const values = this.getInputs(phrase, inputs, rules).join(", ");
     return `${holder}${this.expressions.getItemName(item)}(${values})`;
   }
@@ -81,7 +89,7 @@ export class RustCalls {
         return this.expressions.lists.getIterator(input, wanted);
       }
       const expected = item?.inputs[index];
-      return item === undefined || expected === undefined || item.sentences.length === 0
+      return item === undefined || expected === undefined || !isWrittenItem(item)
         ? this.getHanded(input, type, wanted)
         : this.getOwnHanded(item, input, { ...expected, wanted });
     });

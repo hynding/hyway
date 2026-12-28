@@ -46,6 +46,41 @@ Feature: Checking wrappings against the libraries
             When I check the hyway wrapping
             Then the wrapping should have no problems
 
+        Scenario: A function with several types of its own, one of them unknown
+            Given the hyway wrapping:
+                """
+                # followed keys (%)
+
+                    Where _start_ is <node>
+                    And _next node_ is rule of <node>, <step> giving <node>
+                    And _key_ is rule of <node> giving <key>
+                    Providing list of <step> or nothing
+
+                    Wraps
+                        In typescript, getFollowedKeys from hyway/core
+                        In rust, followed_keys from hyway_core::graphs
+                            called as followed_keys(&_start_, _next node_, _key_)
+                            because it borrows the start
+                """
+            And the typescript export "getFollowedKeys" is:
+                """
+                export function getFollowedKeys<Node, Step>(
+                  start: Node,
+                  getNextNode: (node: Node, step: Step) => Node,
+                  getKey: (node: Node) => unknown,
+                ): Step[] | null {
+                """
+            And the rust export "followed_keys" is:
+                """
+                pub fn followed_keys<N, S, K>(
+                    start: &N,
+                    next_node: impl Fn(N, S) -> N,
+                    key: impl Fn(N) -> K,
+                ) -> Option<Vec<S>> {
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
         Scenario: A function that takes rules, lists of any item and a shape taken apart
             Given the hyway wrapping:
                 """
@@ -125,6 +160,49 @@ Feature: Checking wrappings against the libraries
 
                 impl SeededRng {
                     pub fn new(seed: u64) -> Self {
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
+        Scenario: A typescript input whose default says its type
+            Given the hyway wrapping:
+                """
+                # random boolean (%)
+
+                    Where _probability_ is *number*
+                    Providing yes or no
+
+                    Wraps
+                        In typescript, getRandomBoolean from hyway/core
+                """
+            And the typescript export "getRandomBoolean" is:
+                """
+                export const getRandomBoolean = (probability = 0.5): boolean => {
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
+        Scenario: An export with a name of its own for any type, called on what another export makes
+            Given the hyway wrapping:
+                """
+                # grove label (%)
+
+                    Where _tree_ is <item>
+                    Providing <item>
+
+                    Wraps
+                        In typescript, getGroveLabel from hyway/core
+                            called as getGroveLabel(getGrove(_tree_), _tree_)
+                            also importing getGrove from hyway/core
+                            because a grove is grown first
+                """
+            And the typescript export "getGroveLabel" is:
+                """
+                export const getGroveLabel = <Label>(tree: Label): Label => {
+                """
+            And the typescript export "getGrove" is:
+                """
+                export const getGrove = (tree: string): string => tree;
                 """
             When I check the hyway wrapping
             Then the wrapping should have no problems
@@ -282,6 +360,25 @@ Feature: Checking wrappings against the libraries
                 typescript: hyway/core has no isSamePoint
                 """
 
+        Scenario: What a call names beside the export is not there
+            Given the hyway wrapping:
+                """
+                # grove size (%)
+
+                    Where _tree_ is *count*
+                    Providing *count*
+
+                    Wraps
+                        In rust, called as Grove::new(_tree_).size()
+                            also importing Grove from hyway_core::groves
+                            because the size is a method of the grove
+                """
+            When I check the hyway wrapping
+            Then the wrapping's problems should be
+                """
+                rust: hyway_core::groves has no Grove
+                """
+
         Scenario: A wrapping that wraps nothing
             Given the hyway wrapping:
                 """
@@ -337,6 +434,14 @@ Feature: Checking wrappings against the libraries
                         In typescript, getRampedNumber from hyway/core
                         In rust, ramped_number from hyway_core::math::ramp
                 """
+            And the project's file "languages/typescript/src/core/index.ts" is
+                """
+                export * from "./math/index.js";
+                """
+            And the project's file "languages/typescript/src/core/math/index.ts" is
+                """
+                export * from "./ramp/index.js";
+                """
             And the project's file "languages/typescript/src/core/math/ramp/index.ts" is
                 """
                 export * from "./getRampedNumber.js";
@@ -362,6 +467,22 @@ Feature: Checking wrappings against the libraries
                 languages/hyway: 1 of 1 wrappings match their exports
                 """
             And the hyway command should have passed
+
+        Scenario: Another file of the same name that the layer does not export is passed over
+            Given the project's file "languages/rust/core/src/math/ramp/ramped_number.rs" is
+                """
+                pub fn ramped_number(start: i64) -> i64 { start }
+                """
+            And the project's file "languages/typescript/src/core/drafts/index.ts" is
+                """
+                export * from "./getRampedNumber.js";
+                """
+            And the project's file "languages/typescript/src/core/drafts/getRampedNumber.ts" is
+                """
+                export const getRampedNumber = (first: string): number => 0;
+                """
+            When I run the hyway command "check"
+            Then the hyway command should have passed
 
         Scenario: A wrapping that differs fails the command
             Given the project's file "languages/rust/core/src/math/ramp/ramped_number.rs" is

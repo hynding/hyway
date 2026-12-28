@@ -1,8 +1,9 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
+import type { GridPoint, Options, OverReason } from "../typescript/src/index.ts";
 import { advanced, isAnimating, queued, startedAnimation } from "./animator.ts";
 import type { Animation } from "./animator.ts";
 import { ICONS, assetUrl } from "./assets.ts";
-import type { Engine, GridPoint, OverReason, Snapshot } from "./engine.ts";
+import type { Engine, Snapshot } from "./engine.ts";
 import { bindKeyInput, bindPointerInput, stepped, tapped } from "./input.ts";
 import type { Direction } from "./input.ts";
 import { viewSize } from "./layout.ts";
@@ -14,9 +15,12 @@ import type { LoadedSettings, Settings } from "./settings.ts";
 import { dealPhase, phasesFor } from "./timeline.ts";
 
 const OVER_MESSAGES: Record<OverReason, string> = {
-  outOfMoves: "Out of moves",
-  noMatches: "No matches left",
+  movesSpent: "Out of moves",
+  stuck: "No matches left",
 };
+
+/** Starts a game with the given options; both languages' engines offer one. */
+export type CreateEngine = (options: Options) => Engine;
 
 const ORIGIN: GridPoint = { x: 0, y: 0 };
 
@@ -43,9 +47,8 @@ function fitStage(session: Session): void {
   stage.style.setProperty("--stage-aspect", String(size.columns / size.rows));
 }
 
-function newGame(session: Session, settings: Settings): void {
-  session.settings = settings;
-  session.engine.restart(settings.options);
+/** Shows a game that has just started, dealing its tiles in. */
+function showNewGame(session: Session): void {
   session.snapshot = session.engine.snapshot();
   session.animation = startedAnimation(
     session.snapshot,
@@ -57,12 +60,18 @@ function newGame(session: Session, settings: Settings): void {
   fitStage(session);
 }
 
+/** Starts over with the same settings. */
+function restart(session: Session): void {
+  session.engine.restart();
+  showNewGame(session);
+}
+
 function trySwap(session: Session, from: GridPoint, to: GridPoint): void {
   const { snapshot } = session;
   if (isAnimating(session.animation) || !isOnBoard(from, snapshot) || !isOnBoard(to, snapshot)) {
     return;
   }
-  const events = session.engine.swap(from, to);
+  const events = session.engine.swap({ one: from, other: to });
   session.snapshot = session.engine.snapshot();
   session.animation = queued(session.animation, phasesFor(events));
 }
@@ -92,7 +101,7 @@ function moveCursor(session: Session, direction: Direction): void {
 /** Space or Enter starts a new game once it is over, taps the cursor's cell, or shows the cursor. */
 function press(session: Session): void {
   if (session.snapshot.status === "over" && !isAnimating(session.animation)) {
-    newGame(session, session.settings);
+    restart(session);
   } else if (session.cursor) tap(session, session.cursor);
   else session.cursor = ORIGIN;
 }
@@ -122,7 +131,7 @@ function bindInput(session: Session): void {
   });
   for (const id of ["restart", "overlay-button"]) {
     element(id).addEventListener("click", () => {
-      newGame(session, session.settings);
+      restart(session);
     });
   }
 }
@@ -138,23 +147,33 @@ function updateHud({ animation, snapshot }: Session): void {
   element("overlay-text").textContent = `Final score ${snapshot.score}`;
 }
 
-/** Wires input, the settings form, the animation loop, HUD and overlay to an engine and renderer. */
-export function startGame(engine: Engine, renderer: SceneRenderer, initial: LoadedSettings): void {
-  getRequiredElement("restart-icon", HTMLImageElement).src = assetUrl(ICONS.restart);
+function createSession(engine: Engine, settings: Settings): Session {
   const snapshot = engine.snapshot();
-  const session: Session = {
+  return {
     engine,
-    settings: initial.settings,
+    settings,
     snapshot,
     animation: startedAnimation(snapshot, dealPhase(snapshot), performance.now()),
     selected: null,
     cursor: null,
   };
+}
+
+/** Wires input, the settings form, the animation loop, HUD and overlay to an engine and renderer. */
+export function startGame(
+  createEngine: CreateEngine,
+  renderer: SceneRenderer,
+  initial: LoadedSettings,
+): void {
+  getRequiredElement("restart-icon", HTMLImageElement).src = assetUrl(ICONS.restart);
+  const session = createSession(createEngine(initial.settings.options), initial.settings);
   bindInput(session);
   const form = getRequiredElement("settings", HTMLFormElement);
   bindSettingsForm(form, initial, (next) => {
     history.replaceState(null, "", settingsQuery(next, location.search));
-    newGame(session, next);
+    session.settings = next;
+    session.engine = createEngine(next.options);
+    showNewGame(session);
   });
 
   fitStage(session);

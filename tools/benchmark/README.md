@@ -1,6 +1,6 @@
 # Benchmark
 
-How long the games written in hyway take, in nanoseconds per call: the same calls of the TypeScript and the Rust game. It is run by hand and not in CI, since a shared machine measures too unevenly to fail a build on.
+How long two games written in hyway, Snake and Ice slide, take in nanoseconds per call: the same calls of the TypeScript and the Rust game. The other five are not measured yet (see "Planned" in [`docs/hyway/optimization.md`](../../docs/hyway/optimization.md)). It is run by hand and not in CI, since a shared machine measures too unevenly to fail a build on.
 
 ```sh
 cd games && npm install                                      # once; the games import hyway from there

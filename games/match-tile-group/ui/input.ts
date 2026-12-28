@@ -1,6 +1,6 @@
+import type { GridPoint } from "../typescript/src/index.ts";
 import { cellAt } from "./layout.ts";
 import type { ViewSize } from "./layout.ts";
-import type { GridPoint } from "./engine.ts";
 
 /** How far (in cells) a pointer must travel before it counts as a swipe instead of a tap. */
 const SWIPE_CELLS = 0.35;

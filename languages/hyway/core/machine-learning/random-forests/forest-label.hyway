@@ -1,0 +1,30 @@
+# forest label (%)
+
+The label a random forest of `tree count` trees gives `sample`, grown on `samples` and the label of each, in the same order.
+
+    Where _sample_ is list of *number*
+    And _samples_ is list of list of *number*
+    And _labels_ is list of <item>
+    And _tree count_ is *count*
+    And _random_
+    Providing <item>
+    But refuses when length of labels is not length of samples with "samples and labels must have the same length"
+
+    Wraps
+        In typescript, getRandomForestPrediction from hyway/core
+            called as getRandomForestPrediction(getRandomForest({ samples: _samples_, labels: _labels_ }, { treeCount: _tree count_ }, _random_), _sample_)
+            also importing getRandomForest from hyway/core
+            because a forest is grown first, which hyway has no type for
+        In rust, called as *RandomForest::new(TrainingSet { samples: &_samples_, labels: &_labels_ }, RandomForestOptions { tree_count: _tree count_, ..RandomForestOptions::default() }, _random_).prediction(&_sample_)
+            also importing RandomForest from hyway_core::machine_learning::random_forests
+            also importing RandomForestOptions from hyway_core::machine_learning::random_forests
+            also importing TrainingSet from hyway_core::machine_learning::decision_trees
+            because the prediction is a method of the forest, which lends the label
+
+    Steps
+        native
+
+## Notes
+
+- A label is a word of a choice or a number: Rust copies it out of the forest.
+- `features/library/random-forests.feature` holds the scenarios of the forest itself.

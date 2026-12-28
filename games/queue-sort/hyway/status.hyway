@@ -1,0 +1,80 @@
+# Queue sort status
+
+The game is solved when every queue is empty or complete, and stuck when it is not solved and
+no pour is possible. In a queues string, "/" separates the queues and "," the items, bottom
+first; "." is an empty slot, and each queue lists as many slots as the queue size.
+
+## filled (~?)
+
+Whether a queue is full of one kind.
+
+    Where _queue_ is list of *count*
+    And _queue size_ is *count*
+    Then give trailing run length of queue is queue size
+
+## sorted (~?)
+
+Whether every queue is empty or full of one kind.
+
+    Where _board_
+    Then give every _queue_ in queues of board where queue is empty or filled of queue, queue size of board
+
+## allowed pours (~%)
+
+Every pour the rules allow, by the queue it is from and then the one it is to.
+
+    Where _board_
+    Providing list of *list move*
+    Then let _count_ be length of queues of board
+    let _pours_ be each _place_ in 0 up to count * count as tried pour of board, place divided down by count, place modulo count
+    give those _pour_ in pours where count of pour > 0
+
+## tried pour (~%)
+
+A pour with the items it would move, which are none when it is not allowed.
+
+    Where _board_
+    And _from_ is *count*
+    And _to_ is *count*
+    Providing *list move*
+    Then let _count_ be pourable count of board, from, to
+    give a list move with from, to, count
+
+## settled status (~%)
+
+    Where _board_
+    Providing *status*
+    Then give solved when sorted of board
+    let _pours_ be allowed pours of board
+    give stuck when pours is empty
+    give playing
+
+## Scenarios
+
+    Scenario Outline: the status follows from the queues
+        Given the queues "<queues>"
+        Then the status should be "<status>"
+
+        Examples:
+            | queues            | status  |
+            | 1,1/2,2/.,.       | solved  |
+            | 1,1/.,./.,.       | solved  |
+            | 1,2/2,1/.,.       | playing |
+            | 1,./1,./.,.       | playing |
+            | 1,2/2,1/1,2       | stuck   |
+            | 1,2,./2,1,1/3,3,3 | stuck   |
+
+    Scenario: a queue full of one kind is complete, a part-filled one is not
+        Given the queues
+            | 1 | 1 | 1 |
+            | 2 | 2 | . |
+        Then queue 1 should be complete
+        And queue 2 should not be complete
+
+    Scenario: a pour is possible onto matching items with room for the run
+        Given the queues
+            | 1 | 2 | . |
+            | 3 | 2 | . |
+            | 3 | . | . |
+        Then queue 1 can pour into queue 2
+        And queue 1 can't pour into queue 3

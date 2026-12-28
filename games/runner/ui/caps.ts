@@ -1,4 +1,7 @@
-import type { Caps } from "./engine.ts";
+import type { Options } from "../typescript/src/index.ts";
+
+/** The caps on difficulty a page can set. */
+export type Caps = Partial<Pick<Options, "maxSpeed" | "maxWaveSize">>;
 
 const CAP_NAMES = ["maxSpeed", "maxWaveSize"] as const;
 

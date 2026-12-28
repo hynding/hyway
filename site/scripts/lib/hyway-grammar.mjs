@@ -83,8 +83,10 @@ export const hywayGrammar = {
         {
           name: "keyword.control.hyway",
           match:
-            "(?<= )(?:each|when|unless|otherwise|not|and|or|up to|divided down by|modulo|nothing)(?= |$|,)",
+            "(?<= )(?:each|any|every|those|in|when|unless|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing)(?= |$|,)",
         },
+        // The bars of a constant's table of values.
+        { name: "punctuation.separator.table.hyway", match: "\\|" },
         // `yes or no` is a type, so its `or` is not the word that joins two conditions.
         { name: "meta.type.hyway", match: "\\byes or no\\b" },
         ...INLINE_PATTERNS,

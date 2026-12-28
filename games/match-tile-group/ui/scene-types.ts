@@ -1,6 +1,8 @@
+import type { GridPoint, Side } from "../typescript/src/index.ts";
 import type { Animation } from "./animator.ts";
-import type { GridPoint, Side, Snapshot, Tile } from "./engine.ts";
+import type { Snapshot } from "./engine.ts";
 import type { ViewPoint, ViewSize } from "./layout.ts";
+import type { Tile } from "./tile.ts";
 
 /** One tile to draw, centred at `x`, `y` in view units. */
 export interface TileSprite {

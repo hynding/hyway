@@ -1,8 +1,9 @@
 import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
-import { VIEW_HEIGHT, VIEW_WIDTH } from "../../typescript/src/constants.ts";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../../typescript/src/index.ts";
 import { assetUrl } from "../assets.ts";
-import type { SceneRenderer, Snapshot } from "../engine.ts";
+import type { Snapshot } from "../engine.ts";
 import { PARALLAX_LAYERS, layerOffset } from "../parallax.ts";
+import type { SceneRenderer } from "../renderer.ts";
 import { sceneSprites } from "../scene.ts";
 
 const TILE_OVERLAP = 1;

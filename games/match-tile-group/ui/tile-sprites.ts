@@ -2,10 +2,11 @@ import { getRequiredItem } from "hyway/core";
 import type { VisualBoard } from "./animator.ts";
 import { phaseClock } from "./animator.ts";
 import { clamp01, easeFallAndBounce, easeInOutSine, easeInQuad } from "./easing.ts";
-import type { GridPoint, Tile } from "./engine.ts";
+import type { GridPoint } from "../typescript/src/index.ts";
 import { cellCentre, depthFromEdge, isSamePoint, outward, sideOf } from "./layout.ts";
 import type { ViewPoint } from "./layout.ts";
 import type { SceneInput, TileSprite } from "./scene-types.ts";
+import type { Tile } from "./tile.ts";
 import {
   CLEAR_MS,
   dropDistance,

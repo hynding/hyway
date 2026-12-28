@@ -9,10 +9,12 @@ import { getParsedFields } from "./getParsedFields.js";
 import { getParsedHeading } from "./getParsedHeading.js";
 import { getParsedLayout } from "./getParsedLayout.js";
 import { getParsedLogic } from "./getParsedLogic.js";
+import { getParsedRows } from "./getParsedRows.js";
 import { getParsedSteps } from "./getParsedSteps.js";
 import { getParsedWraps } from "./getParsedWraps.js";
 
 type ItemDraft = { -readonly [Key in keyof HywayItem]: HywayItem[Key] };
+type Layout = ReturnType<typeof getParsedLayout>;
 
 const BLANK_LINES = /\n{2,}/;
 const SCENARIO_START = /^(Scenario|Background|Rule|@)/;
@@ -24,6 +26,8 @@ const LAYOUT = "Layout";
 const ENGINE = "Engine";
 const STEPS = "Steps";
 const WRAPS = "Wraps";
+/** The kind of an item whose block is a table: the rows of a constant list. */
+const CONSTANT = "=";
 
 /** Reads a hyway file one Markdown block at a time. */
 export class HywayReader {
@@ -37,7 +41,7 @@ export class HywayReader {
   private nativeLanguage = "";
   /** Whether no block has followed the latest heading yet: prose there is a description. */
   private isDescribing = true;
-  private layout: ReturnType<typeof getParsedLayout> = { topics: [], names: {}, features: {} };
+  private layout: Layout = { topics: [], names: {}, features: {}, types: {} };
   private engine: HywayFile["engine"] = null;
   private readonly description: string[] = [];
   private readonly items: ItemDraft[] = [];
@@ -104,6 +108,7 @@ export class HywayReader {
       providedAs: {},
       sentences: [],
       fields: [],
+      rows: [],
       wraps: {},
       native: {},
     };
@@ -147,6 +152,8 @@ export class HywayReader {
       Object.assign(item, getParsedLogic(lines));
     } else if (label === WRAPS) {
       item.wraps = getParsedWraps(lines.slice(1));
+    } else if (item.kind === CONSTANT) {
+      item.rows = getParsedRows(lines);
     } else if (label !== STEPS) {
       item.fields = getParsedFields(chunk);
     }

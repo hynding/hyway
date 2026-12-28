@@ -1,9 +1,11 @@
 use cucumber::{given, then, when};
 use hyway_core::data_structures::arrays::{bootstrap_sample, most_frequent_index, random_subset};
-use hyway_core::math::random::SeededRng;
+use hyway_core::math::geometry::euclidean_distance;
+use hyway_core::math::random::{random_number, SeededRng};
 use hyway_core::math::statistics::{harmonic_number, mean};
 
 use super::parsing::{panic_message, parse_list, parse_numbers};
+use crate::steps::random_boolean::Fixed;
 use crate::world::{CoreWorld, ScenarioRng};
 
 const TOLERANCE: f64 = 1e-9;
@@ -67,6 +69,28 @@ fn mean_about(_: &mut CoreWorld, values: String, expected: f64) {
 fn mean_fails(_: &mut CoreWorld, values: String, message: String) {
     let values = parse_numbers(&values);
     assert_eq!(panic_message(|| mean(&values)), message);
+}
+
+#[then(expr = "the Euclidean distance between {string} and {string} should be about {float}")]
+fn distance_about(_: &mut CoreWorld, point: String, other_point: String, expected: f64) {
+    let distance = euclidean_distance(&parse_numbers(&point), &parse_numbers(&other_point));
+    assert!((distance - expected).abs() < TOLERANCE);
+}
+
+#[then(expr = "the Euclidean distance between {string} and {string} should fail with {string}")]
+fn distance_fails(_: &mut CoreWorld, point: String, other_point: String, message: String) {
+    let (point, other_point) = (parse_numbers(&point), parse_numbers(&other_point));
+    assert_eq!(
+        panic_message(|| euclidean_distance(&point, &other_point)),
+        message
+    );
+}
+
+#[then(
+    expr = "the random number between {float} and {float} with a fixed random of {float} should be about {float}"
+)]
+fn random_number_about(_: &mut CoreWorld, low: f64, high: f64, fixed: f64, expected: f64) {
+    assert!((random_number(low, high, &mut Fixed(fixed)) - expected).abs() < TOLERANCE);
 }
 
 #[then(expr = "the harmonic number of {int} should be about {float}")]

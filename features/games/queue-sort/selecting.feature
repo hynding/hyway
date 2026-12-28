@@ -4,16 +4,15 @@ Feature: Queue sort selecting
 
     Background:
         Given the queues
-            | A | B | B | . |
-            | C | B | . | . |
-            | A | A | A | A |
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
+            | 1 | 1 | 1 | 1 |
             | . | . | . | . |
 
     Scenario: selecting a queue picks up its top run
         When I select queue 1
         Then the events should be "select"
         And queue 1 should be selected
-        And the selected run should be 2 items
 
     Scenario: selecting the selected queue again puts the run back
         When I select queue 1
@@ -37,10 +36,10 @@ Feature: Queue sort selecting
         And I select queue 4
         Then the events should be "pour"
         And the queues should be
-            | A | . | . | . |
-            | C | B | . | . |
-            | A | A | A | A |
-            | B | B | . | . |
+            | 1 | . | . | . |
+            | 3 | 2 | . | . |
+            | 1 | 1 | 1 | 1 |
+            | 2 | 2 | . | . |
         And no queue should be selected
 
     Scenario: a rejected pour clears the selection

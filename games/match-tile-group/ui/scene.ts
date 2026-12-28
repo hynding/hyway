@@ -1,13 +1,13 @@
 import { getRequiredItem } from "hyway/core";
 import { phaseClock } from "./animator.ts";
 import { easeOutQuad } from "./easing.ts";
-import type { Side, Snapshot } from "./engine.ts";
+import type { Side } from "../typescript/src/index.ts";
+import type { Snapshot } from "./engine.ts";
 import {
   HALF_CELL,
   cellCentre,
   cellCorner,
   depthFromEdge,
-  incomingCell,
   isSamePoint,
   outward,
   sideOf,
@@ -46,8 +46,7 @@ function incomingSprites(input: SceneInput): TileSprite[] {
   const tiles = phase?.kind === "drop" ? phase.incoming : animation.incoming;
   const enteredFrom =
     phase?.kind === "drop" ? phase.drops.filter((drop) => drop.isNew).map((drop) => drop.from) : [];
-  return input.snapshot.incoming.map(({ side, line }, i) => {
-    const cell = incomingCell(side, line, input.snapshot);
+  return input.snapshot.incoming.map(({ cell }, i) => {
     const isFadingIn =
       phase?.kind === "deal" || enteredFrom.some((from) => isSamePoint(from, cell));
     const centre = cellCentre(cell);
@@ -66,7 +65,7 @@ function incomingSprites(input: SceneInput): TileSprite[] {
 }
 
 function hasSeveralSides(snapshot: Snapshot): boolean {
-  return new Set(snapshot.cellSides).size > 1;
+  return new Set(snapshot.cellSides.flat()).size > 1;
 }
 
 /** Cell edges between neighbouring cells that are refilled from different sides. */
@@ -92,7 +91,7 @@ function regionBorders(snapshot: Snapshot): Segment[] {
 function laneEdges(snapshot: Snapshot): (Segment & { side: Side })[] {
   if (!hasSeveralSides(snapshot)) return [];
   const edges: (Segment & { side: Side })[] = [];
-  snapshot.cellSides.forEach((side, i) => {
+  snapshot.cellSides.flat().forEach((side, i) => {
     const point = { x: i % snapshot.width, y: Math.floor(i / snapshot.width) };
     if (depthFromEdge(point, side, snapshot) !== 0) return;
     const c = cellCentre(point);

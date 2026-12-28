@@ -3,12 +3,14 @@ import type { HywaySentence } from "../../HywaySentence.js";
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getFound } from "../getFound.js";
 import { getTypeOf } from "../getTypeOf.js";
+import { getTypeScriptChange } from "../getTypeScriptChange.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
-import { getTableChoice } from "./getTableChoice.js";
+import { getTableCell } from "./getTableCell.js";
+import { getKeptNames } from "./getKeptNames.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
 import { isHeldInWorld } from "./isHeldInWorld.js";
 import { isTableLine } from "./isTableLine.js";
@@ -26,9 +28,12 @@ export class TypeScriptStepLines {
   private readonly plan: HywayStepPlan;
   private readonly expressions: TypeScriptExpressions;
   private readonly expectations: TypeScriptStepExpectations;
+  /** The names the steps keep in the world. */
+  private readonly kept: ReadonlySet<string>;
 
   constructor(game: HywayGame, plan: HywayStepPlan) {
     this.plan = plan;
+    this.kept = new Set(getKeptNames(game).map(({ name }) => name));
     this.expressions = new TypeScriptExpressions(plan.scope, GAME, `${GAME}.options`);
     this.expectations = new TypeScriptStepExpectations(game, plan, this.expressions);
   }
@@ -62,7 +67,8 @@ export class TypeScriptStepLines {
   private getTableRead(line: Line<"fill" | "table">): string {
     if (line.kind === "fill") return `${WORLD}.options = ${typeScriptParsingNames.options}(table);`;
     this.plan.scope.locals.set(line.name, line.type);
-    const reader = typeScriptParsingNames.getTableReaderName(getTableChoice(line.type));
+    const cell = getTableCell(this.plan.scope, line.type);
+    const reader = typeScriptParsingNames.getTableReaderName(cell);
     return `const ${toCamelCase(line.name)} = ${reader}(table);`;
   }
 
@@ -71,11 +77,16 @@ export class TypeScriptStepLines {
       if (sentence.kind === "let") return [this.getLet(sentence)];
       if (sentence.kind === "do") return [this.getDone(sentence)];
       if (sentence.kind === "set") return [this.getSet(sentence)];
+      if (sentence.kind === "add") return [this.getAdded(sentence)];
     }
     throw new RangeError(`hyway cannot write the step line "${sentence.text}" yet`);
   }
 
+  /** A name given a value: kept in the world when another step reads it, else the step's own. */
   private getLet(sentence: Sentence<"let">): string {
+    if (!this.kept.has(sentence.name)) {
+      return this.expressions.getDeclaration(sentence.name, sentence.value);
+    }
     const value = this.expressions.getValue(sentence.value, "");
     this.plan.scope.locals.set(sentence.name, getTypeOf(this.plan.scope, sentence.value));
     return `${WORLD}.${toCamelCase(sentence.name)} = ${value};`;
@@ -109,6 +120,11 @@ export class TypeScriptStepLines {
     return `assert.throws(() => ${this.getStateCall(sentence)}, ${expected});`;
   }
 
+  private getAdded(sentence: Sentence<"add">): string {
+    const writing = { scope: this.plan.scope, expressions: this.expressions, stateName: GAME };
+    return `${WORLD}.state = { ...${GAME}, ${getTypeScriptChange(writing, sentence)} };`;
+  }
+
   private getSet(sentence: Sentence<"set">): string {
     const { scope } = this.plan;
     const field = getFound(
@@ -140,6 +156,7 @@ export class TypeScriptStepLines {
     const value = this.expressions.getValue({ kind: "name", name }, "");
     const type = getTypeOf(scope, { kind: "name", name });
     scope.locals.set(name, typeNames.getPresent(type));
-    return [`const ${local} = ${value};`, `assert.ok(${local} !== null);`];
+    const isNamed = value === local;
+    return [...(isNamed ? [] : [`const ${local} = ${value};`]), `assert.ok(${local} !== null);`];
   }
 }

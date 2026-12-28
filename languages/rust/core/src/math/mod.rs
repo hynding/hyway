@@ -1,3 +1,5 @@
+/// Numbers written as digits.
+pub mod digits;
 /// Directions and rectangles.
 pub mod geometry;
 /// Values that move toward a limit.

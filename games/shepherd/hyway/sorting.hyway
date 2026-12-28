@@ -1,0 +1,162 @@
+# Shepherd sorting
+
+The player and the shepherd each say what the waiting critter is: the left herd, the right
+herd, or a stray. A right answer scores a point. A herd critter then joins its pen, and the
+shepherd learns from it next time.
+
+## shepherd tree count = 25
+
+Trees in the shepherd's random forest.
+
+## isolation tree count = 50
+
+Trees in the shepherd's isolation forest.
+
+## stray score = 0.58
+
+The anomaly score at which the shepherd calls a critter a stray.
+
+## looks (~%)
+
+How each penned critter looks.
+
+    Providing list of list of *number*
+    Then give each _penned_ in pens as look of penned
+
+## shepherd guess (~%)
+
+What the shepherd says the waiting critter is, told how unusual it looks: a stray from
+`stray score` on, else the pen whose critters it looks like.
+
+    Where _anomaly score_ is *number*
+    And _random_
+    Providing *kind*
+    Then give stray when anomaly score >= stray score
+    let _kinds_ be each _penned_ in pens as kind of penned
+    give forest label of look of critter, looks, kinds, shepherd tree count, random
+
+## score answers (~#)
+
+A point for each right answer.
+
+    Where _choice_ is *kind*
+    And _guess_ is *kind*
+    Then add 1 to player score when choice is kind of critter
+    add 1 to shepherd score when guess is kind of critter
+
+## pen critter (~#)
+
+A critter of a herd joins its pen; a stray does not.
+
+    Then stop when kind of critter is stray
+    add critter to pens
+    emit penned with pen -> kind of critter
+
+## final status (~%)
+
+Who has more right answers.
+
+    Providing *status*
+    Then give won when player score > shepherd score
+    give lost when player score < shepherd score
+    give tied
+
+## sort (#)
+
+Sorts the waiting critter as `choice`, asks the shepherd for its guess, scores both, then
+brings the next critter or ends the game. Does nothing once the game is over.
+
+    Where _choice_ is *kind*
+    And _random_
+    Then stop unless status is playing
+    let _seen_ be look of critter followed by looks
+    let _anomaly score_ be anomaly score of look of critter, seen, isolation tree count, random
+    let _guess_ be shepherd guess of anomaly score, random
+    set shepherd choice to guess
+    emit sorted with choice, shepherd choice -> guess, kind -> kind of critter, anomaly score
+    do score answers with choice, guess
+    do pen critter
+    when round >= rounds
+        set status to final status
+        emit over with status
+    otherwise
+        set critter to next critter of herds, options, random
+        add 1 to round
+
+## Notes
+
+The isolation forest is grown on the waiting critter too: splits then fall between it and the
+herds, which is what isolates a stray quickly.
+
+## Scenarios
+
+    Background:
+        Given the penned critters
+            | kind  | look             |
+            | left  | 0.20, 0.20, 0.20 |
+            | left  | 0.25, 0.22, 0.18 |
+            | left  | 0.18, 0.25, 0.22 |
+            | left  | 0.22, 0.18, 0.25 |
+            | left  | 0.21, 0.23, 0.19 |
+            | right | 0.80, 0.80, 0.80 |
+            | right | 0.75, 0.78, 0.82 |
+            | right | 0.82, 0.75, 0.78 |
+            | right | 0.78, 0.82, 0.75 |
+            | right | 0.79, 0.77, 0.81 |
+
+    Scenario Outline: a herd critter joins its pen and scores whoever picked its pen
+        Given the critter is a "right" critter that looks like "0.79, 0.79, 0.79"
+        When I sort the critter into "<choice>" with seed <seed>
+        Then the shepherd should have chosen "right"
+        And the scores should be <mine> for me and 1 for the shepherd
+        And the "right" pen should have 6 critters
+        And the "left" pen should have 5 critters
+        And the events should be "sorted,penned"
+        And the game should be at round 2 of 10
+
+        Examples:
+            | seed | choice | mine |
+            | 1    | right  | 1    |
+            | 2    | left   | 0    |
+            | 3    | stray  | 0    |
+
+    Scenario Outline: the shepherd turns away a critter that looks like neither herd
+        Given the critter is a "stray" critter that looks like "0.95, 0.05, 0.5"
+        When I sort the critter into "left" with seed <seed>
+        Then the shepherd should have chosen "stray"
+        And the scores should be 0 for me and 1 for the shepherd
+        And the "left" pen should have 5 critters
+        And the "right" pen should have 5 critters
+        And the events should be "sorted"
+
+        Examples:
+            | seed |
+            | 1    |
+            | 2    |
+
+    Scenario Outline: the last round ends the game, won by whoever has more right answers
+        Given the options
+            | rounds | 1 |
+        And the critter is a "<kind>" critter that looks like "0.21, 0.21, 0.21"
+        When I sort the critter into "<choice>" with seed 1
+        Then the status should be "<status>"
+        And the events should be "<events>"
+
+        Examples:
+            | kind  | choice | status | events             |
+            | left  | left   | tied   | sorted,penned,over |
+            | left  | right  | lost   | sorted,penned,over |
+            | stray | stray  | won    | sorted,over        |
+
+    Scenario: sorting once the game is over changes nothing
+        Given the options
+            | rounds | 1 |
+        And the critter is a "left" critter that looks like "0.21, 0.21, 0.21"
+        When I sort the critter into "left" with seed 1
+        And I sort the critter into "left" with seed 1
+        Then nothing should have happened
+        And the scores should be 1 for me and 1 for the shepherd
+
+    Scenario: a game needs a critter in each pen
+        Given only the "left" pen has critters
+        Then a game with these pens should fail with "both pens need at least one critter"

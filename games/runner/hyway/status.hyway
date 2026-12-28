@@ -1,0 +1,127 @@
+# Runner status
+
+The game waits until the first action, pauses on request and scores distance plus defeated
+obstacles.
+
+## distance per point = 10
+
+World units run for one point.
+
+## points per defeat = 50
+
+Points for each obstacle shot or kicked.
+
+## new game (+)
+
+A game that waits for its first action.
+
+    Where _options_
+    But refuses when base speed < 1 with "base speed must be at least 1"
+    And when max speed < base speed with "max speed must be at least the base speed"
+    And when level distance < 1 with "level distance must be at least 1"
+    And when min spawn gap > base spawn gap with "min spawn gap must be at most the base spawn gap"
+    And when max wave size < 1 or max wave size > largest wave size with "max wave size must be between 1 and {largest wave size}"
+    And when levels per wave size < 1 with "levels per wave size must be at least 1"
+    Then do ready game with options
+
+## ready game (~+)
+
+The state every game starts from.
+
+    Where _options_
+    Then set status to ready
+    set distance to 0
+    set next wave distance to base spawn gap
+    set altitude to 0
+    set velocity to 0
+    set movement to running
+    set movement ticks to 0
+    set slide ticks left to 0
+    set attack to none
+    set attack ticks to 0
+    set obstacles to no obstacles
+    set projectiles to no projectiles
+    set buffered actions to no buffered actions
+    set defeated to 0
+    set death cause to nothing
+    set death ticks to 0
+    set next id to 1
+
+## start (#)
+
+Starts a game that is ready.
+
+    Then set status to playing when status is ready
+
+## toggle pause (#)
+
+Pauses a game that is being played, or resumes a paused one.
+
+    Then when status is playing
+        set status to paused
+    otherwise when status is paused
+        set status to playing
+
+## score (%)
+
+Points for the distance run and for each defeated obstacle.
+
+    Providing *count*
+    Then give distance divided down by distance per point + defeated * points per defeat
+
+## Scenarios
+
+    Background:
+        Given the options
+            | base spawn gap | 100000 |
+            | level distance | 100000 |
+        And a new game
+
+    Scenario: a new game waits for the first action
+        When the game ticks 10 times
+        Then the status should be "ready"
+        And the distance should be 0
+
+    Scenario: an action starts the game
+        When I press "jump"
+        Then the status should be "playing"
+        And the events should be "jump"
+
+    Scenario: a paused game does not advance
+        Given the game has started
+        And the game is paused
+        When the game ticks 10 times
+        Then the distance should be 0
+        And there should be no events
+
+    Scenario: pausing a paused game resumes it
+        Given the game has started
+        And the game is paused
+        When I toggle pause
+        Then the status should be "playing"
+
+    Scenario: the score counts distance and defeated obstacles
+        Given the game has started
+        And a "drone" at 900
+        When I press "shoot"
+        And the game ticks 20 times
+        Then the distance should be 300
+        And the score should be 80
+
+    Scenario: a lost game only counts ticks since the hit, for the death animation
+        Given the game has started
+        And a "hurdle" at 560
+        And the game has ticked 1 times
+        When the game ticks 30 times
+        Then the death ticks should be 30
+        And the distance should be 15
+        And there should be no events
+
+    Scenario: a lost game ignores actions
+        Given the game has started
+        And a "hurdle" at 560
+        When the game ticks
+        Then the status should be "lost"
+        When I press "jump"
+        Then the status should be "lost"
+        And there should be no events

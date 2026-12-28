@@ -1,0 +1,155 @@
+# 2048
+
+2048: slide the tiles, merge equal ones and reach the target. Pure and UI-agnostic: a turn
+gives the events to animate, and every tile keeps its id while it moves.
+
+## common value = 2
+
+What a spawned tile usually is.
+
+## rare value = 4
+
+What a spawned tile is with the probability `four chance`.
+
+## options (*)
+
+    size: { type: count, default: 4, about: Rows and columns. }
+    target: { type: count, default: 2048, about: The tile that wins the game. }
+    four chance:
+        type: number
+        default: 0.1
+        about: Probability that a spawned tile is a 4 instead of a 2.
+    start tiles: { type: count, default: 2, about: Tiles every game starts with. }
+    extra start tiles:
+        type: count
+        default: 0
+        about: Additional start tiles on top of `start tiles`.
+    random start tiles:
+        type: yes or no
+        default: no
+        about: Whether the extra count is random, from none to all of `extra start tiles`.
+
+## status (|)
+
+    playing: A slide can still change the board.
+    won: A tile reached the target.
+    lost: No slide can change the board.
+
+## tile (@)
+
+    id: { type: count, about: "Stable across moves, so a UI can animate the same element." }
+    value: count
+    at: grid point
+
+## event (!)
+
+What a turn reports, for the renderer to animate.
+
+    move:
+        id: count
+        from: grid point
+        to: grid point
+    merge:
+        first: count
+        second: count
+        into: count
+        at: grid point
+        value: count
+    spawn:
+        id: count
+        at: grid point
+        value: count
+
+## game state ($)
+
+    options
+    tiles: list of tile
+    score: count
+    best: { type: count, about: The highest score of the games played in a row. }
+    status
+    has continued:
+        type: yes or no
+        about: Whether the target was reached and the player chose to go on.
+    next id: count
+
+## Layout
+
+    topics: new game, sliding, status, turns
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: MoveResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    random: seeded random
+    shows:
+        size
+        tiles
+        score
+        best
+        status
+    does:
+        move
+        restart: play again
+        continue game
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given the board
+        where _board_ is list of list of *count* from the table
+        do from board with board, options
+    When I start a new game with seed _seed_
+        do new game with options, seeded random of seed
+    When I start two new games with seed _seed_
+        do new game with options, seeded random of seed
+        let _earlier board_ be board
+        do new game with options, seeded random of seed
+    When I slide _direction_
+        do slide with direction
+    When I move _direction_ with seed _seed_
+        do move with direction, seeded random of seed
+    When I continue the game
+        do continue game
+    When I play again with seed _seed_
+        do play again with seeded random of seed
+    Then the board should be
+        where _expected_ is list of list of *count* from the table
+        expect board is expected
+    Then both boards should be the same
+        expect board is earlier board
+    Then the board should have _count_ tile(s)
+        expect length of tiles is count
+    Then the board should have between _least_ and _most_ tiles
+        expect length of tiles >= least and length of tiles <= most
+    Then nothing should have moved
+        expect events is empty
+    Then the board should have changed
+        expect events is not empty
+    Then the score should be _expected_
+        expect score is expected
+    Then the best score should be _expected_
+        expect best is expected
+    Then the events should be _expected_
+        expect events is expected
+    Then the events should include _expected_
+        expect events has expected
+    Then no move should be possible
+        expect not can move
+    Then the status should be _expected_
+        expect status is expected

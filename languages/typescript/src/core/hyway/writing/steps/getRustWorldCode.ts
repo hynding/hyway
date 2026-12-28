@@ -1,4 +1,3 @@
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
@@ -6,6 +5,7 @@ import { getGameScope } from "./getGameScope.js";
 import { getKeptNames } from "./getKeptNames.js";
 import { getRustGameUses } from "./getRustGameUses.js";
 import { getRustKeptType } from "./getRustKeptType.js";
+import { getWorldName } from "./getWorldName.js";
 
 const SELF = "self";
 const EVENTS_KIND = "!";
@@ -27,7 +27,7 @@ export function getRustWorldCode(game: HywayGame): string {
   const body = [
     `/// Scenario state for the ${game.file.title} steps: what one step leaves for the next.`,
     "#[derive(Debug, Default, World)]",
-    `pub struct ${toPascalCase(game.file.title)}World {`,
+    `pub struct ${getWorldName(game)} {`,
     `pub options: ${getTypeName(game.options.phrase)},`,
     `pub state: Option<${getTypeName(game.state.phrase)}>,`,
     ...(events === undefined

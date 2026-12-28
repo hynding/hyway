@@ -1,7 +1,8 @@
+import { getTrailingRunLength } from "hyway/core";
 import { itemName, itemUrl } from "../assets.ts";
-import type { BoardRenderer, Item, View } from "../engine.ts";
-import { queueEffects, queueGrid, topRunLength } from "../layout.ts";
+import { queueEffects, queueGrid } from "../layout.ts";
 import type { QueueEffects } from "../layout.ts";
+import type { BoardRenderer, View } from "../renderer.ts";
 
 /** Which items of a queue are lifted (selected) or just landed, counted from the top. */
 interface ItemMarks {
@@ -9,7 +10,7 @@ interface ItemMarks {
   landed: number;
 }
 
-function createItem(item: Item, slot: number): HTMLImageElement {
+function createItem(item: number, slot: number): HTMLImageElement {
   const image = new Image();
   image.className = "item";
   image.src = itemUrl(item);
@@ -18,7 +19,7 @@ function createItem(item: Item, slot: number): HTMLImageElement {
   return image;
 }
 
-function createItems(queue: readonly Item[], marks: ItemMarks): HTMLImageElement[] {
+function createItems(queue: readonly number[], marks: ItemMarks): HTMLImageElement[] {
   return queue.map((item, slot) => {
     const fromTop = queue.length - slot;
     const image = createItem(item, slot);
@@ -50,7 +51,7 @@ function createTube(view: View, index: number, effects: QueueEffects): HTMLButto
     tube.classList.toggle(name, isOn);
   }
   const marks: ItemMarks = {
-    lifted: view.snapshot.selected === index ? topRunLength(queue) : 0,
+    lifted: view.snapshot.selected === index ? getTrailingRunLength(queue) : 0,
     landed: effects.landed.get(index) ?? 0,
   };
   tube.append(...createItems(queue, marks));

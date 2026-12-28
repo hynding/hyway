@@ -1,4 +1,5 @@
-import type { Side, Tile } from "./engine.ts";
+import type { Side } from "../typescript/src/index.ts";
+import type { Tile } from "./tile.ts";
 
 /** Pages sit one level below `ui/` (e.g. `ui/dom-canvas/index.html`), so `../svg/` reaches the shared assets. */
 const SVG_DIR = new URL("../svg/", document.baseURI);

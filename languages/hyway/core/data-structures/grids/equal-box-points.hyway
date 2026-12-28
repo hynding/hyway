@@ -1,0 +1,29 @@
+# equal box points (%)
+
+The points in a box of one of the sizes that holds the same item in every cell, each once, row by row from the top left.
+
+    Where _rows_ is list of list of <item>
+    And _sizes_ is list of *grid size*
+    Providing list of *grid point*
+
+    Wraps
+        In typescript, getEqualBoxPoints from hyway/core
+        In rust, equal_box_points from hyway_core::data_structures::grids
+            called as equal_box_points(&_rows_, &_sizes_)
+            because it borrows both lists
+
+    Steps
+        When I find the points in the equal boxes of _boxes_ in the rows
+            native
+        Then the points in the boxes should be _points_
+            native
+
+    Scenario: a run in a column is a box one cell wide
+        When I find the points in the equal boxes of "1 by 2" in the rows
+            | a | b |
+            | a | c |
+        Then the points in the boxes should be "0,0 0,1"
+
+## Notes
+
+- A box of no cells is refused with "a box must be at least 1 by 1".

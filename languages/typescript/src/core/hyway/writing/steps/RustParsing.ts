@@ -5,15 +5,19 @@ import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
+import { getRustOptionRead } from "./getRustOptionRead.js";
+import { getRustShapeTable } from "./getRustShapeTable.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
+import { isNamedShape } from "./isNamedShape.js";
 import { rustParsingNames } from "./rustParsingNames.js";
 
 const CHOICE = "|";
 const EVENTS = "!";
 const LANGUAGE = "rust";
+const NUMBERS = [typeNames.number, typeNames.integer, typeNames.count];
 
 /** A refusal is a panic, whose message is a text of its own when it holds a value. */
 const REFUSAL_LINES = [
@@ -30,15 +34,38 @@ const REFUSAL_LINES = [
   "}",
 ];
 
+const COUNT_TABLE = rustParsingNames.getTableReaderName(typeNames.count);
+const COUNT_TABLE_LINES = [
+  '/// Reads the step\'s table of numbers, row by row; "." is 0.',
+  `pub fn ${COUNT_TABLE}(step: &Step) -> Vec<Vec<usize>> {`,
+  'let table = step.table.as_ref().expect("the step has a table");',
+  "let read = |text: &String| match text.as_str() {",
+  '"." => 0,',
+  'digits => digits.parse().expect("a number or a dot"),',
+  "};",
+  "table.rows.iter().map(|row| row.iter().map(read).collect()).collect()",
+  "}",
+];
+
+const COUNT_ROWS_LINES = [
+  '/// Reads rows of numbers: "/" stands between rows, "," between the numbers of one and "." is 0.',
+  `pub fn ${rustParsingNames.rows}(text: &str) -> Vec<Vec<usize>> {`,
+  "if text.is_empty() {",
+  "return Vec::new();",
+  "}",
+  "let read = |cell: &str| match cell {",
+  '"." => 0,',
+  'digits => digits.parse().expect("a number or a dot"),',
+  "};",
+  "text.split('/').map(|row| row.split(',').map(read).collect()).collect()",
+  "}",
+];
+
+/** The letters that fit in a line of rustfmt.toml's 100 behind an arm's two indents. */
+const MOST_ARM_LETTERS = 92;
+
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 const getVariant = (word: HywayField): string => word.keys[LANGUAGE] ?? toPascalCase(word.name);
-
-/** How an option's value is read from the text a table holds it as. */
-const getOptionValue = (field: HywayField): string => {
-  if (typeNames.isNumber(field.type)) return `value.parse().expect("${field.name}")`;
-  if (field.type === typeNames.yesOrNo) return 'value == "true"';
-  throw new RangeError(`hyway cannot read the option "${field.name}" from a table yet`);
-};
 
 /**
  * Writes what a game's Rust parsing module may hold: a reader of the options table, a
@@ -63,7 +90,42 @@ export class RustParsing {
       ...[...getWrittenPatterns(this.game)].flatMap(([type, pattern]) =>
         this.getPatterned(type, pattern),
       ),
+      { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
+      { name: rustParsingNames.rows, getLines: () => COUNT_ROWS_LINES },
+      ...NUMBERS.flatMap((base) => this.getNumber(base)),
+      ...items
+        .filter(isNamedShape)
+        .map((item) =>
+          getRustShapeTable(this.game, item, this.expressions.getTypeName(item.phrase)),
+        ),
       { name: rustParsingNames.refusal, getLines: () => REFUSAL_LINES },
+    ];
+  }
+
+  /** The reader and the writer of a number, whatever spaces a scenario leaves around it. */
+  private getNumber(base: string): HywayParsingEntry[] {
+    const type = this.expressions.getTypeName(base);
+    const reader = rustParsingNames.getReaderName(base);
+    const writer = rustParsingNames.getWriterName({ base, kind: "number" });
+    return [
+      {
+        name: reader,
+        getLines: () => [
+          `/// Reads ${getWithArticle(base)}.`,
+          `pub fn ${reader}(text: &str) -> ${type} {`,
+          `text.trim().parse().expect("${getWithArticle(base)}")`,
+          "}",
+        ],
+      },
+      {
+        name: writer,
+        getLines: () => [
+          `/// Writes ${getWithArticle(base)}.`,
+          `pub fn ${writer}(${base}: ${type}) -> String {`,
+          `${base}.to_string()`,
+          "}",
+        ],
+      },
     ];
   }
 
@@ -71,10 +133,12 @@ export class RustParsing {
     const { options } = this.game;
     const type = this.expressions.getTypeName(options.phrase);
     const getArms = (): string[] =>
-      options.fields.map(
-        (field) =>
-          `"${field.name}" => options.${toSnakeCase(field.name)} = ${getOptionValue(field)},`,
-      );
+      options.fields.map((field) => {
+        const set = `options.${toSnakeCase(field.name)} = ${getRustOptionRead(this.game, field)}`;
+        const arm = `"${field.name}" => ${set},`;
+        // An arm too long for its line becomes a block, whose statement Clippy wants ended.
+        return arm.length <= MOST_ARM_LETTERS ? arm : `"${field.name}" => { ${set}; }`;
+      });
     return {
       name: rustParsingNames.options,
       getLines: () => [
@@ -135,11 +199,12 @@ export class RustParsing {
     const type = this.expressions.getTypeName(item.phrase);
     const value = toSnakeCase(item.phrase);
     const writer = rustParsingNames.getWriterName({ base: item.phrase, kind: "choice" });
+    const borrow = this.expressions.ownership.isCopied(item.phrase) ? "" : "&";
     return {
       name: writer,
       getLines: () => [
         `/// Writes ${getWithArticle(item.phrase)} as a scenario writes it.`,
-        `pub fn ${writer}(${value}: ${type}) -> &'static str {`,
+        `pub fn ${writer}(${value}: ${borrow}${type}) -> &'static str {`,
         `match ${value} {`,
         ...item.fields.map((word) => `${type}::${getPattern(word)} => "${getWrittenWord(word)}",`),
         "}",

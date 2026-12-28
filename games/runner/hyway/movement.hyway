@@ -1,0 +1,23 @@
+# Runner movement
+
+One tick moves the player and the world, settles what hits what and brings the next wave.
+
+## tick (#)
+
+Advances the game by one tick. While it is lost it only counts `death ticks`, so the host can time
+a death animation; in any other status but playing it does nothing.
+
+    Where _random_
+    Then add 1 to death ticks when status is lost
+    stop unless status is playing
+    do retry actions
+    do step player
+    do scroll
+    do strike obstacles
+    let _runner_ be player body
+    let _hits_ be those _obstacle_ in obstacles where not defeated of obstacle and rect overlapping of body of obstacle, runner
+    when hits is not empty
+        do die with kind of first of hits
+        stop
+    set obstacles to those _obstacle_ in obstacles where staying of obstacle
+    do spawn wave with random

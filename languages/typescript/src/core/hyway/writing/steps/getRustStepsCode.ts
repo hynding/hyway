@@ -1,10 +1,10 @@
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { getGameScope } from "./getGameScope.js";
 import { getRustGameUses } from "./getRustGameUses.js";
 import { getRustSteps } from "./getRustSteps.js";
 import { getRustUseLine } from "./getRustUseLine.js";
+import { getWorldName } from "./getWorldName.js";
 import { isMentioned } from "./isMentioned.js";
 import { RustParsing } from "./RustParsing.js";
 
@@ -32,7 +32,7 @@ export function getRustStepsCode(game: HywayGame): string {
       "crate::parsing",
       parsing.filter((name) => isMentioned(code, name)),
     ),
-    `use crate::world::${toPascalCase(game.file.title)}World;`,
+    `use crate::world::${getWorldName(game)};`,
   ];
   return [uses, own, ...steps.map((step) => [...step.header, ...step.body, END])]
     .map((block) => block.join("\n"))

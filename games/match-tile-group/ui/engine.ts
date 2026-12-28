@@ -1,43 +1,41 @@
 import type {
   GameEvent,
   GameStatus,
-  GridPoint,
-  Options,
   OverReason,
   Side,
-  Tile,
-} from "../typescript/src/types.ts";
+  TilePair,
+  WaitingTile,
+} from "../typescript/src/index.ts";
 
-export type { GameEvent, GameStatus, GridPoint, Options, OverReason, Side, Tile };
-
-/** The next tile of one lane, waiting just outside the board at its side. */
-export interface IncomingView {
-  side: Side;
-  line: number;
-  tile: Tile;
-}
-
+/** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
+  /** Columns, 3 to 16. */
   width: number;
+  /** Rows, 3 to 16. */
   height: number;
+  /** Kinds of tile, 3 to 8. */
   tileKinds: number;
-  /** Row-major tile kinds. */
-  tiles: Tile[];
-  /** Row-major side that refills each cell. */
-  cellSides: Side[];
-  incoming: IncomingView[];
+  /** The kind of each tile, from 0 up, in rows from the top; full between moves. */
+  tiles: number[][];
+  /** The side whose new tiles reach each cell, in rows from the top. */
+  cellSides: Side[][];
+  /** The next tile of each lane, in the order of `lanes`. */
+  incoming: WaitingTile[];
   score: number;
-  /** Null when there is no move limit. */
+  /** What is left of the move limit, if any. */
   movesLeft: number | null;
   status: GameStatus;
   overReason: OverReason | null;
 }
 
-/** Implemented by both the TypeScript and the Rust (WebAssembly) engine adapters. */
+/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
 export interface Engine {
   snapshot(): Snapshot;
-  /** Swaps two cells and returns what happened, for the animations. */
-  swap(from: GridPoint, to: GridPoint): GameEvent[];
-  /** Starts a new game; options are already checked by the settings form. */
-  restart(options: Required<Options>): void;
+  /**
+   * Swaps two neighbouring tiles. A swap that lines up a match clears it, refills from the sides
+   * and clears any chains that follow, then counts as a move. Any other swap (or one after the
+   * game is over) is rejected and changes nothing.
+   */
+  swap(pair: TilePair): GameEvent[];
+  restart(): void;
 }

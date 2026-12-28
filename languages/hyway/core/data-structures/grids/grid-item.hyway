@@ -1,0 +1,30 @@
+# grid item (%)
+
+The item at `point` of `rows`, a list of the grid's rows from the top.
+
+    Where _rows_ is list of list of <item>
+    And _point_ is *grid point*
+    Providing <item>
+
+    Wraps
+        In typescript, getGridItem from hyway/core
+        In rust, grid_item from hyway_core::data_structures::grids
+            called as grid_item(&_rows_, _point_)
+            because it borrows the rows
+
+    Steps
+        When I get the grid item at _x_,_y_ in the rows
+            native
+        Then the grid item should be _item_
+            native
+
+    Scenario: the grid item is the one in the point's row and column
+        When I get the grid item at 2,1 in the rows
+            | a | b | c |
+            | d | e | f |
+        Then the grid item should be "f"
+
+## Notes
+
+- A point outside the rows is refused: it says where one of its two numbers is outside.
+- The steps are `native`: they read a table of texts, which has no hyway form.

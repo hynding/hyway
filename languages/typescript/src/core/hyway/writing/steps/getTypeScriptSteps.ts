@@ -1,11 +1,11 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayStep } from "../../HywayStep.js";
 import type { HywayGame } from "../HywayGame.js";
 import { typeNames } from "../typeNames.js";
 import { getKeptNames } from "./getKeptNames.js";
 import { getStepBody } from "./getStepBody.js";
 import { getStepPlan } from "./getStepPlan.js";
+import { getWorldName } from "./getWorldName.js";
 import { getWrittenForm } from "./getWrittenForm.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayWrittenStep } from "./HywayWrittenStep.js";
@@ -15,6 +15,7 @@ import { TypeScriptStepLines } from "./TypeScriptStepLines.js";
 
 const PLACEHOLDER = /_([^_]+)_/g;
 const EVENTS = "events";
+const OPTIONS = "options";
 /** A name no line starts with: the events are put in the world by a transition, not a `let`. */
 const NEVER = "\n";
 
@@ -33,8 +34,9 @@ const getParameter = ({ name, type, use }: HywayPlaceholder): string => {
   return `${toCamelCase(name)}: ${typeNames.isNumber(type) ? "number" : "string"}`;
 };
 
-/** The names of the world a step may read as variables: what the steps keep, and the events. */
+/** The names of the world a step may read as variables: what the steps keep, the options and the events. */
 const getWorldNames = (game: HywayGame): Parameters<typeof getStepBody>[1] => [
+  { name: OPTIONS, start: NEVER, line: `const ${OPTIONS} = this.${OPTIONS};` },
   ...getKeptNames(game).map(({ name }) => {
     const local = toCamelCase(name);
     return {
@@ -48,7 +50,7 @@ const getWorldNames = (game: HywayGame): Parameters<typeof getStepBody>[1] => [
 
 const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const plan = getStepPlan(game, step);
-  const world = `${toPascalCase(game.file.title)}World`;
+  const world = getWorldName(game);
   const parameters = [
     `this: ${world}`,
     ...plan.placeholders.map(getParameter),

@@ -1,7 +1,8 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { bindDirectionInput } from "hyway/web/input/bindDirectionInput";
 import { ASSETS, assetUrl } from "./assets.ts";
-import type { BoardRenderer, Engine } from "./engine.ts";
+import type { Engine } from "./engine.ts";
+import type { BoardRenderer } from "./renderer.ts";
 
 const element = (id: string) => getRequiredElement(id, HTMLElement);
 const image = (id: string) => getRequiredElement(id, HTMLImageElement);
@@ -27,14 +28,15 @@ export function startGame(engine: Engine, renderer: BoardRenderer): void {
   };
 
   bindDirectionInput(window, (direction) => {
-    if (engine.move(direction)) draw();
+    engine.move(direction);
+    draw();
   });
   element("restart").addEventListener("click", () => {
     engine.restart();
     draw();
   });
   keepPlaying.addEventListener("click", () => {
-    engine.keepPlaying();
+    engine.continueGame();
     draw();
   });
   draw();

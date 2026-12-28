@@ -1,9 +1,11 @@
 mod direction;
+mod euclidean_distance;
 mod is_direction_queueable;
 mod is_rect_overlapping;
 mod rect;
 
 pub use direction::Direction;
+pub use euclidean_distance::euclidean_distance;
 pub use is_direction_queueable::is_direction_queueable;
 pub use is_rect_overlapping::is_rect_overlapping;
 pub use rect::Rect;

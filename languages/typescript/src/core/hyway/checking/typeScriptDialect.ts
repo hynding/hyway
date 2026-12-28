@@ -2,6 +2,7 @@ import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import { typeNames } from "../writing/typeNames.js";
 import { getBracketed } from "./getBracketed.js";
 import { getTopLevelParts } from "./getTopLevelParts.js";
+import { getWithAnyType } from "./getWithAnyType.js";
 import type { HywayDialect } from "./HywayDialect.js";
 import type { HywaySignature } from "./HywaySignature.js";
 
@@ -11,9 +12,17 @@ const LIST_LIKE = /\b(?:ArrayLike|Iterable)<([^<>]+)>/g;
 /** Brackets around a type that is one word or a list of one, which a list of it does not need. */
 const NEEDLESS_BRACKETS = /\((\w+(?:\[\])*)\)\[\]/g;
 const WORD = /"([^"]+)"/g;
+/** What stands for any type where the function gives nothing of it back. */
+const UNKNOWN = /\bunknown\b/g;
+/** A default that says its input's type, which strict TypeScript then leaves out. */
+const NUMBER = /^-?\d[\d_.]*$/;
 
 const getPlainType = (type: string): string =>
-  type.replace(READONLY, "").replace(LIST_LIKE, "$1[]").replace(NEEDLESS_BRACKETS, "$1[]");
+  type
+    .replace(READONLY, "")
+    .replace(UNKNOWN, "T")
+    .replace(LIST_LIKE, "$1[]")
+    .replace(NEEDLESS_BRACKETS, "$1[]");
 
 /** The type that `type` stands for: the one an alias of the same file gives it, without brackets around it all. */
 const getMeantType = (type: string, code: string): string => {
@@ -29,8 +38,9 @@ const getMeantType = (type: string, code: string): string => {
 };
 
 const getInput = (text: string, code: string): HywaySignature["inputs"][number] => {
-  const [declared = ""] = getTopLevelParts(text, " = ");
-  const [name = "", type = ""] = getTopLevelParts(declared, ":");
+  const [declared = "", value = ""] = getTopLevelParts(text, " = ");
+  const valueType = NUMBER.test(value) ? "number" : "";
+  const [name = "", type = valueType] = getTopLevelParts(declared, ":");
   return { name: name.startsWith("{") ? null : name, type: getMeantType(type, code) };
 };
 
@@ -46,7 +56,9 @@ const findSignature = (code: string, name: string): HywaySignature | null => {
   const declared = findDeclared(code, name);
   if (declared === null) return null;
   const { rest, end } = declared;
-  const taken = getBracketed(rest.startsWith("<") ? (getBracketed(rest)?.rest ?? "") : rest);
+  const generic = rest.startsWith("<") ? getBracketed(rest) : null;
+  const signature = generic === null ? rest : getWithAnyType(generic.rest, generic.inside);
+  const taken = getBracketed(signature);
   if (taken?.rest.startsWith(":") !== true) return null;
   const [provides = ""] = getTopLevelParts(taken.rest.slice(1), end);
   const inputs = getTopLevelParts(taken.inside, ",").filter((input) => input !== "");

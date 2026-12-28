@@ -1,0 +1,162 @@
+# Match tile group matching
+
+A line of at least `match size` tiles of one kind clears, however long it is, and lines that
+cross clear together. Each cleared tile scores 10 points times the chain: a refill that lines
+up new tiles clears them as chain 2, and so on.
+
+## both ways (~%)
+
+A size, and the same one on its side.
+
+    Where _size_ is *grid size*
+    Providing list of *grid size*
+    Then let _turned_ be a grid size with width -> height of size, height -> width of size
+    let _rest_ be turned followed by no grid sizes
+    give size followed by rest
+
+## match sizes (~%)
+
+The boxes of one kind that clear: a line is a box one cell wide.
+
+    Where _options_
+    Providing list of *grid size*
+    Then let _line_ be a grid size with width -> match size of options, height -> 1
+    let _lines_ be both ways of line
+    give lines followed by box sizes of options
+
+## matched points (%)
+
+Every cell in a line of at least the match size, or in a matching box, row by row. There are
+none between moves.
+
+    Providing list of *grid point*
+    Then give equal box points of tiles, match sizes of options
+
+## board points (~%)
+
+Every cell of the board, row by row.
+
+    Where _options_
+    Providing list of *grid point*
+    Then let _size_ be a grid size with width -> width of options, height -> height of options
+    give grid points of size
+
+## tile pairs (~%)
+
+Every two cells that share an edge.
+
+    Where _options_
+    Providing list of *tile pair*
+    Then let _points_ be board points of options
+    let _lefts_ be those _point_ in points where x of point + 1 < width of options
+    let _tops_ be those _point_ in points where y of point + 1 < height of options
+    let _across_ be each _point_ in lefts as pair beside of point, 1, 0
+    let _down_ be each _point_ in tops as pair beside of point, 0, 1
+    give across followed by down
+
+## pair beside (~%)
+
+A cell and the one some columns and rows further.
+
+    Where _one_ is *grid point*
+    And _columns_ is *integer*
+    And _rows_ is *integer*
+    Providing *tile pair*
+    Then let _other_ be a grid point with x -> x of one + columns, y -> y of one + rows
+    give a tile pair with one, other
+
+## lining up (~?)
+
+Whether swapping two tiles lines up a match.
+
+    Where _rows_ is list of list of *count*
+    And _pair_ is *tile pair*
+    And _sizes_ is list of *grid size*
+    Then let _swapped_ be swapped grid items of rows, one of pair, other of pair
+    give equal box of swapped, sizes
+
+## playable (~?)
+
+Whether some swap of neighbouring tiles lines up a match.
+
+    Where _rows_ is list of list of *count*
+    And _options_
+    Then let _sizes_ be match sizes of options
+    give any _pair_ in tile pairs of options where lining up of rows, pair, sizes
+
+## can swap (?)
+
+Whether some swap of neighbouring tiles lines up a match.
+
+    Then give playable of tiles, options
+
+## Scenarios
+
+    Scenario: a larger match size needs a longer line
+        Given the options
+            | match size | 4 |
+        And the incoming tiles are "4,5"
+        And the board
+            | 0 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 0 |
+            | 0 | 0 | 1 | 0 | 2 |
+        When I swap "2,4" with "3,4"
+        Then the events should be "reject"
+
+    Scenario: four in a row clears with a match size of four
+        Given the options
+            | match size | 4 |
+        And the incoming tiles are "4,5"
+        And the board
+            | 0 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 2 |
+            | 0 | 0 | 0 | 1 | 0 |
+        When I swap "3,4" with "4,4"
+        Then the board should be
+            | 4 | 5 | 4 | 5 | 1 |
+            | 0 | 1 | 2 | 3 | 2 |
+            | 1 | 2 | 3 | 1 | 3 |
+            | 2 | 3 | 1 | 2 | 2 |
+            | 3 | 1 | 2 | 3 | 1 |
+        And the score should be 40
+
+    Scenario: crossing lines clear together
+        Given the incoming tiles are "4,5"
+        And the board
+            | 0 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 0 | 1 | 2 |
+            | 2 | 3 | 0 | 2 | 3 |
+            | 0 | 0 | 3 | 1 | 0 |
+            | 1 | 2 | 0 | 3 | 2 |
+        When I swap "2,3" with "2,4"
+        Then the board should be
+            | 4 | 5 | 4 | 3 | 1 |
+            | 0 | 1 | 5 | 1 | 2 |
+            | 1 | 2 | 4 | 2 | 3 |
+            | 2 | 3 | 2 | 1 | 0 |
+            | 1 | 2 | 3 | 3 | 2 |
+        And the score should be 50
+
+    Scenario: a refill that lines up new tiles clears them as the next chain
+        Given the incoming tiles are "4,4,4,5,3,5,0,1"
+        And the board
+            | 0 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 0 |
+            | 0 | 0 | 1 | 0 | 2 |
+        When I swap "2,4" with "3,4"
+        Then the events should be "swap,clear,drop,clear,drop"
+        And the incoming tiles after drop 1 should be "5,0,1,5,3"
+        And the incoming tiles after drop 2 should be "4,4,4,5,3"
+        And the board should be
+            | 5 | 0 | 1 | 3 | 1 |
+            | 0 | 1 | 2 | 1 | 2 |
+            | 1 | 2 | 3 | 2 | 3 |
+            | 2 | 3 | 1 | 3 | 0 |
+            | 3 | 1 | 2 | 1 | 2 |
+        And the score should be 90

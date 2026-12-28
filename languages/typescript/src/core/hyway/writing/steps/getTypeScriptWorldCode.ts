@@ -1,11 +1,11 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayGame } from "../HywayGame.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getGameScope } from "./getGameScope.js";
 import { getGameTypeNames } from "./getGameTypeNames.js";
 import { getKeptNames } from "./getKeptNames.js";
+import { getWorldName } from "./getWorldName.js";
 
 const STATE = "state";
 const GAME_MODULE = "../src/index.ts";
@@ -32,7 +32,7 @@ const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceA
 export function getTypeScriptWorldCode(game: HywayGame): string {
   const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
   const getTypeName = (phrase: string): string => expressions.getTypeName(phrase);
-  const world = `${toPascalCase(game.file.title)}World`;
+  const world = getWorldName(game);
   const defaults = `DEFAULT_${toConstantName(game.options.phrase)}`;
   const state = getTypeName(game.state.phrase);
   const events = game.file.items.find((item) => item.kind === EVENTS_KIND);

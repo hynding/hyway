@@ -26,6 +26,12 @@ Feature: Grids
             | . | . |
         Then the matching points should be ""
 
+    Scenario: the grid item is the one in the point's row and column
+        When I get the grid item at 2,1 in the rows
+            | a | b | c |
+            | d | e | f |
+        Then the grid item should be "f"
+
     Rule: The visiting directions are the fewest open paths that pass every target
 
         Scenario Outline: the visiting directions from <start> to <targets>

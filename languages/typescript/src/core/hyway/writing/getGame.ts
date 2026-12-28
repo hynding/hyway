@@ -19,7 +19,8 @@ export function getGame(sources: HywaySources, language: HywayLanguage): HywayGa
   const map = getHywayMap(sources.maps[language], language);
   return {
     language,
-    map,
+    map: { ...map, types: { ...map.types, ...file.types[language] } },
+    libraryTypes: map.types,
     file,
     topics,
     items: new Map(files.flatMap(({ items }) => items).map((item) => [item.phrase, item])),

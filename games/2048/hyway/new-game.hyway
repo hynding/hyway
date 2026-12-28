@@ -1,0 +1,138 @@
+# 2048 new game
+
+A new game places its start tiles at random. The options decide how many.
+
+## new game (+)
+
+    Where _options_
+    And _random_
+    Then set tiles to no tiles
+    set score to 0
+    set best to 0
+    set status to playing
+    set has continued to no
+    set next id to 1
+    do add start tiles with random
+
+## play again (#)
+
+Starts over with the same options; the best score and the ids already given are kept.
+
+    Where _random_
+    Then set tiles to no tiles
+    set score to 0
+    set status to playing
+    set has continued to no
+    do add start tiles with random
+
+## from board (+)
+
+A game on the given rows of values, where 0 is an empty cell.
+
+    Where _board_ is list of list of *count*
+    And _options_
+    Then set options to options with size -> length of board
+    set tiles to no tiles
+    set score to 0
+    set best to 0
+    set status to playing
+    set has continued to no
+    set next id to 1
+    let _filled_ be matching points of board
+        where _value_ is match when value > 0
+    each _cell_ in filled
+        let _value_ be grid item of board, cell
+        do add tile with value, cell
+    do update status
+
+## add start tiles (~#)
+
+    Where _random_
+    Then let _extra_ be random integer of 0, extra start tiles, random when random start tiles, otherwise extra start tiles
+    each _turn_ in 0 up to start tiles + extra
+        do spawn tile with random
+    do update status
+
+## add tile (~#)
+
+    Where _value_ is *count*
+    And _at_ is *grid point*
+    Then let _tile_ be a tile with id -> next id, value, at
+    add tile to tiles
+    add 1 to next id
+
+## spawn tile (~#)
+
+Adds a 2 or a 4 on a random empty cell, if there is one.
+
+    Where _random_
+    Then let _occupied_ be each _tile_ in tiles as y of at of tile * size + x of at of tile
+    let _index_ be random unoccupied index of size * size, occupied, random
+    stop when index is nothing
+    let _value_ be rare value when random boolean of four chance, random, otherwise common value
+    let _at_ be a grid point with x -> index modulo size, y -> index divided down by size
+    emit spawn with id -> next id, at, value
+    do add tile with value, at
+
+## shown value (~%)
+
+The value of the tile on a cell, 0 for an empty one.
+
+    Where _point_ is *grid point*
+    Providing *count*
+    Then let _found_ be those _tile_ in tiles where at of tile is point
+    give 0 when found is empty
+    give value of first of found
+
+## board (%)
+
+Rows of values as the board shows them now; 0 is an empty cell.
+
+    Providing list of list of *count*
+    Then give each _y_ in 0 up to size as each _x_ in 0 up to size as shown value of a grid point with x, y
+
+## Scenarios
+
+    Scenario: a new game starts with two tiles
+        When I start a new game with seed 7
+        Then the board should have 2 tiles
+
+    Scenario: the same seed gives the same board
+        When I start two new games with seed 42
+        Then both boards should be the same
+
+    Scenario: extra start tiles are added to the start tiles
+        Given the options
+            | start tiles       | 3 |
+            | extra start tiles | 2 |
+        When I start a new game with seed 1
+        Then the board should have 5 tiles
+
+    Scenario Outline: random extra start tiles add between none and all of them
+        Given the options
+            | extra start tiles  | 3    |
+            | random start tiles | true |
+        When I start a new game with seed <seed>
+        Then the board should have between 2 and 5 tiles
+
+        Examples:
+            | seed |
+            | 0    |
+            | 1    |
+            | 2    |
+            | 3    |
+            | 4    |
+            | 5    |
+
+    Scenario: playing again starts over and keeps the best score
+        Given the board
+            | 2 | 2 | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I slide "left"
+        And I play again with seed 1
+        Then the board should have 2 tiles
+        And the score should be 0
+        And the best score should be 4
+        And the status should be "playing"

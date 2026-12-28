@@ -1,0 +1,152 @@
+# Match tile group boxes
+
+With `box matches` on, a filled box of one kind also clears. The box grows with the match
+size: 2 by 2 for 3, 2 by 3 for 4, 3 by 3 for 5 and 3 by 4 for 6, either way round. With
+`exploding boxes` also on, a box blows up every tile within the blast radius of it (counting
+diagonal steps), ring by ring.
+
+## box size (%)
+
+The box that matches for a match size, the short way across.
+
+    Where _match size_ is *count*
+    Providing *grid size*
+    Then let _corners_ be match size + 1
+    give a grid size with width -> corners divided down by 2, height -> match size divided down by 2 + 1
+
+## max blast radius (%)
+
+The largest blast radius: half the board's longest side.
+
+    Where _width_ is *count*
+    And _height_ is *count*
+    Providing *count*
+    Then let _longest_ be larger of width and height
+    give longest divided down by 2
+
+## box sizes (~%)
+
+The boxes that clear, which are none unless box matches are on.
+
+    Where _options_
+    Providing list of *grid size*
+    Then give no grid sizes unless box matches of options
+    let _filled_ be box size of match size of options
+    give both ways of filled
+
+## blast (~%)
+
+What a cell becomes if the boxes blow it up.
+
+    Where _cell_ is *grid point*
+    And _boxed_ is list of *grid point*
+    Providing *explosion*
+    Then let _ring_ be ring distance of cell, boxed
+    give an explosion with cell, ring
+
+## explosions (~%)
+
+The tiles that matched boxes blow up: every other one within the blast radius.
+
+    Where _matched_ is list of *grid point*
+    And _boxed_ is list of *grid point*
+    Providing list of *explosion*
+    Then give no explosions when not exploding boxes or boxed is empty
+    let _others_ be those _point_ in board points of options where not matched has point
+    let _blasts_ be each _cell_ in others as blast of cell, boxed
+    give those _blast_ in blasts where ring of blast <= blast radius
+
+## Scenarios
+
+    Background:
+        Given the incoming tiles are "4,5"
+
+    Scenario Outline: the box grows with the match size
+        Then the box for a match size of <match size> should be "<short>,<long>"
+
+        Examples:
+            | match size | short | long |
+            | 3          | 2     | 2    |
+            | 4          | 2     | 3    |
+            | 5          | 3     | 3    |
+            | 6          | 3     | 4    |
+
+    Scenario: a box is not a match unless box matches are on
+        Given the board
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 0 | 0 | 2 | 3 | 1 |
+            | 0 | 1 | 0 | 2 | 3 |
+        When I swap "1,4" with "2,4"
+        Then the events should be "reject"
+
+    Scenario: a 2 by 2 box clears with a match size of 3
+        Given the options
+            | box matches | true |
+        And the board
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 0 | 0 | 2 | 3 | 1 |
+            | 0 | 1 | 0 | 2 | 3 |
+        When I swap "1,4" with "2,4"
+        Then the events should be "swap,clear,drop"
+        And the board should be
+            | 5 | 5 | 1 | 2 | 3 |
+            | 4 | 5 | 2 | 3 | 1 |
+            | 2 | 3 | 3 | 1 | 2 |
+            | 3 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 1 | 2 | 3 |
+        And the score should be 40
+        And the exploded tiles should be ""
+
+    Scenario: an exploding box clears every tile within the blast radius
+        Given the options
+            | box matches     | true |
+            | exploding boxes | true |
+            | blast radius    | 1    |
+        And the board
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 0 | 0 | 2 | 3 | 1 |
+            | 0 | 1 | 0 | 2 | 3 |
+        When I swap "1,4" with "2,4"
+        Then the exploded tiles should be "0,2 1,2 2,2 2,3 2,4"
+        And the board should be
+            | 4 | 5 | 4 | 2 | 3 |
+            | 5 | 4 | 5 | 3 | 1 |
+            | 4 | 5 | 4 | 1 | 2 |
+            | 2 | 3 | 1 | 3 | 1 |
+            | 3 | 1 | 2 | 2 | 3 |
+        And the score should be 90
+
+    Scenario: a larger blast radius reaches further rings
+        Given the options
+            | box matches     | true |
+            | exploding boxes | true |
+            | blast radius    | 2    |
+        And the board
+            | 2 | 3 | 1 | 2 | 3 |
+            | 3 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 0 | 0 | 2 | 3 | 1 |
+            | 0 | 1 | 0 | 2 | 3 |
+        When I swap "1,4" with "2,4"
+        Then the exploded tiles should be "0,1 1,1 2,1 3,1 0,2 1,2 2,2 3,2 2,3 3,3 2,4 3,4"
+
+    Scenario Outline: box options are checked
+        Given the options
+            | width           | 8         |
+            | height          | 6         |
+            | box matches     | <boxes>   |
+            | exploding boxes | <explode> |
+            | blast radius    | <radius>  |
+        Then a new game should fail with "<message>"
+
+        Examples:
+            | boxes | explode | radius | message                                                 |
+            | false | true    | 1      | exploding boxes need box matches                        |
+            | true  | true    | 0      | blast radius must be between 1 and half the longest side |
+            | true  | true    | 5      | blast radius must be between 1 and half the longest side |

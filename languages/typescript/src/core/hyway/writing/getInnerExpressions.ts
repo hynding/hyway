@@ -28,7 +28,9 @@ const INNER: ExpressionHandlers<Inner> = {
   negate: (expression) => [expression.value],
   range: (expression) => [expression.from, expression.to],
   each: (expression) => [expression.list, expression.value],
+  carried: (expression) => [expression.list],
   those: (expression) => [expression.list, expression.condition],
+  search: (expression) => [expression.list, expression.condition],
   make: (expression) => expression.pairs.map((pair) => pair.value),
   with: (expression) => [expression.value, ...expression.pairs.map((pair) => pair.value)],
 };

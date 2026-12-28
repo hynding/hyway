@@ -1,0 +1,27 @@
+# random boolean (%)
+
+Yes with the given probability.
+
+    Where _probability_ is *number*
+    And _random_
+    Providing yes or no
+    But refuses when probability < 0 or probability > 1 with "Probability must be between 0 and 1"
+
+    Wraps
+        In typescript, getRandomBoolean from hyway/core
+        In rust, random_boolean from hyway_core::math::random
+
+    Steps
+        When I roll a random boolean with probability _probability_ and a fixed random of _value_
+            native
+        Then the random boolean should be _answer_
+            native
+
+    @rust
+    Scenario: random booleans compare against the probability
+        When I roll a random boolean with probability 0.5 and a fixed random of 0.4
+        Then the random boolean should be true
+
+## Notes
+
+The steps are `native`: a fixed random has no wrapping yet.

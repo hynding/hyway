@@ -1,0 +1,24 @@
+# scripted random (%)
+
+A random that makes draws of whole numbers from 0 up to `count` (not included) turn out as `picks`, one after another and starting over after the last. For tests.
+
+    Where _picks_ is list of *count*
+    And _count_ is *count*
+    Providing *random*
+    But refuses when picks is empty with "there must be at least one pick"
+
+    Wraps
+        In typescript, getScriptedRandom from hyway/core
+        In rust, ScriptedRng from hyway_core::math::random
+            called as ScriptedRng::new(&_picks_, _count_)
+            because it is a struct that implements Rng, built with its constructor
+
+    Steps
+        When I draw _draws_ random integers below _count_ from the scripted picks _picks_
+            native
+        Then the drawn integers should be _drawn_
+            native
+
+    Scenario: a scripted random makes whole numbers turn out as its picks, over and over
+        When I draw 5 random integers below 2 from the scripted picks "1,0"
+        Then the drawn integers should be "1,0,1,0,1"

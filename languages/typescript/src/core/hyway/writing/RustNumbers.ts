@@ -13,6 +13,9 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 const LENGTH_TYPE = "usize";
 /** A whole number type: whether it is signed, and its width in bits or `size`. */
 const WHOLE = /^([iu])(\d+|size)$/;
+/** A number type with a fractional part, which Rust never reads whole digits as. */
+const FRACTIONAL = /^f\d+$/;
+const WHOLE_DIGITS = /^-?\d+$/;
 const PREDICATE = "?";
 const LANGUAGE = "rust";
 /** The phrases that take one item of a list. */
@@ -23,6 +26,13 @@ const LENGTH = "length";
 const getWholeParts = (type: string): { sign: string; bits: number } => {
   const [, sign = "", bits = ""] = WHOLE.exec(type) ?? [];
   return { sign, bits: Number(bits) };
+};
+
+/** The two values a number comes of: the sides worked into one, or what is chosen between. */
+const getNumberSides = (expression: HywayExpression): readonly HywayExpression[] => {
+  if (expression.kind === "choose") return [expression.chosen, expression.otherwise];
+  const isWorked = expression.kind === "math" || expression.kind === "pick";
+  return isWorked ? [expression.left, expression.right] : [];
 };
 
 /** The first type, or the second where the first is not known. */
@@ -63,6 +73,15 @@ export class RustNumbers {
     return typeNames.isNumber(present) ? this.scope.map.types[present] : "";
   }
 
+  /** `getKept` for what `item` holds, takes or provides: a wrapped one keeps the map's own types. */
+  private getItemKept(item: HywayItem, type: string, written: string | undefined): string {
+    const present = typeNames.getPresent(type);
+    const isWrapped = Object.keys(item.wraps).length > 0;
+    const isOwnType = written !== undefined && WHOLE.test(written);
+    if (!isWrapped || isOwnType || !typeNames.isNumber(present)) return this.getKept(type, written);
+    return this.scope.libraryTypes[present];
+  }
+
   /**
    * The number type of an expression as it is written with no conversion. Two sides of
    * different types take the left side's.
@@ -73,11 +92,10 @@ export class RustNumbers {
 
   /** Whether the expression works numbers of different types into one, on any of its sides. */
   isMixed(expression: HywayExpression): boolean {
-    if (expression.kind !== "math" && expression.kind !== "pick") return false;
-    const left = this.getNatural(expression.left);
-    const right = this.getNatural(expression.right);
+    const sides = getNumberSides(expression);
+    const [left = "", right = ""] = sides.map((side) => this.getNatural(side));
     if (left !== "" && right !== "" && left !== right) return true;
-    return this.isMixed(expression.left) || this.isMixed(expression.right);
+    return sides.some((side) => this.isMixed(side));
   }
 
   /** The number type of the items of a list. */
@@ -96,13 +114,14 @@ export class RustNumbers {
   /** The number type of the field called `name` of a shape. */
   getMember(owner: HywayItem | undefined, name: string): string {
     const field = owner?.fields.find((candidate) => candidate.name === name);
-    return field === undefined ? "" : this.getKept(field.type, field.keys[LANGUAGE]);
+    if (owner === undefined || field === undefined) return "";
+    return this.getItemKept(owner, field.type, field.keys[LANGUAGE]);
   }
 
   /** What an item provides to a caller. */
   getProvided(item: HywayItem | undefined): string {
     if (item === undefined || item.kind === PREDICATE) return "";
-    return this.getKept(item.provides ?? "", item.providedAs[LANGUAGE]);
+    return this.getItemKept(item, item.provides ?? "", item.providedAs[LANGUAGE]);
   }
 
   /**
@@ -111,9 +130,10 @@ export class RustNumbers {
    */
   getTaken(phrase: string): string[] {
     const item = this.scope.items.get(phrase);
-    const taking = item?.wraps[LANGUAGE]?.taking ?? {};
-    return (item?.inputs ?? []).map((input) =>
-      this.getKept(typeNames.getItem(input.type), taking[input.name]),
+    if (item === undefined) return [];
+    const taking = item.wraps[LANGUAGE]?.taking ?? {};
+    return item.inputs.map((input) =>
+      this.getItemKept(item, typeNames.getItem(input.type), taking[input.name]),
     );
   }
 
@@ -129,6 +149,11 @@ export class RustNumbers {
     if (isLossless(from, to)) return `${to}::from(${value})`;
     const article = to.startsWith("i") ? "an" : "a";
     return `${to}::try_from(${value}).expect("the number fits in ${article} ${to}")`;
+  }
+
+  /** A number written in digits where a `wanted` is expected: one with a point has one in Rust too. */
+  getDigits(text: string, wanted: string): string {
+    return FRACTIONAL.test(wanted) && WHOLE_DIGITS.test(text) ? `${text}.0` : text;
   }
 
   private getHandlers(): ExpressionHandlers<string> {
@@ -150,10 +175,12 @@ export class RustNumbers {
       or: none,
       and: none,
       has: none,
+      search: none,
       without: none,
       followed: none,
       range: none,
       each: none,
+      carried: none,
       those: none,
       make: none,
       with: none,

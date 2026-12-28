@@ -1,0 +1,43 @@
+# depth first steps (%)
+
+Steps from `start` to a goal, found by following each step as far as it leads before trying the
+next, or nothing when there are none or the search has looked at `max nodes` nodes.
+
+    Where _start_ is <node>
+    And _max nodes_ is *count*
+    And _steps_ is rule of <node> giving list of <step>
+    And _next node_ is rule of <node>, <step> giving <node>
+    And _goal_ is rule of <node> giving yes or no
+    And _key_ is rule of <node> giving <key>
+    Providing list of <step> or nothing
+
+    Wraps
+        In typescript, getDepthFirstSteps from hyway/core
+            called as getDepthFirstSteps(_start_, _max nodes_, { getSteps: _steps_, getNextNode: _next node_, isGoal: _goal_, getKey: _key_ })
+            because it takes the rules as one object
+        In rust, depth_first_steps from hyway_core::data_structures::graphs
+            called as depth_first_steps(&_start_, _max nodes_, &DepthFirstRules { steps: _steps_, next_node: _next node_, is_goal: _goal_, key: _key_ })
+            also importing DepthFirstRules from hyway_core::data_structures::graphs
+            because it borrows the start and takes the rules as one struct
+
+    Steps
+        Given the next nodes
+            native
+        When I search depth first from _start_ to _goal_ through at most _most_ nodes
+            native
+        Then the depth first steps should be _steps_
+            native
+
+    Scenario: a dead end leads back to the next step
+        Given the next nodes
+            | 1 | 2 |
+            | 1 | 1 |
+            | 2 | 0 |
+        When I search depth first from 0 to 2 through at most 9 nodes
+        Then the depth first steps should be "1"
+
+## Notes
+
+- For a graph too large to number, whose nodes are found on the way. `shortest steps` is for one with numbered nodes.
+- The steps are empty when the start is a goal, and not always the fewest: put the most promising steps first.
+- Nodes of equal keys are looked at once. A small key makes a quick search.

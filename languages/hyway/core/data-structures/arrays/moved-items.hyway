@@ -1,0 +1,27 @@
+# moved items (%)
+
+The lists after the last items of one have moved to the end of another, in the order they were in.
+
+    Where _lists_ is list of list of <item>
+    And _list move_
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getMovedItems from hyway/core
+        In rust, moved_items from hyway_core::data_structures::arrays
+            called as moved_items(&_lists_, _list move_)
+            because it borrows the lists
+
+    Steps
+        When I move _count_ items from list _from_ to list _to_ of _lists_
+            native
+        Then the lists should be _lists_
+            native
+
+    Scenario: items move from the end of one list to the end of another
+        When I move 2 items from list 0 to list 1 of "a,b,c/d/"
+        Then the lists should be "a/d,b,c/"
+
+## Notes
+
+- Fails when a list has fewer items than are to move, or when there is no list at a place.

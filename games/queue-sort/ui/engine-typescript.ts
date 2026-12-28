@@ -1,30 +1,36 @@
-import { newGame, pour, restart, selectQueue, solve, undo } from "../typescript/src/index.ts";
-import type { GameState, TurnResult } from "../typescript/src/index.ts";
-import type { Engine, GameEvent, Snapshot } from "./engine.ts";
+import { getSolution, newGame, pour, restart, selectQueue, undo } from "../typescript/src/index.ts";
+import type { GameState, Options, Rng } from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
 
-export function createTypeScriptEngine(): Engine {
-  let state: GameState = newGame();
-  const apply = (result: TurnResult): GameEvent[] => {
-    state = result.state;
-    return result.events;
-  };
+/** The TypeScript game as an engine: it starts from `options` and draws from `random`. */
+export function createTypeScriptEngine(options: Options, random: Rng): Engine {
+  let state: GameState = newGame(options, random);
   return {
     snapshot: (): Snapshot => ({
-      queueSize: state.queueSize,
-      queues: state.queues.map((queue) => [...queue]),
+      queueSize: state.board.queueSize,
+      queues: [...state.board.queues],
       selected: state.selected,
-      moves: state.moves,
+      moves: state.history.length,
       status: state.status,
     }),
-    selectQueue: (queue) => apply(selectQueue(state, queue)),
-    pour: (from, to) => apply(pour(state, from, to)),
-    undo: () => apply(undo(state)),
-    restart: () => {
+    selectQueue(queue) {
+      const result = selectQueue(state, queue);
+      state = result.state;
+      return result.events;
+    },
+    pour(from, to) {
+      const result = pour(state, from, to);
+      state = result.state;
+      return result.events;
+    },
+    undo() {
+      const result = undo(state);
+      state = result.state;
+      return result.events;
+    },
+    restart() {
       state = restart(state);
     },
-    newGame: (settings) => {
-      state = newGame(settings);
-    },
-    solve: () => solve(state),
+    solution: () => getSolution(state),
   };
 }

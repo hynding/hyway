@@ -1,0 +1,301 @@
+# Match tile group
+
+Match tile group: swap neighbouring tiles to line up a group of one kind (3 by default, up to
+6). Cleared tiles are refilled from one or more sides of the board, and each side's next tiles
+wait just outside it. Turn-based, pure and UI-agnostic: `swap` gives the events to animate.
+
+## min board length = 3
+
+The narrowest and shortest board.
+
+## max board length = 16
+
+The widest and tallest board.
+
+## min match size = 3
+
+The fewest tiles in a line that clear.
+
+## max match size = 6
+
+The most a line can be asked to have.
+
+## min tile kinds = 3
+
+The fewest kinds of tile: with three, a deal always has one that lines nothing up.
+
+## max tile kinds = 8
+
+The most kinds of tile.
+
+## points per tile = 10
+
+Points for each cleared tile, times the chain.
+
+## options (*)
+
+    width: { type: count, default: 8, about: "Columns, 3 to 16." }
+    height: { type: count, default: 8, about: "Rows, 3 to 16." }
+    match size:
+        type: count
+        default: 3
+        about: "Tiles of one kind in a line that clear, 3 to 6."
+    tile kinds: { type: count, default: 6, about: "Kinds of tile, 3 to 8." }
+    sides:
+        type: list of side
+        default: top
+        about: "Sides that new tiles come in from, each once."
+    move limit:
+        type: count or nothing
+        default: 30
+        about: "Moves before the game is over, if there is a limit."
+    box matches:
+        type: yes or no
+        default: no
+        about: Whether a filled box of one kind clears too; its size comes from the match size.
+    exploding boxes:
+        type: yes or no
+        default: no
+        about: Whether a box also clears every tile within the blast radius. Needs `box matches`.
+    blast radius:
+        type: count
+        default: 1
+        about: "Steps from a box that an explosion reaches, 1 to half the longest side."
+
+## side (|)
+
+An edge of the board that new tiles come in from.
+
+    top: Tiles fall.
+    bottom: Tiles rise.
+    left: Tiles drift right.
+    right: Tiles drift left.
+
+## status (|)
+
+    playing: There is a swap to make.
+    over: The moves ran out or no swap lines anything up.
+
+## over reason (|)
+
+Why a game is over.
+
+    moves spent: The move limit is reached.
+    stuck: No swap lines anything up.
+
+## lane (@)
+
+The cells of one column or row that a side refills.
+
+    side
+    mouth:
+        type: grid point
+        about: The cell just outside the board where the next tile waits.
+    step: { type: grid point, about: One step inward from the side. }
+    cells: { type: list of grid point, about: "The cells it refills, from the side inward." }
+
+## explosion (@)
+
+A tile blown up by an exploding box.
+
+    cell: grid point
+    ring: { type: count, about: Steps from the box. }
+
+## drop (@)
+
+A tile sliding to a new cell.
+
+    from: { type: grid point, about: "Where it starts, outside the board for a new tile." }
+    to: grid point
+    tile: count
+    is new: yes or no
+
+## clearing (@)
+
+The cells of the lane at `place` whose tiles are left.
+
+    place: count
+    kept: list of grid point
+
+## refill (@)
+
+What fills one lane, and the tile that then waits outside it.
+
+    drops: list of drop
+    next: count
+
+## edge (@)
+
+A side, and one step inward from it.
+
+    side
+    across: integer
+    down: integer
+
+## tile pair (@)
+
+Two neighbouring cells.
+
+    one: grid point
+    other: grid point
+
+## waiting tile (@)
+
+The next tile of a lane, just outside the board.
+
+    side
+    cell: grid point
+    tile: count
+
+## event (!)
+
+What a swap reports, for the renderer to animate.
+
+    swap:
+        pair: tile pair
+    reject:
+        pair: tile pair
+    clear:
+        cells:
+            type: list of grid point
+            about: "Every cleared cell, exploded ones included, row by row."
+        exploded: list of explosion
+        chain: count
+        points: count
+    drop:
+        drops: list of drop
+        incoming:
+            type: list of count
+            about: Each lane's next tile once this drop has landed.
+    over:
+        reason: over reason
+
+## game state ($)
+
+    options
+    tiles:
+        type: list of list of count
+        about: "The kind of each tile, from 0 up, in rows from the top; full between moves."
+    lanes: { type: list of lane, about: "The lanes that new tiles enter along, side by side." }
+    incoming: { type: list of count, about: "The next tile of each lane, in the order of `lanes`." }
+    score: count
+    moves: count
+    moves left: { type: count or nothing, about: "What is left of the move limit, if any." }
+    status
+    over reason: over reason or nothing
+
+## Layout
+
+    topics: new game, lanes, matching, boxes, refilling, swapping, status
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: SwapResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        types:
+            integer: i32
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    options: width, height, match size, tile kinds, sides, move limit, box matches, exploding boxes, blast radius
+    random: seeded random
+    reports: events
+    shows:
+        width
+        height
+        tile kinds
+        tiles
+        cell sides
+        incoming: waiting tiles
+        score
+        moves left
+        status
+        over reason
+    does:
+        swap
+        restart: new game
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given the incoming tiles are _picks_
+        where _picks_ is list of *count*
+        let _random_ be scripted random of picks, tile kinds of options
+    Given the board
+        where _rows_ is list of list of *count* from the table
+        do from rows with rows, options, random
+    When I start a new game with seed _seed_
+        do new game with options, seeded random of seed
+    When I swap _one_ with _other_
+        where _one_ is *grid point* written "x,y"
+        let _pair_ be a tile pair with one, other
+        do swap with pair, random
+    Then a new game should fail with _message_
+        expect new game with options, seeded random of 0 refuses with message
+    Then the board should be
+        where _expected_ is list of list of *count* from the table
+        expect tiles is expected
+    Then the board should be _width_ by _height_
+        expect length of tiles is height
+        expect every _row_ in tiles where length of row is width
+    Then the board should have no matches
+        expect matched points is empty
+    Then a swap should be possible
+        expect can swap
+    Then the cell sides should be
+        where _expected_ is list of list of *side* from the table
+        expect cell sides is expected
+    Then there should be _count_ incoming tiles
+        expect length of incoming is count
+    Then the incoming tiles from the _side_ should be _expected_
+        where _side_ is *side*
+        expect side queue of side is expected
+    Then the box for a match size of _match size_ should be _expected_
+        where _expected_ is *grid size* written "width,height"
+        expect box size of match size is expected
+    Then the events should be _expected_
+        expect events is expected
+    Then the exploded tiles should be _points_
+        let _explosions_ be exploded of each clear in events
+        let _blasts_ be flattened list of explosions
+        let _cells_ be each _blast_ in blasts as cell of blast
+        expect cells is points
+    Then the incoming tiles after drop _number_ should be _expected_
+        let _queues_ be incoming of each drop in events
+        let _queue_ be required item of queues, number - 1
+        expect queue is expected
+    Then a tile should drop from _start_ to _end_
+        where _start_ is *grid point* written "x,y"
+        where _end_ is *grid point* written "x,y"
+        let _falls_ be drops of each drop in events
+        let _landed_ be flattened list of falls
+        expect any _drop_ in landed where from of drop is start and to of drop is end
+    Then a new tile should drop from _start_ to _end_
+        where _start_ is *grid point* written "x,y"
+        where _end_ is *grid point* written "x,y"
+        let _falls_ be drops of each drop in events
+        let _landed_ be flattened list of falls
+        expect any _drop_ in landed where is new of drop and from of drop is start and to of drop is end
+    Then the score should be _expected_
+        expect score is expected
+    Then the moves left should be _expected_
+        expect moves left is expected
+    Then the moves should be unlimited
+        expect moves left is nothing
+    Then the status should be _expected_
+        expect status is expected
+    Then the over reason should be _expected_
+        expect over reason is expected

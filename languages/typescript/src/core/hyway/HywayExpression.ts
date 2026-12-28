@@ -31,7 +31,9 @@ interface Rule {
  * or product (`width * height`), a negation (`-speedup ms`), the lesser or greater of two
  * numbers (`smaller of a and b`), a run of whole numbers (`0 up to length`), a list made from
  * another (`each _part_ in snake as x of part`), the items of a list a condition holds for
- * (`those _part_ in snake where x of part is 0`), a new value of a type
+ * (`those _part_ in snake where x of part is 0`), whether one holds for some or all of them
+ * (`any _part_ in snake where ...`, `every _part_ in snake where ...`), what each event of one
+ * kind among several carries (`points of each clear in events`), a new value of a type
  * (`a grid point with x -> 1, y -> 2`), a value with some of its fields changed
  * (`level with gems -> found`) and an empty list (`no directions`).
  */
@@ -88,6 +90,19 @@ export type HywayExpression =
       readonly name: string;
       readonly list: HywayExpression;
       readonly condition: HywayExpression;
+    }
+  | {
+      readonly kind: "search";
+      readonly quantity: "any" | "every";
+      readonly name: string;
+      readonly list: HywayExpression;
+      readonly condition: HywayExpression;
+    }
+  | {
+      readonly kind: "carried";
+      readonly field: string;
+      readonly event: string;
+      readonly list: HywayExpression;
     }
   | { readonly kind: "make"; readonly type: string; readonly pairs: readonly Pair[] }
   | {

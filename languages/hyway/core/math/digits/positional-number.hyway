@@ -1,0 +1,24 @@
+# positional number (%)
+
+The number its digits write in a base, the highest digit first; 0 for no digits.
+
+    Where _digits_ is list of *count*
+    And _base_ is *count*
+    Providing *count*
+
+    Wraps
+        In typescript, getPositionalNumber from hyway/core
+        In rust, positional_number from hyway_core::math::digits
+            called as positional_number(&_digits_, _base_)
+            because it borrows the slice
+
+    Steps
+        Then the digits _digits_ should be _number_ in base _base_
+            native
+
+    Scenario: a positional number is what its digits write in a base
+        Then the digits "1,0,2" should be 11 in base 3
+
+## Notes
+
+- With digits from 1 up, two lists are the same only if their numbers in one base are, so the number stands for the list where lists are to be told apart quickly.

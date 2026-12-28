@@ -1,8 +1,11 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayGame } from "../HywayGame.js";
+import { isWrittenItem } from "../isWrittenItem.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
+import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
+import { getHostInputs } from "./getHostInputs.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import type { HywayShown } from "./HywayShown.js";
@@ -23,13 +26,15 @@ interface Writing {
 /** A value as it is read from the state; a list is copied, since the state's own is not to be changed. */
 const getShownValue = ({ expressions }: Writing, { source, type, kind }: HywayShown): string => {
   const value = expressions.getValue(source, type);
-  return kind === "shapes" ? `[...${value}]` : value;
+  const isListed = kind === "shapes" || (kind === "flat" && typeNames.isList(type));
+  return isListed && !typeNames.isOptional(type) ? `[...${value}]` : value;
 };
 
 /** The call of a transition: the state first unless it starts one, then what it takes. */
 const getCall = (writing: Writing, done: HywayDone): string => {
+  const given = getHostInputs(done);
   const values = done.inputs.map((input) =>
-    input.kind === "choice" ? toCamelCase(input.name) : input.kind,
+    given.includes(input) ? toCamelCase(input.name) : input.kind,
   );
   const inputs = done.isStarting ? values : [STATE, ...values];
   return `${writing.expressions.getItemName(done.item)}(${inputs.join(", ")})`;
@@ -41,8 +46,8 @@ const getState = (call: string, done: HywayDone): string =>
 
 /** One method of the engine. A yes or no is whether the transition gave another state. */
 const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
-  const taken = done.inputs.filter((input) => input.kind === "choice").map(({ name }) => name);
-  const start = `${toCamelCase(done.name)}(${taken.map(toCamelCase).join(", ")}) {`;
+  const taken = getHostInputs(done).map(({ name }) => toCamelCase(name));
+  const start = `${toCamelCase(done.name)}(${taken.join(", ")}) {`;
   const call = getCall(writing, done);
   if (done.isReporting) {
     return [
@@ -68,7 +73,7 @@ const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
 const getImportLines = (writing: Writing, types: readonly string[], code: string): string[] => {
   const { game, expressions } = writing;
   const called = [...game.items.values()]
-    .filter((item) => item.sentences.length > 0)
+    .filter(isWrittenItem)
     .map((item) => expressions.getItemName(item))
     .filter((name) => code.includes(`${name}(${STATE}`) || code.includes(` = ${name}(`));
   return [

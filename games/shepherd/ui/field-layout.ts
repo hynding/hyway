@@ -1,4 +1,8 @@
-import type { Pen, Snapshot } from "./engine.ts";
+import type { Kind } from "../typescript/src/index.ts";
+import type { Snapshot } from "./engine.ts";
+
+/** One of the two pens a herd lives in; a stray is in neither. */
+export type Pen = Exclude<Kind, "stray">;
 
 /** The field in layout units; renderers scale it to their own size. */
 export const FIELD_WIDTH = 600;
@@ -16,33 +20,34 @@ export interface Placement {
   x: number;
   y: number;
   cell: number;
-  features: readonly number[];
+  /** Size, hue and spots, each between 0 and 1. */
+  look: readonly number[];
 }
 
 /** The left edge of a pen's grid. */
 export const penLeft = (pen: Pen): number => (pen === "left" ? 0 : FIELD_WIDTH - PEN_WIDTH);
 export const PEN_PIXEL_WIDTH = PEN_WIDTH;
 
-/** Where every penned critter and the waiting critter sit. */
-export function getPlacements(snapshot: Snapshot): Placement[] {
-  const counts: Record<Pen, number> = { left: 0, right: 0 };
-  const penned = snapshot.pens.map(({ pen, features }): Placement => {
-    const index = counts[pen];
-    counts[pen] = index + 1;
-    return {
+const getPennedPlacements = ({ pens }: Snapshot, pen: Pen): Placement[] =>
+  pens
+    .filter((critter) => critter.kind === pen)
+    .map(({ look }, index) => ({
       role: pen,
       x: penLeft(pen) + ((index % PEN_COLUMNS) + 1 / 2) * PEN_CELL,
       y: (Math.floor(index / PEN_COLUMNS) + 1 / 2) * PEN_CELL,
       cell: PEN_CELL,
-      features,
-    };
-  });
+      look,
+    }));
+
+/** Where every penned critter and the waiting critter sit. */
+export function getPlacements(snapshot: Snapshot): Placement[] {
+  const penned = (["left", "right"] as const).flatMap((pen) => getPennedPlacements(snapshot, pen));
   const waiting: Placement = {
     role: "waiting",
     x: FIELD_WIDTH / 2,
     y: FIELD_HEIGHT / 2,
     cell: WAITING_CELL,
-    features: snapshot.critter,
+    look: snapshot.critter.look,
   };
   return snapshot.status === "playing" ? [...penned, waiting] : penned;
 }

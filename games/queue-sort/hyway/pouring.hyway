@@ -1,0 +1,173 @@
+# Queue sort pouring
+
+Each row of a queues table is one queue, bottom first, and "." is an empty slot; the table's
+width is the queue size. Queues are numbered from 1 in the steps. A pour moves the whole run
+of one kind on top of a queue onto an empty queue or onto the same kind, and only if all of
+it fits.
+
+## liftable count (~%)
+
+How many items lie on top of a queue and pour together: 0 when there is no such queue, or it
+is empty or complete.
+
+    Where _board_
+    And _place_ is *count*
+    Providing *count*
+    Then give 0 when place >= length of queues of board
+    let _queue_ be required item of queues of board, place
+    let _run_ be trailing run length of queue
+    give 0 when run is queue size of board, otherwise run
+
+## pourable count (~%)
+
+How many items a pour moves, or 0 when it is not allowed: the whole top run must fit onto an
+empty queue or one with the same top.
+
+    Where _board_
+    And _from_ is *count*
+    And _to_ is *count*
+    Providing *count*
+    Then let _run_ be liftable count of board, from
+    give 0 when run is 0 or from is to or to >= length of queues of board
+    let _target_ be required item of queues of board, to
+    give 0 when length of target + run > queue size of board
+    give run when target is empty
+    let _source_ be required item of queues of board, from
+    give run when last of target is last of source, otherwise 0
+
+## poured board (~%)
+
+The board after the items of a pour have moved.
+
+    Where _board_
+    And _pour_ is *list move*
+    Providing *board*
+    Then let _queues_ be moved items of queues of board, pour
+    give board with queues
+
+## can pour (?)
+
+Whether the top run of the queue `from` can pour onto the queue `to`.
+
+    Where _from_ is *count*
+    And _to_ is *count*
+    Then give pourable count of board, from, to > 0
+
+## queue complete (?)
+
+Whether the queue is full of one kind.
+
+    Where _queue_ is *count*
+    Then give no when queue >= length of queues of board
+    let _items_ be required item of queues of board, queue
+    give filled of items, queue size of board
+
+## pour (#)
+
+Pours the whole top run of `from` onto `to`. It must fit, onto an empty queue or matching
+items, and a complete queue can't pour; any other pour is rejected and changes only the
+selection.
+
+    Where _from_ is *count*
+    And _to_ is *count*
+    Then set selected to nothing
+    let _count_ be pourable count of board, from, to
+    when count is 0
+        emit reject with from, to
+        stop
+    let _made pour_ be a list move with from, to, count
+    set board to poured board of board, made pour
+    add made pour to history
+    set status to settled status of board
+    emit pour with from, to, count
+    emit fill with queue -> to when queue complete of to
+    emit solve when status is solved
+    emit stuck when status is stuck
+
+## Scenarios
+
+    Scenario: a run pours into an empty queue
+        Given the queues
+            | 1 | 2 | 2 | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I pour queue 1 into queue 2
+        Then the queues should be
+            | 1 | . | . | . |
+            | 2 | 2 | . | . |
+            | . | . | . | . |
+        And the events should be "pour"
+        And the last pour should move 2 items
+        And the moves should be 1
+
+    Scenario: a run pours onto the same kind
+        Given the queues
+            | 1 | 2 | . | . |
+            | 3 | 2 | . | . |
+        When I pour queue 1 into queue 2
+        Then the queues should be
+            | 1 | . | . | . |
+            | 3 | 2 | 2 | . |
+
+    Scenario Outline: a pour that breaks the rules changes nothing
+        Given the queues
+            | 1 | 2 | 2 | . |
+            | 3 | 3 | 1 | . |
+            | 1 | 1 | 1 | 1 |
+            | . | . | . | . |
+        When I pour queue <from> into queue <to>
+        Then the events should be "reject"
+        And the queues should be
+            | 1 | 2 | 2 | . |
+            | 3 | 3 | 1 | . |
+            | 1 | 1 | 1 | 1 |
+            | . | . | . | . |
+        And the moves should be 0
+
+        Examples:
+            | from | to | why                                |
+            | 1    | 2  | the top kinds differ               |
+            | 2    | 1  | the top kinds differ               |
+            | 1    | 3  | the queue is full                  |
+            | 3    | 4  | a complete queue can't pour        |
+            | 4    | 1  | an empty queue has nothing to pour |
+            | 1    | 1  | a queue can't pour into itself     |
+            | 1    | 9  | there is no queue 9                |
+
+    Scenario: a run pours only if all of it fits
+        Given the queues
+            | 1 | 2 | 2 | . |
+            | 3 | 3 | 2 | . |
+        When I pour queue 1 into queue 2
+        Then the events should be "reject"
+
+    Scenario: filling a queue with one kind
+        Given the queues
+            | 1 | 1 | 1 | . |
+            | 2 | 1 | . | . |
+            | 2 | . | . | . |
+        When I pour queue 2 into queue 1
+        Then the events should be "pour,fill"
+        And queue 1 should be complete
+        And the status should be "playing"
+
+    Scenario: the last pour solves the game
+        Given the queues
+            | 1 | 1 | 1 | . |
+            | 2 | 2 | 2 | 1 |
+            | 2 | . | . | . |
+        When I pour queue 2 into queue 1
+        Then the events should be "pour,fill"
+        When I pour queue 2 into queue 3
+        Then the events should be "pour,fill,solve"
+        And the status should be "solved"
+        And the moves should be 2
+
+    Scenario: a solved game takes no more pours
+        Given the queues
+            | 1 | 1 |
+            | 2 | 2 |
+            | . | . |
+        Then the status should be "solved"
+        When I pour queue 1 into queue 3
+        Then the events should be "reject"

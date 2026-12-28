@@ -1,10 +1,11 @@
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import { getUsedImports } from "../getUsedImports.js";
 import type { HywayGame } from "../HywayGame.js";
+import { isWrittenItem } from "../isWrittenItem.js";
 import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { getGameScope } from "./getGameScope.js";
 import { getTypeScriptSteps } from "./getTypeScriptSteps.js";
+import { getWorldName } from "./getWorldName.js";
 import { isMentioned } from "./isMentioned.js";
 import { TypeScriptParsing } from "./TypeScriptParsing.js";
 
@@ -40,7 +41,7 @@ export function getTypeScriptStepsCode(game: HywayGame): string {
   const expressions = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
   const called = [...game.items.values()]
     .filter((item) => itemKinds.isWritten(item.kind) && !item.isPrivate)
-    .filter((item) => item.sentences.length > 0)
+    .filter(isWrittenItem)
     .map((item) => expressions.getItemName(item));
   const parsing = new TypeScriptParsing(game, expressions).getEntries().map(({ name }) => name);
   const isUsed = (name: string): boolean => isMentioned(code, name);
@@ -51,7 +52,7 @@ export function getTypeScriptStepsCode(game: HywayGame): string {
     ...getWrappedImports(game, code),
     ...getImport(called.filter(isUsed), GAME_MODULE),
     ...getImport(parsing.filter(isUsed), "./parsing.ts"),
-    `import type { ${toPascalCase(game.file.title)}World } from "./world.ts";`,
+    `import type { ${getWorldName(game)} } from "./world.ts";`,
   ];
   return [imports, ...steps.map((step) => [...step.header, ...step.body, END])]
     .map((block) => block.join("\n"))

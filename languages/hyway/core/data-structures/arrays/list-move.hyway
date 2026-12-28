@@ -1,0 +1,11 @@
+# list move (@)
+
+A move of items from the end of one list to the end of another, both by their places.
+
+    from: { type: count, about: The place of the list they leave. }
+    to: { type: count, about: The place of the list they join. }
+    count: { type: count, about: How many items move. }
+
+    Wraps
+        In typescript, ListMove from hyway/core
+        In rust, ListMove from hyway_core::data_structures::arrays

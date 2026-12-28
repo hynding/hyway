@@ -1,14 +1,16 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import type { HywayField } from "../../HywayField.js";
 import type { HywayItem } from "../../HywayItem.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
+import { getTypeScriptOptionRead } from "./getTypeScriptOptionRead.js";
+import { getTypeScriptShapeTable } from "./getTypeScriptShapeTable.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
+import { isNamedShape } from "./isNamedShape.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
 
 const CHOICE = "|";
@@ -16,16 +18,25 @@ const EVENTS = "!";
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const OPTIONS_DOC =
   "Reads a two-column table of option names and values; the rest keep their defaults.";
+const COUNT_TABLE = typeScriptParsingNames.getTableReaderName(typeNames.count);
+const COUNT_TABLE_LINES = [
+  '/** Reads the step\'s table of numbers, row by row; "." is 0. */',
+  `export function ${COUNT_TABLE}(table: DataTable): number[][] {`,
+  'return table.raw().map((row) => row.map((text) => (text === "." ? 0 : Number(text))));',
+  "}",
+];
+
+const COUNT_ROWS_LINES = [
+  '/** Reads rows of numbers: "/" stands between rows, "," between the numbers of one and "." is 0. */',
+  `export function ${typeScriptParsingNames.rows}(text: string): number[][] {`,
+  'if (text === "") return [];',
+  'const read = (cell: string): number => (cell === "." ? 0 : Number(cell));',
+  'return text.split("/").map((row) => row.split(",").map(read));',
+  "}",
+];
 
 const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceAll(" ", "_");
 const toKey = (name: string): string => (IDENTIFIER.test(name) ? name : `"${name}"`);
-
-/** How an option's value is read from the text a table holds it as. */
-const getOptionValue = (field: HywayField): string => {
-  if (typeNames.isNumber(field.type)) return "Number(value)";
-  if (field.type === typeNames.yesOrNo) return 'value === "true"';
-  throw new RangeError(`hyway cannot read the option "${field.name}" from a table yet`);
-};
 
 /**
  * Writes what a game's TypeScript parsing module may hold: a reader of the options table,
@@ -50,6 +61,13 @@ export class TypeScriptParsing {
       ...[...getWrittenPatterns(this.game)].flatMap(([type, pattern]) =>
         this.getPatterned(type, pattern),
       ),
+      { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
+      { name: typeScriptParsingNames.rows, getLines: () => COUNT_ROWS_LINES },
+      ...items
+        .filter(isNamedShape)
+        .map((item) =>
+          getTypeScriptShapeTable(this.game, item, this.expressions.getTypeName(item.phrase)),
+        ),
     ];
   }
 
@@ -59,7 +77,7 @@ export class TypeScriptParsing {
     const getReaders = (): string[] =>
       options.fields.map(
         (field) =>
-          `${toKey(field.name)}: (value) => ({ ${toCamelCase(field.name)}: ${getOptionValue(field)} }),`,
+          `${toKey(field.name)}: (value) => ({ ${toCamelCase(field.name)}: ${getTypeScriptOptionRead(this.game, field)} }),`,
       );
     return {
       name: typeScriptParsingNames.options,

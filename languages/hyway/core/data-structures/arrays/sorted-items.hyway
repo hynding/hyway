@@ -1,0 +1,28 @@
+# sorted items (%)
+
+The items from the lowest place to the highest; items in one place keep their order.
+
+    Where _items_ is list of <item>
+    And _place_ is rule of <item> giving *integer*
+    Providing list of <item>
+
+    Wraps
+        In typescript, getSortedItems from hyway/core
+        In rust, sorted_items from hyway_core::data_structures::arrays
+            called as sorted_items(&_items_, _place_)
+            because it borrows the slice
+
+    Steps
+        When I sort _items_ by length
+            native
+        Then the sorted items should be _sorted_
+            native
+
+    Scenario: sorted items go from the lowest place to the highest and keep the order of equals
+        When I sort "ccc,a,bb,d" by length
+        Then the sorted items should be "a,d,bb,ccc"
+
+## Notes
+
+- A caller hands it the rule in a line under the call: `where place of _tile_ is x of at of tile`.
+- The steps are `native`: they sort texts, whose length hyway cannot ask for.

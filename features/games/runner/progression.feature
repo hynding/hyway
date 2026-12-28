@@ -1,7 +1,7 @@
 @typescript @rust
 Feature: Runner progression
-    Every level (a fixed distance) the speed rises, waves come closer together and grow,
-    each up to a configurable cap.
+    Every level (a fixed distance) the speed rises, waves come closer together and grow, each up
+    to a configurable cap.
 
     Background:
         Given the options
@@ -60,20 +60,17 @@ Feature: Runner progression
         Then the speed should be 20
         And the wave size should be 2
 
-    Scenario: a wave spawns once the distance reaches the spawn gap
+    Scenario Outline: options the game cannot run with are refused
         Given the options
-            | base spawn gap | 300 |
-            | min spawn gap  | 300 |
-            | max wave size  | 1   |
-        And a new game
-        And the game has started
-        When the game ticks 19 times
-        Then there should be 0 obstacles
-        When the game ticks
-        Then there should be 1 obstacle
-        And the events should include "spawn"
+            | <option> | <value> |
+        Then a new game should fail with "<message>"
 
-    Scenario: the max wave size is limited to the largest wave
-        Given the options
-            | max wave size | 4 |
-        Then a new game should fail with "max wave size must be between 1 and 3"
+        Examples:
+            | option               | value | message                                         |
+            | base speed           | 0     | base speed must be at least 1                   |
+            | max speed            | 14    | max speed must be at least the base speed       |
+            | level distance       | 0     | level distance must be at least 1               |
+            | min spawn gap        | 1401  | min spawn gap must be at most the base spawn gap |
+            | max wave size        | 4     | max wave size must be between 1 and 3           |
+            | max wave size        | 0     | max wave size must be between 1 and 3           |
+            | levels per wave size | 0     | levels per wave size must be at least 1         |

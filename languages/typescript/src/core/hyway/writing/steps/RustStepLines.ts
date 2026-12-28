@@ -1,13 +1,16 @@
 import type { HywaySentence } from "../../HywaySentence.js";
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getFound } from "../getFound.js";
+import { getRustDeclaration } from "../getRustDeclaration.js";
 import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
+import { RustChanges } from "../RustChanges.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
-import { getTableChoice } from "./getTableChoice.js";
+import { getTableCell } from "./getTableCell.js";
+import { getKeptNames } from "./getKeptNames.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
@@ -39,12 +42,16 @@ export class RustStepLines {
   private readonly plan: HywayStepPlan;
   private readonly expressions: RustExpressions;
   private readonly expectations: RustStepExpectations;
+  /** The names the steps keep in the world. */
+  private readonly kept: ReadonlySet<string>;
 
   constructor(game: HywayGame, plan: HywayStepPlan) {
     this.plan = plan;
     this.expressions = new RustExpressions(plan.scope, GAME, `${GAME}.options`);
     this.expectations = new RustStepExpectations(game, plan, this.expressions);
-    const { numbers } = this.expressions;
+    const { numbers, ownership } = this.expressions;
+    this.kept = new Set(getKeptNames(game).map(({ name }) => name));
+    for (const name of this.kept) ownership.lent.add(name);
     for (const placeholder of plan.placeholders) {
       const kept = this.getKept(placeholder.source);
       numbers.locals.set(placeholder.name, kept);
@@ -79,14 +86,24 @@ export class RustStepLines {
           source.name,
         );
       case "like":
-        return source.isItem
-          ? numbers.getItemType(source.expression)
-          : numbers.getNatural(source.expression);
+        return this.getKeptLike(source);
       case "count":
         return COUNT;
       case "items":
         return this.getKept(source.of);
+      case "inner": {
+        const { lists } = this.expressions;
+        return lists.withItem(source.name, source.list, () => this.getKept(source.of))[1];
+      }
     }
+  }
+
+  /** The number type of the value a placeholder is held against, or of its items. */
+  private getKeptLike(source: Extract<HywayPlaceholderSource, { kind: "like" }>): string {
+    const { numbers } = this.expressions;
+    return source.isItem
+      ? numbers.getItemType(source.expression)
+      : numbers.getNatural(source.expression);
   }
 
   private getLine(line: HywayStepLine): string[] {
@@ -113,7 +130,7 @@ export class RustStepLines {
   private getTableRead(line: Line<"fill" | "table">): string {
     if (line.kind === "fill") return `${WORLD}.options = ${rustParsingNames.options}(step);`;
     this.plan.scope.locals.set(line.name, line.type);
-    const reader = rustParsingNames.getTableReaderName(getTableChoice(line.type));
+    const reader = rustParsingNames.getTableReaderName(getTableCell(this.plan.scope, line.type));
     return `let ${toSnakeCase(line.name)} = ${reader}(step);`;
   }
 
@@ -122,12 +139,18 @@ export class RustStepLines {
       if (sentence.kind === "let") return [this.getLet(sentence)];
       if (sentence.kind === "do") return this.getDone(sentence);
       if (sentence.kind === "set") return [this.getSet(sentence)];
+      if (sentence.kind === "add") {
+        this.isChanging = true;
+        return new RustChanges(this.expressions).getStatements(sentence);
+      }
     }
     throw new RangeError(`hyway cannot write the step line "${sentence.text}" yet`);
   }
 
+  /** A name given a value: kept in the world when another step reads it, else the step's own. */
   private getLet(sentence: Sentence<"let">): string {
-    const value = this.expressions.getValue(sentence.value, "");
+    if (!this.kept.has(sentence.name)) return getRustDeclaration(this.expressions, sentence);
+    const value = this.expressions.getGiven(sentence.value, "", "");
     this.plan.scope.locals.set(sentence.name, getTypeOf(this.plan.scope, sentence.value));
     return `${WORLD}.${toSnakeCase(sentence.name)} = Some(${value});`;
   }
@@ -158,9 +181,14 @@ export class RustStepLines {
     const { scope } = this.plan;
     const item = getFound(scope.items.get(phrase), `an item called "${phrase}"`);
     const given = this.expressions.getInputs(phrase, inputs, []);
-    const taken = inputs.map((input, index) =>
-      isHeldInWorld(scope, input) ? `${WORLD}.${toSnakeCase(input.name)}` : (given[index] ?? ""),
-    );
+    const { ownership } = this.expressions;
+    const taken = inputs.map((input, index) => {
+      const expected = item.inputs[index];
+      if (!isHeldInWorld(scope, input) || expected === undefined) return given[index] ?? "";
+      const held = `${WORLD}.${toSnakeCase(input.name)}`;
+      if (ownership.isCopied(expected.type)) return held;
+      return ownership.isLent(item, expected) ? `&${held}` : `${held}.clone()`;
+    });
     const type = this.expressions.getTypeName(scope.state.phrase);
     return `${type}::${this.expressions.getItemName(item)}(${taken.join(", ")})`;
   }

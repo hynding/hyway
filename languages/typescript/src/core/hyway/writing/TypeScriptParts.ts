@@ -3,6 +3,7 @@ import type { HywayExpression } from "../HywayExpression.js";
 import { findReference } from "./findReference.js";
 import { getKeptParts } from "./getKeptParts.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isJoiningLists } from "./isJoiningLists.js";
 import { typeNames } from "./typeNames.js";
 
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
@@ -24,11 +25,13 @@ const isStateList = (scope: HywayScope, field: string): boolean => {
  * the state's lists is only a length, and an item put before the start of a list is one copy.
  */
 export class TypeScriptParts {
+  private readonly scope: HywayScope;
   private readonly expressions: Expressions;
   /** The names that stand for the start of a field, of which only the length is written. */
   private readonly parts: ReadonlyMap<string, string>;
 
   constructor(scope: HywayScope, expressions: Expressions) {
+    this.scope = scope;
     this.expressions = expressions;
     this.parts = getKeptParts(scope, (field) => isStateList(scope, field));
   }
@@ -47,9 +50,13 @@ export class TypeScriptParts {
     return `${this.expressions.getPath(field)}.some((each, index) => ${isInside} && ${isFound})`;
   }
 
-  /** An item followed by a list, made in one go when the list is the start of another. */
-  getFollowed({ first, rest }: Of<"followed">): string {
+  /** An item or a list followed by a list; an item before the start of one is put there in one go. */
+  getFollowed(followed: Of<"followed">): string {
+    const { first, rest } = followed;
     const item = this.expressions.getValue(first, "");
+    if (isJoiningLists(this.scope, followed)) {
+      return `[...${item}, ...${this.expressions.getValue(rest, "")}]`;
+    }
     const field = rest.kind === "name" ? this.parts.get(rest.name) : undefined;
     if (rest.kind === "name" && field !== undefined) {
       const items = this.expressions.getPath(field);

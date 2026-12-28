@@ -1,4 +1,4 @@
-import type { GameEvent } from "./engine.ts";
+import type { GameEvent } from "../typescript/src/index.ts";
 
 /** Queues per row before the board wraps onto a second row. */
 const MAX_QUEUES_PER_ROW = 8;
@@ -12,14 +12,6 @@ export interface QueueGrid {
 export function queueGrid(queueCount: number): QueueGrid {
   const rows = Math.max(1, Math.ceil(queueCount / MAX_QUEUES_PER_ROW));
   return { columns: Math.ceil(queueCount / rows), rows };
-}
-
-/** Items of one kind on top of a queue: the run that lifts when the queue is selected. */
-export function topRunLength(queue: readonly number[]): number {
-  const top = queue[queue.length - 1];
-  let count = 0;
-  while (count < queue.length && queue[queue.length - 1 - count] === top) count++;
-  return count;
 }
 
 /** What the last action did to each queue, for effects. */

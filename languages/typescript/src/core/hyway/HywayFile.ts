@@ -6,8 +6,9 @@ import type { HywayStep } from "./HywayStep.js";
  * A hyway file as read: its title and description, its items in order, its scenario blocks
  * as written, the steps under its `## Steps`, and what its layout gives: the order its
  * topics are written in, and by language the names it spells its own way
- * (`names.rust["grid point"]`) and the modules it builds only with a feature, by feature
- * (`features.rust.wasm`). `engine` is what its `## Engine` says a host reads and does, or
+ * (`names.rust["grid point"]`), the modules it builds only with a feature, by feature
+ * (`features.rust.wasm`), and what it keeps hyway's own types in where that is not what its
+ * map says (`types.rust.integer`). `engine` is what its `## Engine` says a host reads and does, or
  * null when it has none.
  */
 export interface HywayFile {
@@ -19,5 +20,6 @@ export interface HywayFile {
   readonly topics: readonly string[];
   readonly names: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly features: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly types: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly engine: HywayEngine | null;
 }

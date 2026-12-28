@@ -1,34 +1,27 @@
-import type { GameEvent, GameStatus, Kind, Pen } from "../typescript/src/index.ts";
+import type { Critter, GameEvent, GameStatus, Kind } from "../typescript/src/index.ts";
 
-export type { GameEvent, GameStatus, Kind, Pen };
-
-/** A penned critter as the renderers see it. */
-export interface PennedCritter {
-  pen: Pen;
-  /** Size, hue and spots, each between 0 and 1. */
-  features: readonly number[];
-}
-
+/** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
-  pens: readonly PennedCritter[];
-  /** The waiting critter's size, hue and spots. */
-  critter: readonly number[];
+  /** Every critter known to be in a pen, in the order they arrived. */
+  pens: Critter[];
+  /** The critter waiting to be sorted. */
+  critter: Critter;
+  /** The round being played, from 1 up to the rounds option. */
   round: number;
+  /** Critters to sort before the game ends, 1 to 50. */
   rounds: number;
   playerScore: number;
   shepherdScore: number;
   status: GameStatus;
 }
 
-/** Implemented by both the TypeScript and the Rust (WebAssembly) engine adapters. */
+/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
 export interface Engine {
   snapshot(): Snapshot;
-  /** Sorts the waiting critter and returns the events, in the TypeScript `GameEvent` shapes. */
-  sort(choice: Kind): readonly GameEvent[];
+  /**
+   * Sorts the waiting critter as `choice`, asks the shepherd for its guess, scores both, then
+   * brings the next critter or ends the game. Does nothing once the game is over.
+   */
+  sort(choice: Kind): GameEvent[];
   restart(): void;
-}
-
-/** Implemented by the DOM-element and canvas renderers: draws both pens and the waiting critter. */
-export interface FieldRenderer {
-  render(snapshot: Snapshot): void;
 }

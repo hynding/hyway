@@ -6,6 +6,7 @@ import type { HywayDialect } from "./checking/HywayDialect.js";
 import { rustDialect } from "./checking/rustDialect.js";
 import { typeScriptDialect } from "./checking/typeScriptDialect.js";
 import { getParsedHyway } from "./getParsedHyway.js";
+import type { HywayExport } from "./HywayExport.js";
 import type { HywayItem } from "./HywayItem.js";
 import type { HywayLanguage } from "./HywayLanguage.js";
 import type { HywaySources } from "./HywaySources.js";
@@ -28,6 +29,12 @@ type FindSource = (language: HywayLanguage, module: string, name: string) => str
 const getUnreadLines = (text: string): string[] =>
   (text.match(LANGUAGE_LINE) ?? []).map((line) => line.trim()).filter((line) => !KNOWN.test(line));
 
+/** Every export a wrapping names: its own, the one that compares two values and what its call names beside it. */
+const getNamedExports = ({ name, module, equalBy, alsoImported }: HywayExport) =>
+  [{ name, module }, { name: equalBy ?? "", module }, ...alsoImported].filter(
+    (named) => named.name !== "",
+  );
+
 const getLanguageProblems = (
   item: HywayItem,
   checked: CheckedLanguage,
@@ -35,13 +42,13 @@ const getLanguageProblems = (
 ): string[] => {
   const { language } = checked;
   const wrapped = item.wraps[language];
-  // A type written in the language's own words (`() => number`) has nothing to look up.
-  if (wrapped === undefined || wrapped.name === "") return [];
-  const { name, module, equalBy } = wrapped;
-  const missing = [name, ...(equalBy === null ? [] : [equalBy])]
-    .filter((wanted) => findSource(language, module, wanted) === null)
-    .map((wanted) => `${module} has no ${wanted}`);
-  const source = findSource(language, module, name);
+  if (wrapped === undefined) return [];
+  const { name, module } = wrapped;
+  const missing = getNamedExports(wrapped)
+    .filter((wanted) => findSource(language, wanted.module, wanted.name) === null)
+    .map((wanted) => `${wanted.module} has no ${wanted.name}`);
+  // What the language's own words say (`() => number`) has nothing to look up.
+  const source = name === "" ? null : findSource(language, module, name);
   if (source === null) return missing;
   const code = getDeclaredCode(source);
   const found = FUNCTION_KINDS.includes(item.kind)

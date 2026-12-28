@@ -1,313 +1,315 @@
 /**
- * 2048 game logic. Pure and UI-agnostic: every function returns a new state
- * and a list of events a renderer can use to drive animations.
+ * 2048: slide the tiles, merge equal ones and reach the target. Pure and UI-agnostic: a turn
+ * gives the events to animate, and every tile keeps its id while it moves.
  */
 
 import {
-  getMergedLine,
+  getGridItem,
+  getJoinedPairs,
+  getMatchingPoints,
   getRandomBoolean,
   getRandomInteger,
-  getRandomItem,
+  getRandomUnoccupiedIndex,
   getRequiredItem,
-  getUnoccupiedIndices,
+  getSortedItems,
+  isGridNeighbour,
+  isSameGridPoint,
 } from "hyway/core";
-import type { Direction } from "hyway/core";
+import type { Direction, GridPoint } from "hyway/core";
 
-export type { Direction };
-export type Rng = () => number; // returns [0, 1)
+export type { Direction, GridPoint };
+export type Rng = () => number;
 
-export interface Position {
-  row: number;
-  col: number;
+/** What a spawned tile usually is. */
+export const COMMON_VALUE = 2;
+
+/** What a spawned tile is with the probability `four chance`. */
+export const RARE_VALUE = 4;
+
+export interface Options {
+  /** Rows and columns. */
+  size: number;
+  /** The tile that wins the game. */
+  target: number;
+  /** Probability that a spawned tile is a 4 instead of a 2. */
+  fourChance: number;
+  /** Tiles every game starts with. */
+  startTiles: number;
+  /** Additional start tiles on top of `start tiles`. */
+  extraStartTiles: number;
+  /** Whether the extra count is random, from none to all of `extra start tiles`. */
+  randomStartTiles: boolean;
 }
 
-export interface Tile {
-  /** Stable across moves so a UI can animate the same element. */
-  id: number;
-  value: number;
-  row: number;
-  col: number;
-}
+/** The options a game has unless told otherwise; spread them under the ones to change. */
+export const DEFAULT_OPTIONS: Options = {
+  size: 4,
+  target: 2048,
+  fourChance: 0.1,
+  startTiles: 2,
+  extraStartTiles: 0,
+  randomStartTiles: false,
+};
 
 export type GameStatus = "playing" | "won" | "lost";
 
+export interface Tile {
+  /** Stable across moves, so a UI can animate the same element. */
+  id: number;
+  value: number;
+  at: GridPoint;
+}
+
+/** What a turn reports, for the renderer to animate. */
+export type GameEvent =
+  | { type: "move"; id: number; from: GridPoint; to: GridPoint }
+  | { type: "merge"; first: number; second: number; into: number; at: GridPoint; value: number }
+  | { type: "spawn"; id: number; at: GridPoint; value: number };
+
 export interface GameState {
-  size: number;
+  options: Options;
   tiles: Tile[];
   score: number;
+  /** The highest score of the games played in a row. */
   best: number;
   status: GameStatus;
-  /** True once the target was reached and the player chose to continue. */
-  keepPlaying: boolean;
+  /** Whether the target was reached and the player chose to go on. */
+  hasContinued: boolean;
   nextId: number;
-  /** The rules this game was started with; `move` and `spawnTile` follow them. */
-  options: Options;
 }
-
-export interface Options {
-  size?: number;
-  target?: number;
-  /** Probability that a spawned tile is a 4 instead of a 2. */
-  fourChance?: number;
-  /** Tiles every game starts with. Default 2. */
-  startTiles?: number;
-  /** Additional start tiles on top of `startTiles`. Default 0. */
-  extraStartTiles?: number;
-  /**
-   * If false (default) the total is exactly `startTiles + extraStartTiles`.
-   * If true, the extra count is random: between 0 and `extraStartTiles`.
-   */
-  randomStartTiles?: boolean;
-}
-
-export type GameEvent =
-  | { type: "move"; id: number; from: Position; to: Position }
-  | { type: "merge"; ids: [number, number]; into: number; at: Position; value: number }
-  | { type: "spawn"; id: number; at: Position; value: number };
 
 export interface MoveResult {
   state: GameState;
-  moved: boolean;
-  scoreGained: number;
   events: GameEvent[];
 }
 
-/** A spawned tile is usually a 2; with probability `fourChance` it is a 4. */
-const COMMON_SPAWN_VALUE = 2;
-const RARE_SPAWN_VALUE = 4;
-
-const DEFAULTS = { size: 4, target: 2048, fourChance: 0.1, startTiles: 2, extraStartTiles: 0 };
-
-export function newGame(rng: Rng = Math.random, options: Options = {}, best = 0): MoveResult {
-  let state: GameState = {
-    size: options.size ?? DEFAULTS.size,
+export function newGame(options: Options, random: Rng): MoveResult {
+  const events: GameEvent[] = [];
+  let game: GameState = {
+    options,
     tiles: [],
     score: 0,
-    best,
+    best: 0,
     status: "playing",
-    keepPlaying: false,
+    hasContinued: false,
     nextId: 1,
-    options,
   };
+  const addStartTilesResult = addStartTiles(game, random);
+  game = addStartTilesResult.state;
+  events.push(...addStartTilesResult.events);
+  return { state: game, events };
+}
+
+/** Starts over with the same options; the best score and the ids already given are kept. */
+export function playAgain(state: GameState, random: Rng): MoveResult {
   const events: GameEvent[] = [];
-  const extra = options.extraStartTiles ?? DEFAULTS.extraStartTiles;
-  const extraCount = options.randomStartTiles === true ? getRandomInteger(0, extra, rng) : extra;
-  const count = (options.startTiles ?? DEFAULTS.startTiles) + extraCount;
-  for (let i = 0; i < count; i++) {
-    const spawned = spawnTile(state, rng);
-    state = spawned.state;
-    events.push(...spawned.events);
-  }
-  return { state: updateStatus(state), moved: true, scoreGained: 0, events };
+  let game = state;
+  game = { ...game, tiles: [], score: 0, status: "playing", hasContinued: false };
+  const addStartTilesResult = addStartTiles(game, random);
+  game = addStartTilesResult.state;
+  events.push(...addStartTilesResult.events);
+  return { state: game, events };
 }
 
-/** Row-major grid of tile values; 0 is empty. Handy for rendering/tests. */
-export function toGrid(state: GameState): number[][] {
-  const grid = Array.from({ length: state.size }, () => Array<number>(state.size).fill(0));
-  for (const t of state.tiles) getRequiredItem(grid, t.row)[t.col] = t.value;
-  return grid;
-}
-
-/** Build a state from a grid of values (0 = empty). */
-export function fromGrid(grid: number[][], score = 0, options: Options = {}): GameState {
-  const tiles: Tile[] = [];
-  let nextId = 1;
-  grid.forEach((row, r) => {
-    row.forEach((value, c) => {
-      if (value > 0) tiles.push({ id: nextId++, value, row: r, col: c });
-    });
-  });
-  return updateStatus({
-    size: grid.length,
-    tiles,
-    score,
-    best: score,
-    status: "playing",
-    keepPlaying: false,
-    nextId,
-    options,
-  });
-}
-
-export function emptyCells(state: GameState): Position[] {
-  const n = state.size;
-  return getUnoccupiedIndices(
-    n * n,
-    state.tiles.map((t) => t.row * n + t.col),
-  ).map((i) => ({
-    row: Math.floor(i / n),
-    col: i % n,
-  }));
-}
-
-const unmoved = (state: GameState): MoveResult => ({
-  state,
-  moved: false,
-  scoreGained: 0,
-  events: [],
-});
-
-/** Adds a 2 or a 4 on a random empty cell, following the state's `fourChance`. */
-export function spawnTile(state: GameState, rng: Rng): MoveResult {
-  const at = getRandomItem(emptyCells(state), rng);
-  if (at === null) return unmoved(state);
-  const value = getRandomBoolean(state.options.fourChance ?? DEFAULTS.fourChance, rng)
-    ? RARE_SPAWN_VALUE
-    : COMMON_SPAWN_VALUE;
-  const tile: Tile = { id: state.nextId, value, row: at.row, col: at.col };
-  return {
-    state: { ...state, tiles: [...state.tiles, tile], nextId: state.nextId + 1 },
-    moved: true,
-    scoreGained: 0,
-    events: [{ type: "spawn", id: tile.id, at, value }],
-  };
-}
-
-/** Applies a move without spawning a new tile. */
-/** Maps a position along a line to board coordinates, leading edge first. */
-type LinePositions = (line: number, position: number) => Position;
-
-function getLinePositions(direction: Direction, size: number): LinePositions {
-  const last = size - 1;
-  switch (direction) {
-    case "left":
-      return (line, position) => ({ row: line, col: position });
-    case "right":
-      return (line, position) => ({ row: line, col: last - position });
-    case "up":
-      return (line, position) => ({ row: position, col: line });
-    case "down":
-      return (line, position) => ({ row: last - position, col: line });
-  }
-}
-
-/** What a slide has built so far; the slide steps below add to it line by line. */
-interface SlideProgress {
-  tiles: Tile[];
-  events: GameEvent[];
-  scoreGained: number;
-  nextId: number;
-  hasMoved: boolean;
-}
-
-const moveEvent = (tile: Tile, to: Position): GameEvent => ({
-  type: "move",
-  id: tile.id,
-  from: { row: tile.row, col: tile.col },
-  to,
-});
-
-function shiftTile(progress: SlideProgress, tile: Tile, to: Position): void {
-  progress.tiles.push({ ...tile, row: to.row, col: to.col });
-  if (tile.row === to.row && tile.col === to.col) return;
-  progress.hasMoved = true;
-  progress.events.push(moveEvent(tile, to));
-}
-
-function mergeTiles(progress: SlideProgress, [first, second]: [Tile, Tile], to: Position): void {
-  const tile: Tile = {
-    id: progress.nextId++,
-    value: first.value + second.value,
-    row: to.row,
-    col: to.col,
-  };
-  progress.tiles.push(tile);
-  progress.scoreGained += tile.value;
-  progress.events.push(moveEvent(first, to), moveEvent(second, to), {
-    type: "merge",
-    ids: [first.id, second.id],
-    into: tile.id,
-    at: to,
-    value: tile.value,
-  });
-  progress.hasMoved = true;
-}
-
-function slideLine(
-  progress: SlideProgress,
-  cells: (Tile | null)[],
-  to: (index: number) => Position,
-) {
-  const merged = getMergedLine(
-    cells,
-    (a, b) => a.value === b.value,
-    (a, b) => ({ ...a, value: a.value + b.value }),
-  );
-  merged.forEach(({ sources }, target) => {
-    const tiles = sources
-      .map((source) => getRequiredItem(cells, source))
-      .filter((tile) => tile !== null);
-    const first = getRequiredItem(tiles, 0);
-    const second = tiles[1];
-    if (second === undefined) shiftTile(progress, first, to(target));
-    else mergeTiles(progress, [first, second], to(target));
-  });
-}
-
-/** Applies a move without spawning a new tile. */
-export function slide(state: GameState, direction: Direction): MoveResult {
-  const size = state.size;
-  const positions = getLinePositions(direction, size);
-  const byCell = new Map<number, Tile>(state.tiles.map((t) => [t.row * size + t.col, t]));
-  const progress: SlideProgress = {
+/** A game on the given rows of values, where 0 is an empty cell. */
+export function fromBoard(board: number[][], options: Options): GameState {
+  let game: GameState = {
+    options: { ...options, size: board.length },
     tiles: [],
-    events: [],
-    scoreGained: 0,
-    nextId: state.nextId,
-    hasMoved: false,
+    score: 0,
+    best: 0,
+    status: "playing",
+    hasContinued: false,
+    nextId: 1,
   };
-  for (let line = 0; line < size; line++) {
-    const cells = Array.from({ length: size }, (_, position) => {
-      const at = positions(line, position);
-      return byCell.get(at.row * size + at.col) ?? null;
-    });
-    slideLine(progress, cells, (index) => positions(line, index));
+  const filled = getMatchingPoints(board, (value) => value > 0);
+  for (const cell of filled) {
+    const value = getGridItem(board, cell);
+    game = addTile(game, value, cell);
   }
-  if (!progress.hasMoved) return unmoved(state);
-  const { tiles, events, scoreGained, nextId } = progress;
-  const score = state.score + scoreGained;
-  return {
-    state: { ...state, tiles, score, best: Math.max(state.best, score), nextId },
-    moved: true,
-    scoreGained,
-    events,
-  };
+  game = updateStatus(game);
+  return game;
 }
 
-/** Full turn: slide, spawn a tile if anything changed, then update status. */
-export function move(state: GameState, direction: Direction, rng: Rng = Math.random): MoveResult {
-  if (state.status === "lost" || (state.status === "won" && !state.keepPlaying)) {
-    return unmoved(state);
+function addStartTiles(state: GameState, random: Rng): MoveResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  const extra = game.options.randomStartTiles
+    ? getRandomInteger(0, game.options.extraStartTiles, random)
+    : game.options.extraStartTiles;
+  for (let turn = 0; turn < game.options.startTiles + extra; turn++) {
+    const spawnTileResult = spawnTile(game, random);
+    game = spawnTileResult.state;
+    events.push(...spawnTileResult.events);
   }
-  const slid = slide(state, direction);
-  if (!slid.moved) return slid;
-  const spawned = spawnTile(slid.state, rng);
-  return {
-    state: updateStatus(spawned.state),
-    moved: true,
-    scoreGained: slid.scoreGained,
-    events: [...slid.events, ...spawned.events],
-  };
+  game = updateStatus(game);
+  return { state: game, events };
 }
 
-export function canMove(state: GameState): boolean {
-  if (emptyCells(state).length > 0) return true;
-  const grid = toGrid(state);
-  // Out-of-range neighbours read as undefined, which never equals a tile value.
-  return grid.some((row, r) =>
-    row.some((value, c) => value === row[c + 1] || value === grid[r + 1]?.[c]),
+function addTile(state: GameState, value: number, at: GridPoint): GameState {
+  let game = state;
+  const tile = { id: game.nextId, value, at };
+  game = { ...game, tiles: [...game.tiles, tile], nextId: game.nextId + 1 };
+  return game;
+}
+
+/** Adds a 2 or a 4 on a random empty cell, if there is one. */
+function spawnTile(state: GameState, random: Rng): MoveResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  const occupied = game.tiles.map((tile) => tile.at.y * game.options.size + tile.at.x);
+  const index = getRandomUnoccupiedIndex(game.options.size * game.options.size, occupied, random);
+  if (index === null) return { state: game, events };
+  const value = getRandomBoolean(game.options.fourChance, random) ? RARE_VALUE : COMMON_VALUE;
+  const at = { x: index % game.options.size, y: Math.floor(index / game.options.size) };
+  events.push({ type: "spawn", id: game.nextId, at, value });
+  game = addTile(game, value, at);
+  return { state: game, events };
+}
+
+/** The value of the tile on a cell, 0 for an empty one. */
+function getShownValue(state: GameState, point: GridPoint): number {
+  const found = state.tiles.filter((tile) => isSameGridPoint(tile.at, point));
+  if (found.length === 0) return 0;
+  return getRequiredItem(found, 0).value;
+}
+
+/** Rows of values as the board shows them now; 0 is an empty cell. */
+export function getBoard(state: GameState): number[][] {
+  return Array.from({ length: state.options.size }, (_, y) =>
+    Array.from({ length: state.options.size }, (_, x) => getShownValue(state, { x, y })),
   );
 }
 
-/** Player chooses to keep playing after reaching the target. */
-export function continueGame(state: GameState): GameState {
-  return state.status === "won" ? { ...state, status: "playing", keepPlaying: true } : state;
+/** The row a tile slides along, or its column when it slides up or down. */
+function getTileLine(tile: Tile, direction: Direction): number {
+  if (direction === "up" || direction === "down") return tile.at.x;
+  return tile.at.y;
+}
+
+/** How far along its line a tile is: lowest nearest the edge it slides to. */
+function getTilePlace(tile: Tile, direction: Direction): number {
+  const at = tile.at;
+  if (direction === "left") return at.x;
+  if (direction === "right") return -at.x;
+  if (direction === "up") return at.y;
+  return -at.y;
+}
+
+/**
+ * The cell of the board that `spot` is on when tiles slide left, turned to the direction they
+ * slide in: `x` counts from the edge they slide to and `y` counts the lines.
+ */
+function getLineCell(state: GameState, direction: Direction, spot: GridPoint): GridPoint {
+  if (direction === "left") return spot;
+  const farPlace = state.options.size - 1 - spot.x;
+  if (direction === "right") return { x: farPlace, y: spot.y };
+  if (direction === "up") return { x: spot.y, y: spot.x };
+  return { x: spot.y, y: farPlace };
+}
+
+/** Puts a tile on the cell it slides to, or merges two into a new one there. */
+function settle(state: GameState, group: Tile[], cell: GridPoint): MoveResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  const tile = getRequiredItem(group, 0);
+  const second = getRequiredItem(group, group.length - 1);
+  const isMerging = group.length === 2;
+  for (const moved of group) {
+    if (isMerging || !isSameGridPoint(moved.at, cell)) {
+      events.push({ type: "move", id: moved.id, from: moved.at, to: cell });
+    }
+  }
+  if (isMerging) {
+    const value = tile.value + second.value;
+    events.push({
+      type: "merge",
+      first: tile.id,
+      second: second.id,
+      into: game.nextId,
+      at: cell,
+      value,
+    });
+    game = { ...game, score: game.score + value };
+    game = addTile(game, value, cell);
+  } else {
+    const settled = { ...tile, at: cell };
+    game = { ...game, tiles: [...game.tiles, settled] };
+  }
+  return { state: game, events };
+}
+
+/** Slides every tile toward an edge, without adding one. */
+export function slide(state: GameState, direction: Direction): MoveResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  const before = game.tiles;
+  game = { ...game, tiles: [] };
+  for (let line = 0; line < game.options.size; line++) {
+    const row = before.filter((tile) => getTileLine(tile, direction) === line);
+    const sorted = getSortedItems(row, (tile) => getTilePlace(tile, direction));
+    const groups = getJoinedPairs(sorted, (first, second) => first.value === second.value);
+    for (let place = 0; place < groups.length; place++) {
+      const group = getRequiredItem(groups, place);
+      const spot = { x: place, y: line };
+      const cell = getLineCell(game, direction, spot);
+      const settleResult = settle(game, group, cell);
+      game = settleResult.state;
+      events.push(...settleResult.events);
+    }
+  }
+  game = { ...game, best: Math.max(game.best, game.score) };
+  return { state: game, events };
+}
+
+/** Whether a cell is empty or two neighbours are equal. */
+export function canMove(state: GameState): boolean {
+  if (state.tiles.length < state.options.size * state.options.size) return true;
+  return state.tiles.some((tile) =>
+    state.tiles.some((other) => tile.value === other.value && isGridNeighbour(tile.at, other.at)),
+  );
 }
 
 function updateStatus(state: GameState): GameState {
-  const target = state.options.target ?? DEFAULTS.target;
-  let status: GameStatus = "playing";
-  if (!state.keepPlaying && state.tiles.some((t) => t.value >= target)) status = "won";
-  else if (!canMove(state)) status = "lost";
-  return status === state.status ? state : { ...state, status };
+  let game = state;
+  if (!game.hasContinued && game.tiles.some((tile) => tile.value >= game.options.target)) {
+    game = { ...game, status: "won" };
+  } else if (canMove(game)) {
+    game = { ...game, status: "playing" };
+  } else {
+    game = { ...game, status: "lost" };
+  }
+  return game;
+}
+
+/** The player goes on after reaching the target. */
+export function continueGame(state: GameState): GameState {
+  if (state.status !== "won") return state;
+  return { ...state, hasContinued: true, status: "playing" };
+}
+
+/** Whether a tile is not where it was when the tiles were `earlier`. */
+function hasChangedSince(state: GameState, earlier: Tile[]): boolean {
+  return state.tiles.some(
+    (tile) => !earlier.some((other) => other.id === tile.id && isSameGridPoint(other.at, tile.at)),
+  );
+}
+
+/**
+ * A whole turn. Changes nothing when the slide changes nothing, and once the game is won or lost.
+ */
+export function move(state: GameState, direction: Direction, random: Rng): MoveResult {
+  const events: GameEvent[] = [];
+  let game = state;
+  if (game.status !== "playing") return { state: game, events };
+  const earlier = game.tiles;
+  const slideResult = slide(game, direction);
+  game = slideResult.state;
+  events.push(...slideResult.events);
+  if (!hasChangedSince(game, earlier)) return { state: game, events };
+  const spawnTileResult = spawnTile(game, random);
+  game = spawnTileResult.state;
+  events.push(...spawnTileResult.events);
+  game = updateStatus(game);
+  return { state: game, events };
 }

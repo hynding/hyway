@@ -39,6 +39,17 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 
 **Stages 1 to 3: with Ice slide's move to hyway, and straight after.** Done, see below.
 
+**Next: what the last five games showed.** These came with 2048, Shepherd, Queue sort, Runner and Match tile group. None has been measured yet, so the first step is to add those games to the benchmark; a cost that does not show there moves to "Tried and left out".
+
+| Cost | Where it shows | Instead |
+| --- | --- | --- |
+| A search copies the whole state for every step it tries | Queue sort's `solution` copies the queues for each pour, Match tile group's `can swap` copies the rows for each pair | Make the step, look, and take it back, on one copy |
+| Every possible step is made as a list before one is picked | Queue sort's allowed pours: an object for each pair of queues | Go through the pairs and keep only the allowed ones |
+| A check looks at everything when only a part changed | Match tile group looks at the whole board for each swap it tries, and at a swap once to allow it and again to make it | Look only at the lines and boxes through the swapped cells, and keep what the check found |
+| TypeScript copies the state for each change of a transition with many | Runner's `tick`, 60 times a second | One copy at the start of the transition, changed in place until it is given |
+| Rust clones what it could lend or hand over | Lists joined by `followed by`, the checked options, the cells of a clear event | Hand over a list nothing reads later, lend the rest |
+| `0 up to n` is a list before it is gone through | TypeScript's searches over places | A counting loop |
+
 **Stage 4: with the renderers, when hyway writes them.** This is the work around the game, not in it.
 
 | Cost | Where it shows | Instead |
@@ -69,4 +80,5 @@ Try them again if a game keeps a state of many more fields, or searches lists of
 - **TypeScript's `getUnoccupiedIndices` keeps an array of marks** in place of a `Set`, as Rust's does.
 - **A search is a library export.** Written as plain logic, Ice slide's solver would copy its queue and its marks at every step. `shortest steps` keeps them in arrays it changes in place, and Ice slide's `solve` calls it as fast as the search it replaced (TypeScript: about 0.1 ms on the default board, under 2 ms on the largest).
 - **Changes that do not depend on one another are made at once.** TypeScript copied the state once per `set` or `add`; a run of them that neither read nor repeat one another is now one copy (`game = { ...game, score: ..., foodEaten: ..., food: null };`).
+- **Rust changes a number in place** where a field is set from itself (`self.score += points`), goes through a list and its places at once (`iter().enumerate()`), and clones a list only where something later still reads it.
 - **Events cross from Rust as one flat array of numbers.** With `reports: events` an engine hands over one `Float64Array` per call, with no text and no JSON. Events are left out, and cost nothing, unless the game's `## Engine` asks for them.

@@ -1,0 +1,46 @@
+# 2048 turns
+
+A turn is a slide followed by one new tile, but only when the slide changed the board.
+
+## has changed since (~?)
+
+Whether a tile is not where it was when the tiles were `earlier`.
+
+    Where _earlier_ is list of *tile*
+    Then give any _tile_ in tiles where not any _other_ in earlier where id of other is id of tile and at of other is at of tile
+
+## move (#)
+
+A whole turn. Changes nothing when the slide changes nothing, and once the game is won or lost.
+
+    Where _direction_
+    And _random_
+    Then stop unless status is playing
+    let _earlier_ be tiles
+    do slide with direction
+    stop unless has changed since of earlier
+    do spawn tile with random
+    do update status
+
+## Scenarios
+
+    Scenario: a turn that changes nothing adds no tile
+        Given the board
+            | 2 | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I move "left" with seed 1
+        Then nothing should have moved
+        And the board should have 1 tile
+
+    Scenario: a turn that changes the board adds one tile
+        Given the board
+            | . | . | . | 2 |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I move "left" with seed 3
+        Then the board should have changed
+        And the events should include "spawn"
+        And the board should have 2 tiles

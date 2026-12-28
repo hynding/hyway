@@ -1,0 +1,23 @@
+# rect overlapping (?)
+
+Whether two rectangles share some area. Ones that only touch at an edge do not.
+
+    Where _a_ is *rect*
+    And _b_ is *rect*
+
+    Wraps
+        In typescript, isRectOverlapping from hyway/core
+        In rust, is_rect_overlapping from hyway_core::math::geometry
+
+    Steps
+        Then the rects _a_ and _b_ should be _result_
+            native
+
+    Scenario Outline: rectangles overlap only when they share some area
+        Then the rects "<a>" and "<b>" should be "<result>"
+
+        Examples:
+            | a         | b         | result      |
+            | 0,0,10,10 | 5,5,10,10 | overlapping |
+            | 0,0,10,10 | 10,0,5,5  | apart       |
+            | 0,0,10,10 | -6,3,7,2  | overlapping |

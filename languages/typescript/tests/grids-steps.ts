@@ -1,6 +1,7 @@
 import assert from "assert";
 import { type DataTable, Then, When } from "@cucumber/cucumber";
 import type { GridPoint } from "@/core/data-structures/grids/GridPoint";
+import { getGridItem } from "@/core/data-structures/grids/getGridItem";
 import { getMatchingPoints } from "@/core/data-structures/grids/getMatchingPoints";
 import { getOpenPath } from "@/core/data-structures/grids/getOpenPath";
 import { getRandomWalk } from "@/core/data-structures/grids/getRandomWalk";
@@ -8,25 +9,13 @@ import { getVisitingDirections } from "@/core/data-structures/grids/getVisitingD
 import { isPointInGrid } from "@/core/data-structures/grids/isPointInGrid";
 import { isSameGridPoint } from "@/core/data-structures/grids/isSameGridPoint";
 import type { Direction } from "@/core/math/geometry/Direction";
+import { formatPoints } from "./formatPoints";
 import { getThrownMessage } from "./machine-learning/world";
 import { parseDirection } from "./parseDirection";
+import { parsePoints } from "./parsePoints";
 import type { LibraryWorld } from "./world";
 
 type GetPath = (from: GridPoint, direction: Direction) => GridPoint[];
-
-const formatPoint = (point: GridPoint): string => `${point.x},${point.y}`;
-
-const formatPoints = (points: readonly GridPoint[]): string => points.map(formatPoint).join(" ");
-
-/** Reads points written as "x,y x,y". */
-const parsePoints = (text: string): GridPoint[] =>
-  text
-    .split(" ")
-    .filter((point) => point !== "")
-    .map((point) => {
-      const [x = 0, y = 0] = point.split(",").map(Number);
-      return { x, y };
-    });
 
 /** The open paths on a 4x4 grid with the points in `closed` not open. */
 const getPathOn = (closed: string): GetPath => {
@@ -62,6 +51,17 @@ When(
     this.text = formatPoints(getMatchingPoints(table.raw(), (other) => other === item));
   },
 );
+
+When(
+  "I get the grid item at {int},{int} in the rows",
+  function (this: LibraryWorld, x: number, y: number, table: DataTable) {
+    this.text = getGridItem(table.raw(), { x, y });
+  },
+);
+
+Then("the grid item should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
 
 Then("the matching points should be {string}", function (this: LibraryWorld, expected: string) {
   assert.strictEqual(this.text, expected);
