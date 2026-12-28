@@ -1,3 +1,4 @@
+export * from "./boards/index.js";
 export * from "./components/index.js";
 export * from "./dom-helpers/index.js";
 export * from "./input/index.js";
