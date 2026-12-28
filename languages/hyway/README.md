@@ -21,6 +21,7 @@ Everything the seven games use, and what a game with a search of its own can (`s
 | --- | --- |
 | ramped number | `core/math/ramp/ramped-number.hyway` |
 | direction | `core/math/geometry/direction.hyway` |
+| direction degrees | `core/math/geometry/direction-degrees.hyway` |
 | direction queueable | `core/math/geometry/direction-queueable.hyway` |
 | random | `core/math/random/random.hyway` |
 | seeded random | `core/math/random/seeded-random.hyway` |

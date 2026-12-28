@@ -4,6 +4,7 @@ export * from "./DIRECTIONS.js";
 export * from "./DIRECTION_DELTAS.js";
 export * from "./DIRECTION_OPPOSITES.js";
 export type * from "./Direction.js";
+export * from "./getDirectionDegrees.js";
 export * from "./getEuclideanDistance.js";
 export * from "./getOppositeDirection.js";
 export * from "./isDirectionQueueable.js";

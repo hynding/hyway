@@ -20,6 +20,7 @@ const STOP = "stop";
 const LET = /^let _([^_]+)_ be (.+)$/;
 const DO = /^do (.+?)(?: with (.+))?$/;
 const EMIT = /^emit (.+?)(?: with (.+))?$/;
+const DRAW = /^draw (.+?) at (.+?)(?:, turned to (.+))?$/;
 const PAIR = /^(.+?) -> (.+)$/;
 const SEPARATOR = ", ";
 
@@ -66,9 +67,22 @@ const findEmit = (text: string): Body | null => {
   return event === "" ? null : { kind: "emit", event, pairs: getParts(pairs).map(getPair) };
 };
 
-/** Reads `stop`, `let`, `do` and `emit` without their guard; null for any other sentence. */
+const findDraw = (text: string): Body | null => {
+  const [picture = "", at = "", turn = ""] = getCaptures(DRAW, text) ?? [];
+  if (picture === "") return null;
+  return {
+    kind: "draw",
+    picture,
+    at: getParsedExpression(at),
+    turn: turn === "" ? null : getParsedExpression(turn),
+  };
+};
+
+/** Reads `stop`, `let`, `do`, `emit` and `draw` without their guard; null for any other sentence. */
 const findAction = (text: string): Body | null =>
-  text === STOP ? { kind: "stop" } : (findLet(text) ?? findDo(text) ?? findEmit(text));
+  text === STOP
+    ? { kind: "stop" }
+    : (findLet(text) ?? findDo(text) ?? findEmit(text) ?? findDraw(text));
 
 const getGuardedSentence = (line: string): HywaySentence => {
   const guarded = line.includes(OTHERWISE) ? null : getCaptures(GUARDED, line);

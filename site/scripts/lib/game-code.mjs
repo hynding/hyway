@@ -37,12 +37,12 @@ export function collectGameCode(id) {
   const game = join(repoRoot, "games", id);
   const features = join(repoRoot, "features/games", id);
   const hyway = join(game, "hyway");
-  const isEngine = (path) => /\/ui\/engine[^/]*\.ts$/.test(path);
+  const isWrittenOut = (path) => /\/ui\/(engine[^/]*|page)\.ts$/.test(path);
   const gameFile = join(hyway, "game.hyway");
   const topics = existsSync(gameFile) ? getTopics(gameFile) : [];
   const typescript = [
     { folder: join(game, "typescript/src") },
-    { folder: join(game, "ui"), accepts: isEngine },
+    { folder: join(game, "ui"), accepts: isWrittenOut },
     { folder: join(game, "typescript/tests") },
   ];
   const rust = [{ folder: join(game, "rust/src") }, { folder: join(game, "rust/tests") }];

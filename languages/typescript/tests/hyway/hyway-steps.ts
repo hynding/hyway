@@ -8,12 +8,13 @@ import { getHywayEngineTypesCode } from "@/core/hyway/getHywayEngineTypesCode";
 import { getHywayFeatureText } from "@/core/hyway/getHywayFeatureText";
 import { getHywayFileCode } from "@/core/hyway/getHywayFileCode";
 import { getHywayItemCode } from "@/core/hyway/getHywayItemCode";
+import { getHywayPageFiles } from "@/core/hyway/getHywayPageFiles";
 import { getHywayParsingCode } from "@/core/hyway/getHywayParsingCode";
 import { getHywayRunnerCode } from "@/core/hyway/getHywayRunnerCode";
 import { getHywayStepsCode } from "@/core/hyway/getHywayStepsCode";
 import { getHywayWorldCode } from "@/core/hyway/getHywayWorldCode";
 import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
-import type { LibraryWorld } from "../world";
+import { getPresent, type LibraryWorld } from "../world";
 import { getUnlaidText } from "./getUnlaidText";
 import { getSources } from "./world";
 
@@ -116,6 +117,29 @@ Then(
     assert.throws(
       () => getHywayFileCode(getSources(this.hyway), getLanguage(language)),
       (error: unknown) => error instanceof RangeError && error.message === message,
+    );
+  },
+);
+
+When(
+  "I write the page file {string} of the game {string}",
+  function (this: LibraryWorld, path: string, game: string) {
+    const files = getHywayPageFiles(getSources(this.hyway), game);
+    const file = files.find((written) => written.path === path);
+    this.text = getPresent(file, `the page file ${path}`).text;
+  },
+);
+
+Then(
+  "writing the page of the game {string} should fail with:",
+  function (this: LibraryWorld, game: string, message: string) {
+    assert.throws(
+      () => getHywayPageFiles(getSources(this.hyway), game),
+      (error: unknown) => {
+        assert.ok(error instanceof RangeError);
+        assert.strictEqual(error.message, message);
+        return true;
+      },
     );
   },
 );

@@ -15,6 +15,7 @@ const getOwn = (sentence: HywaySentence): readonly HywayExpression[] => {
   if ("value" in sentence) return [sentence.value];
   if ("inputs" in sentence) return sentence.inputs;
   if ("pairs" in sentence) return sentence.pairs.map((pair) => pair.value);
+  if (sentence.kind === "draw") return [sentence.at, sentence.turn].filter((held) => held !== null);
   if (sentence.kind !== "refuse") return [];
   return sentence.message.filter((part) => typeof part !== "string");
 };

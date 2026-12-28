@@ -30,6 +30,12 @@ export interface GraphNode {
   value: string;
 }
 
+/** The game the page scenarios play. */
+export interface CountingGame {
+  status: "ready" | "playing" | "paused";
+  count: number;
+}
+
 /** Scenario state for the library suite. Steps keep what they produce here and nothing else. */
 export class LibraryWorld extends World {
   /** Text a When step produced, for a Then step to compare. */
@@ -67,6 +73,8 @@ export class LibraryWorld extends World {
   frames: FrameRequestCallback[] = [];
   /** The timestamps a renderer's step ran at. */
   stepTimes: number[] = [];
+  /** The timers the scenario's page set, in order; one that has run or was cleared is not due. */
+  timers: { run: () => void; delay: number; isDue: boolean }[] = [];
   board: Board | undefined;
   /** The images the scenario's page made, in order. */
   pictures: HTMLImageElement[] = [];

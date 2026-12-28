@@ -59,22 +59,10 @@ header button img {
   position: relative;
 }
 
-/* Cells are placed from --x/--y within a --cols x --rows grid, so any board size works. */
+/* The board places its own pictures, whatever its size. */
 .board {
-  position: relative;
   overflow: hidden;
   touch-action: none;
-}
-.cell {
-  position: absolute;
-  width: calc(100% / var(--cols));
-  height: calc(100% / var(--rows));
-  left: calc(100% / var(--cols) * var(--x));
-  top: calc(100% / var(--rows) * var(--y));
-}
-.entities {
-  position: absolute;
-  inset: 0;
 }
 canvas.board {
   display: block;

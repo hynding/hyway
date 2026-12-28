@@ -16,6 +16,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 | A library export made available to hyway | A wrapping | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway` |
 | A game's options, state, events, shared step sentences | `game.hyway` | `games/<game>/hyway/` |
 | A game rule or its scenarios | An item in a topic file | `games/<game>/hyway/<topic>.hyway`, one per feature topic |
+| What a player sees, a key, a button | `## Page` and `## Board` | `games/<game>/hyway/page.hyway` |
 | A new library function | Not hyway: write it by hand in every language first (AGENTS.md, Library rules), then wrap it | `languages/<language>/` |
 
 ## The look of a file
@@ -67,7 +68,8 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
    A board drawn as a table is `where _board_ is list of list of *cell* from the table`, with a `written: "#"` key on each of the choice's words. A refusal is `expect new game with options, seeded random of 0 refuses with message`. To compare two games, keep something of the first with `let _earlier board_ be grid` before the second starts.
 7. Build the game after changing `## Steps`: its test files (`typescript/tests/`, `rust/tests/cucumber/`) are written from it. Then run the game's scenarios in both languages.
 8. Say what a renderer reads and does under `## Engine` in `game.hyway`: `options` (the ones a host sets one by one), `random` (the export that makes a random from a seed, if the game draws), then `shows` and `does`, one indented line each, as `name` or `name: source` (`rocks: rocks of level`). What may cross is listed under Engine in the grammar; put a function that is dear to work out under `does`, so it runs only when asked; one of `does` must be a creation. Add `reports: events` only when a renderer animates from the events, since they are built and handed over on every call. Build the game after changing `## Engine`: the bindings (`rust/src/wasm.rs`) and the engines (`ui/engine*.ts`) are written from it.
-9. When a topic is removed or renamed, delete its old feature file by hand: the build never deletes.
+9. Say what the player sees and does in `page.hyway` when the board is pictures that jump from cell to cell, as snake's: `## Page` (title, numbers shown, buttons, keys, clock, what leaving does, overlays) and `## Board` (`draw <picture> at <grid point>`, back to front). See Page in the grammar. Everything it names must be under `## Engine`, `width` and `height` too, and each picture must be a file in `ui/svg/`. Build the game, delete the hand-written files it replaces, and play both boards in a browser. A game whose pictures move keeps its hand-written renderers for now.
+10. When a topic is removed or renamed, delete its old feature file by hand: the build never deletes.
 
 ## Check by hand
 

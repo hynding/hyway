@@ -1,5 +1,6 @@
 import { getScope } from "./getScope.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
+import { getTypeScriptImportLines } from "./getTypeScriptImportLines.js";
 import { getUsedImports } from "./getUsedImports.js";
 import { getWrittenItems } from "./getWrittenItems.js";
 import type { HywayGame } from "./HywayGame.js";
@@ -10,16 +11,6 @@ import { TypeScriptTypes } from "./TypeScriptTypes.js";
 import { TypeScriptWriter } from "./TypeScriptWriter.js";
 
 const STATE = "state";
-
-const getSpecifier = (used: HywayImport): string =>
-  used.name === used.local ? used.name : `${used.name} as ${used.local}`;
-
-/** One import line per module the uses come from, in the order of the modules. */
-const getImportLines = (uses: readonly HywayImport[], keyword: string): string[] =>
-  [...new Set(uses.map((used) => used.module))].sort().map((module) => {
-    const names = uses.filter((used) => used.module === module).map(getSpecifier);
-    return `${keyword} { ${names.join(", ")} } from "${module}";`;
-  });
 
 /**
  * The lines above a file's own code: what it imports, then the wrapped types it hands on
@@ -32,11 +23,11 @@ const getImportBlocks = (uses: readonly HywayImport[]): string[][] => {
   const handedOn = `export type { ${types.map((used) => used.local).join(", ")} };`;
   return [
     [
-      ...getImportLines(
+      ...getTypeScriptImportLines(
         imported.filter((used) => !used.isType),
         "import",
       ),
-      ...getImportLines(types, "import type"),
+      ...getTypeScriptImportLines(types, "import type"),
     ],
     [
       ...(types.length === 0 ? [] : [handedOn]),

@@ -31,6 +31,7 @@ Nothing at the top of a file says what it is. Where it is says so:
 | `languages/hyway/<layer>/<area>/index.hyway` | A library folder: its name, purpose and layer |
 | `games/<game>/hyway/game.hyway` | A game: its description, options, state, events, engine, shared steps and layout |
 | `games/<game>/hyway/<topic>.hyway` | One topic of a game: several items and the topic's scenarios |
+| `games/<game>/hyway/page.hyway` | A game's page: what the player sees and does, and what the board shows (see Page) |
 
 The format's version is said once for the whole project, in `hyway.yaml` at the repository's root:
 
@@ -51,6 +52,7 @@ formatters:
 | `typescript/src/index.ts`, `rust/src/lib.rs` | always |
 | `features/games/<title>/<topic>.feature` | the topic has scenarios |
 | `rust/src/wasm.rs`, `ui/engine.ts`, `ui/engine-typescript.ts`, `ui/engine-rust.ts` | `game.hyway` has an `## Engine` |
+| `ui/page.ts`, and `index.html`, `typescript.ts` and `rust.ts` in `ui/dom-elements/` and `ui/dom-canvas/` | a file has a `## Page` (`page.hyway`) |
 | `typescript/tests/{game-steps,parsing,world}.ts`, `typescript/cucumber.yaml`, `rust/tests/cucumber/{main,parsing,world}.rs`, `rust/tests/cucumber/steps/game.rs` | `game.hyway` has `## Steps` |
 
 It writes only the files that differ, and none of a game's until all of them have been laid out, so a sentence it cannot read or a formatter that fails leaves the game as it was. It never deletes: the feature file of a topic that was removed or renamed is removed by hand.
@@ -377,6 +379,7 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 | `add <expression> to <field>` | transition | A number field grows by the value; a list field gets the item at its end. The field's type says which |
 | `take <expression> from <field>` | transition | A number field shrinks by the value |
 | `remove <expression> from <field>` | transition | A list field loses every item equal to the value |
+| `draw <picture> at <grid point>`, or with `, turned to <direction>` | board | Puts a picture on a cell (see Page) |
 | `emit <event>` or `emit <event> with <pairs>` | transition | Adds an event to the ones the transition provides |
 | `do <transition>` or `do <transition> with <expression>, ...` | transition | Runs another transition of the same game on the same state; its events are added in order |
 | `stop` | transition | Ends the transition here |
@@ -649,6 +652,66 @@ A game's engine is what a renderer reads from the game and does to it. It is sai
 
 **How events cross.** Each call's events are one flat array of numbers: an event is its place among the game's events, then what it carries in the order it is listed. A number is itself, a yes or no is 1 or 0, a choice is its word's place, a type is its fields one after another, a value that may be nothing is 0, or 1 and the value, and a list is its length and then its items. A text cannot cross yet. A transition that reports events gives them and no yes or no: an empty list says nothing happened.
 
+## Page
+
+A game's page is what the player sees around the board and what each key and button does. It is said once, under `## Page` in `page.hyway`, over the values and actions of the game's `## Engine`, and `## Board` beside it says what the board shows. Snake's:
+
+```text
+## Page
+
+    title: Snake
+    shows:
+        Score: score
+    buttons:
+        pause: toggle pause, shown as icon play when status is paused
+        restart: restart
+    keys:
+        space: toggle pause
+        arrows: set direction
+    ticks: every interval ms while status is playing
+    leaving: toggle pause when status is playing
+    overlay:
+        | status | picture     | text                        |
+        | ready  | icon play   | Press an arrow key to start |
+        | paused | icon pause  | Paused                      |
+```
+
+| Line | Meaning |
+| --- | --- |
+| `title: <text>` | The page's title |
+| `shows:` | One indented line per number under its label, `<Label>: <value>`. A label is written as the player reads it |
+| `buttons:` | One indented line per button, `<name>: <action>`. Its picture is `icon <name>`, and `, shown as <picture> when <condition>` gives it another for as long as the condition holds |
+| `keys:` | One indented line per key, `<key>: <action>`. A key is `space`, `enter`, `escape`, `backspace` or a letter. `arrows` is the arrow keys, W A S D and swipes together, for an action that takes a direction. A key that is held down acts once |
+| `ticks: every <milliseconds>` | Does the engine's `tick` each time that long has passed, and only `while <condition>` when that follows. The time is read again after each change, so it may shrink as the game goes on. A key pressed meanwhile does not put a tick off |
+| `leaving: <action>` | What happens when the player looks away: another tab of the page, or of the browser. It may end in `when` or `unless` |
+| `overlay:` | A table of what covers the board: a choice the engine shows, then `picture` and `text`, with a row per word that covers it. A word without a row leaves the board clear |
+
+Only `title` is needed. An action is a line of the engine's `does` and a value or a condition reads a line of its `shows`, so a page can neither say nor do what the engine does not hand over; anything else fails by name. An action that takes a value fits only `arrows`.
+
+**`## Board`** draws one picture after another, and what is drawn later lies on top:
+
+```text
+## Board
+
+    Then let _size_ be a grid size with width, height
+    each _cell_ in grid points of size
+        let _shade_ be x of cell + y of cell
+        draw cell light at cell when shade modulo 2 is 0
+        draw cell dark at cell when shade modulo 2 is 1
+    draw food at food when food is not nothing
+    draw snake head at first of snake, turned to direction
+    each _part_ in snake without its first
+        draw snake body at part
+```
+
+- `draw <picture> at <grid point>` puts a picture on a cell. The picture's name is its file in `ui/svg/`: `snake head` is `snake-head.svg`, which is drawn facing right.
+- `, turned to <direction>` turns it from facing right to that way, and `, turned to <number>` by that many degrees, clockwise.
+- A trailing `when` or `unless` draws it only then. A place that may be nothing needs one that says it is not.
+- `let`, `each`, and `when` blocks are as in any logic. The board changes nothing: `set`, `do` and the like are refused, and `draw` is refused everywhere else.
+- The board is `width` by `height` cells, so the engine must show both.
+
+Pictures jump from cell to cell. Pictures that slide, for games that move tiles, are not in the language yet.
+
 ## Game files
 
 `game.hyway` holds what every topic shares:
@@ -729,7 +792,7 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 
 Ice slide is the second game, and the first whose code came from its hyway files rather than the other way round: its `typescript/src/index.ts`, `rust/src/lib.rs`, four feature files, adapters and test files are what `games/ice-slide/hyway` writes. They took the place of 16 hand-written files of logic and 14 of tests. 2048, Shepherd, Queue sort, Runner and Match tile group followed the same way, and no game's logic is written by hand any more. No native block was needed in any of them.
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). Not written yet: the renderers and what drives them (`ui/app.ts`, `ui/renderer.ts`, the `dom-*` folders). There is no Rust twin of the writer yet.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). So is snake's page (see "A game's page" below); the other games' renderers and what drives them (`ui/app.ts`, `ui/renderer.ts`, the `dom-*` folders) are not yet. There is no Rust twin of the writer yet.
 
 **A whole file** is, in this order, with a blank line between each:
 
@@ -767,9 +830,15 @@ A choice word's `about` is not written yet.
 - **What the engines share** is `ui/engine.ts`, which `getHywayEngineTypesCode` writes: `Snapshot`, one value per line of `shows` in the game's own type under the field's `about`, and `Engine`, a `snapshot` method and one method per line of `does` under the item's description. A function under `does` is a method that gives its value (`hint(): Direction | null`).
 - **Imports** are the names the written code uses, as elsewhere. An engine reaches the game at `../typescript/src/index.ts` and what the engines share at `./engine.ts`; no hyway file says so yet.
 
+**A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` holds the scenarios.
+
+- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: `OVERLAYS`, a record by the choice's words; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn }`), written as any TypeScript logic is but reading `snapshot` in place of the state; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, key, tick and leaving. Lines the page file leaves out are left out here.
+- **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons` and the board; `typescript.ts` and `rust.ts` make the engine from the game's default options and hand it to `startGamePage`.
+- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, and keeps the clock.
+
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 
-**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `also importing`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names`, `types` and `features`, tables of values, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `any ... where`, `every ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `<field> of each <event> in`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `take` and `remove` are not read yet, and neither are `a when c, otherwise b` inside an `each ... as`, a run that does not start at 0 as the list of an `each ... as`, and a call inside another call's inputs that has a comma of its own: give the inner one a name with `let` first.
+**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `also importing`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names`, `types` and `features`, tables of values, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks, and in a board `draw`. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `any ... where`, `every ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `<field> of each <event> in`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `take` and `remove` are not read yet, and neither are `a when c, otherwise b` inside an `each ... as`, a run that does not start at 0 as the list of an `each ... as`, and a call inside another call's inputs that has a comma of its own: give the inner one a name with `let` first.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 

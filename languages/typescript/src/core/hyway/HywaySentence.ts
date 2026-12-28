@@ -16,8 +16,9 @@ interface Branch {
  * One sentence of an item's logic. `text` is the sentence as written and `guard` its trailing
  * `when` or `unless`. A `when` block holds its branches (`when`, `otherwise when`, `otherwise`),
  * and an `each` block the sentences it runs per item of its list. The message of a `refuse` is
- * its texts and the expressions between them, in order. `unknown` is a sentence the reader does
- * not know yet, kept so the rest of its file can be read.
+ * its texts and the expressions between them, in order. A `draw`, which only a game's `## Board`
+ * may hold, puts a picture on a cell, turned to face its `turn` when it has one. `unknown` is a
+ * sentence the reader does not know yet, kept so the rest of its file can be read.
  */
 export type HywaySentence = (
   | { readonly kind: "give"; readonly value: HywayExpression }
@@ -31,6 +32,12 @@ export type HywaySentence = (
       readonly kind: "emit";
       readonly event: string;
       readonly pairs: readonly { readonly name: string; readonly value: HywayExpression }[];
+    }
+  | {
+      readonly kind: "draw";
+      readonly picture: string;
+      readonly at: HywayExpression;
+      readonly turn: HywayExpression | null;
     }
   | { readonly kind: "when"; readonly branches: readonly Branch[] }
   | {

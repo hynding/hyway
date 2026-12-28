@@ -56,6 +56,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | merged line entry | `MergedLineEntry` | `MergedLineEntry` | matches |
 | direction | `Direction` (string union) | `Direction` (enum) | idiom |
 | opposite direction | `getOppositeDirection` | `Direction::opposite` | idiom |
+| direction degrees | `getDirectionDegrees` | `direction_degrees` | matches |
 | merged line | `getMergedLine` | `merged_line` | matches |
 | random item | `getRandomItem` | `random_item` | matches |
 | shuffled array | `getShuffledArray` | `shuffled_array` | matches |

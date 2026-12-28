@@ -43,6 +43,16 @@ Feature: Game primitives
         When I queue the directions "left,up,up,left" with a limit of 2
         Then the direction queue should be "up,left"
 
+    Scenario Outline: a direction's degrees turn clockwise from right
+        Then the direction "<direction>" should be <degrees> degrees
+
+        Examples:
+            | direction | degrees |
+            | right     | 0       |
+            | down      | 90      |
+            | left      | 180     |
+            | up        | 270     |
+
     Scenario: wrapped points and ramped numbers
         Then the point -1,5 wrapped in a 4x4 grid should be 3,1
         And ramping 140 to 60 by -4 over 100 steps should give 60

@@ -13,6 +13,7 @@ import { getUnoccupiedIndices } from "@/core/data-structures/arrays/getUnoccupie
 import { isGridNeighbour } from "@/core/data-structures/grids/isGridNeighbour";
 import { getWrappedPoint } from "@/core/data-structures/grids/getWrappedPoint";
 import type { Direction } from "@/core/math/geometry/Direction";
+import { getDirectionDegrees } from "@/core/math/geometry/getDirectionDegrees";
 import { isDirectionQueueable } from "@/core/math/geometry/isDirectionQueueable";
 import { isRectOverlapping } from "@/core/math/geometry/isRectOverlapping";
 import type { Rect } from "@/core/math/geometry/Rect";
@@ -147,6 +148,10 @@ When(
 
 Then("the direction queue should be {string}", function (this: LibraryWorld, expected: string) {
   assert.strictEqual(this.queue.join(","), expected);
+});
+
+Then("the direction {string} should be {int} degrees", (direction: string, degrees: number) => {
+  assert.strictEqual(getDirectionDegrees(parseDirection(direction)), degrees);
 });
 
 Then(
