@@ -4,6 +4,7 @@
  */
 
 import {
+  getCountedItems,
   getPrependedItems,
   getRampedNumber,
   getRandomUnoccupiedIndex,
@@ -86,10 +87,7 @@ export function newGame(options: Options, random: Rng): TickResult {
   const headColumn = Math.min(options.width - 1, middle);
   let game: GameState = {
     options,
-    snake: Array.from({ length: options.initialLength }, (_, offset) => ({
-      x: headColumn - offset,
-      y: row,
-    })),
+    snake: getCountedItems(options.initialLength, (offset) => ({ x: headColumn - offset, y: row })),
     direction: "right",
     inputQueue: [],
     food: null,

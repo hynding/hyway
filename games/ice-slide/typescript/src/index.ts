@@ -5,6 +5,7 @@
  */
 
 import {
+  getCountedItems,
   getMatchingPoints,
   getOpenPath,
   getRandomSubset,
@@ -100,7 +101,7 @@ export interface SlideResult {
 function getTriedLevel(options: Options, random: Rng): Level | null {
   const width = options.width;
   const height = options.height;
-  const cells = Array.from({ length: width * height }, (_, index) => ({
+  const cells = getCountedItems(width * height, (index) => ({
     x: index % width,
     y: Math.floor(index / width),
   }));
@@ -176,8 +177,8 @@ function getShownCell(state: GameState, point: GridPoint): Cell {
 
 /** Rows of cells as the board shows them now. */
 export function getGrid(state: GameState): Cell[][] {
-  return Array.from({ length: state.level.height }, (_, y) =>
-    Array.from({ length: state.level.width }, (_, x) => getShownCell(state, { x, y })),
+  return getCountedItems(state.level.height, (y) =>
+    getCountedItems(state.level.width, (x) => getShownCell(state, { x, y })),
   );
 }
 

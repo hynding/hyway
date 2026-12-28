@@ -6,6 +6,7 @@
 
 import {
   getAnomalyScore,
+  getCountedItems,
   getEuclideanDistance,
   getIsolationForest,
   getMean,
@@ -128,7 +129,7 @@ export interface SortResult {
 
 /** A look with each feature at random from `low` up to `high`. */
 function getDrawnLook(low: number, high: number, random: Rng): number[] {
-  return Array.from({ length: FEATURE_COUNT }, () => getRandomNumber(low, high, random));
+  return getCountedItems(FEATURE_COUNT, () => getRandomNumber(low, high, random));
 }
 
 /** One try at two herds; nothing when they look too much alike. */
@@ -249,7 +250,7 @@ function getMeanFeature(herd: Critter[], feature: number): number {
 /** A critter that looks like the mean of the pen's critters. */
 function getMeanCritter(pens: Critter[], pen: Kind): Critter {
   const herd = getHerd(pens, pen);
-  const look = Array.from({ length: FEATURE_COUNT }, (_, feature) => getMeanFeature(herd, feature));
+  const look = getCountedItems(FEATURE_COUNT, (feature) => getMeanFeature(herd, feature));
   return { look, kind: pen };
 }
 

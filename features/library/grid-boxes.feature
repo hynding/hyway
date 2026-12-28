@@ -45,6 +45,35 @@ Feature: Grid boxes
             | d | b |
             | c | a |
 
+    Scenario Outline: swapping neighbours for a box: <case>
+        When I look for a swap that leaves an equal box of "<boxes>" in the rows
+            | a | b | a | a |
+            | b | c | d | e |
+            | b | d | c | f |
+        Then there should be such a swap: <has swap>
+
+        Examples:
+            | case                                 | boxes          | has swap |
+            | a swap across a row makes a run      | 3 by 1         | yes      |
+            | a swap across a row makes a column   | 1 by 3         | yes      |
+            | no swap makes the box                | 2 by 2         | no       |
+            | a box that is there already stays    | 1 by 2         | yes      |
+            | one of the boxes is enough           | 2 by 3, 3 by 1 | yes      |
+            | a run longer than any swap can make  | 4 by 1         | no       |
+            | a box too big for the rows           | 5 by 1         | no       |
+            | no boxes to look for                 |                | no       |
+
+    Scenario: a swap down a column can make a run in a row
+        When I look for a swap that leaves an equal box of "3 by 1" in the rows
+            | b | c | a |
+            | a | a | d |
+        Then there should be such a swap: yes
+
+    Scenario: a single item has no neighbour to swap with
+        When I look for a swap that leaves an equal box of "1 by 1" in the rows
+            | a |
+        Then there should be such a swap: no
+
     Scenario: replaced items leave the others as they are
         When I replace the grid items at "0,0 1,0 1,2" by "x,y,z" in the rows
             | a | b |

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
-import { getRequiredItem, getSeededRandom } from "hyway/core";
+import { getCountedItems, getRequiredItem, getSeededRandom } from "hyway/core";
 import {
   canPour,
   fromBoard,
@@ -130,7 +130,7 @@ Then("queue {int} should not be complete", function (this: QueueSortWorld, queue
 
 Then("no queue should be complete", function (this: QueueSortWorld) {
   assert.ok(
-    Array.from({ length: this.game.board.queues.length }, (_, queue) => queue).every(
+    getCountedItems(this.game.board.queues.length, (queue) => queue).every(
       (queue) => !isQueueComplete(this.game, queue),
     ),
   );

@@ -1,0 +1,33 @@
+# counted items (%)
+
+What a rule makes of each whole number from 0 up to `count`, which is not one of them.
+
+    Where _count_
+    And _item_ is rule of *count* giving <item>
+    Providing list of <item>
+
+    Wraps
+        In typescript, getCountedItems from hyway/core
+        In rust, called as (0.._count_).map(_item_).collect()
+            because a Rust range is already gone through without a list
+
+    Steps
+        When I make a counted item of twice each whole number below _count_
+            native
+        Then the counted items should be _expected_
+            native
+
+    @typescript
+    Scenario Outline: counted items are made from the whole numbers below a count
+        When I make a counted item of twice each whole number below <count>
+        Then the counted items should be "<items>"
+
+        Examples:
+            | count | items |
+            | 3     | 0,2,4 |
+            | 1     | 0     |
+            | 0     |       |
+
+## Notes
+
+- In the logic this is what `each _place_ in 0 up to count as value` is written as in TypeScript. Write that sentence, not this call.

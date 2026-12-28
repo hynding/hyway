@@ -4,6 +4,7 @@
  */
 
 import {
+  getCountedItems,
   getGridItem,
   getJoinedPairs,
   getMatchingPoints,
@@ -176,8 +177,8 @@ function getShownValue(state: GameState, point: GridPoint): number {
 
 /** Rows of values as the board shows them now; 0 is an empty cell. */
 export function getBoard(state: GameState): number[][] {
-  return Array.from({ length: state.options.size }, (_, y) =>
-    Array.from({ length: state.options.size }, (_, x) => getShownValue(state, { x, y })),
+  return getCountedItems(state.options.size, (y) =>
+    getCountedItems(state.options.size, (x) => getShownValue(state, { x, y })),
   );
 }
 

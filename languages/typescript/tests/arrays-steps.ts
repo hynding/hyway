@@ -2,6 +2,7 @@ import assert from "assert";
 import { Given, Then, When } from "@cucumber/cucumber";
 import type { DataTable } from "@cucumber/cucumber";
 import { getAdjacentMathendArray } from "@/core/data-structures/arrays/getAdjacentMathendArray";
+import { getCountedItems } from "@/core/data-structures/arrays/getCountedItems";
 import { getFlattenedArray } from "@/core/data-structures/arrays/getFlattenedArray";
 import { getStringSplitArray } from "@/core/data-structures/arrays/getStringSplitArray";
 import { getGroupConsolidatedCollectionArray } from "@/core/data-structures/arrays/getGroupConsolidatedCollectionArray";
@@ -44,6 +45,17 @@ Then(
     });
   },
 );
+
+When(
+  "I make a counted item of twice each whole number below {int}",
+  function (this: LibraryWorld, count: number) {
+    this.text = getCountedItems(count, (place) => place * 2).join(",");
+  },
+);
+
+Then("the counted items should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
 
 When(
   "I request the default adjacent mathends of {string}",

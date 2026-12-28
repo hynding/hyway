@@ -23,7 +23,7 @@ skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning for every package (see Versioning)
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
-tools/benchmark/                nanoseconds per call of snake and ice-slide, in TypeScript and Rust
+tools/benchmark/                nanoseconds per call of every game, in TypeScript and Rust
 hyway.yaml                      the hyway language's settings for this repo (the format version, the formatters `hyway build` runs)
 eslint.config.mjs, tsconfig.strict.json, .prettierrc.json   repo-wide TypeScript lint, type and format rules
 clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format

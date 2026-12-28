@@ -1,8 +1,8 @@
 use cucumber::gherkin::Step;
 use cucumber::{then, when};
 use hyway_core::data_structures::grids::{
-    equal_box_points, grid_points, has_equal_box, random_varied_grid, replaced_grid_items,
-    ring_distance, swapped_grid_items, GridPoint, GridSize, VariedGridPlan,
+    equal_box_points, grid_points, has_equal_box, has_equal_box_swap, random_varied_grid,
+    replaced_grid_items, ring_distance, swapped_grid_items, GridPoint, GridSize, VariedGridPlan,
 };
 
 use super::machine_learning::parsing::panic_message;
@@ -75,7 +75,12 @@ fn points_in_boxes(world: &mut CoreWorld, points: String) {
     assert_eq!(world.text, points);
 }
 
-#[then(regex = r"^there should be such a box: (yes|no)$")]
+#[when(expr = "I look for a swap that leaves an equal box of {string} in the rows")]
+fn find_swap(world: &mut CoreWorld, boxes: String, step: &Step) {
+    world.boolean = has_equal_box_swap(&table_rows(step), &parse_boxes(&boxes));
+}
+
+#[then(regex = r"^there should be such a (?:box|swap): (yes|no)$")]
 fn has_box(world: &mut CoreWorld, answer: String) {
     assert_eq!(world.boolean, answer == "yes");
 }

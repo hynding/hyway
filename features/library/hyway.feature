@@ -867,7 +867,7 @@ Feature: The hyway language
                 export function newPlot(options: Options): PlotResult {
                   const events: PlotEvent[] = [];
                   const half = Math.floor(options.width / 2);
-                  let plot: PlotState = { options, beds: Array.from({ length: half }, (_, column) => ({ x: column, y: options.rows - 1 })), queue: [], picked: null, count: Math.max(options.width, 3) };
+                  let plot: PlotState = { options, beds: getCountedItems(half, (column) => ({ x: column, y: options.rows - 1 })), queue: [], picked: null, count: Math.max(options.width, 3) };
                   events.push({ type: "sow", at: getRequiredItem(plot.beds, 0) });
                   const spot = getSpareItem(plot.beds);
                   if (spot === null) return { state: plot, events };
@@ -1029,7 +1029,7 @@ Feature: The hyway language
                 """
                 export function getSpread(state: PlotState): Cell[] {
                   const row = 1;
-                  return Array.from({ length: state.options.width }, (_, column) => ({ x: column, y: row }));
+                  return getCountedItems(state.options.width, (column) => ({ x: column, y: row }));
                 }
                 """
 

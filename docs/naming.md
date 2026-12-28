@@ -47,7 +47,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | grid size, grid points | `GridSize`, `getGridPoints` | `GridSize`, `grid_points` | matches |
 | grid item, grid neighbour | `getGridItem`, `isGridNeighbour` | `grid_item`, `is_grid_neighbour` | matches |
 | replaced grid items, swapped grid items | `getReplacedGridItems`, `getSwappedGridItems` | `replaced_grid_items`, `swapped_grid_items` | matches |
-| equal box, equal box points | `hasEqualBox`, `getEqualBoxPoints` | `has_equal_box`, `equal_box_points` | matches |
+| equal box, equal box points, equal box swap | `hasEqualBox`, `getEqualBoxPoints`, `hasEqualBoxSwap` | `has_equal_box`, `equal_box_points`, `has_equal_box_swap` | matches |
 | ring distance | `getRingDistance` | `ring_distance` | matches |
 | varied grid plan, random varied grid | `VariedGridPlan`, `getRandomVariedGrid` | `VariedGridPlan`, `random_varied_grid` | matches |
 | point in grid | `isPointInGrid` | `is_point_in_grid` | matches |
@@ -64,6 +64,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | chunked items, trailing run length | `getChunkedItems`, `getTrailingRunLength` | `chunked_items`, `trailing_run_length` | matches |
 | list move, moved items | `ListMove`, `getMovedItems` | `ListMove`, `moved_items` | matches |
 | flattened list | `lists.flat()` | `lists.concat()` | idiom (built into both languages) |
+| counted items | `getCountedItems` | `(0..count).map(...)` | idiom |
 | prepended items | `getPrependedItems` | `VecDeque::push_front` in place | idiom |
 | unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
 | random unoccupied index | `getRandomUnoccupiedIndex` | `random_unoccupied_index` | matches |

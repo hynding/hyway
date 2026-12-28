@@ -1,0 +1,29 @@
+# equal box swap (?)
+
+Whether swapping some two items that share an edge leaves a box of one of the sizes with the
+same item in every cell. It stops at the first one.
+
+    Where _rows_ is list of list of <item>
+    And _sizes_ is list of *grid size*
+
+    Wraps
+        In typescript, hasEqualBoxSwap from hyway/core
+        In rust, has_equal_box_swap from hyway_core::data_structures::grids
+            called as has_equal_box_swap(&_rows_, &_sizes_)
+            because it borrows both lists
+
+    Steps
+        When I look for a swap that leaves an equal box of _boxes_ in the rows
+            native
+        Then there should be such a swap: _answer_
+            native
+
+    Scenario: a swap down a column can make a run in a row
+        When I look for a swap that leaves an equal box of "3 by 1" in the rows
+            | b | c | a |
+            | a | a | d |
+        Then there should be such a swap: yes
+
+## Notes
+
+- A box of no cells is refused with "a box must be at least 1 by 1".

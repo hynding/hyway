@@ -174,7 +174,7 @@ export class TypeScriptExpressions {
 
   /**
    * A list made from another with `map`, or from the whole numbers below a count with
-   * `Array.from`. The item's name holds its type while the value is written.
+   * `getCountedItems`. The item's name holds its type while the value is written.
    */
   private getEach(expression: Of<"each">): string {
     const { name, list, value } = expression;
@@ -185,8 +185,9 @@ export class TypeScriptExpressions {
     this.scope.locals.delete(name);
     const body = OBJECT_KINDS.has(value.kind) ? `(${made})` : made;
     const isRead = getReadNames(value).includes(name);
-    if (list.kind === "range") return this.getNumbered(list, isRead ? `_, ${item}` : "", body);
-    return `${this.getValue(list, "")}.map((${isRead ? item : ""}) => ${body})`;
+    const taken = isRead ? item : "";
+    if (list.kind === "range") return this.getNumbered(list, taken, body);
+    return `${this.getValue(list, "")}.map((${taken}) => ${body})`;
   }
 
   /** A list with what `body` makes of each whole number of a run, which `taken` names. */
@@ -194,7 +195,7 @@ export class TypeScriptExpressions {
     if (from.kind !== "number" || from.text !== "0") {
       throw new RangeError('hyway cannot write "up to" yet, but from 0');
     }
-    return `Array.from({ length: ${this.getValue(to, "")} }, (${taken}) => ${body})`;
+    return `getCountedItems(${this.getValue(to, "")}, (${taken}) => ${body})`;
   }
 
   /**
@@ -207,7 +208,7 @@ export class TypeScriptExpressions {
     const held = this.getCondition(condition, "when");
     this.scope.locals.delete(name);
     const items =
-      list.kind === "range" ? this.getNumbered(list, `_, ${item}`, item) : this.getValue(list, "");
+      list.kind === "range" ? this.getNumbered(list, item, item) : this.getValue(list, "");
     return `${items}.${method}((${item}) => ${held})`;
   }
 

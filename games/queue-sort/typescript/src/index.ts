@@ -6,6 +6,7 @@
 
 import {
   getChunkedItems,
+  getCountedItems,
   getDepthFirstSteps,
   getMovedItems,
   getPositionalNumber,
@@ -100,13 +101,13 @@ export interface TurnResult {
 
 /** Every item shuffled into full queues, one per kind, then the empty queues. */
 function getDealtBoard(options: Options, random: Rng): Board {
-  const items = Array.from(
-    { length: options.kinds * options.queueSize },
-    (_, place) => Math.floor(place / options.queueSize) + 1,
+  const items = getCountedItems(
+    options.kinds * options.queueSize,
+    (place) => Math.floor(place / options.queueSize) + 1,
   );
   const shuffled = getShuffledArray(items, random);
   const fullQueues = getChunkedItems(shuffled, options.queueSize);
-  const spareQueues = Array.from({ length: options.emptyQueues }, () => []);
+  const spareQueues = getCountedItems(options.emptyQueues, () => []);
   return { queues: [...fullQueues, ...spareQueues], queueSize: options.queueSize };
 }
 
@@ -180,7 +181,7 @@ export function fromBoard(board: Board): GameState {
 
 /** The kinds a game with these options is dealt. */
 export function getAllKinds(options: Options): number[] {
-  return Array.from({ length: options.kinds }, (_, place) => place + 1);
+  return getCountedItems(options.kinds, (place) => place + 1);
 }
 
 /** How many items of a kind there are in all the queues. */
@@ -319,7 +320,7 @@ function isMovingEverything(board: Board, pour: ListMove): boolean {
 
 /** Whether the queue at `place` is not the first empty one. */
 function isLaterEmpty(board: Board, place: number): boolean {
-  return Array.from({ length: place }, (_, earlier) => earlier).some(
+  return getCountedItems(place, (earlier) => earlier).some(
     (earlier) => getRequiredItem(board.queues, earlier).length === 0,
   );
 }
@@ -375,7 +376,7 @@ function isSorted(board: Board): boolean {
 /** Every pour the rules allow, by the queue it is from and then the one it is to. */
 function getAllowedPours(board: Board): ListMove[] {
   const count = board.queues.length;
-  const pours = Array.from({ length: count * count }, (_, place) =>
+  const pours = getCountedItems(count * count, (place) =>
     getTriedPour(board, Math.floor(place / count), place % count),
   );
   return pours.filter((pour) => pour.count > 0);

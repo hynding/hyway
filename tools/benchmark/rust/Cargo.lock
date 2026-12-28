@@ -3,7 +3,42 @@
 version = 4
 
 [[package]]
+name = "game-2048"
+version = "0.1.0"
+dependencies = [
+ "hyway-core",
+]
+
+[[package]]
 name = "game-ice-slide"
+version = "0.1.0"
+dependencies = [
+ "hyway-core",
+]
+
+[[package]]
+name = "game-match-tile-group"
+version = "0.1.0"
+dependencies = [
+ "hyway-core",
+]
+
+[[package]]
+name = "game-queue-sort"
+version = "0.1.0"
+dependencies = [
+ "hyway-core",
+]
+
+[[package]]
+name = "game-runner"
+version = "0.1.0"
+dependencies = [
+ "hyway-core",
+]
+
+[[package]]
+name = "game-shepherd"
 version = "0.1.0"
 dependencies = [
  "hyway-core",
@@ -20,7 +55,12 @@ dependencies = [
 name = "hyway-benchmark"
 version = "0.0.0"
 dependencies = [
+ "game-2048",
  "game-ice-slide",
+ "game-match-tile-group",
+ "game-queue-sort",
+ "game-runner",
+ "game-shepherd",
  "game-snake",
  "hyway-core",
 ]
