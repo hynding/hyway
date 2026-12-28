@@ -46,6 +46,41 @@ Feature: Checking wrappings against the libraries
             When I check the hyway wrapping
             Then the wrapping should have no problems
 
+        Scenario: A function with several types of its own, one of them unknown
+            Given the hyway wrapping:
+                """
+                # followed keys (%)
+
+                    Where _start_ is <node>
+                    And _next node_ is rule of <node>, <step> giving <node>
+                    And _key_ is rule of <node> giving <key>
+                    Providing list of <step> or nothing
+
+                    Wraps
+                        In typescript, getFollowedKeys from hyway/core
+                        In rust, followed_keys from hyway_core::graphs
+                            called as followed_keys(&_start_, _next node_, _key_)
+                            because it borrows the start
+                """
+            And the typescript export "getFollowedKeys" is:
+                """
+                export function getFollowedKeys<Node, Step>(
+                  start: Node,
+                  getNextNode: (node: Node, step: Step) => Node,
+                  getKey: (node: Node) => unknown,
+                ): Step[] | null {
+                """
+            And the rust export "followed_keys" is:
+                """
+                pub fn followed_keys<N, S, K>(
+                    start: &N,
+                    next_node: impl Fn(N, S) -> N,
+                    key: impl Fn(N) -> K,
+                ) -> Option<Vec<S>> {
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
         Scenario: A function that takes rules, lists of any item and a shape taken apart
             Given the hyway wrapping:
                 """

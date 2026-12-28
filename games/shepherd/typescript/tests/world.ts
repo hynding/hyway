@@ -8,7 +8,6 @@ export class ShepherdWorld extends World {
   state: GameState | null = null;
   events: GameEvent[] = [];
   herdCritters: Critter[] | null = null;
-  newcomer: Critter | null = null;
 
   /** The game under test. */
   get game(): GameState {

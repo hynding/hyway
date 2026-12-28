@@ -8,5 +8,4 @@ pub struct ShepherdWorld {
     pub state: Option<GameState>,
     pub events: Vec<Event>,
     pub herd_critters: Option<Vec<Critter>>,
-    pub newcomer: Option<Critter>,
 }

@@ -43,16 +43,8 @@ fn the_critter_is_a_kind_critter_that_looks_like_look(
         .herd_critters
         .as_ref()
         .expect("no herd critters: add a step that sets it");
-    world.newcomer = Some(Critter { look, kind });
-    let newcomer = world
-        .newcomer
-        .as_ref()
-        .expect("no newcomer: add a step that sets it");
-    world.state = Some(GameState::from_pens(
-        herd_critters,
-        newcomer.clone(),
-        world.options,
-    ));
+    let newcomer = Critter { look, kind };
+    world.state = Some(GameState::from_pens(herd_critters, newcomer, world.options));
 }
 
 #[when(expr = "I start a new game with seed {int}")]

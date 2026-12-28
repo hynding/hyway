@@ -7,9 +7,9 @@ import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
+import { getRustDeclaration } from "./getRustDeclaration.js";
 import { getRustPanicsSection } from "./getRustPanicsSection.js";
 import { getRustRefusal } from "./getRustRefusal.js";
-import { getTypeOf } from "./getTypeOf.js";
 import type { HywayCreation } from "./HywayCreation.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isEventful } from "./isEventful.js";
@@ -36,8 +36,6 @@ const OPTIONS = "options";
 const CHANGING_KINDS: ReadonlySet<string> = new Set(["add", "set", "do"]);
 /** The sentences only a transition may hold: they change the state, leave without a value or report. */
 const STATE_KINDS: ReadonlySet<string> = new Set(["add", "set", "stop", "do", "emit"]);
-/** The values that are lists made item by item. */
-const COLLECTED_KINDS: ReadonlySet<string> = new Set(["each", "those", "without", "followed"]);
 /** A statement that leaves the method, and the value it leaves with. */
 const RETURN = /^(\s*)return(?: (.+))?;$/;
 
@@ -70,7 +68,7 @@ export class RustWriter {
     this.changes = new RustChanges(this.expressions);
     this.loops = new RustLoops(this.expressions, {
       getBlockLines: (sentences, depth) => this.getBlockLines(sentences, depth),
-      getDeclaration: (sentence) => this.getDeclaration(sentence),
+      getDeclaration: (sentence) => getRustDeclaration(this.expressions, sentence),
     });
   }
 
@@ -289,7 +287,7 @@ export class RustWriter {
       case "stop":
         return this.getResult() === "" ? "return;" : `return ${this.getResult()};`;
       case "let":
-        return this.getDeclaration(sentence);
+        return getRustDeclaration(this.expressions, sentence);
       case "do":
         return this.getDoStatement(sentence);
       case "emit":
@@ -308,32 +306,6 @@ export class RustWriter {
     const type = itemKinds.isPredicate(item.kind) ? typeNames.yesOrNo : (item.provides ?? "");
     const wanted = this.expressions.numbers.getProvided(item);
     return this.expressions.getGiven(sentence.value, type, wanted);
-  }
-
-  private getDeclaration(sentence: Sentence<"let">): string {
-    const { numbers, lists } = this.expressions;
-    const type = getTypeOf(this.scope, sentence.value);
-    const unmade = lists.findUnmade(sentence.name, sentence.value);
-    const value = unmade ?? this.getNamedValue(sentence, type);
-    numbers.locals.set(sentence.name, numbers.getNatural(sentence.value));
-    if (typeNames.isList(type)) {
-      numbers.localItems.set(sentence.name, numbers.getItemType(sentence.value));
-    }
-    this.scope.locals.set(sentence.name, type);
-    if (unmade !== null) return unmade;
-    // A list made item by item does not say what it is collected into, so the name says it.
-    const isCollected = COLLECTED_KINDS.has(sentence.value.kind);
-    const kept = isCollected ? ": Vec<_>" : "";
-    return `let ${this.expressions.getPath(sentence.name)}${kept} = ${value};`;
-  }
-
-  /** The value a name is given: a borrow of an item that stays in its list, or a value of its own. */
-  private getNamedValue({ name, value }: Sentence<"let">, type: string): string {
-    const { ownership } = this.expressions;
-    if (!ownership.isLendable(value)) return this.expressions.getGiven(value, type, "");
-    const lent = `&${this.expressions.getValue(value, type)}`;
-    ownership.lent.add(name);
-    return lent;
   }
 
   /** Another transition done to the state; one that reports events hands them on. */

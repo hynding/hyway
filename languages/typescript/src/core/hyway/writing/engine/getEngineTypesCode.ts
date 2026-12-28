@@ -6,6 +6,7 @@ import { getGameTypeNames } from "../steps/getGameTypeNames.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
+import { getHostInputs } from "./getHostInputs.js";
 import type { HywayDone } from "./HywayDone.js";
 
 type GetTypeName = (phrase: string) => string;
@@ -15,9 +16,9 @@ const GAME_MODULE = "../typescript/src/index.ts";
 
 /** One method of the engine, under the description of the transition it does; `events` is what it gives when it reports. */
 const getDoneLines = (done: HywayDone, events: string, getTypeName: GetTypeName): string[] => {
-  const taken = done.inputs
-    .filter((input) => input.kind === "choice")
-    .map((input) => `${toCamelCase(input.name)}: ${getTypeName(input.type)}`);
+  const taken = getHostInputs(done).map(
+    (input) => `${toCamelCase(input.name)}: ${getTypeName(input.type)}`,
+  );
   const answer = done.isAnswering ? getTypeName(typeNames.yesOrNo) : "void";
   return [
     ...(done.isStarting ? [] : getTypeScriptDocLines(done.item.description, "")),

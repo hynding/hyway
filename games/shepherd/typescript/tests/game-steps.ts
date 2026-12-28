@@ -34,8 +34,7 @@ Given(
     const kind = parseKind(kindText);
     const look = lookText.split(",").map(Number);
     const herdCritters = this.known(this.herdCritters, "herd critters");
-    this.newcomer = { look, kind };
-    const newcomer = this.known(this.newcomer, "newcomer");
+    const newcomer = { look, kind };
     this.state = fromPens(herdCritters, newcomer, this.options);
   },
 );

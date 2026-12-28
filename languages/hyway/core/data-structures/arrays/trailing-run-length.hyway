@@ -1,0 +1,19 @@
+# trailing run length (%)
+
+How many equal items there are at the end of a list; 0 for an empty one.
+
+    Where _items_ is list of <item>
+    Providing *count*
+
+    Wraps
+        In typescript, getTrailingRunLength from hyway/core
+        In rust, trailing_run_length from hyway_core::data_structures::arrays
+            called as trailing_run_length(&_items_)
+            because it borrows the slice
+
+    Steps
+        Then the trailing run of _items_ should be _length_ long
+            native
+
+    Scenario: a trailing run is the equal items at the end of a list
+        Then the trailing run of "a,b,b" should be 2 long

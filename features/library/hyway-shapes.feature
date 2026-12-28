@@ -581,6 +581,111 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | oddness       | an export called in words of its own  | typescript | getAnomalyScore(getIsolationForest(getAllMarks(state), { treeCount: 50 }, random), marks) |
                 | oddness       | an export that is a method            | rust       | ..IsolationForestOptions::default() }, random).anomaly_score(marks)       |
 
+    Rule: Lists join lists, whole numbers are searched, and an item is lent from wherever it stays
+
+        Background:
+            Given the hyway topic:
+                """
+                # Orchard hedges
+
+                ## hedge (@)
+
+                    rows: list of list of grid point
+                    longest: count
+
+                ## from hedge (+)
+
+                    Where _hedge_
+                    And _trees_ is list of *grid point*
+                    Then set plan to grown plan of trees
+                    set gate to first of trees
+                    set picked to longest row of hedge
+
+                ## grown plan (%)
+
+                    Where _trees_ is list of *grid point*
+                    Providing *plan*
+                    Then give a plan with width -> 1, trees, gate -> first of trees
+
+                ## all rows (%)
+
+                    Where _hedge_
+                    Providing list of list of *grid point*
+                    Then let _spare_ be each _place_ in 0 up to 2 as no grid points
+                    give rows of hedge followed by spare
+
+                ## both (%)
+
+                    Where _others_ is list of *grid point*
+                    Providing list of *grid point*
+                    Then give trees followed by each _tree_ in others as gate of plan
+
+                ## all plants (%)
+
+                    Where _hedge_
+                    Providing list of *grid point*
+                    Then give trees followed by flattened list of rows of hedge
+
+                ## longest row (%)
+
+                    Where _hedge_
+                    Providing *count*
+                    Then let _row_ be required item of rows of hedge, 0
+                    give length of row
+
+                ## bare before (?)
+
+                    Where _hedge_
+                    And _place_ is *count*
+                    Then give any _earlier_ in 0 up to place where required item of rows of hedge, earlier is empty
+
+                ## no berries (%)
+
+                    Providing list of *berry*
+                    Then give no berries
+
+                ## berry (@)
+
+                    size: count
+                """
+
+        Scenario Outline: <item> in <language>: <case>
+            When I write the hyway item "<item>" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item        | case                                  | language   | text                                                                      |
+                | all rows    | a list joined to another              | typescript | return [...hedge.rows, ...spare];                                         |
+                | all rows    | lists of lists joined                 | rust       | hedge.rows.iter().cloned().chain(spare.iter().cloned()).collect()         |
+                | both        | a list joined to one made from others | typescript | return [...state.trees, ...others.map(() => state.plan.gate)];            |
+                | both        | a list joined to one made from others | rust       | self.trees.iter().copied().chain(others.iter().copied().map(\|_\| self.plan.gate)).collect() |
+                | all plants  | a list joined to what a call gives    | typescript | return [...state.trees, ...hedge.rows.flat()];                            |
+                | all plants  | a list joined to what a call gives    | rust       | self.trees.iter().copied().chain(hedge.rows.concat().into_iter()).collect() |
+                | longest row | an item of a field's list             | rust       | let row = &hedge.rows[0];                                                 |
+                | bare before | whole numbers searched                | typescript | return Array.from({ length: place }, (_, earlier) => earlier).some((earlier) => getRequiredItem(hedge.rows, earlier).length === 0); |
+                | bare before | whole numbers searched                | rust       | (0..place).any(\|earlier\| hedge.rows[earlier].is_empty())                |
+                | from hedge  | an input kept for a field and read    | rust       | plan: Self::grown_plan(&trees),                                           |
+                | no berries  | none of a plural in ies               | typescript | return [];                                                                |
+
+    Rule: What a call names beside its export is brought in
+
+        Background:
+            Given the hyway topic:
+                """
+                # Orchard oddness
+
+                ## oddness (%)
+
+                    Where _marks_ is list of *number*
+                    And _samples_ is list of list of *number*
+                    And _random_
+                    Providing *number*
+                    Then give anomaly score of marks, samples, 50, random
+                """
+
         Scenario Outline: What a call names beside its export is imported in <language>
             When I write the hyway file in <language>
             Then the written text should hold:
@@ -590,5 +695,5 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
 
             Examples:
                 | language   | text                                                                                                  |
-                | typescript | import { getAnomalyScore, getIsolationForest,                                                         |
+                | typescript | import { getAnomalyScore, getIsolationForest } from "hyway/core";                                     |
                 | rust       | use hyway_core::machine_learning::isolation_forests::{IsolationForest, IsolationForestOptions};       |

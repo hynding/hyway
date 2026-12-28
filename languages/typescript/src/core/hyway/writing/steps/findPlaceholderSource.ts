@@ -9,8 +9,11 @@ type Line<Kind extends HywayStepLine["kind"]> = Extract<HywayStepLine, { kind: K
 /** The type of a message: the text a scenario writes. */
 const TEXT = "text";
 
+/** Whether the expression is the name, or a number worked out from it, which is of its type. */
 const isNamed = (expression: HywayExpression, name: string): boolean =>
-  expression.kind === "name" && expression.name === name;
+  expression.kind === "math"
+    ? isNamed(expression.left, name) || isNamed(expression.right, name)
+    : expression.kind === "name" && expression.name === name;
 
 /** The input of a call, or the field of a new value, that the name is handed to as it is. */
 const findInValue = (value: HywayExpression, name: string): Source => {
@@ -74,6 +77,7 @@ const findInCondition = (condition: HywayExpression, name: string): Source => {
   if (condition.kind === "not") return findInCondition(condition.value, name);
   if (condition.kind === "compare") return findInOrder(condition, name);
   if (condition.kind === "is") return findInEquality(condition, name);
+  if (condition.kind === "call") return findInValue(condition, name);
   if (condition.kind === "has" && isNamed(condition.item, name)) {
     return { kind: "like", expression: condition.list, isItem: true };
   }

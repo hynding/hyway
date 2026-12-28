@@ -4,6 +4,7 @@ import type { HywayWrittenForm } from "./HywayWrittenForm.js";
 
 /** What a scenario writes where a value may be nothing and is. */
 const NOTHING = '"none"';
+const ROWS = "parseCountRows";
 
 /** A number is read and written by TypeScript's own functions, which pass over spaces around it. */
 const NUMBERS = { reader: "Number", writer: "String" };
@@ -14,6 +15,8 @@ const getWriterName = ({ base, kind }: Pick<HywayWrittenForm, "base" | "kind">):
 /** How TypeScript's parsing module names its functions, and how step code calls them. */
 export const typeScriptParsingNames = {
   options: "parseOptions",
+  /** The function that reads rows of counts from one text. */
+  rows: ROWS,
   /** The function that reads a table of a choice's words. */
   getTableReaderName: (choice: string): string => `parse${toPascalCase(choice)}Table`,
   /** The function that reads one value of the type `base` from its text. */
@@ -22,6 +25,7 @@ export const typeScriptParsingNames = {
   getWriterName,
   /** The value the text in `code` stands for. */
   getRead: (form: HywayWrittenForm, code: string): string => {
+    if (form.kind === "rows") return `${ROWS}(${code})`;
     const reader = form.kind === "number" ? NUMBERS.reader : `parse${toPascalCase(form.base)}`;
     return form.isList ? `${code}.split("${form.separator}").map(${reader})` : `${reader}(${code})`;
   },

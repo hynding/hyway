@@ -6,6 +6,7 @@ import { findReference } from "./findReference.js";
 import { getBoundTypes } from "./getBoundTypes.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getProvidedType } from "./getProvidedType.js";
+import { getSingular } from "./getSingular.js";
 import { getWithLocals } from "./getWithLocals.js";
 import type { HywayScope } from "./HywayScope.js";
 import { typeNames } from "./typeNames.js";
@@ -118,7 +119,10 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
   with: (expression) => getTypeOf(scope, expression.value),
-  none: () => "",
+  none: (expression) => {
+    const item = getSingular(scope, expression.plural);
+    return item === "" ? "" : typeNames.toList(item);
+  },
 });
 
 /** The type of an expression; "" for a word or a phrase whose type the scope does not say. */

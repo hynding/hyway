@@ -1,0 +1,87 @@
+# Queue sort undo
+
+Undo takes back pours one at a time, newest first. Restart goes back to the queues as dealt.
+
+## undo (#)
+
+Takes back the last pour and clears the selection; with no pours, only clears the selection.
+
+    Then set selected to nothing
+    stop when history is empty
+    let _last_ be last of history
+    let _back_ be a list move with from -> to of last, to -> from of last, count -> count of last
+    set board to poured board of board, back
+    set history to history without its last
+    set status to settled status of board
+    emit undo with from -> from of last, to -> to of last, count -> count of last
+
+## restart (#)
+
+Goes back to the queues as dealt, with no moves.
+
+    Then set board to start
+    set history to no list moves
+    set selected to nothing
+    set status to settled status of board
+
+## Scenarios
+
+    Background:
+        Given the queues
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
+            | . | . | . | . |
+
+    Scenario: undo takes back the last pour
+        When I pour queue 1 into queue 2
+        And I undo
+        Then the events should be "undo"
+        And the queues should be
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
+            | . | . | . | . |
+        And the moves should be 0
+
+    Scenario: undo goes back one pour at a time
+        When I pour queue 2 into queue 3
+        And I pour queue 1 into queue 3
+        And I undo
+        Then the queues should be
+            | 1 | 2 | 2 | . |
+            | 3 | . | . | . |
+            | 2 | . | . | . |
+        And the moves should be 1
+
+    Scenario: undo with no pours does nothing
+        When I undo
+        Then the events should be ""
+        And the moves should be 0
+
+    Scenario: undo clears the selection
+        When I select queue 1
+        And I undo
+        Then no queue should be selected
+
+    Scenario: undo after a stuck pour lets play go on
+        Given the queues
+            | 1 | 2 |
+            | 3 | . |
+            | 2 | . |
+        When I pour queue 1 into queue 3
+        Then the events should be "pour,fill,stuck"
+        And the status should be "stuck"
+        When I undo
+        Then the status should be "playing"
+
+    Scenario: restart goes back to the start
+        When I pour queue 1 into queue 2
+        And I select queue 2
+        And I restart
+        Then the queues should be
+            | 1 | 2 | 2 | . |
+            | 3 | 2 | . | . |
+            | . | . | . | . |
+        And the moves should be 0
+        And no queue should be selected
+        When I undo
+        Then the events should be ""

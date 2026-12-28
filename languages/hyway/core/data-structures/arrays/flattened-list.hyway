@@ -1,0 +1,12 @@
+# flattened list (%)
+
+The items of every list, one list after another.
+
+    Where _lists_ is list of list of <item>
+    Providing list of <item>
+
+    Wraps
+        In typescript, called as _lists_.flat()
+            because arrays have a method for it, so the library has no export
+        In rust, called as _lists_.concat()
+            because slices have a method for it, so the library has no export

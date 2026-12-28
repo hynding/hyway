@@ -107,10 +107,7 @@ export class RustExpressions {
           this.numbers.isMixed(expression) ? this.numbers.getNatural(expression) : "",
         ),
       without: (expression) => `${this.lists.getShortened(expression)}.collect()`,
-      followed: (expression) => {
-        const rest = this.getGiven(expression.rest, "", "");
-        return `std::iter::once(${this.getGiven(expression.first, "", "")}).chain(${rest}).collect()`;
-      },
+      followed: (expression) => this.lists.getFollowed(expression),
       is: getCondition,
       compare: getCondition,
       not: getCondition,

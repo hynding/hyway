@@ -1,0 +1,212 @@
+# Queue sort
+
+Queue sort: pour the top run of one queue onto another until every queue holds one kind. A
+run pours whole, onto an empty queue or matching items. Turn-based, pure and UI-agnostic:
+each move gives the events to animate, and a solver finds pours that finish the game.
+
+## min queue size = 2
+
+The fewest items a queue has room for.
+
+## max queue size = 8
+
+The most items a queue has room for.
+
+## min kinds = 2
+
+The fewest kinds of item a game is dealt with.
+
+## max kinds = 12
+
+The most kinds of item a game is dealt with.
+
+## min empty queues = 1
+
+The fewest queues that start empty.
+
+## max empty queues = 4
+
+The most queues that start empty.
+
+## options (*)
+
+    queue size: { type: count, default: 4, about: "Items one queue holds, 2 to 8." }
+    kinds:
+        type: count
+        default: 6
+        about: "Kinds of item, 2 to 12; each fills one queue."
+    empty queues: { type: count, default: 2, about: "Queues that start empty, 1 to 4." }
+
+## status (|)
+
+Whether the queues are still being sorted.
+
+    playing: There is a pour to make.
+    solved: Every queue is empty or full of one kind.
+    stuck: No pour is possible and the queues are not sorted; undo still works.
+
+## board (@)
+
+The queues and how much each holds.
+
+    queues:
+        type: list of list of count
+        about: "The items in each queue, bottom first. An item is its kind, from 1 up."
+    queue size: { type: count, about: Items one queue holds. }
+
+## event (!)
+
+What a move reports, for the renderer to animate. Queues are numbered from 0.
+
+    select:
+        queue: count
+        count: { type: count, about: The length of the top run that would pour. }
+    deselect:
+        queue: count
+    pour:
+        from: count
+        to: count
+        count: count
+    reject:
+        from: count
+        to: count
+    undo:
+        from: { type: count, about: The queue the items go back to. }
+        to: count
+        count: count
+    fill:
+        queue: { type: count, about: The queue that is full of one kind. }
+    solve: {}
+    stuck: {}
+
+## game state ($)
+
+    board
+    start: { type: board, about: "The queues as dealt, for restart." }
+    history:
+        type: list of list move
+        about: "Every pour since the start, oldest first, for undo."
+    selected:
+        type: count or nothing
+        about: "The queue whose top run is picked up, if any."
+    status
+
+## Layout
+
+    topics: new game, pouring, selecting, undo, solving, status
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: TurnResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    options: queue size, kinds, empty queues
+    random: seeded random
+    reports: events
+    shows:
+        queue size: queue size of board
+        queues: queues of board
+        selected
+        moves: length of history
+        status
+    does:
+        select queue
+        pour
+        undo
+        restart
+        solution
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given the queues
+        where _rows_ is list of list of *count* from the table
+        do from board with filled board of rows
+    Given the queues _rows_
+        do from board with filled board of rows
+    When I start a new game with seed _seed_
+        do new game with options, seeded random of seed
+    When I start two new games with seed _seed_
+        do new game with options, seeded random of seed
+        let _earlier board_ be board
+        do new game with options, seeded random of seed
+    When I pour queue _from_ into queue _to_
+        do pour with from - 1, to - 1
+    When I select queue _queue_
+        do select queue with queue - 1
+    When I undo
+        do undo
+    When I restart
+        do restart
+    When I follow the solution
+        let _pours_ be solution
+        expect pours is not nothing
+        each _found pour_ in pours
+            do pour with from of found pour, to of found pour
+    Then a new game should fail with _message_
+        expect new game with options, seeded random of 0 refuses with message
+    Then a game on the queues _rows_ should fail with _message_
+        let _unplayable_ be a board with queues -> rows, queue size -> queue size of options
+        expect from board with unplayable refuses with message
+    Then there should be _count_ queues of _size_
+        expect length of queues of board is count
+        expect queue size of board is size
+    Then the queues should be
+        where _rows_ is list of list of *count* from the table
+        expect board is filled board of rows
+    Then both games should have the same queues
+        expect board is earlier board
+    Then each kind should fill one queue
+        expect every _kind_ in all kinds of options where item count of kind is queue size of board
+    Then queue _queue_ should be complete
+        where _queue_ is *count*
+        let _place_ be queue - 1
+        expect queue complete of place
+    Then queue _queue_ should not be complete
+        where _queue_ is *count*
+        let _place_ be queue - 1
+        expect not queue complete of place
+    Then no queue should be complete
+        expect every _queue_ in 0 up to length of queues of board where not queue complete of queue
+    Then queue _from_ can pour into queue _to_
+        expect can pour of from - 1, to - 1
+    Then queue _from_ can't pour into queue _to_
+        expect not can pour of from - 1, to - 1
+    Then the game should be solvable
+        expect not solution is nothing
+    Then there should be no solution
+        expect solution is nothing
+    Then the solution should have _count_ pours
+        expect length of solution is count
+    Then the solution should be
+        where _pours_ is list of *list move* from the table
+        let _numbered_ be each _pour_ in pours as a list move with from -> from of pour - 1, to -> to of pour - 1, count -> count of pour
+        expect solution is numbered
+    Then the last pour should move _count_ items
+        expect count of last of history is count
+    Then queue _queue_ should be selected
+        where _queue_ is *count*
+        expect selected is queue - 1
+    Then no queue should be selected
+        expect selected is nothing
+    Then the moves should be _moves_
+        expect length of history is moves
+    Then the events should be _expected_
+        expect events is expected
+    Then the status should be _expected_
+        expect status is expected

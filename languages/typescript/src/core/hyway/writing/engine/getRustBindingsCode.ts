@@ -17,6 +17,9 @@ import { RustFlatValues } from "./RustFlatValues.js";
 const LANGUAGE = "rust";
 const STATE_PATH = "self.state";
 const OPTIONS_PATH = "self.options";
+/** What the class calls the random it draws from and the options it was started with. */
+const RANDOM = "rng";
+const OPTIONS = "options";
 /** The type a host's seed comes in: a JavaScript number that is a whole one. */
 const SEED_TYPE = "u32";
 /** The most inputs a function takes before Clippy asks for a struct (`clippy.toml`). */
@@ -65,7 +68,17 @@ const getSeededLines = ({ plan, expressions }: Writing): string[] => {
   return [`let mut rng = ${made};`];
 };
 
-const getConstructorLines = (writing: Writing, does: RustBindingDoes): string[] => {
+/** What the class holds beside the state, each only if one of its methods reads it. */
+const getHeldNames = (methods: readonly string[][]): string[] => {
+  const code = methods.flat().join("\n");
+  return [RANDOM, OPTIONS].filter((name) => code.includes(`self.${name}`));
+};
+
+const getConstructorLines = (
+  writing: Writing,
+  does: RustBindingDoes,
+  held: readonly string[],
+): string[] => {
   const { game, plan, expressions } = writing;
   const [seed] = plan.seeded?.inputs ?? [];
   const names = plan.options.map((option) => toSnakeCase(option.name));
@@ -88,7 +101,7 @@ const getConstructorLines = (writing: Writing, does: RustBindingDoes): string[] 
       : `let options = ${options} { ${[...names, ...rest].join(", ")} };`,
     ...getSeededLines(writing),
     ...does.getStartLines(plan.start, ""),
-    `Game { state, ${seed === undefined ? "" : "rng, "}options }`,
+    `Game { ${["state", ...held].join(", ")} }`,
     "}",
   ];
 };
@@ -112,20 +125,36 @@ const getUseBlocks = (writing: Writing, code: string): string[][] => {
   ];
 };
 
-/** The class JavaScript sees: the game, its random if it draws, and the options it started from. */
-const getHolderLines = ({ game, plan, expressions }: Writing, className: string): string[] => [
-  `#[wasm_bindgen(js_name = ${className})]`,
-  "pub struct Game {",
-  `state: ${expressions.getTypeName(game.state.phrase)},`,
-  ...(plan.seeded === null ? [] : [`rng: ${plan.seeded.wraps[LANGUAGE]?.name ?? ""},`]),
-  `options: ${expressions.getTypeName(game.options.phrase)},`,
-  "}",
-];
+/** The class JavaScript sees: the game, with the random and the options its methods read. */
+const getHolderLines = (
+  { game, plan, expressions }: Writing,
+  className: string,
+  held: readonly string[],
+): string[] => {
+  const types: Readonly<Record<string, string>> = {
+    [RANDOM]: plan.seeded?.wraps[LANGUAGE]?.name ?? "",
+    [OPTIONS]: expressions.getTypeName(game.options.phrase),
+  };
+  return [
+    `#[wasm_bindgen(js_name = ${className})]`,
+    "pub struct Game {",
+    `state: ${expressions.getTypeName(game.state.phrase)},`,
+    ...held.map((name) => `${name}: ${types[name] ?? ""},`),
+    "}",
+  ];
+};
 
 /** The choices whose words a host gives, each once. */
 const getChoiceTypes = ({ does }: HywayEnginePlan): string[] => {
   const words = does.flatMap((done) => done.inputs).filter((input) => input.kind === "choice");
   return [...new Set(words.map((input) => input.type))];
+};
+
+const getExpressions = (game: HywayGame, plan: HywayEnginePlan): RustExpressions => {
+  const scope = getGameScope(game);
+  // The seed is a name of the constructor, so the call that makes the random can read it.
+  for (const seed of plan.seeded?.inputs ?? []) scope.locals.set(seed.name, seed.type);
+  return new RustExpressions(scope, STATE_PATH, OPTIONS_PATH);
 };
 
 /**
@@ -135,10 +164,7 @@ const getChoiceTypes = ({ does }: HywayEnginePlan): string[] => {
  */
 export function getRustBindingsCode(game: HywayGame): string {
   const plan = getEnginePlan(game);
-  const scope = getGameScope(game);
-  // The seed is a name of the constructor, so the call that makes the random can read it.
-  for (const seed of plan.seeded?.inputs ?? []) scope.locals.set(seed.name, seed.type);
-  const expressions = new RustExpressions(scope, STATE_PATH, OPTIONS_PATH);
+  const expressions = getExpressions(game, plan);
   const writing: Writing = { game, plan, expressions };
   const flat = new RustFlatValues(game, expressions);
   const shows = new RustBindingShows(game, expressions, flat);
@@ -146,24 +172,26 @@ export function getRustBindingsCode(game: HywayGame): string {
   const className = getGameClassName(game.file.title);
   const readers = getChoiceTypes(plan).map((type) => does.getReaderLines(type));
   const methods = [
-    getConstructorLines(writing, does),
     ...plan.shows.map((shown) => shows.getLines(shown)),
     ...plan.does.map((done) => does.getLines(done)),
     ...plan.asked.map((shown) => shows.getLines(shown)),
   ];
   const { reported } = plan;
-  const body = [
+  const held = getHeldNames(methods);
+  const members = [getConstructorLines(writing, does, held), ...methods];
+  const blocks = [
     ...readers,
     ...getCarriedTypes(game, plan).map((item) => flat.getTypeLines(item)),
     ...(reported === null ? [] : new RustBindingEvents(expressions, flat).getBlocks(reported)),
-    getHolderLines(writing, className),
+    getHolderLines(writing, className, held),
     [
       `#[wasm_bindgen(js_class = ${className})]`,
       "impl Game {",
-      methods.map((lines) => lines.join("\n")).join("\n\n"),
+      members.map((lines) => lines.join("\n")).join("\n\n"),
       "}",
     ],
   ];
+  const body = [...flat.getNumberBlocks(blocks.flat().join("\n")), ...blocks];
   const code = body.flat().join("\n");
   const inputs = plan.options.length + (plan.seeded === null ? 0 : 1);
   const head = [...DESCRIPTION, ...getExpectLines(writing, inputs)];

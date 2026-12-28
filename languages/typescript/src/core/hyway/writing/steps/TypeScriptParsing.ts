@@ -10,7 +10,7 @@ import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
-import { isGameShape } from "./isGameShape.js";
+import { isNamedShape } from "./isNamedShape.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
 
 const CHOICE = "|";
@@ -23,6 +23,15 @@ const COUNT_TABLE_LINES = [
   '/** Reads the step\'s table of numbers, row by row; "." is 0. */',
   `export function ${COUNT_TABLE}(table: DataTable): number[][] {`,
   'return table.raw().map((row) => row.map((text) => (text === "." ? 0 : Number(text))));',
+  "}",
+];
+
+const COUNT_ROWS_LINES = [
+  '/** Reads rows of numbers: "/" stands between rows, "," between the numbers of one and "." is 0. */',
+  `export function ${typeScriptParsingNames.rows}(text: string): number[][] {`,
+  'if (text === "") return [];',
+  'const read = (cell: string): number => (cell === "." ? 0 : Number(cell));',
+  'return text.split("/").map((row) => row.split(",").map(read));',
   "}",
 ];
 
@@ -60,8 +69,9 @@ export class TypeScriptParsing {
         this.getPatterned(type, pattern),
       ),
       { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
+      { name: typeScriptParsingNames.rows, getLines: () => COUNT_ROWS_LINES },
       ...items
-        .filter(isGameShape)
+        .filter(isNamedShape)
         .map((item) =>
           getTypeScriptShapeTable(this.game, item, this.expressions.getTypeName(item.phrase)),
         ),

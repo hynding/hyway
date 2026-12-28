@@ -10,7 +10,7 @@ import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
-import { isGameShape } from "./isGameShape.js";
+import { isNamedShape } from "./isNamedShape.js";
 import { rustParsingNames } from "./rustParsingNames.js";
 
 const CHOICE = "|";
@@ -43,6 +43,20 @@ const COUNT_TABLE_LINES = [
   'digits => digits.parse().expect("a number or a dot"),',
   "};",
   "table.rows.iter().map(|row| row.iter().map(read).collect()).collect()",
+  "}",
+];
+
+const COUNT_ROWS_LINES = [
+  '/// Reads rows of numbers: "/" stands between rows, "," between the numbers of one and "." is 0.',
+  `pub fn ${rustParsingNames.rows}(text: &str) -> Vec<Vec<usize>> {`,
+  "if text.is_empty() {",
+  "return Vec::new();",
+  "}",
+  "let read = |cell: &str| match cell {",
+  '"." => 0,',
+  'digits => digits.parse().expect("a number or a dot"),',
+  "};",
+  "text.split('/').map(|row| row.split(',').map(read).collect()).collect()",
   "}",
 ];
 
@@ -83,9 +97,10 @@ export class RustParsing {
         this.getPatterned(type, pattern),
       ),
       { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
+      { name: rustParsingNames.rows, getLines: () => COUNT_ROWS_LINES },
       ...NUMBERS.flatMap((base) => this.getNumber(base)),
       ...items
-        .filter(isGameShape)
+        .filter(isNamedShape)
         .map((item) =>
           getRustShapeTable(this.game, item, this.expressions.getTypeName(item.phrase)),
         ),

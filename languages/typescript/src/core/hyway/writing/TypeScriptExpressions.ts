@@ -178,23 +178,30 @@ export class TypeScriptExpressions {
     this.scope.locals.delete(name);
     const body = OBJECT_KINDS.has(value.kind) ? `(${made})` : made;
     const isRead = getReadNames(value).includes(name);
-    if (list.kind !== "range") {
-      return `${this.getValue(list, "")}.map((${isRead ? item : ""}) => ${body})`;
-    }
-    if (list.from.kind !== "number" || list.from.text !== "0") {
-      throw new RangeError('hyway cannot write "up to" yet, but from 0');
-    }
-    const taken = isRead ? `_, ${item}` : "";
-    return `Array.from({ length: ${this.getValue(list.to, "")} }, (${taken}) => ${body})`;
+    if (list.kind === "range") return this.getNumbered(list, isRead ? `_, ${item}` : "", body);
+    return `${this.getValue(list, "")}.map((${isRead ? item : ""}) => ${body})`;
   }
 
-  /** What the list's `method` makes of a condition, while the item's name holds its type. */
+  /** A list with what `body` makes of each whole number of a run, which `taken` names. */
+  private getNumbered({ from, to }: Of<"range">, taken: string, body: string): string {
+    if (from.kind !== "number" || from.text !== "0") {
+      throw new RangeError('hyway cannot write "up to" yet, but from 0');
+    }
+    return `Array.from({ length: ${this.getValue(to, "")} }, (${taken}) => ${body})`;
+  }
+
+  /**
+   * What the list's `method` makes of a condition, while the item's name holds its type. The
+   * whole numbers of a run are listed first.
+   */
   private getKept({ name, list, condition }: Of<"those" | "search">, method: string): string {
     this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
     const item = this.getPath(name);
     const held = this.getCondition(condition, "when");
     this.scope.locals.delete(name);
-    return `${this.getValue(list, "")}.${method}((${item}) => ${held})`;
+    const items =
+      list.kind === "range" ? this.getNumbered(list, `_, ${item}`, item) : this.getValue(list, "");
+    return `${items}.${method}((${item}) => ${held})`;
   }
 
   /** The keys of an object of a type, one for each pair. */

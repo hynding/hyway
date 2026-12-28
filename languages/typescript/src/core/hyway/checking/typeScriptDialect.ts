@@ -2,6 +2,7 @@ import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import { typeNames } from "../writing/typeNames.js";
 import { getBracketed } from "./getBracketed.js";
 import { getTopLevelParts } from "./getTopLevelParts.js";
+import { getWithAnyType } from "./getWithAnyType.js";
 import type { HywayDialect } from "./HywayDialect.js";
 import type { HywaySignature } from "./HywaySignature.js";
 
@@ -11,13 +12,17 @@ const LIST_LIKE = /\b(?:ArrayLike|Iterable)<([^<>]+)>/g;
 /** Brackets around a type that is one word or a list of one, which a list of it does not need. */
 const NEEDLESS_BRACKETS = /\((\w+(?:\[\])*)\)\[\]/g;
 const WORD = /"([^"]+)"/g;
-const TYPE_NAME = /^\w+$/;
-const ANY_TYPE = "T";
+/** What stands for any type where the function gives nothing of it back. */
+const UNKNOWN = /\bunknown\b/g;
 /** A default that says its input's type, which strict TypeScript then leaves out. */
 const NUMBER = /^-?\d[\d_.]*$/;
 
 const getPlainType = (type: string): string =>
-  type.replace(READONLY, "").replace(LIST_LIKE, "$1[]").replace(NEEDLESS_BRACKETS, "$1[]");
+  type
+    .replace(READONLY, "")
+    .replace(UNKNOWN, "T")
+    .replace(LIST_LIKE, "$1[]")
+    .replace(NEEDLESS_BRACKETS, "$1[]");
 
 /** The type that `type` stands for: the one an alias of the same file gives it, without brackets around it all. */
 const getMeantType = (type: string, code: string): string => {
@@ -46,12 +51,6 @@ const findDeclared = (code: string, name: string): { rest: string; end: string }
   const rest = code.slice(found.index + found[0].length);
   return { rest, end: found[0].includes("function") ? "{" : "=>" };
 };
-
-/** `code` with its one type parameter (`Label`) called what a wrapping's `<item>` is: `T`. */
-const getWithAnyType = (code: string, parameter: string): string =>
-  TYPE_NAME.test(parameter)
-    ? code.replaceAll(new RegExp(String.raw`\b${parameter}\b`, "g"), ANY_TYPE)
-    : code;
 
 const findSignature = (code: string, name: string): HywaySignature | null => {
   const declared = findDeclared(code, name);

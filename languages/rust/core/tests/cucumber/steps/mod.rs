@@ -1,4 +1,5 @@
 mod data_formats;
+mod depth_first_steps;
 mod direction;
 mod equal_runs;
 mod grid_item;
@@ -7,6 +8,7 @@ mod is_grid_neighbour;
 mod is_point_in_grid;
 mod is_rect_overlapping;
 mod joined_pairs;
+mod lists;
 mod machine_learning;
 mod matching_points;
 mod merged_line;

@@ -17,7 +17,8 @@ const EXPECT = /^expect (not )?(.+)$/;
 const REFUSED = /^expect (.+) refuses with (.+)$/;
 const TABLE = /^where _([^_]+)_ is (.+) from the table$/;
 const FILL = /^fill (.+) from the table$/;
-const WRITTEN = /^where _([^_]+)_ is (.+) written "(.+)"$/;
+/** The type a step's own input is of, with how the scenario writes it where it follows a pattern. */
+const WRITTEN = /^where _([^_]+)_ is (.+?)(?: written "(.+)")?$/;
 const TYPE_MARK = /\*/g;
 const NATIVE = "native";
 

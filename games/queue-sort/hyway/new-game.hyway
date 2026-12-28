@@ -1,0 +1,163 @@
+# Queue sort new game
+
+A new game shuffles every item into one full queue per kind and adds the empty queues. No
+queue starts complete, and the solver can sort the deal. The options are checked first.
+
+## max deals = 49
+
+Deals tried before a new game settles for one the solver may not finish.
+
+## dealt board (~%)
+
+Every item shuffled into full queues, one per kind, then the empty queues.
+
+    Where _options_
+    And _random_
+    Providing *board*
+    Then let _items_ be each _place_ in 0 up to kinds of options * queue size of options as place divided down by queue size of options + 1
+    let _shuffled_ be shuffled array of items, random
+    let _full queues_ be chunked items of shuffled, queue size of options
+    let _spare queues_ be each _place_ in 0 up to empty queues of options as no counts
+    give a board with queues -> full queues followed by spare queues, queue size -> queue size of options
+
+## playable board (~%)
+
+One try at a board that has no complete queue and that the solver can sort.
+
+    Where _options_
+    And _random_
+    Providing *board* or nothing
+    Then let _dealt_ be dealt board of options, random
+    give nothing when any _queue_ in queues of dealt where filled of queue, queue size of dealt
+    give dealt unless found solution of dealt is nothing
+    give nothing
+
+## starting board (~%)
+
+A playable board, or after `max deals` tries (only likely with one empty queue and many
+kinds) any deal.
+
+    Where _options_
+    And _random_
+    Providing *board*
+    Then let _playable_ be retried result of max deals
+        where attempt is playable board of options, random
+    give dealt board of options, random when playable is nothing
+    give playable
+
+## new game (+)
+
+Shuffles every item into one full queue per kind, then adds the empty queues.
+
+    Where _options_
+    And _random_
+    But refuses when queue size of options < min queue size or queue size of options > max queue size with "queue size must be between {min queue size} and {max queue size}"
+    And when kinds of options < min kinds or kinds of options > max kinds with "kinds must be between {min kinds} and {max kinds}"
+    And when empty queues of options < min empty queues or empty queues of options > max empty queues with "empty queues must be between {min empty queues} and {max empty queues}"
+    Then let _dealt_ be starting board of options, random
+    do from board with dealt
+
+## filled board (%)
+
+The board a table of rows shows: each row a queue, bottom first, with 0 for an empty slot.
+Every queue holds as many items as a row is long.
+
+    Where _rows_ is list of list of *count*
+    Providing *board*
+    Then let _queues_ be each _row_ in rows as filled slots of row
+    let _queue size_ be 0 when rows is empty, otherwise length of first of rows
+    give a board with queues, queue size
+
+## filled slots (~%)
+
+    Where _row_ is list of *count*
+    Providing list of *count*
+    Then give those _item_ in row where item > 0
+
+## from board (+)
+
+A game on the given board.
+
+    Where _board_
+    But refuses when queues of board is empty with "there must be at least one queue"
+    And when queue size of board < min queue size or queue size of board > max queue size with "queue size must be between {min queue size} and {max queue size}"
+    And when any _queue_ in queues of board where length of queue > queue size of board with "every queue must fit the queue size"
+    Then set start to board
+    set history to no list moves
+    set selected to nothing
+    set status to settled status of board
+
+## all kinds (%)
+
+The kinds a game with these options is dealt.
+
+    Where _options_
+    Providing list of *count*
+    Then give each _place_ in 0 up to kinds of options as place + 1
+
+## item count (%)
+
+How many items of a kind there are in all the queues.
+
+    Where _kind_ is *count*
+    Providing *count*
+    Then let _items_ be flattened list of queues of board
+    let _alike_ be those _item_ in items where item is kind
+    give length of alike
+
+## Scenarios
+
+    Scenario Outline: a new deal is ready to play
+        Given the options
+            | queue size   | <size>  |
+            | kinds        | <kinds> |
+            | empty queues | <empty> |
+        When I start a new game with seed <seed>
+        Then there should be <queues> queues of <size>
+        And each kind should fill one queue
+        And no queue should be complete
+        And the game should be solvable
+        And the status should be "playing"
+
+        Examples:
+            | size | kinds | empty | queues | seed |
+            | 4    | 6     | 2     | 8      | 1    |
+            | 4    | 12    | 2     | 14     | 2    |
+            | 2    | 2     | 1     | 3      | 3    |
+            | 3    | 5     | 1     | 6      | 4    |
+            | 8    | 4     | 4     | 8      | 5    |
+
+    Scenario: the defaults are 6 kinds in queues of 4 with 2 empty queues
+        When I start a new game with seed 7
+        Then there should be 8 queues of 4
+        And the moves should be 0
+        And no queue should be selected
+
+    Scenario: the same seed deals the same queues
+        When I start two new games with seed 11
+        Then both games should have the same queues
+
+    Scenario Outline: invalid options are rejected
+        Given the options
+            | <option> | <value> |
+        Then a new game should fail with "<message>"
+
+        Examples:
+            | option       | value | message                              |
+            | queue size   | 1     | queue size must be between 2 and 8   |
+            | queue size   | 9     | queue size must be between 2 and 8   |
+            | kinds        | 1     | kinds must be between 2 and 12       |
+            | kinds        | 13    | kinds must be between 2 and 12       |
+            | empty queues | 0     | empty queues must be between 1 and 4 |
+            | empty queues | 5     | empty queues must be between 1 and 4 |
+
+    Scenario Outline: queues that can't be played are rejected
+        Given the options
+            | queue size | <size> |
+        Then a game on the queues "<queues>" should fail with "<message>"
+
+        Examples:
+            | queues  | size | message                             |
+            |         | 4    | there must be at least one queue    |
+            | 1,1,1   | 2    | every queue must fit the queue size |
+            | 1,1/2,2 | 9    | queue size must be between 2 and 8  |

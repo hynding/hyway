@@ -46,3 +46,14 @@ Feature: Queue sort new game
             | kinds        | 13    | kinds must be between 2 and 12       |
             | empty queues | 0     | empty queues must be between 1 and 4 |
             | empty queues | 5     | empty queues must be between 1 and 4 |
+
+    Scenario Outline: queues that can't be played are rejected
+        Given the options
+            | queue size | <size> |
+        Then a game on the queues "<queues>" should fail with "<message>"
+
+        Examples:
+            | queues  | size | message                             |
+            |         | 4    | there must be at least one queue    |
+            | 1,1,1   | 2    | every queue must fit the queue size |
+            | 1,1/2,2 | 9    | queue size must be between 2 and 8  |

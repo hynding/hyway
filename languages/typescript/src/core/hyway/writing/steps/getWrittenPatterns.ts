@@ -4,7 +4,8 @@ import { typeNames } from "../typeNames.js";
 
 const getPairs = (line: HywayStepLine): [string, string][] => {
   if (line.kind === "each") return line.lines.flatMap(getPairs);
-  return line.kind === "written" ? [[typeNames.getItem(line.type), line.pattern]] : [];
+  const isPatterned = line.kind === "written" && line.pattern !== "";
+  return isPatterned ? [[typeNames.getItem(line.type), line.pattern]] : [];
 };
 
 /**

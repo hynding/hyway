@@ -117,6 +117,52 @@ Feature: Game primitives
     Scenario: equal runs need a min length of at least 1
         Then finding equal runs of at least 0 should fail with "min length must be at least 1"
 
+    Scenario Outline: a trailing run is the equal items at the end of a list
+        Then the trailing run of "<items>" should be <length> long
+
+        Examples:
+            | items   | length |
+            | a,b,b   | 2      |
+            | b,a,b   | 1      |
+            | a,a,a   | 3      |
+            |         | 0      |
+
+    Scenario Outline: items move from the end of one list to the end of another
+        When I move <count> items from list <from> to list <to> of "a,b,c/d/"
+        Then the lists should be "<lists>"
+
+        Examples:
+            | count | from | to | lists    |
+            | 2     | 0    | 1  | a/d,b,c/ |
+            | 1     | 1    | 2  | a,b,c//d |
+            | 0     | 0    | 1  | a,b,c/d/ |
+            | 2     | 0    | 0  | a,b,c/d/ |
+
+    Scenario: more items than a list has cannot move
+        Then moving 2 items from list 1 to list 0 of "a,b,c/d/" should fail with "cannot move 2 of 1 items"
+
+    Scenario Outline: chunked items are lists of one size, the last with what is left
+        When I chunk "<items>" by <size>
+        Then the lists should be "<lists>"
+
+        Examples:
+            | items     | size | lists     |
+            | a,b,c,d   | 2    | a,b/c,d   |
+            | a,b,c,d,e | 2    | a,b/c,d/e |
+            |           | 2    |           |
+
+    Scenario: chunks have at least 1 item
+        Then chunking "a,b" by 0 should fail with "size must be at least 1"
+
+    Scenario Outline: a positional number is what its digits write in a base
+        Then the digits "<digits>" should be <number> in base <base>
+
+        Examples:
+            | digits | base | number |
+            | 1,0,2  | 10   | 102    |
+            | 1,0,2  | 3    | 11     |
+            |        | 10   | 0      |
+
     Scenario Outline: rectangles overlap only when they share some area
         Then the rects "<a>" and "<b>" should be "<result>"
 

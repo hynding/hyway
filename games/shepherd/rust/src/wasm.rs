@@ -6,6 +6,10 @@ use wasm_bindgen::prelude::*;
 
 use crate::{Critter, Event, GameState, Kind, Options, Status};
 
+fn flat_usize(each: usize) -> f64 {
+    f64::from(u32::try_from(each).expect("the number fits in a u32"))
+}
+
 fn parse_kind(name: &str) -> Option<Kind> {
     match name {
         "left" => Some(Kind::Left),
@@ -33,9 +37,7 @@ fn status_place(each: Status) -> f64 {
 }
 
 fn push_critter(flat: &mut Vec<f64>, each: &Critter) {
-    flat.push(f64::from(
-        u32::try_from(each.look.len()).expect("the number fits in a u32"),
-    ));
+    flat.push(flat_usize(each.look.len()));
     for each in &each.look {
         flat.push(*each);
     }
@@ -50,19 +52,19 @@ fn push_event(flat: &mut Vec<f64>, event: &Event) {
             kind,
             anomaly_score,
         } => {
-            flat.push(0.0);
-            flat.push(kind_place(*choice));
-            flat.push(kind_place(*shepherd_choice));
-            flat.push(kind_place(*kind));
-            flat.push(*anomaly_score);
+            flat.extend([
+                0.0,
+                kind_place(*choice),
+                kind_place(*shepherd_choice),
+                kind_place(*kind),
+                *anomaly_score,
+            ]);
         }
         Event::Penned { pen } => {
-            flat.push(1.0);
-            flat.push(kind_place(*pen));
+            flat.extend([1.0, kind_place(*pen)]);
         }
         Event::Over { status } => {
-            flat.push(2.0);
-            flat.push(status_place(*status));
+            flat.extend([2.0, status_place(*status)]);
         }
     }
 }
@@ -99,18 +101,12 @@ impl Game {
     }
 
     /// As one flat array, each list after its length. Every critter known to be in a pen, in the order they arrived.
-    ///
-    /// # Panics
-    ///
-    /// When a number does not fit in the type it is turned into.
     #[must_use]
     pub fn pens(&self) -> Vec<f64> {
         let shown = &self.state.pens;
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(f64::from(
-            u32::try_from(shown.len()).expect("the number fits in a u32"),
-        ));
+        flat.push(flat_usize(shown.len()));
         for each in shown {
             push_critter(flat, each);
         }

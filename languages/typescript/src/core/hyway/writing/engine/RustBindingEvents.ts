@@ -7,10 +7,18 @@ import type { RustFlatValues } from "./RustFlatValues.js";
 const LANGUAGE = "rust";
 /** The one number type a flat array of events is made of. */
 const FLAT = "f64";
+const PUSH = /^flat\.push\((.+)\);$/;
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
 const getKey = (field: HywayField): string => field.keys[LANGUAGE] ?? toPascalCase(field.name);
+
+/** Lines that push one number each, as one that adds them all; any other lines as they are. */
+const getJoinedPushes = (lines: readonly string[]): readonly string[] => {
+  const pushed = lines.map((line) => PUSH.exec(line)?.[1]);
+  const isJoined = lines.length > 1 && !pushed.includes(undefined);
+  return isJoined ? [`flat.extend([${pushed.join(", ")}]);`] : lines;
+};
 
 /**
  * Writes the functions of a game's Rust bindings that lay the game's events out as one flat
@@ -53,18 +61,15 @@ export class RustBindingEvents {
   private getArmLines(name: string, event: HywayField, place: number): string[] {
     const names = event.fields.map((field) => toSnakeCase(field.name));
     const taken = names.length === 0 ? "" : ` { ${names.join(", ")} }`;
-    return [
-      `${name}::${getKey(event)}${taken} => {`,
-      `flat.push(${place}.0);`,
-      ...event.fields.flatMap((field) =>
-        this.flat.getPushLines({
-          type: field.type,
-          path: toSnakeCase(field.name),
-          isBorrowed: true,
-          kept: field.keys[LANGUAGE],
-        }),
-      ),
-      "}",
-    ];
+    const pushed = event.fields.flatMap((field) =>
+      this.flat.getPushLines({
+        type: field.type,
+        path: toSnakeCase(field.name),
+        isBorrowed: true,
+        kept: field.keys[LANGUAGE],
+      }),
+    );
+    const head = `${name}::${getKey(event)}${taken} =>`;
+    return [`${head} {`, ...getJoinedPushes([`flat.push(${place}.0);`, ...pushed]), "}"];
   }
 }

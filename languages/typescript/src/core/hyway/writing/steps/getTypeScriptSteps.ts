@@ -15,6 +15,7 @@ import { TypeScriptStepLines } from "./TypeScriptStepLines.js";
 
 const PLACEHOLDER = /_([^_]+)_/g;
 const EVENTS = "events";
+const OPTIONS = "options";
 /** A name no line starts with: the events are put in the world by a transition, not a `let`. */
 const NEVER = "\n";
 
@@ -33,8 +34,9 @@ const getParameter = ({ name, type, use }: HywayPlaceholder): string => {
   return `${toCamelCase(name)}: ${typeNames.isNumber(type) ? "number" : "string"}`;
 };
 
-/** The names of the world a step may read as variables: what the steps keep, and the events. */
+/** The names of the world a step may read as variables: what the steps keep, the options and the events. */
 const getWorldNames = (game: HywayGame): Parameters<typeof getStepBody>[1] => [
+  { name: OPTIONS, start: NEVER, line: `const ${OPTIONS} = this.${OPTIONS};` },
   ...getKeptNames(game).map(({ name }) => {
     const local = toCamelCase(name);
     return {

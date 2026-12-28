@@ -1,6 +1,8 @@
 import type { HywayStep } from "../../HywayStep.js";
 import type { HywayGame } from "../HywayGame.js";
+import { RustOwnership } from "../RustOwnership.js";
 import { typeNames } from "../typeNames.js";
+import { getGameScope } from "./getGameScope.js";
 import { getKeptNames } from "./getKeptNames.js";
 import { getRustKeptType } from "./getRustKeptType.js";
 import { getStepBody } from "./getStepBody.js";
@@ -20,6 +22,7 @@ const PLACEHOLDER = /_([^_]+)_/g;
 const NOT_A_WORD = /[^a-z0-9]+/g;
 const EDGE_UNDERSCORES = /^_+|_+$/g;
 const EVENTS = "events";
+const OPTIONS = "options";
 const GAME = "game";
 /** A name no line starts with: nothing but a `let` puts a value of its own in the world. */
 const NEVER = "\n";
@@ -41,8 +44,16 @@ const getExpression = (sentence: string, placeholders: readonly HywayPlaceholder
 const getFunctionName = (sentence: string): string =>
   sentence.toLowerCase().replace(NOT_A_WORD, "_").replace(EDGE_UNDERSCORES, "");
 
-/** The names of the world a step may read as variables: what the steps keep, and the events. */
+/** The options as a variable: a copy, or a borrow of options that hold what cannot be copied. */
+const getOptionsName = (game: HywayGame): WorldNames[number] => {
+  const isCopied = new RustOwnership(getGameScope(game)).isCopied(game.options.phrase);
+  const line = `let ${OPTIONS} = ${isCopied ? "" : "&"}world.${OPTIONS};`;
+  return { name: OPTIONS, start: NEVER, line };
+};
+
+/** The names of the world a step may read as variables: what the steps keep, the options and the events. */
 const getWorldNames = (game: HywayGame): WorldNames => [
+  getOptionsName(game),
   ...getKeptNames(game).map((kept) => {
     const local = toSnakeCase(kept.name);
     const borrow = getRustKeptType(game, kept, (phrase) => phrase).isChanged ? "as_mut" : "as_ref";

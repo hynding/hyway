@@ -4,6 +4,7 @@ import { getKeptParts } from "./getKeptParts.js";
 import { getReadNames } from "./getReadNames.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isJoiningLists } from "./isJoiningLists.js";
 import { isRustDeque } from "./isRustDeque.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import type { RustOwnership } from "./RustOwnership.js";
@@ -139,6 +140,26 @@ export class RustLists {
   /** The name an item of a `those`, `any` or `every` goes by, and its condition. */
   getTest({ name, list, condition }: Of<"those" | "search">): [string, string] {
     return this.withItem(name, list, () => this.expressions.getCondition(condition, "when"));
+  }
+
+  /** An item followed by a list, or two lists one after the other. */
+  getFollowed(followed: Of<"followed">): string {
+    const { first, rest } = followed;
+    if (isJoiningLists(this.expressions.scope, followed)) {
+      return `${this.getOwnedItems(first)}.chain(${this.getOwnedItems(rest)}).collect()`;
+    }
+    const [item, items] = [first, rest].map((side) => this.expressions.getGiven(side, "", ""));
+    return `std::iter::once(${item ?? ""}).chain(${items ?? ""}).collect()`;
+  }
+
+  /** The items of a list as values to keep: copied or cloned from a list that has a name. */
+  private getOwnedItems(list: HywayExpression): string {
+    if (list.kind === "each" || list.kind === "those") return this.getIterator(list, "");
+    if (list.kind === "call" && !this.expressions.ownership.isCloned(list)) {
+      return `${this.expressions.getValue(list, "")}.into_iter()`;
+    }
+    const items = this.getItems(list);
+    return this.isCopied(list) ? items : `${items}.cloned()`;
   }
 
   /** A list less its first or its last item. */

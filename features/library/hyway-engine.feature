@@ -327,6 +327,9 @@ Feature: The hyway language's engine
                         height: integer
                         strain: number
                     land: {}
+                    climb:
+                        height: integer
+                        loose: yes or no
 
                 ## kite state ($)
 
@@ -358,6 +361,13 @@ Feature: The hyway language's engine
 
                     Then set slack to 1
 
+                ## let out (#)
+
+                    Where _line length_ is *count*
+                    And _height_ is *integer*
+                    Then set slack to line length
+                    emit climb with height, loose -> yes
+
                 ## Engine
 
                     options: length
@@ -368,6 +378,7 @@ Feature: The hyway language's engine
                         steer
                         reel in
                         pause
+                        let out
                         restart: new kite
                 """
 
@@ -381,6 +392,7 @@ Feature: The hyway language's engine
                 steer(next: Wind): KiteEvent[];
                 reelIn(): KiteEvent[];
                 pause(): void;
+                letOut(lineLength: number, height: number): KiteEvent[];
                 restart(): KiteEvent[];
                 }
                 """
@@ -406,6 +418,11 @@ Feature: The hyway language's engine
                 },
                 pause() {
                 state = pause(state);
+                },
+                letOut(lineLength, height) {
+                const result = letOut(state, lineLength, height);
+                state = result.state;
+                return result.events;
                 },
                 restart() {
                 const result = newKite(options);
@@ -438,6 +455,7 @@ Feature: The hyway language's engine
                 (next) => ({ type: "turn", wind: getRequiredItem(WIND_WORDS, next()), to: next() === 0 ? null : getSpot(next) }),
                 (next) => ({ type: "tangle", knots: Array.from({ length: next() }, () => getKnot(next)), loose: next() === 1, length: next(), height: next(), strain: next() }),
                 () => ({ type: "land" }),
+                (next) => ({ type: "climb", height: next(), loose: next() === 1 }),
                 ];
 
                 /** The events a flat array holds: each one's place in the list above, then what it carries. */
@@ -458,6 +476,7 @@ Feature: The hyway language's engine
                 steer(next: string): Float64Array;
                 reel_in(): Float64Array;
                 pause(): void;
+                let_out(lineLength: number, height: number): Float64Array;
                 restart(): Float64Array;
                 }
                 """
@@ -468,6 +487,7 @@ Feature: The hyway language's engine
                 pause: () => {
                 game.pause();
                 },
+                letOut: (lineLength, height) => getKiteEventList(game.let_out(lineLength, height)),
                 restart: () => getKiteEventList(game.restart()),
                 """
 
@@ -476,6 +496,14 @@ Feature: The hyway language's engine
             Then the written text should hold:
                 """
                 use crate::{KiteEvent, KiteState, Knot, Options, Spot, Wind};
+
+                fn flat_usize(each: usize) -> f64 {
+                f64::from(u32::try_from(each).expect("the number fits in a u32"))
+                }
+
+                fn flat_i64(each: i64) -> f64 {
+                f64::from(i32::try_from(each).expect("the number fits in an i32"))
+                }
 
                 fn parse_wind(name: &str) -> Option<Wind> {
                 match name {
@@ -522,17 +550,20 @@ Feature: The hyway language's engine
                 }
                 KiteEvent::Tangle { knots, loose, length, height, strain } => {
                 flat.push(1.0);
-                flat.push(f64::from(u32::try_from(knots.len()).expect("the number fits in a u32")));
+                flat.push(flat_usize(knots.len()));
                 for each in knots {
                 push_knot(flat, *each);
                 }
                 flat.push(f64::from(u8::from(*loose)));
-                flat.push(f64::from(u32::try_from(*length).expect("the number fits in a u32")));
-                flat.push(f64::from(i32::try_from(*height).expect("the number fits in an i32")));
+                flat.push(flat_usize(*length));
+                flat.push(flat_i64(*height));
                 flat.push(*strain);
                 }
                 KiteEvent::Land => {
                 flat.push(2.0);
+                }
+                KiteEvent::Climb { height, loose } => {
+                flat.extend([3.0, flat_i64(*height), f64::from(u8::from(*loose))]);
                 }
                 }
                 }
@@ -559,6 +590,10 @@ Feature: The hyway language's engine
 
                 pub fn pause(&mut self) {
                 self.state.pause();
+                }
+
+                pub fn let_out(&mut self, line_length: usize, height: i64) -> Vec<f64> {
+                flat_events(&self.state.let_out(line_length, height))
                 }
 
                 pub fn restart(&mut self) -> Vec<f64> {
@@ -692,9 +727,9 @@ Feature: The hyway language's engine
                 fn push_lily(flat: &mut Vec<f64>, each: &Lily) {
                 flat.push(colour_place(each.colour));
                 push_spot(flat, each.at);
-                flat.push(f64::from(u32::try_from(each.petals.len()).expect("the number fits in a u32")));
+                flat.push(flat_usize(each.petals.len()));
                 for each in &each.petals {
-                flat.push(f64::from(u32::try_from(*each).expect("the number fits in a u32")));
+                flat.push(flat_usize(*each));
                 }
                 }
 
@@ -702,7 +737,7 @@ Feature: The hyway language's engine
                 push_spot(flat, each.at);
                 if let Some(each) = each.opens {
                 flat.push(1.0);
-                flat.push(f64::from(u32::try_from(each).expect("the number fits in a u32")));
+                flat.push(flat_usize(each));
                 } else {
                 flat.push(0.0);
                 }
@@ -713,20 +748,17 @@ Feature: The hyway language's engine
             And the written text should hold:
                 """
                 let state = PondState::new_pond(options);
+                Game { state }
                 """
             And the written text should hold:
                 """
                 /// As one flat array, each list after its length.
-                ///
-                /// # Panics
-                ///
-                /// When a number does not fit in the type it is turned into.
                 #[must_use]
                 pub fn lilies(&self) -> Vec<f64> {
                 let shown = &self.state.lilies;
                 let mut numbers = Vec::new();
                 let flat = &mut numbers;
-                flat.push(f64::from(u32::try_from(shown.len()).expect("the number fits in a u32")));
+                flat.push(flat_usize(shown.len()));
                 for each in shown {
                 push_lily(flat, each);
                 }
@@ -736,9 +768,9 @@ Feature: The hyway language's engine
             And the written text should hold:
                 """
                 for each in shown {
-                flat.push(f64::from(u32::try_from(each.len()).expect("the number fits in a u32")));
+                flat.push(flat_usize(each.len()));
                 for each in each {
-                flat.push(f64::from(u32::try_from(*each).expect("the number fits in a u32")));
+                flat.push(flat_usize(*each));
                 }
                 }
                 """
@@ -746,7 +778,7 @@ Feature: The hyway language's engine
                 """
                 if let Some(each) = shown {
                 flat.push(1.0);
-                flat.push(f64::from(u32::try_from(each.len()).expect("the number fits in a u32")));
+                flat.push(flat_usize(each.len()));
                 for each in each {
                 flat.push(colour_place(*each));
                 }
@@ -869,7 +901,7 @@ Feature: The hyway language's engine
 
                 ## dim (#)
 
-                    Where _amount_ is *count*
+                    Where _amount_ is *mark*
                     Then set mode to cold
 
                 ## blend (#)
@@ -902,7 +934,7 @@ Feature: The hyway language's engine
                 | bindings | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of text, through an engine yet       |
                 | engine   | typescript | an item the game does not have   | level   |        | mode         | vanish | restart: new lamp | hyway cannot find an item called "vanish"                              |
                 | engine   | typescript | an item that is not a transition | level   |        | mode         | glow: lamp state | restart: new lamp | hyway cannot do "lamp state" through an engine: it is not a transition |
-                | engine   | typescript | an input that is not a choice    | level   |        | mode         | dim    | restart: new lamp | hyway cannot give "amount" to "dim" through an engine yet              |
+                | engine   | typescript | an input no host can give | level   |        | mode         | dim    | restart: new lamp | hyway cannot give "amount" to "dim" through an engine yet              |
                 | bindings | rust       | a second choice                  | level   |        | mode         | blend  | restart: new lamp | hyway cannot give "second" to "blend" through an engine yet            |
                 | engine   | rust       | an option the game does not have | size    |        | mode         | new lamp | restart: new lamp | hyway cannot find the option "size"                                  |
                 | bindings | rust       | a random the game does not have  | level   | dice   | mode         | new lamp | restart: new lamp | hyway cannot find an item called "dice"                              |

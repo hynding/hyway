@@ -6,6 +6,10 @@ use wasm_bindgen::prelude::*;
 
 use crate::{Direction, GameState, GridPoint, Options, Status, Tile};
 
+fn flat_usize(each: usize) -> f64 {
+    f64::from(u32::try_from(each).expect("the number fits in a u32"))
+}
+
 fn parse_direction(name: &str) -> Option<Direction> {
     match name {
         "up" => Some(Direction::Up),
@@ -22,12 +26,8 @@ fn push_grid_point(flat: &mut Vec<f64>, each: GridPoint) {
 }
 
 fn push_tile(flat: &mut Vec<f64>, each: Tile) {
-    flat.push(f64::from(
-        u32::try_from(each.id).expect("the number fits in a u32"),
-    ));
-    flat.push(f64::from(
-        u32::try_from(each.value).expect("the number fits in a u32"),
-    ));
+    flat.push(flat_usize(each.id));
+    flat.push(flat_usize(each.value));
     push_grid_point(flat, each.at);
 }
 
@@ -60,18 +60,12 @@ impl Game {
     }
 
     /// As one flat array, each list after its length.
-    ///
-    /// # Panics
-    ///
-    /// When a number does not fit in the type it is turned into.
     #[must_use]
     pub fn tiles(&self) -> Vec<f64> {
         let shown = &self.state.tiles;
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(f64::from(
-            u32::try_from(shown.len()).expect("the number fits in a u32"),
-        ));
+        flat.push(flat_usize(shown.len()));
         for each in shown {
             push_tile(flat, *each);
         }

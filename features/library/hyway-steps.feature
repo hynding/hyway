@@ -138,6 +138,8 @@ Feature: The hyway language's steps
                         expect crowded
                     Then the pond should not be fed
                         expect not fed is size
+                    Then the pond should be lucky
+                        expect length of fish is luck
                     Then the size should be _expected_
                         expect size is expected
                 """
@@ -393,6 +395,11 @@ Feature: The hyway language's steps
                 assert.ok(this.game.fed !== this.game.options.size);
                 });
 
+                Then("the pond should be lucky", function (this: PondWorld) {
+                const luck = this.known(this.luck, "luck");
+                assert.equal(this.game.fish.length, luck);
+                });
+
                 Then("the size should be {int}", function (this: PondWorld, expected: number) {
                 assert.equal(this.game.options.size, expected);
                 });
@@ -436,6 +443,13 @@ Feature: The hyway language's steps
                 fn the_pond_should_not_be_fed(world: &mut PondWorld) {
                 let game = world.state.as_ref().expect("no game: add a step that creates a new game");
                 assert_ne!(game.fed, game.options.size);
+                }
+
+                #[then("the pond should be lucky")]
+                fn the_pond_should_be_lucky(world: &mut PondWorld) {
+                let game = world.state.as_ref().expect("no game: add a step that creates a new game");
+                let luck = world.luck.as_ref().expect("no luck: add a step that sets it");
+                assert_eq!(game.fish.len(), *luck);
                 }
 
                 #[then(expr = "the size should be {int}")]
@@ -834,8 +848,48 @@ Feature: The hyway language's steps
                     Given the board
                         where _board_ is list of list of *count* from the table
                         set rows to board
+                    Given the board _board_
+                        set rows to board
+                    When I add _count_ and one more
+                        do add with count + 1
+                    When I add what is left
+                        let _left_ be left of options
+                        expect left is not nothing
+                        do add with left
                     Then there should be between _least_ and _most_ rows
                         expect length of rows >= least and length of rows <= most
+                    Then board _board_ should be full
+                        where _board_ is *count*
+                        let _place_ be board - 1
+                        expect full of place
+                    Then board _board_ should be fuller than _other_
+                        expect fuller of board - 1, other - 1
+                """
+            And the hyway topic:
+                """
+                # 99 boards adding
+
+                ## add (#)
+
+                    Where _count_
+                    Then add no counts to rows
+
+                ## left (%)
+
+                    Where _options_
+                    Providing *count* or nothing
+                    Then give size of options
+
+                ## full (?)
+
+                    Where _place_ is *count*
+                    Then give place > 0
+
+                ## fuller (?)
+
+                    Where _place_ is *count*
+                    And _other_ is *count*
+                    Then give place > other
                 """
 
         Scenario Outline: <part> in <language>
@@ -855,6 +909,18 @@ Feature: The hyway language's steps
                 | parsing | typescript | return table.raw().map((row) => row.map((text) => (text === "." ? 0 : Number(text))));                |
                 | parsing | rust       | pub fn parse_count_table(step: &Step) -> Vec<Vec<usize>> {                                           |
                 | parsing | rust       | { options.most_boards_on_a_stack = value.parse().expect("most boards on a stack"); }                 |
+                | steps   | typescript | const board = parseCountRows(boardText);                                                             |
+                | steps   | rust       | let board = parse_count_rows(&board_text);                                                           |
+                | parsing | typescript | export function parseCountRows(text: string): number[][] {                                           |
+                | parsing | rust       | pub fn parse_count_rows(text: &str) -> Vec<Vec<usize>> {                                             |
+                | steps   | typescript | this.state = add(this.game, count + 1);                                                              |
+                | steps   | rust       | game.add(count + 1);                                                                                 |
+                | steps   | typescript | const options = this.options;\nconst left = getLeft(options);\nassert.ok(left !== null);             |
+                | steps   | rust       | let left = BoardState::left(options);\nlet left = left.expect("left is nothing");\ngame.add(left);   |
+                | steps   | typescript | const place = board - 1;\nassert.ok(isFull(place));                                                  |
+                | steps   | rust       | let place = board - 1;\nassert!(BoardState::is_full(place));                                         |
+                | steps   | typescript | assert.ok(isFuller(board - 1, other - 1));                                                           |
+                | steps   | rust       | assert!(BoardState::is_fuller(board - 1, other - 1));                                                |
 
     Rule: A game that reports nothing, keeps nothing and reads nothing
 

@@ -12,6 +12,7 @@ import { getEventReaderBlocks } from "./getEventReaderBlocks.js";
 import { getFlatRead } from "./getFlatRead.js";
 import { getFlatReaderBlocks } from "./getFlatReaderBlocks.js";
 import { getGameClassName } from "./getGameClassName.js";
+import { getHostInputs } from "./getHostInputs.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import type { HywayShown } from "./HywayShown.js";
@@ -84,7 +85,7 @@ const getShownValue = (writing: Writing, shown: HywayShown): string => {
 };
 
 const getTaken = (done: HywayDone): string[] =>
-  done.inputs.filter((input) => input.kind === "choice").map(({ name }) => toCamelCase(name));
+  getHostInputs(done).map(({ name }) => toCamelCase(name));
 
 const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   const taken = getTaken(done).join(", ");
@@ -127,7 +128,9 @@ const getShapeLines = (writing: Writing): string[] => {
     "export interface RustGame {",
     ...writing.plan.shows.map(getGivenLine),
     ...writing.plan.does.map((done) => {
-      const taken = getTaken(done).map((name) => `${name}: string`);
+      const taken = getHostInputs(done).map(
+        ({ name, kind }) => `${toCamelCase(name)}: ${kind === "number" ? "number" : "string"}`,
+      );
       const answer = done.isAnswering ? "boolean" : "void";
       const given = done.isReporting ? FLAT_ARRAY : answer;
       return `${writing.getBoundName(done.name)}(${taken.join(", ")}): ${given};`;

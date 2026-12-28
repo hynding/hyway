@@ -1,6 +1,7 @@
 import type { HywaySentence } from "../../HywaySentence.js";
 import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getFound } from "../getFound.js";
+import { getRustDeclaration } from "../getRustDeclaration.js";
 import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import { isEventful } from "../isEventful.js";
@@ -40,13 +41,16 @@ export class RustStepLines {
   private readonly plan: HywayStepPlan;
   private readonly expressions: RustExpressions;
   private readonly expectations: RustStepExpectations;
+  /** The names the steps keep in the world. */
+  private readonly kept: ReadonlySet<string>;
 
   constructor(game: HywayGame, plan: HywayStepPlan) {
     this.plan = plan;
     this.expressions = new RustExpressions(plan.scope, GAME, `${GAME}.options`);
     this.expectations = new RustStepExpectations(game, plan, this.expressions);
     const { numbers, ownership } = this.expressions;
-    for (const { name } of getKeptNames(game)) ownership.lent.add(name);
+    this.kept = new Set(getKeptNames(game).map(({ name }) => name));
+    for (const name of this.kept) ownership.lent.add(name);
     for (const placeholder of plan.placeholders) {
       const kept = this.getKept(placeholder.source);
       numbers.locals.set(placeholder.name, kept);
@@ -128,7 +132,9 @@ export class RustStepLines {
     throw new RangeError(`hyway cannot write the step line "${sentence.text}" yet`);
   }
 
+  /** A name given a value: kept in the world when another step reads it, else the step's own. */
   private getLet(sentence: Sentence<"let">): string {
+    if (!this.kept.has(sentence.name)) return getRustDeclaration(this.expressions, sentence);
     const value = this.expressions.getGiven(sentence.value, "", "");
     this.plan.scope.locals.set(sentence.name, getTypeOf(this.plan.scope, sentence.value));
     return `${WORLD}.${toSnakeCase(sentence.name)} = Some(${value});`;

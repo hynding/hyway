@@ -3,6 +3,7 @@ import type { HywayField } from "../../HywayField.js";
 import type { HywayItem } from "../../HywayItem.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
+import { isMentioned } from "../steps/isMentioned.js";
 import { typeNames } from "../typeNames.js";
 
 const LANGUAGE = "rust";
@@ -29,6 +30,9 @@ interface FlatValue {
 }
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
+
+/** The function that turns a `kept` number into one of a flat array. */
+const getNumberName = (kept: string): string => `flat_${kept}`;
 
 /** Writes the Rust that lays values of any shape out as one flat array of numbers. */
 export class RustFlatValues {
@@ -126,7 +130,17 @@ export class RustFlatValues {
 
   private getNumber(value: string, kept: string): string {
     if (kept === FLAT) return value;
-    const narrowed = NARROWED[kept] ?? kept;
-    return `${FLAT}::from(${this.expressions.numbers.getConverted(value, kept, narrowed)})`;
+    return kept in NARROWED ? `${getNumberName(kept)}(${value})` : `${FLAT}::from(${value})`;
+  }
+
+  /** One function for each number type `code` turns into a flat array's own by its name. */
+  getNumberBlocks(code: string): string[][] {
+    return Object.entries(NARROWED)
+      .filter(([kept]) => isMentioned(code, getNumberName(kept)))
+      .map(([kept, narrowed]) => [
+        `fn ${getNumberName(kept)}(${EACH}: ${kept}) -> ${FLAT} {`,
+        `${FLAT}::from(${this.expressions.numbers.getConverted(EACH, kept, narrowed)})`,
+        "}",
+      ]);
   }
 }

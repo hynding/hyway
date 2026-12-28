@@ -5,6 +5,7 @@ import type { HywayGame } from "../HywayGame.js";
 import type { HywayScope } from "../HywayScope.js";
 import { getGameScope } from "./getGameScope.js";
 import type { HywayKeptName } from "./HywayKeptName.js";
+import { isReadingWorld } from "./isReadingWorld.js";
 
 /** The names a line keeps. The scope takes each name it introduces, for the lines after it. */
 const getKept = (scope: HywayScope, line: HywayStepLine): HywayKeptName[] => {
@@ -27,12 +28,14 @@ const getStepKept = (scope: HywayScope, { lines }: HywayStep): HywayKeptName[] =
 
 /**
  * The names the game's steps keep in the world, each once, in the order the steps first
- * introduce them with `let`.
+ * introduce them with `let`. A name no other step reads is a variable of its own step.
  */
 export function getKeptNames(game: HywayGame): HywayKeptName[] {
   const scope = getGameScope(game);
   const kept = game.file.steps.flatMap((step) => getStepKept(scope, step));
   return kept.filter(
-    (candidate, index) => kept.findIndex(({ name }) => name === candidate.name) === index,
+    (candidate, index) =>
+      kept.findIndex(({ name }) => name === candidate.name) === index &&
+      game.file.steps.some((step) => isReadingWorld(step, candidate.name)),
   );
 }

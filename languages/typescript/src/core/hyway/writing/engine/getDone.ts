@@ -14,7 +14,7 @@ const CHOICE = "|";
  * One line of the engine's `does`, worked out; `randomType` is the type of the game's
  * random, "" when it has none. Throws a RangeError when the game has no such item, when it
  * is not one that gives a state, and for an input the engine has no way to give: anything
- * but the options, the random and one choice.
+ * but the options, the random, numbers and one choice.
  */
 export function getDone(
   game: HywayGame,
@@ -29,6 +29,7 @@ export function getDone(
   const findKind = (input: Input | { name: string; type: string }): Input["kind"] | null => {
     if (input.name === game.options.phrase) return "options";
     if (randomType !== "" && input.type === randomType) return "random";
+    if (typeNames.isNumber(input.type)) return "number";
     return game.items.get(input.type)?.kind === CHOICE ? "choice" : null;
   };
   const inputs = item.inputs.map((input): Input => {

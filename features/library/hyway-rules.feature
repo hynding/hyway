@@ -222,6 +222,57 @@ Feature: Rules a hyway file hands to a library function
                     }
                 """
 
+    Rule: A library function takes as many rules as it says, for any type of its own
+
+        Background:
+            Given the hyway topic:
+                """
+                # Rink rounds
+
+                ## round (@)
+
+                    laps: list of count
+
+                ## tried laps (%)
+
+                    Where _round_
+                    Providing list of *count*
+                    Then give each _lap_ in laps of round as lap + 1
+
+                ## next round (%)
+
+                    Where _round_
+                    And _lap_ is *count*
+                    Providing *round*
+                    Then give round with laps -> lap followed by laps of round
+
+                ## best laps (%)
+
+                    Where _round_
+                    Providing list of *count* or nothing
+                    Then give depth first steps of round, limit
+                        where steps of _node_ is tried laps of node
+                        where next node of _node_, _lap_ is next round of node, lap
+                        where _node_ is goal when length of laps of node is door
+                        where key of _node_ is length of laps of node
+                """
+
+        Scenario Outline: the rules read the function's own types from what it is called with, in <language>
+            When I write the hyway item "best laps" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text                                                              |
+                | typescript | getSteps: (node) => getTriedLaps(node)                            |
+                | typescript | getNextNode: (node, lap) => getNextRound(node, lap)               |
+                | typescript | isGoal: (node) => node.laps.length === state.door                 |
+                | rust       | steps: \|node: &Round\| Self::tried_laps(node)                    |
+                | rust       | next_node: \|node: &Round, lap\| Self::next_round(node, lap)      |
+                | rust       | is_goal: \|node: &Round\| node.laps.len() == self.door            |
+
     Rule: A line under a sentence that hands no rule fails by name
 
         Scenario Outline: <case>

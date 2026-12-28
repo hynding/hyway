@@ -1,0 +1,24 @@
+# chunked items (%)
+
+The items in order, in lists of `size`; the last list holds what is left.
+
+    Where _items_ is list of <item>
+    And _size_ is *count*
+    Providing list of list of <item>
+    But refuses when size < 1 with "size must be at least 1"
+
+    Wraps
+        In typescript, getChunkedItems from hyway/core
+        In rust, chunked_items from hyway_core::data_structures::arrays
+            called as chunked_items(&_items_, _size_)
+            because it borrows the slice
+
+    Steps
+        When I chunk _items_ by _size_
+            native
+        Then the lists should be _lists_
+            native
+
+    Scenario: chunked items are lists of one size, the last with what is left
+        When I chunk "a,b,c,d,e" by 2
+        Then the lists should be "a,b/c,d/e"

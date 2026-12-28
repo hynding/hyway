@@ -1,136 +1,111 @@
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
 use cucumber::gherkin::Step;
-use game_queue_sort::{Event, Item, Options, Pour, Status};
+use game_queue_sort::{Event, ListMove, Options, Status};
 
-const EMPTY_SLOT: &str = ".";
-const FIRST_KIND: u8 = b'A';
-const QUEUE_SEPARATOR: char = '/';
-const ITEM_SEPARATOR: char = ',';
-const POUR_SEPARATOR: &str = ">";
-
-/// Queues as rows of slots, bottom first, with "." for an empty slot.
-pub struct QueueRows {
-    pub queues: Vec<Vec<Item>>,
-    pub queue_size: usize,
-}
-
-/// A letter names a kind: "A" is 0.
-pub fn parse_item(letter: &str) -> Item {
-    letter.as_bytes().first().expect("an item letter") - FIRST_KIND
-}
-
-pub fn format_item(item: Item) -> String {
-    char::from(FIRST_KIND + item).to_string()
-}
-
-fn parse_rows<S: AsRef<str>>(rows: &[Vec<S>]) -> QueueRows {
-    QueueRows {
-        queues: rows
-            .iter()
-            .map(|row| {
-                row.iter()
-                    .map(AsRef::as_ref)
-                    .filter(|&slot| slot != EMPTY_SLOT)
-                    .map(parse_item)
-                    .collect()
-            })
-            .collect(),
-        queue_size: rows.first().map_or(0, Vec::len),
-    }
-}
-
-/// Reads a queues table: one queue per row.
-pub fn parse_queue_table(step: &Step) -> QueueRows {
-    parse_rows(&step.table.as_ref().expect("step needs a table").rows)
-}
-
-/// Reads a queues string such as "A,B/.,.": "/" between queues and "," between slots.
-pub fn parse_queue_text(text: &str) -> QueueRows {
-    if text.is_empty() {
-        return QueueRows {
-            queues: Vec::new(),
-            queue_size: 0,
-        };
-    }
-    let rows: Vec<Vec<&str>> = text
-        .split(QUEUE_SEPARATOR)
-        .map(|queue| queue.split(ITEM_SEPARATOR).collect())
-        .collect();
-    parse_rows(&rows)
-}
-
-/// Writes queues in the table notation, so failures read like the scenario.
-pub fn format_queues(queues: &[Vec<Item>], queue_size: usize) -> String {
-    queues
-        .iter()
-        .map(|queue| {
-            (0..queue_size)
-                .map(|slot| {
-                    queue
-                        .get(slot)
-                        .map_or(EMPTY_SLOT.to_string(), |&item| format_item(item))
-                })
-                .collect::<Vec<_>>()
-                .join(" ")
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// Writes pours as "1>5,2>1", counting queues from 1.
-pub fn format_pours(pours: &[Pour]) -> String {
-    pours
-        .iter()
-        .map(|pour| format!("{}{POUR_SEPARATOR}{}", pour.from + 1, pour.to + 1))
-        .collect::<Vec<_>>()
-        .join(",")
-}
-
-/// Reads a two-column table of canonical option names and values.
+/// Reads a two-column table of option names and values; the rest keep their defaults.
 pub fn parse_options(step: &Step) -> Options {
-    step.table
-        .as_ref()
-        .expect("step needs a table")
-        .rows
-        .iter()
-        .fold(Options::default(), |options, row| {
-            let value: usize = row[1].parse().expect("an option number");
-            match row[0].as_str() {
-                "queue size" => Options {
-                    queue_size: value,
-                    ..options
-                },
-                "kinds" => Options {
-                    kinds: value,
-                    ..options
-                },
-                "empty queues" => Options {
-                    empty_queues: value,
-                    ..options
-                },
-                other => panic!("unknown queue sort option {other:?}"),
-            }
-        })
+    let mut options = Options::default();
+    for row in &step.table.as_ref().expect("the step has a table").rows {
+        read_option(&mut options, &row[0], &row[1]);
+    }
+    options
 }
 
-/// Canonical event name used in scenarios, e.g. "pour".
-pub fn event_name(event: &Event) -> &'static str {
-    match event {
-        Event::Select { .. } => "select",
-        Event::Deselect { .. } => "deselect",
-        Event::Pour(_) => "pour",
-        Event::Reject(_) => "reject",
-        Event::Undo(_) => "undo",
-        Event::Fill { .. } => "fill",
-        Event::Solve => "solve",
-        Event::Stuck => "stuck",
+fn read_option(options: &mut Options, name: &str, value: &str) {
+    match name {
+        "queue size" => options.queue_size = value.parse().expect("queue size"),
+        "kinds" => options.kinds = value.parse().expect("kinds"),
+        "empty queues" => options.empty_queues = value.parse().expect("empty queues"),
+        other => panic!("unknown option {other:?}"),
     }
 }
 
-/// Canonical status name used in scenarios.
+/// Writes a status as a scenario writes it.
 pub fn status_name(status: Status) -> &'static str {
     match status {
         Status::Playing => "playing",
         Status::Solved => "solved",
         Status::Stuck => "stuck",
     }
+}
+
+/// Writes an event as a scenario writes it.
+pub fn event_name(event: Event) -> &'static str {
+    match event {
+        Event::Select { .. } => "select",
+        Event::Deselect { .. } => "deselect",
+        Event::Pour { .. } => "pour",
+        Event::Reject { .. } => "reject",
+        Event::Undo { .. } => "undo",
+        Event::Fill { .. } => "fill",
+        Event::Solve => "solve",
+        Event::Stuck => "stuck",
+    }
+}
+
+/// Reads the step's table of numbers, row by row; "." is 0.
+pub fn parse_count_table(step: &Step) -> Vec<Vec<usize>> {
+    let table = step.table.as_ref().expect("the step has a table");
+    let read = |text: &String| match text.as_str() {
+        "." => 0,
+        digits => digits.parse().expect("a number or a dot"),
+    };
+    table
+        .rows
+        .iter()
+        .map(|row| row.iter().map(read).collect())
+        .collect()
+}
+
+/// Reads rows of numbers: "/" stands between rows, "," between the numbers of one and "." is 0.
+pub fn parse_count_rows(text: &str) -> Vec<Vec<usize>> {
+    if text.is_empty() {
+        return Vec::new();
+    }
+    let read = |cell: &str| match cell {
+        "." => 0,
+        digits => digits.parse().expect("a number or a dot"),
+    };
+    text.split('/')
+        .map(|row| row.split(',').map(read).collect())
+        .collect()
+}
+
+/// Reads a count.
+pub fn parse_count(text: &str) -> usize {
+    text.trim().parse().expect("a count")
+}
+
+/// Reads the step's table: a list move per row, under the names of its fields.
+pub fn parse_list_move_table(step: &Step) -> Vec<ListMove> {
+    let table = step.table.as_ref().expect("the step has a table");
+    let (names, rows) = table
+        .rows
+        .split_first()
+        .expect("the table names its fields");
+    let read_row = |row: &Vec<String>| {
+        let read = |name: &str| {
+            let place = names.iter().position(|each| each == name);
+            row[place.expect("the table has a column for each field")].clone()
+        };
+        ListMove {
+            from: parse_count(&read("from")),
+            to: parse_count(&read("to")),
+            count: parse_count(&read("count")),
+        }
+    };
+    rows.iter().map(read_row).collect()
+}
+
+/// Gives the message that making something is refused with.
+pub fn refusal_message<Made>(make: impl FnOnce() -> Made) -> String {
+    let Err(refusal) = catch_unwind(AssertUnwindSafe(make)) else {
+        panic!("nothing was refused");
+    };
+    refusal
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| refusal.downcast_ref::<&str>().map(ToString::to_string))
+        .expect("a refusal has a message")
 }

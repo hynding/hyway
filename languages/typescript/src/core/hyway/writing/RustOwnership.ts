@@ -54,15 +54,29 @@ export class RustOwnership {
   }
 
   /**
-   * Whether the expression is an item of a list that is an input or a name of this item's. The list
-   * stays as it is, so the item is lent to a name of its own rather than cloned.
+   * Whether the expression is an item of a list that stays as it is while the item is written, so
+   * that the item is lent to a name of its own rather than cloned.
    */
   isLendable(expression: HywayExpression): boolean {
     if (expression.kind !== "call" || expression.phrase !== PLACED_ITEM) return false;
     const [list] = expression.inputs;
-    if (list?.kind !== "name" || this.isCopied(getTypeOf(this.scope, expression))) return false;
-    const owner = findReference(this.scope, list.name)?.owner;
-    return owner === "local" || owner === "input";
+    if (list === undefined || this.isCopied(getTypeOf(this.scope, expression))) return false;
+    return this.isUnchanging(list);
+  }
+
+  /**
+   * Whether the expression is an input or a name of this item's, the state of an item that does not
+   * change it, or a field of one of these.
+   */
+  private isUnchanging(expression: HywayExpression): boolean {
+    if (expression.kind === "call") {
+      const [holder] = expression.inputs;
+      return holder !== undefined && this.isPart(expression) && this.isUnchanging(holder);
+    }
+    if (expression.kind !== "name") return false;
+    const owner = findReference(this.scope, expression.name)?.owner;
+    if (owner === "local" || owner === "input") return true;
+    return owner === "state" && !itemKinds.isStateful(this.scope.item.kind);
   }
 
   /** Whether the expression is an input the item being written has borrowed, or a name lent a value. */
@@ -99,10 +113,20 @@ export class RustOwnership {
   private isStaying(expression: HywayExpression): boolean {
     if (expression.kind === "name") {
       const owner = findReference(this.scope, expression.name)?.owner;
+      if (owner === "input" && this.isTaken(expression.name)) return true;
       return owner === "state" || owner === "options" || this.isBorrowed(expression);
     }
     if (expression.kind !== "call") return false;
     return expression.phrase === PLACED_ITEM || this.isPart(expression);
+  }
+
+  /**
+   * Whether the input goes to the field of its name in the state this item builds, whatever else
+   * is made of it. An item that begins with another creation hands the input on instead.
+   */
+  private isTaken(name: string): boolean {
+    const { item } = this.scope;
+    return this.isKept(item, name) && item.sentences.every(({ kind }) => kind !== "do");
   }
 
   /** Whether the call takes the first or last item of a list, or a field of a value. */

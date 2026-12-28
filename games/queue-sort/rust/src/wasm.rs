@@ -1,117 +1,114 @@
-//! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API: typed arrays for the
-//! queues and JSON text for events, in the same shape as the TypeScript `GameEvent`s.
+//! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API:
+//! typed arrays and strings instead of nested structs.
 #![expect(
-    clippy::cast_possible_truncation,
-    reason = "queue indices are below the number of queues, which is at most MAX_KINDS + MAX_EMPTY_QUEUES"
+    clippy::too_many_arguments,
+    reason = "wasm-bindgen exports take flat values, not an options struct"
 )]
 
+use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{Event, GameState, Options, Pour, Poured, SeededRng, Status};
+use crate::{Event, GameState, ListMove, Options, Status};
 
-/// Marks an empty slot in `QueueSort::slots`.
-const EMPTY_SLOT: u8 = u8::MAX;
-
-fn poured_json(kind: &str, poured: &Poured) -> String {
-    format!(
-        r#"{{"type":"{kind}","from":{},"to":{},"item":{},"count":{}}}"#,
-        poured.from, poured.to, poured.item, poured.count
-    )
+fn flat_usize(each: usize) -> f64 {
+    f64::from(u32::try_from(each).expect("the number fits in a u32"))
 }
 
-fn event_json(event: &Event) -> String {
+fn push_list_move(flat: &mut Vec<f64>, each: ListMove) {
+    flat.push(flat_usize(each.from));
+    flat.push(flat_usize(each.to));
+    flat.push(flat_usize(each.count));
+}
+
+fn push_event(flat: &mut Vec<f64>, event: &Event) {
     match event {
         Event::Select { queue, count } => {
-            format!(r#"{{"type":"select","queue":{queue},"count":{count}}}"#)
+            flat.extend([0.0, flat_usize(*queue), flat_usize(*count)]);
         }
-        Event::Deselect { queue } => format!(r#"{{"type":"deselect","queue":{queue}}}"#),
-        Event::Pour(poured) => poured_json("pour", poured),
-        Event::Undo(poured) => poured_json("undo", poured),
-        Event::Reject(Pour { from, to }) => {
-            format!(r#"{{"type":"reject","from":{from},"to":{to}}}"#)
+        Event::Deselect { queue } => {
+            flat.extend([1.0, flat_usize(*queue)]);
         }
-        Event::Fill { queue, item } => {
-            format!(r#"{{"type":"fill","queue":{queue},"item":{item}}}"#)
+        Event::Pour { from, to, count } => {
+            flat.extend([2.0, flat_usize(*from), flat_usize(*to), flat_usize(*count)]);
         }
-        Event::Solve => r#"{"type":"solve"}"#.to_string(),
-        Event::Stuck => r#"{"type":"stuck"}"#.to_string(),
+        Event::Reject { from, to } => {
+            flat.extend([3.0, flat_usize(*from), flat_usize(*to)]);
+        }
+        Event::Undo { from, to, count } => {
+            flat.extend([4.0, flat_usize(*from), flat_usize(*to), flat_usize(*count)]);
+        }
+        Event::Fill { queue } => {
+            flat.extend([5.0, flat_usize(*queue)]);
+        }
+        Event::Solve => {
+            flat.push(6.0);
+        }
+        Event::Stuck => {
+            flat.push(7.0);
+        }
     }
 }
 
-fn events_json(events: &[Event]) -> String {
-    let items: Vec<String> = events.iter().map(event_json).collect();
-    format!("[{}]", items.join(","))
+/// Each event as its place among the game's events, then what it carries.
+fn flat_events(events: &[Event]) -> Vec<f64> {
+    let mut flat = Vec::new();
+    for event in events {
+        push_event(&mut flat, event);
+    }
+    flat
 }
 
-#[wasm_bindgen]
-pub struct QueueSort {
+#[wasm_bindgen(js_name = QueueSortGame)]
+pub struct Game {
     state: GameState,
-    options: Options,
-    rng: SeededRng,
 }
 
-#[wasm_bindgen]
-impl QueueSort {
+#[wasm_bindgen(js_class = QueueSortGame)]
+impl Game {
     #[wasm_bindgen(constructor)]
     #[must_use]
-    pub fn new(seed: u32) -> QueueSort {
-        let mut rng = SeededRng::new(u64::from(seed));
-        let options = Options::default();
-        let state = GameState::new(options, &mut rng);
-        QueueSort {
-            state,
-            options,
-            rng,
-        }
-    }
-
-    /// Deals a new game with these options.
-    ///
-    /// # Panics
-    /// On invalid options; see `Options::validate`.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the flat wasm API takes the three options as plain numbers"
-    )]
-    pub fn new_game(&mut self, queue_size: usize, kinds: usize, empty_queues: usize) {
-        self.options = Options {
+    pub fn new(seed: u32, queue_size: usize, kinds: usize, empty_queues: usize) -> Game {
+        let options = Options {
             queue_size,
             kinds,
             empty_queues,
         };
-        self.state = GameState::new(self.options, &mut self.rng);
+        let mut rng = SeededRng::new(u64::from(seed));
+        let state = GameState::new(options, &mut rng);
+        Game { state }
     }
 
+    /// Items one queue holds.
     #[must_use]
     pub fn queue_size(&self) -> usize {
-        self.state.queue_size
+        self.state.board.queue_size
+    }
+
+    /// As one flat array, each list after its length. The items in each queue, bottom first. An item is its kind, from 1 up.
+    #[must_use]
+    pub fn queues(&self) -> Vec<f64> {
+        let shown = &self.state.board.queues;
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        flat.push(flat_usize(shown.len()));
+        for each in shown {
+            flat.push(flat_usize(each.len()));
+            for each in each {
+                flat.push(flat_usize(*each));
+            }
+        }
+        numbers
+    }
+
+    /// `undefined` when there is none. The queue whose top run is picked up, if any.
+    #[must_use]
+    pub fn selected(&self) -> Option<usize> {
+        self.state.selected
     }
 
     #[must_use]
-    pub fn queue_count(&self) -> usize {
-        self.state.queues.len()
-    }
-
-    /// `queue_count * queue_size` slots, queue by queue and bottom first; 255 is an empty slot.
-    #[must_use]
-    pub fn slots(&self) -> Vec<u8> {
-        let size = self.state.queue_size;
-        self.state
-            .queues
-            .iter()
-            .flat_map(|queue| (0..size).map(|slot| queue.get(slot).copied().unwrap_or(EMPTY_SLOT)))
-            .collect()
-    }
-
-    /// The selected queue, or `undefined`.
-    #[must_use]
-    pub fn selected(&self) -> Option<u32> {
-        self.state.selected.map(|queue| queue as u32)
-    }
-
-    #[must_use]
-    pub fn moves(&self) -> u32 {
-        self.state.moves
+    pub fn moves(&self) -> usize {
+        self.state.history.len()
     }
 
     /// `"playing"`, `"solved"` or `"stuck"`.
@@ -125,33 +122,45 @@ impl QueueSort {
         .to_string()
     }
 
-    /// Returns the events as JSON.
-    pub fn select_queue(&mut self, queue: usize) -> String {
-        events_json(&self.state.select_queue(queue))
+    /// With nothing selected, selects a queue that can pour (not empty or complete). Selecting it
+    /// again deselects it; selecting another queue pours the selected one into it.
+    pub fn select_queue(&mut self, queue: usize) -> Vec<f64> {
+        flat_events(&self.state.select_queue(queue))
     }
 
-    /// Returns the events as JSON.
-    pub fn pour(&mut self, from: usize, to: usize) -> String {
-        events_json(&self.state.pour(from, to))
+    /// Pours the whole top run of `from` onto `to`. It must fit, onto an empty queue or matching
+    /// items, and a complete queue can't pour; any other pour is rejected and changes only the
+    /// selection.
+    pub fn pour(&mut self, from: usize, to: usize) -> Vec<f64> {
+        flat_events(&self.state.pour(from, to))
     }
 
-    /// Returns the events as JSON.
-    pub fn undo(&mut self) -> String {
-        events_json(&self.state.undo())
+    /// Takes back the last pour and clears the selection; with no pours, only clears the selection.
+    pub fn undo(&mut self) -> Vec<f64> {
+        flat_events(&self.state.undo())
     }
 
+    /// Goes back to the queues as dealt, with no moves.
     pub fn restart(&mut self) {
         self.state.restart();
     }
 
-    /// Flat `[from, to, ...]` pours that sort the queues, or `undefined` when the solver finds none.
+    /// As one flat array, each list after its length. Pours that sort the queues from here, or nothing when the solver finds none. Not always the
+    /// fewest.
     #[must_use]
-    pub fn solve(&self) -> Option<Vec<u32>> {
-        self.state.solve().map(|pours| {
-            pours
-                .iter()
-                .flat_map(|pour| [pour.from as u32, pour.to as u32])
-                .collect()
-        })
+    pub fn solution(&self) -> Vec<f64> {
+        let shown = &self.state.solution();
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        if let Some(each) = shown {
+            flat.push(1.0);
+            flat.push(flat_usize(each.len()));
+            for each in each {
+                push_list_move(flat, *each);
+            }
+        } else {
+            flat.push(0.0);
+        }
+        numbers
     }
 }

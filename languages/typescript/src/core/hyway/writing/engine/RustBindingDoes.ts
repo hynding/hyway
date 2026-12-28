@@ -4,6 +4,7 @@ import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
 import { getBoundName } from "./getBoundName.js";
+import { getHostInputs } from "./getHostInputs.js";
 import type { HywayDone } from "./HywayDone.js";
 
 const LANGUAGE = "rust";
@@ -63,11 +64,14 @@ export class RustBindingDoes {
     if (done.isStarting) {
       return [`pub fn ${name}(&mut self)${given} {`, ...this.getStartLines(done, "self."), "}"];
     }
-    const word = done.inputs.find((input) => input.kind === "choice");
-    const taken = word === undefined ? "" : `, ${toSnakeCase(word.name)}: &str`;
+    const { numbers } = this.expressions;
+    const taken = getHostInputs(done).map((input) => {
+      const type = input.kind === "number" ? numbers.getKept(input.type, undefined) : "&str";
+      return `${toSnakeCase(input.name)}: ${type}`;
+    });
     return [
       ...done.item.description.map((line) => `/// ${line}`),
-      `pub fn ${name}(&mut self${taken})${given} {`,
+      `pub fn ${name}(${["&mut self", ...taken].join(", ")})${given} {`,
       ...this.getBody(done),
       "}",
     ];
@@ -78,7 +82,10 @@ export class RustBindingDoes {
   }
 
   private getBody(done: HywayDone): string[] {
-    const values = done.inputs.map((input) => (input.kind === "random" ? "&mut self.rng" : READ));
+    const values = done.inputs.map((input) => {
+      if (input.kind === "number") return toSnakeCase(input.name);
+      return input.kind === "random" ? "&mut self.rng" : READ;
+    });
     const transition = `self.state.${this.expressions.getItemName(done.item)}(${values.join(", ")})`;
     const call = done.isReporting ? `flat_events(&${transition})` : transition;
     const word = done.inputs.find((input) => input.kind === "choice");

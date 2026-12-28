@@ -5,6 +5,7 @@ import { getGameScope } from "../steps/getGameScope.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
+import { getHostInputs } from "./getHostInputs.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import type { HywayShown } from "./HywayShown.js";
@@ -31,8 +32,9 @@ const getShownValue = ({ expressions }: Writing, { source, type, kind }: HywaySh
 
 /** The call of a transition: the state first unless it starts one, then what it takes. */
 const getCall = (writing: Writing, done: HywayDone): string => {
+  const given = getHostInputs(done);
   const values = done.inputs.map((input) =>
-    input.kind === "choice" ? toCamelCase(input.name) : input.kind,
+    given.includes(input) ? toCamelCase(input.name) : input.kind,
   );
   const inputs = done.isStarting ? values : [STATE, ...values];
   return `${writing.expressions.getItemName(done.item)}(${inputs.join(", ")})`;
@@ -44,8 +46,8 @@ const getState = (call: string, done: HywayDone): string =>
 
 /** One method of the engine. A yes or no is whether the transition gave another state. */
 const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
-  const taken = done.inputs.filter((input) => input.kind === "choice").map(({ name }) => name);
-  const start = `${toCamelCase(done.name)}(${taken.map(toCamelCase).join(", ")}) {`;
+  const taken = getHostInputs(done).map(({ name }) => toCamelCase(name));
+  const start = `${toCamelCase(done.name)}(${taken.join(", ")}) {`;
   const call = getCall(writing, done);
   if (done.isReporting) {
     return [

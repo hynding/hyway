@@ -49,3 +49,27 @@ Feature: Graphs
                 | 1 |
                 | 9 |
             Then finding the shortest steps from 0 to 5 should fail with "node 9 is outside a graph of 2 nodes"
+
+    Rule: The depth first steps follow each step as far as it leads before the next is tried
+
+        Background:
+            Given the next nodes
+                | 1 | 2 | 0 |
+                | 3 | 1 | 0 |
+                | 4 | 3 | 2 |
+                | 3 | 5 | 1 |
+                | 5 | 4 | 4 |
+                | 5 | 5 | 5 |
+
+        Scenario Outline: <why>
+            When I search depth first from <start> to <goal> through at most <most> nodes
+            Then the depth first steps should be "<steps>"
+
+            Examples:
+                | why                                             | start | goal | most | steps |
+                | the first steps lead to the goal                | 0     | 5    | 9    | 0,0,1 |
+                | a dead end leads back to the next step          | 0     | 4    | 9    | 1,0   |
+                | the search ends at the most nodes it may see    | 0     | 4    | 4    | none  |
+                | a goal is not one of the nodes that are counted | 0     | 4    | 5    | 1,0   |
+                | a start that is a goal needs no steps           | 3     | 3    | 1    |       |
+                | a goal that cannot be reached has no steps      | 5     | 0    | 9    | none  |
