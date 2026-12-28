@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** Snake and Ice slide are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Only the renderers, the assets and the manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The other games are not written in hyway yet, and the toolchain is in TypeScript only so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open either game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
+**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Only the renderers, the assets and the manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript only so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
 
 ## The two sorts of file
 
@@ -139,6 +139,19 @@ What starts a game is a **creation**, marked `(+)`: `## new game (+)`. It is wri
 - `But refuses when` checks what the item is given before anything else, and `refuse with` stops on the way. Both are an error with that message.
 - `max gems` is a constant, `## max gems = 12`. A shape only this game has is an item too, `## level (@)`.
 - `each _cell_ in collected` with lines indented under it runs them once per item.
+- `any _tile_ in tiles where value of tile >= target` and `every _row_ in rows where ...` answer yes or no about a list, and `those _tile_ in tiles where ...` is the part of it that fits.
+
+A list of values that never changes is a table, which is how Runner says what comes in each wave:
+
+```text
+## wave pieces = list of *wave piece*
+
+Every wave, piece by piece.
+
+    | wave | kind   | offset |
+    | 0    | hurdle | 0      |
+    | 1    | beam   | 0      |
+```
 
 The kinds and their symbols:
 
@@ -197,4 +210,4 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## What comes next
 
-Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done for the first two games. Still to come: a wrapping for every export, writing the renderers and assets, moving the other games over, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done, for every game. Still to come: a wrapping for every export, writing the renderers and assets, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

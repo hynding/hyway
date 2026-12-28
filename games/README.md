@@ -5,7 +5,7 @@
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
-`snake/hyway/` and `ice-slide/hyway/` hold those games written in the hyway language (`game.hyway` plus one file per feature topic). Their logic, features, tests and engine adapters are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
+Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
 
 On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
 
@@ -30,7 +30,7 @@ An infinite runner in a wide 2.4:1 view (close to the 2.39:1 cinema ratio). The 
 
 Space pauses, Enter restarts after a loss. Attacks run while jumping or sliding, and an action that can't run yet (a jump in the air, a second shot) waits a few ticks for its chance, so mixed waves are cleared by chaining keys.
 
-Each level (3000 world units) raises the speed, shortens the gap between waves and, every few levels, allows bigger waves. Every step and cap is an option (`maxSpeed`, `maxWaveSize`, `minSpawnGap`, ...); the pages read `?maxSpeed=24&maxWaveSize=2`.
+Each level (3000 world units) raises the speed, shortens the gap between waves and, every few levels, allows bigger waves. The waves are a table in `hyway/waves.hyway`. Every step and cap is an option (`maxSpeed`, `maxWaveSize`, `minSpawnGap`, ...); the pages read `?maxSpeed=24&maxWaveSize=2`.
 
 Art is data-driven, so real sprite sheets drop in without code changes:
 

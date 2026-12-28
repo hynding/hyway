@@ -1,6 +1,6 @@
 # hyway grammar
 
-The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`). The files it was tried on are in `languages/hyway/`, `games/snake/hyway/` and `games/ice-slide/hyway/`, and `hyway build` writes those two games from them (see "Building").
+The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`). The files are in `languages/hyway/` and `games/<game>/hyway/`, and `hyway build` writes all seven games from them (see "Building").
 
 ## A file
 
@@ -76,7 +76,7 @@ File names are the title in kebab-case: `ramped number` is `ramped-number.hyway`
 
 - A wrapping holds one item. Its level-1 title is the item's canonical phrase and kind, `# <canonical phrase> (<kind>)`, and its blocks follow the description.
 - A `game` or `topic` file holds several items. Its level-1 title is the game's or topic's display name. Each item is a level-2 heading, `## <canonical phrase> (<kind>)`, followed by its description and its blocks.
-- A constant is a heading and nothing else: `## coin value = 5`.
+- A constant is a heading and nothing else: `## coin value = 5`. One that holds a list of a shape's values is a table under its heading (see A table of values).
 - `## Steps` and `## Layout` head the file's steps and layout. Any other level-2 heading with no kind (`## Scenarios`, `## Notes`) is a signpost for the reader. `Scenario`, `Steps` and `Layout:` blocks belong to the file wherever they stand.
 
 ### Labels a heading already says
@@ -242,6 +242,22 @@ In an `events` item each top-level key is one event and its value is that event'
 
 Each language spells a choice word by its map, unless the choice names the spelling and says `why`. Where no heading says the block holds choice words, it starts with a `Choices:` line.
 
+### A table of values
+
+A constant may be a list of one shape's values, written as a table under its description. The header row names the shape's fields, in any order, and each row is one value:
+
+```text
+## edges = list of *edge*
+
+Every side, in the order that breaks ties between equally near ones.
+
+    | side   | across | down |
+    | top    | 0      | 1    |
+    | bottom | 0      | -1   |
+```
+
+A cell holds a number or a choice word. Every row has a cell for every column: one too few fails by name (`hyway cannot write the row "1 | pan" of "menu": it needs 3 cells`). The logic reads the table like any list (`those _edge_ in edges where ...`).
+
 ### Wraps
 
 One line per language that has the export, with the idioms of that language indented beneath it:
@@ -261,13 +277,16 @@ Wraps
 | `In <language>, written as <type>` | For a `type` wrapping with nothing to import: the type in that language's words |
 | `In <language>, equal by <export> from <module>` | In a `type` wrapping: the export that says whether two values are equal, where the language's own way is not wanted (see Equality) |
 | `called as <code>` | How to write the use, when it is not `export(inputs in order)`. Inputs appear as `_name_` |
+| `also importing <export> from <module>` | An export the `called as` line names beside the wrapped one, one line each: `also importing getIsolationForest from hyway/core` |
 | `written as <type>` | Under an export line: how the type is written where it is used (`&mut impl Rng`) |
 | `providing <type>` | What the export really returns, in that language's words, when it differs from what `Providing` maps to |
 | `taking _input_ as <type>` | The type the export takes an input as, when it differs from what the input's type maps to (`taking _width_ as i32`). A caller's number is turned into it (see Number types in Rust). `taking _occupied_ as impl IntoIterator<Item = usize>` says the export goes through a list once, so a list made for it is handed on uncollected |
 | `changing _input_` | For an export that changes an input in place |
 | `because <reason>` | Required with any line above, or with a name that breaks the language's naming rule |
 
-`In rust, called as _items_[_index_]` has no export and imports nothing: it is how a language's own syntax stands in for an export another language needs.
+`In rust, called as _items_[_index_]` has no export and imports nothing of its own: it is how a language's own syntax stands in for an export another language needs. Either language may say so, and both do for `flattened list` (`_lists_.flat()`, `_lists_.concat()`).
+
+`called as` also takes the rules of an export that wants them in one value (`depth first steps`), and may make a value hyway has no type for on the way, as `anomaly score` grows its forest first.
 
 **`npm run hyway -- check`** compares every wrapping with the exports it names, in both languages, and the checks on a pull request run it. The libraries stay hand-written: it reads each export where it is declared and says where the two part ways, by file (`features/library/hyway-check.feature` holds the scenarios):
 
@@ -278,7 +297,7 @@ Wraps
 - other fields or words than the wrapping lists, or in another order;
 - a line for a language that hyway cannot read.
 
-`readonly`, an `Iterable` or `ArrayLike` in place of a list, a default, a slice or deque in place of a `Vec`, `FnMut` in place of `Fn` and lifetimes make no difference to a wrapping, so none of them is reported. The check reads declarations and compiles nothing: a `called as` line that does more than hand the inputs over (`_items_[_index_]`) is not judged, and neither is a refusal.
+`readonly`, an `Iterable` or `ArrayLike` in place of a list, a default, a slice or deque in place of a `Vec`, `FnMut` in place of `Fn` and lifetimes make no difference to a wrapping, so none of them is reported. Any type parameter of the export stands for a placeholder of the wrapping (`<item>`, `<key>`), whatever it is called and however many there are. The check reads declarations and compiles nothing: a `called as` line that does more than hand the inputs over (`_items_[_index_]`) is not judged, and neither is a refusal.
 
 ## Maps
 
@@ -302,6 +321,8 @@ Wraps
 A name is one or more lowercase words separated by single spaces: `tick interval ms`, `input queue`. It is the canonical phrase of `docs/naming.md`, and each language spells it its own way (`tickIntervalMs`, `tick_interval_ms`; see Maps).
 
 - The words `a`, `an`, `the` before a name are ignored: `the snake` is `snake`.
+- A predicate named as a question keeps its word: `can move` is `canMove` / `can_move` and `has fruit` is `hasFruit` / `has_fruit`, where `full` gains one (`isFull`).
+- A game's title may start with a digit. What is named after it then starts with `Game`: the class of `2048` is `Game2048`.
 - Reserved words cannot start or end a name: the expression words `of`, `is`, `not`, `and`, `or`, `with`, `without`, `in`, `as`, `where`, `when`, `otherwise`, `unless`, `followed`, `by`, `each`, `those`, `any`, `every`, `first`, `last`, `length`, `kind`, `has`, `from`, `nothing`, `yes`, `no`, `be`, `to`, `its`.
 - The other sentence words (`let`, `give`, `set`, `add`, `take`, `remove`, `emit`, `do`, `stop`, `expect`) mean something only as the first word of a sentence, so a name may start with one: `do set direction with turn` runs the transition `set direction`.
 - A line is split into names by the names in scope: inputs, `let` names, the fields of the state in a transition, and every phrase the library index knows. The longest name that matches wins. A name the reader cannot resolve is an error, never a guess.
@@ -388,6 +409,8 @@ A creation has no state to change: it starts one. Its symbol is `+`, and it is t
 - It provides the new state, with its events when it reports any.
 - `let` and `refuse` lines may stand among those first sentences.
 - A game may have several, and one may begin with another in place of setting the fields: `do start level with level` gives the state that creation starts, and the sentences after it change that. The one it begins with cannot report events yet.
+- What sets a field cannot read another field of the new state: name the value with a `let` first and use it for both.
+- Starting over while keeping something is not a creation but a transition, `play again` in 2048, which keeps the best score.
 - Once there is a state, nothing can `do` a creation (`hyway cannot do "new game" to a state: it starts a new one`). A step and an engine can.
 
 In a transition, an input named like a state field is an ordinary input: the name means the input there, so that field cannot be read or changed in the item.
@@ -470,7 +493,11 @@ Lists:
 | `each _name_ in <list> as <expression>` | A new list, one value per item |
 | `those _name_ in <list> where <condition>` | The items that pass |
 | `any _name_ in <list> where <condition>`, `every _name_ in <list> where <condition>` | Whether some or all pass |
+| `<list> followed by <list>` | The items of both, one list after the other |
+| `<field> of each <event> in <events>` | What every event of that kind carried in that field, in order: `drops of each drop in events` |
 | `<a> up to <b>` | The whole numbers from `a` to just below `b` |
+
+`any` and `every` take the rest of the line as their condition, `and` and `or` included, so what is asked beside them comes first: `playing and any _spot_ in yard where spot is door or open`. They may stand inside one another, and go through whole numbers too: `any _earlier_ in 0 up to place where ...`.
 
 The logic has no loop but `each`, no reassignment and no I/O. What needs them belongs in a library, behind a wrapping.
 
@@ -492,6 +519,8 @@ give shortest steps of graph
 | `where _item_ is <rule> when <condition>` | Yes when the condition holds. `unless` turns it around |
 | `where <rule> of _item_, _item_ is <expression>` | The value of the expression |
 
+- A rule that asks about two things names both: `where _first_, _second_ are joined when value of first is value of second`.
+- What a rule is about may be of the function's own type (`<node>`): it is whatever type the call's other inputs give it.
 - `<rule>` is the name of the input the wrapping declares as one: `And _open_ is rule of *grid point* giving yes or no`, `And _next node_ is rule of *count*, *count* giving *count*`.
 - The underscored names stand for what the function asks about, in its order, and mean something only inside their rule. A rule reads everything else in scope too, and changes nothing.
 - A call has every rule its function takes, in any order. The other inputs stay on the call's own line, in theirs.
@@ -531,7 +560,7 @@ The code runs to the end of its block, blank lines and all, or to the next langu
 
 hyway has three kinds of number (`count`, `integer`, `number`) and Rust has many types for them. Nothing in the logic says how one becomes another: the writer works it out from where each number is kept and where it is put.
 
-- **Where a number is kept.** A field, an option or a type's field is kept in the type its `rust:` key gives (`score: { type: count, rust: u32 }`), and otherwise in the one the map gives its hyway type (`usize`, `i64`, `f64`). An item provides the type under its `Providing` (`In rust, written as u32`) or the map's. A name a sentence introduces has the type of its value, and the name of an `each` the type of the list's items. A number written in digits takes whatever type is wanted.
+- **Where a number is kept.** A field, an option or a type's field is kept in the type its `rust:` key gives (`score: { type: count, rust: u32 }`), then in the one the layout's `types` give, and otherwise in the one the map gives its hyway type (`usize`, `i64`, `f64`). An item provides the type under its `Providing` (`In rust, written as u32`) or the map's. A name a sentence introduces has the type of its value, and the name of an `each` the type of the list's items. A number written in digits takes whatever type is wanted.
 - **Where a number is put.** An input of a call wants the type the called item's input maps to, or the one its wrapping says with `taking`. A `give` wants what the item provides, `set` and `add` what the field is kept in, and a pair of a new value what that field is kept in. The values of an `each` handed to a call want the type of that input's items.
 - **How it is turned.** Where the two differ, the number is turned with `from` when every value fits (`i64::from(self.food_eaten)` for a `u32`) and with `try_from` when one might not (`usize::try_from(n).expect("the number fits in a usize")`). A number that does not fit panics; it is never cut short, and no `as` is written. The method's doc comment gains a `# Panics` section when it holds a `try_from`.
 - **Sums and products.** Sides of one type are worked out in it and turned as a whole (`usize::try_from(part.y * self.options.width + part.x)`). Sides of different types are each turned into the wanted type first (`i32::try_from(index).expect(...) % self.options.width`), or into the left side's when no type is wanted. A negated number is turned before it is negated (`-i64::from(self.options.speedup_ms)`).
@@ -562,22 +591,27 @@ In a wrapping, which has no such heading, the block starts with a `Steps` line a
 | Line | Meaning |
 | --- | --- |
 | `Given`, `When`, `Then` + the sentence | The sentence. `_name_` is a placeholder; its type is the type of that name in the lines beneath. In a scenario a number is written bare, a text or choice in double quotes, and a list comma-separated inside one pair of quotes |
-| a logic sentence (`let`, `set`, `do`, `when`) | Runs when the step runs |
+| a logic sentence (`let`, `set`, `add`, `do`) | Runs when the step runs |
 | `each _name_ in <list>` | Runs its indented lines once per item |
 | `expect <condition>` | The condition must hold; `expect not <condition>` that it must not. `expect <call> refuses with <message>` expects the call, one of a creation (`expect new game with options, seeded random of 0 refuses with message`), to be refused with that message |
 | `expect <name> is not nothing` | The value must be there, and the lines after it read the name as that value |
-| `fill <options> from the table` | For a sentence followed by a two-column table: the `options` item it fills. Values are written as in a feature file (`true`, `false`, numbers) |
+| `fill <options> from the table` | For a sentence followed by a two-column table: the `options` item it fills. Values are written as in a feature file: numbers, `true` or `false`, a choice's word, `none` for a number that may be nothing, and a list of a choice's words parted by commas |
+| `where _name_ is *<type>*` | The type of a placeholder no other line fixes |
 | `where _name_ is <type> written "<pattern>"` | The type of a placeholder the other lines do not fix, and how one value is written: `list of grid point written "x,y"` (items of such a list are space-separated) |
 | `where _name_ is list of list of *<choice>* from the table` | For a sentence followed by a table of a choice's words, such as a board: the name is the table's rows, read before the lines under it run |
+| `where _name_ is list of list of *count* from the table` | The same for a table of numbers, in which `.` is 0. Rows may also stand in the sentence itself, as `"1,2/.,."` |
+| `where _name_ is list of *<shape>* from the table` | For a table whose header row names the shape's fields, in any order: a value per row |
 | `native` | Each language's step code binds this sentence by hand, because hyway cannot say it |
+
+A step has at most two placeholders, since its Rust function takes the world too and a function takes at most three. A position is one of them, written with a pattern: `where _start_ is *grid point* written "x,y"`.
 
 A name never holds an underscore, so placeholders may touch the text around them: `_width_x_height_` is `_width_`, an `x`, then `_height_`, and matches `4x4`.
 
 **A placeholder's type** is fixed by the first line that says it or uses the name where one type is expected: a `where ... written` line, an input of an item it is handed to (`do set direction with turn`), a field it is put in (`set food to a grid point with x, y`), the end of a run (`0 up to times`, a count), the list an `each` goes through (a list of whatever its items are used as), or the value an `expect` compares it with (`expect score is expected`, `expect events has expected`). A placeholder no line fixes is an error.
 
-**How a scenario writes a value.** A number is bare. A choice is its word in quotes, or what the word's `written` key gives (`gem: { about: A gem not collected yet., written: "*" }`), which suits a board drawn as a table, and an event is written as its kind (`"spawn food"`), so `expect events is expected` compares the kinds in order and `expect events has expected` looks for one. A value that may be nothing and is, is `"none"`. A list is in one pair of quotes: choice words parted by a comma (`"up,left"`), values with a pattern by a space (`"2,1 1,1"`). A placeholder that is put somewhere is read from its text before the step runs; one that an `expect` compares with is left as text, and the value is written the same way to be compared with it.
+**How a scenario writes a value.** A number is bare. A choice is its word in quotes, or what the word's `written` key gives (`gem: { about: A gem not collected yet., written: "*" }`), which suits a board drawn as a table, and an event is written as its kind (`"spawn food"`), so `expect events is expected` compares the kinds in order and `expect events has expected` looks for one. A value that may be nothing and is, is `"none"`. A list is in one pair of quotes: choice words and numbers parted by a comma (`"up,left"`, `"1,0,2"`), values with a pattern by a space (`"2,1 1,1"`). A placeholder that is put somewhere is read from its text before the step runs; one that an `expect` compares with is left as text, and the value is written the same way to be compared with it.
 
-A scenario has a world: a name bound by `let` in one step is there for the steps after it, and `set` may change it. In a game the world also holds the game's state, so state fields are in scope by name, and `events` is the list the last transition provided.
+A scenario has a world: a name bound by `let` in one step is there for the steps after it, which may give it a new value made from the old one (`let _herd critters_ be herd of herd critters, pen`). A name no other step reads is a name of its own step only. In a game the world also holds the game's state, so state fields are in scope by name, and `events` is the list the last transition provided.
 
 A step is defined once per game (in `game.hyway`) or once per wrapping. A scenario using a sentence no file defines is an error.
 
@@ -605,15 +639,15 @@ A game's engine is what a renderer reads from the game and does to it. It is sai
 
 | Line | Meaning |
 | --- | --- |
-| `options: <name>, <name>` | The options a host sets one by one where it cannot hand over the whole shape (a WebAssembly constructor takes flat values). The others keep their defaults. Left out, every option keeps its default there |
+| `options: <name>, <name>` | The options a host sets one by one where it cannot hand over the whole shape (a WebAssembly constructor takes flat values). The others keep their defaults. Left out, every option keeps its default there. A number, a number that may be nothing, a yes or no and a list of a choice's words can be set; anything else fails by name |
 | `random: <phrase>` | The export that makes the game's random from a seed, where a host can pass a seed but not a random. Left out for a game that draws nothing |
 | `reports: events` | What the engine does hands the events it caused to the renderer, for it to animate. Left out where no renderer uses them, so that nothing is built to be thrown away: snake and Ice slide leave it out |
-| `shows:` | One indented line per value of the snapshot a renderer reads. A bare name is a field of the state, else an option, else a function of the game; `name: source` shows the source under another name, and the source may be a field of a field (`rocks: rocks of level`) |
-| `does:` | One indented line per thing a renderer does: a transition or a creation, under its own name or another (`restart: new game`). One of them must be a creation. A function here is worked out when the renderer asks for it, not in every snapshot, which suits what is dear to work out (Ice slide's `hint`, which runs its solver) |
+| `shows:` | One indented line per value of the snapshot a renderer reads. A bare name is a field of the state, else an option, else a function of the game; `name: source` shows the source under another name, and the source may be a field of a field (`rocks: rocks of level`) or a length (`moves: length of history`) |
+| `does:` | One indented line per thing a renderer does: a transition or a creation, under its own name or another (`restart: new game`). What starts over is a creation, or a transition where something is kept (`restart: play again`, 2048's best score); the engine itself starts with the creation that needs only the options and the random. A function here is worked out when the renderer asks for it, not in every snapshot, which suits what is dear to work out (Ice slide's `hint`, which runs its solver) |
 
-**What crosses a flat API.** A number and a yes or no cross as they are, a choice as its word, and a type whose fields are all numbers as those numbers in a row: one value as `[x, y]`, a list as `[x, y, x, y, ...]`, and one that may be nothing as `[x, y]` or an empty array. A number, a yes or no or a choice that may be nothing crosses as itself or `undefined`. Anything else cannot be shown yet. A transition takes its inputs from the engine where it can: the options it was started with, its own random, and at most one choice from the host, as its word. A word that is not one of the choice's is ignored, and a transition that provides a yes or no then answers no. Words cross as TypeScript spells them (`"softBreeze"`).
+**What crosses a flat API.** A number and a yes or no cross as they are, a choice as its word, and a type whose fields are all numbers as those numbers in a row: one value as `[x, y]`, a list as `[x, y, x, y, ...]`, and one that may be nothing as `[x, y]` or an empty array. A number, a yes or no or a choice that may be nothing crosses as itself or `undefined`. Anything deeper (a list of lists, a shape that holds a choice, a list or something that may be nothing) crosses as one flat array laid out as events are, and is read back by a function per shape. A text cannot cross. A transition takes its inputs from the engine where it can: the options it was started with and its own random. The host gives it numbers, shapes made of numbers (one after another in Rust, whole in TypeScript: `swap(pair)`) and at most one choice, as its word. A word that is not one of the choice's is ignored, and a transition that provides a yes or no then answers no. Words cross as TypeScript spells them (`"softBreeze"`).
 
-**How events cross.** Each call's events are one flat array of numbers: an event is its place among the game's events, then what it carries in the order it is listed. A number is itself, a yes or no is 1 or 0, a choice is its word's place, a type is its fields one after another, a value that may be nothing is 0, or 1 and the value, and a list is its length and then its items. A list that may be nothing, a list inside a type and a text cannot cross yet. A transition that reports events gives them and no yes or no: an empty list says nothing happened.
+**How events cross.** Each call's events are one flat array of numbers: an event is its place among the game's events, then what it carries in the order it is listed. A number is itself, a yes or no is 1 or 0, a choice is its word's place, a type is its fields one after another, a value that may be nothing is 0, or 1 and the value, and a list is its length and then its items. A text cannot cross yet. A transition that reports events gives them and no yes or no: an empty list says nothing happened.
 
 ## Game files
 
@@ -625,7 +659,7 @@ A game's engine is what a renderer reads from the game and does to it. It is sai
 - `## level (@)` items for the shapes only this game has. What two games share is wrapped from the library instead.
 - `## Steps` for the sentences more than one topic uses.
 - `## Engine` for what a renderer reads from the game and does to it (see Engine).
-- `## Layout`. Its first line, `topics: movement, steering, eating`, is the order a whole file's items are written in: each topic by its title without the game's. Topics it does not list follow in the order of their file names, and so do all of them when the line is left out. The rest is one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, `names` lists the items this game's code calls something other than what the map would spell, and `features` lists the modules a language builds only with a feature, each under its feature's name (`wasm: wasm` is `#[cfg(feature = "wasm")] pub mod wasm;` in Rust: where the bindings are let in).
+- `## Layout`. Its first line, `topics: movement, steering, eating`, is the order a whole file's items are written in: each topic by its title without the game's. Topics it does not list follow in the order of their file names, and so do all of them when the line is left out. The rest is one key per language: `module` names the one written-out file every item goes to, for a game whose modules are not one per topic, `names` lists the items this game's code calls something other than what the map would spell, `types` the number types all of this game's own numbers are kept in where the map's do not suit (`count: i32` in Runner's Rust, whose distances are added to altitudes), and `features` lists the modules a language builds only with a feature, each under its feature's name (`wasm: wasm` is `#[cfg(feature = "wasm")] pub mod wasm;` in Rust: where the bindings are let in).
 
 ```text
 ## Layout
@@ -683,7 +717,7 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 
 ## What is written out so far
 
-Snake's two source files are written whole from its hyway files, as a test of the syntax against real code: `getHywayFileCode` in the TypeScript library (`hyway/core`) reads `games/snake/hyway` and the wrappings and writes `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs` as they stand, layout aside (see "A whole file" below). `getHywayFeatureText` and `getHywayItemCode` write the parts:
+All seven games are written from their hyway files: their logic, features, tests, test runners and engine adapters, in both languages. Snake came first, as a test of the syntax against code that was there already: `getHywayFileCode` in the TypeScript library (`hyway/core`) reads `games/snake/hyway` and the wrappings and writes `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs` as they stand, layout aside (see "A whole file" below). `getHywayFeatureText` and `getHywayItemCode` write the parts:
 
 - all four of snake's feature files (`steering`, `movement`, `eating`, `collisions`), whole and byte for byte;
 - from `steering.hyway`: `setDirection` / `set_direction`;
@@ -693,7 +727,7 @@ Snake's two source files are written whole from its hyway files, as a test of th
 
 each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs`. None of them is a native block: all of snake's logic is written from its `Then` lines in both languages.
 
-Ice slide is the second game, and the first whose code came from its hyway files rather than the other way round: its `typescript/src/index.ts`, `rust/src/lib.rs`, four feature files, adapters and test files are what `games/ice-slide/hyway` writes. They took the place of 16 hand-written files of logic and 14 of tests.
+Ice slide is the second game, and the first whose code came from its hyway files rather than the other way round: its `typescript/src/index.ts`, `rust/src/lib.rs`, four feature files, adapters and test files are what `games/ice-slide/hyway` writes. They took the place of 16 hand-written files of logic and 14 of tests. 2048, Shepherd, Queue sort, Runner and Match tile group followed the same way, and no game's logic is written by hand any more. No native block was needed in any of them.
 
 `features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). Not written yet: the renderers and what drives them (`ui/app.ts`, `ui/renderer.ts`, the `dom-*` folders). There is no Rust twin of the writer yet.
 
@@ -724,7 +758,7 @@ A choice word's `about` is not written yet.
 
 **A game's adapters** are written from the `## Engine` of its game file, layout aside: `getHywayBindingsCode` writes Rust's WebAssembly bindings (snake's `rust/src/wasm.rs`), and `getHywayEngineCode` writes the engine a renderer drives over one language's game, in TypeScript either way (`ui/engine-typescript.ts`, `ui/engine-rust.ts`). `features/library/hyway-engine.feature` holds the scenarios.
 
-- **The bindings** are a class named after the game (`SnakeGame`) that holds the state, the options and the random. Its constructor takes a seed (a `u32`, turned into what the `random` export takes) and the engine's `options`, each in the type it is kept in; the rest come from `Options::default()`. The exceptions Clippy needs for flat inputs are written only when they apply: `too_many_arguments` past three inputs, `fn_params_excessive_bools` for a yes or no.
+- **The bindings** are a class named after the game (`SnakeGame`) that holds the state, and the options and the random when something it does reads them. Its constructor takes a seed (a `u32`, turned into what the `random` export takes) and the engine's `options`, each in the type it is kept in; the rest come from `Options::default()`. The exceptions Clippy needs for flat inputs are written only when they apply: `too_many_arguments` past three inputs, `fn_params_excessive_bools` for a yes or no.
 - **What it shows** is a method with no input per line of `shows`, named as the line is: a number or yes or no in its own type, a choice as a `String` through a `match` on its words, a shape as a `Vec` of its fields' number type. What may be nothing is an `Option`, and an empty `Vec` for a shape. The doc comment says how the value is laid out, then the field's `about` or the function's description.
 - **What it does** is a method per line of `does`. A choice comes as `&str` and is read by a `parse_<type>` function written above the class; the item's description is the doc comment. The one that starts a new game puts a new state in place from the same options and random.
 - **The engine over TypeScript** is `createTypeScriptEngine(options, random)`: it keeps the latest state in a variable, gives the snapshot by reading it (a list is copied), and puts back what each transition returns. A transition that provides a yes or no answers whether the state it gave is another one.
@@ -735,7 +769,7 @@ A choice word's `about` is not written yet.
 
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 
-**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names` and `features`, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `any`, `every`, `take` and `remove` are not read yet.
+**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `also importing`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names`, `types` and `features`, tables of values, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `any ... where`, `every ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `<field> of each <event> in`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `take` and `remove` are not read yet, and neither are `a when c, otherwise b` inside an `each ... as`, a run that does not start at 0 as the list of an `each ... as`, and a call inside another call's inputs that has a comma of its own: give the inner one a name with `let` first.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 
@@ -761,11 +795,17 @@ A choice word's `about` is not written yet.
 - **A `when name is nothing` block that always leaves**, or `stop when name is nothing`, proves the name is there afterwards. TypeScript narrows by itself; Rust writes `let Some(next) = next else { ... };`.
 - **Numbers.** `+`, `-`, `*` and `/` are themselves. `divided down by` is `Math.floor(a / b)` and `modulo` is `%` in TypeScript. In Rust both are `/` and `%`, which round toward zero, so they are written for two counts only and refused by name for an integer. `smaller of a and b` is `Math.min(a, b)` / `a.min(b)`. Rust turns a number into the type it is wanted in wherever it is kept in another (see Number types in Rust).
 - **A field of a value** (`x of part`) is `part.x` in both. `a grid point with x -> 1, y -> row` is `{ x: 1, y: row }` / `Point { x: 1, y: row }`, and `no directions` is `[]` / `Vec::new()` (`VecDeque::new()` for a field kept as a deque).
+- **`any` and `every`** are `list.some((name) => condition)` / `.any(|name| condition)` and `.every` / `.all`. Over a run of whole numbers Rust searches the range itself (`(0..place).any(...)`), and TypeScript lists it first.
+- **A list joined to a list** is `[...a, ...b]` / `a.iter().copied().chain(b).collect()`.
+- **`drops of each drop in events`** is `events.flatMap((event) => (event.type === "drop" ? [event.drops] : []))` in TypeScript and a `filter_map` over a `match` in Rust.
+- **A table of values** is `const EDGES: readonly Edge[] = [{ ... }, ...];` / `const EDGES: [Edge; 4] = [Edge { ... }, ...];`.
+- **An `each` block over a list's places that starts by reading the item there** goes through both at once in Rust: `for (place, basket) in baskets.iter().enumerate()`, and through the items alone when nothing else reads the place.
+- **A field set from itself** is changed in place in Rust: `self.heat += 1`, `self.heat *= 2`.
 - **`each _name_ in list as value`** is `list.map((name) => value)` in TypeScript and `list.iter().copied().map(|name| value).collect()` in Rust. Over `0 up to count` it is `Array.from({ length: count }, (_, name) => value)` / `(0..count).map(|name| value).collect()`. In Rust a name it is kept under says what it is collected into (`let occupied: Vec<_> = ...`), and as an input of a call it is `.collect::<Vec<_>>()`; neither is collected for an export that goes through it once. TypeScript writes a run from 0 only; `up to` by itself is not written yet.
 - **`those _name_ in list where condition`** is `list.filter((name) => condition)` in TypeScript and `list.iter().copied().filter(|&name| condition).collect()` in Rust, and `length of list` is `list.length` / `list.len()`.
 - **A rule under a call** is a function written in the place of the input it is handed as: `getOpenPath(state.piece, direction, (point) => ...)` in TypeScript and `open_path(self.piece, direction, |point| ...)` in Rust. A number it gives in Rust is turned into the type its hyway type maps to. Snake hands no rule, so `features/library/hyway-rules.feature` tries it on a small game of its own, with the wrappings of `open path` and `shortest steps`. A rule left out, one the function does not take, one that names too many things, and a line under a sentence that is no rule each fail by name (`hyway cannot call "open path" without its rule "open"`).
 - **An export that lends its result** (a wrapping whose Rust line says `providing Option<&<item>>`) is given `.copied()`, as `random_item(&self.presses, random).copied()`.
-- **What Rust borrows.** A number, a choice, a point and any shape that holds no list and no text are copied. Anything else is lent to the game's items that take it (`level: &Level`, `points: &[GridPoint]`) and cloned only where it is kept and stays where it was: a list of the state put in another field or given (`self.gems.clone()`), or something borrowed (`spots.to_vec()`). A creation takes what becomes a field of its state as its own. Clones made into a field that is there already reuse its room (`self.gems.clone_from(&self.level.gems)`).
+- **What Rust borrows.** A number, a choice, a point and any shape that holds no list and no text are copied. Anything else is lent to the game's items that take it (`level: &Level`, `points: &[GridPoint]`) and cloned only where it is kept and stays where it was: a list of the state put in another field or given (`self.gems.clone()`), or something borrowed (`spots.to_vec()`). A name a sentence gave a list to is cloned only where a later line still reads it, and handed over where none does. A creation takes what becomes a field of its state as its own, unless it begins with another creation and hands it no further. Clones made into a field that is there already reuse its room (`self.gems.clone_from(&self.level.gems)`).
 - **A value like another** (`bare with gems`) is `{ ...bare, gems }` / `Level { gems, ..bare }`.
 - **A part of what may be nothing** is `solution?.length ?? null` / `.map(|found| found.len())`, and `solution?.[0] ?? null` / `.and_then(|found| found.first().copied())`.
 - **Equality** is `===` / `==`, or the export a type wrapping names with `equal by` (TypeScript's `isSameGridPoint`); `list has item` is `includes` or `some((each) => equal)` in TypeScript and `contains(&item)` in Rust.
@@ -802,8 +842,8 @@ Writing snake by hand showed what version 1 did not settle. Each was answered on
 5. **Constructors.** Decided: a kind of its own, `## new game (+)` (see A creation). It was a transition known by taking a field of the state as an input, which made an innocent input name change what an item was. The layout gives Rust's name (`new game: new`).
 6. **Queries on the state.** Decided: as written out. `tick interval ms` is a function of the state in TypeScript and a method in Rust. The pilot writes it as a function that reads state fields by name, and that is how it is written out.
 7. **Step files.** Decided: every step is in `game.hyway`, so each language has one step file named after it (`game-steps.ts`, `steps/game.rs`). A topic's own `## Steps` would give that topic a step file; nothing reads one yet.
-8. **Steps that only one test needs.** Parked. For snake, `the food should not be on the snake` and the event steps are written from `expect` lines like any other. What an `expect` cannot say yet (parentheses, `any ... where`) still needs `native`, which no writer writes around: a game with a `native` step cannot have its step file written.
+8. **Steps that only one test needs.** Parked. For snake, `the food should not be on the snake` and the event steps are written from `expect` lines like any other. What an `expect` cannot say yet (parentheses) still needs `native`, which no writer writes around: a game with a `native` step cannot have its step file written.
 9. **Scenarios shared by two exports.** Parked. `features/library/game-primitives.feature` checks `wrapped point` and `ramped number` in one scenario. Each wrapping holds its own half under a new scenario name, so the written-out feature will differ from today's until the feature is split the same way.
 10. **The order of a whole file.** Decided: the layout's `topics` line gives it, and file names where it does not. What it leaves as it is: the derives Rust needs are worked out from the fields and take a wrapped type to be `Copy` and `Eq`; a wrapping could say otherwise. A description names items in hyway's words (`tick interval ms`) in both languages, where hand-written code would use each language's spelling.
 11. **What the steps take for granted.** Parked. A scenario writes nothing as `"none"`, parts choice words with a comma and patterned values with a space, and writes an event as its kind; none of that can be said otherwise in a file. Where a game's tests find its code (`../src/index.ts`, the crate `game_<title>`) is a convention, not a layout key. A value that must be there (`expect food is not nothing`) is copied out in Rust, which only a type that is `Copy` allows, and a kept number is stored in Rust as its hyway type's default (`usize` for a count), whatever type its value came in. A written-out assertion carries no message of its own.
-12. **What the engine takes for granted.** Decided for events: `reports: events` hands them to the renderer (see Engine). Parked for the rest. Where an engine finds the game and the types the engines share, where a game's features are (`features/games/<title>`), the name of the bound class (`<Title>Game`), the `wasm` feature and the seed's type (`u32`) are conventions. A text, a list of numbers and a shape with a field that is not a number cannot be shown, and a transition can take one choice and nothing else from the host. The bindings copy the options to start again, which only options that are `Copy` allow. The engine over Rust takes a word as the choice's type unchecked (`as Direction`).
+12. **What the engine takes for granted.** Decided for events: `reports: events` hands them to the renderer (see Engine). Parked for the rest. Where an engine finds the game and the types the engines share, where a game's features are (`features/games/<title>`), the name of the bound class (`<Title>Game`), the `wasm` feature and the seed's type (`u32`) are conventions. A text cannot be shown, and a transition can take one choice from the host beside its numbers and shapes of numbers, and no list. The engine over Rust takes a word as the choice's type unchecked (`as Direction`).

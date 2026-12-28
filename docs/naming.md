@@ -31,6 +31,9 @@ A shared function has one **canonical name**: a short English phrase naming what
 | ramped number | `getRampedNumber` | `ramped_number` | matches |
 | random integer | `getRandomInteger` | `random_integer` | matches |
 | random boolean | `getRandomBoolean` | `random_boolean` | matches |
+| random number | `getRandomNumber` | `random_number` | matches |
+| positional number | `getPositionalNumber` | `positional_number` | matches |
+| euclidean distance | `getEuclideanDistance` | `euclidean_distance` | matches |
 | stepped point | `getSteppedPoint` | `stepped_point` | matches |
 | open path | `getOpenPath` | `open_path` | matches (`isOpen` / `is_open` is a function the caller gives) |
 | visiting directions | `getVisitingDirections` | `visiting_directions` | matches (`getPath` / `path` is a function the caller gives) |
@@ -39,7 +42,14 @@ A shared function has one **canonical name**: a short English phrase naming what
 | retried result | `getRetriedResult` | `retried_result` | matches (`getAttempt` / `attempt` is a function the caller gives) |
 | directions | `DIRECTIONS` | `Direction::ALL` | idiom |
 | step graph, shortest steps | `StepGraph`, `getShortestSteps` | `StepGraph`, `shortest_steps` | matches |
+| depth first steps, depth first rules | `getDepthFirstSteps`, `DepthFirstRules` | `depth_first_steps`, `DepthFirstRules` | matches (the caller gives the rules as one object or struct) |
 | wrapped point | `getWrappedPoint` | `wrapped_point` | matches |
+| grid size, grid points | `GridSize`, `getGridPoints` | `GridSize`, `grid_points` | matches |
+| grid item, grid neighbour | `getGridItem`, `isGridNeighbour` | `grid_item`, `is_grid_neighbour` | matches |
+| replaced grid items, swapped grid items | `getReplacedGridItems`, `getSwappedGridItems` | `replaced_grid_items`, `swapped_grid_items` | matches |
+| equal box, equal box points | `hasEqualBox`, `getEqualBoxPoints` | `has_equal_box`, `equal_box_points` | matches |
+| ring distance | `getRingDistance` | `ring_distance` | matches |
+| varied grid plan, random varied grid | `VariedGridPlan`, `getRandomVariedGrid` | `VariedGridPlan`, `random_varied_grid` | matches |
 | point in grid | `isPointInGrid` | `is_point_in_grid` | matches |
 | grid point | `GridPoint` | `GridPoint` | matches |
 | same grid point | `isSameGridPoint` | `==` on `GridPoint` (`PartialEq`) | idiom |
@@ -49,11 +59,17 @@ A shared function has one **canonical name**: a short English phrase naming what
 | merged line | `getMergedLine` | `merged_line` | matches |
 | random item | `getRandomItem` | `random_item` | matches |
 | shuffled array | `getShuffledArray` | `shuffled_array` | matches |
+| sorted items | `getSortedItems` | `sorted_items` | matches (`getPlace` / `place` is a function the caller gives) |
+| joined pairs | `getJoinedPairs` | `joined_pairs` | matches (`isJoined` / `is_joined` is a function the caller gives) |
+| chunked items, trailing run length | `getChunkedItems`, `getTrailingRunLength` | `chunked_items`, `trailing_run_length` | matches |
+| list move, moved items | `ListMove`, `getMovedItems` | `ListMove`, `moved_items` | matches |
+| flattened list | `lists.flat()` | `lists.concat()` | idiom (built into both languages) |
 | prepended items | `getPrependedItems` | `VecDeque::push_front` in place | idiom |
 | unoccupied indices | `getUnoccupiedIndices` | `unoccupied_indices` | matches |
 | random unoccupied index | `getRandomUnoccupiedIndex` | `random_unoccupied_index` | matches |
 | direction queueable | `isDirectionQueueable` | `is_direction_queueable` | matches |
 | seeded random | `getSeededRandom` (returns a function) | `SeededRng` (struct) | idiom |
+| scripted random | `getScriptedRandom` (returns a function) | `ScriptedRng` (struct) | idiom |
 | equal run, equal runs | `EqualRun`, `getEqualRuns` | `EqualRun`, `equal_runs` | matches |
 | rect | `Rect` | `Rect` | matches |
 | rect overlapping | `isRectOverlapping` | `is_rect_overlapping` | matches |
@@ -77,6 +93,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | random forest, random forest votes, random forest prediction | `RandomForest`, `RandomForestOptions`, `getRandomForest`, `getRandomForestVotes`, `getRandomForestPrediction` | `RandomForest::new`, `forest.votes`, `forest.prediction` | idiom (constructor and methods) |
 | isolation forest, isolation tree, path length | `IsolationForest`, `IsolationForestOptions`, `IsolationTree`, `getIsolationForest`, `getPathLength(tree, sample)` | `IsolationForest::new`, `IsolationTree` (enum), `tree.path_length(sample)` | idiom (constructor and method) |
 | average path length, anomaly score | `getAveragePathLength`, `getAnomalyScore(forest, sample)` | `average_path_length`, `forest.anomaly_score(sample)` | idiom (method for the score) |
+| forest label | `getRandomForestPrediction` on a forest it grows | `forest.prediction` on a forest it grows | hyway only: one call in a `.hyway` file, as its `anomaly score` is |
 | animation, animation frame | `Animation`, `getAnimationFrame` | none yet | TypeScript only (UI) |
 | fixed step clock, fixed steps | `FixedStepClock`, `getFixedSteps` | none yet | TypeScript only (UI) |
 
@@ -101,26 +118,29 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | --- | --- | --- | --- |
 | new game | `newGame(options, random)` | `GameState::new(options, random)` | idiom (constructor) |
 | move | `move` | `apply_move` | idiom (`move` is a Rust keyword) |
-| slide, continue game, can move, empty cells | `slide`, `continueGame`, `canMove`, `emptyCells` | `slide`, `continue_game`, `can_move`, `empty_cells` | matches |
-| grid / from grid | `toGrid`, `fromGrid` | `to_grid`, `GameState::from_grid` | idiom (`to_` / `from_` conversions) |
+| 2048: slide, continue game, can move, play again | `slide`, `continueGame`, `canMove`, `playAgain` | `slide`, `continue_game`, `can_move`, `play_again` | matches |
+| 2048: board, from board | `getBoard`, `fromBoard` | `board`, `GameState::from_board` | matches (constructor idiom for `from_board`) |
 | start, toggle pause, tick, set direction | `start`, `togglePause`, `tick`, `setDirection` | `start`, `toggle_pause`, `tick`, `set_direction` | matches |
 | tick interval ms | `tickIntervalMs` | `tick_interval_ms` | matches |
 | death reason "self" | `"self"` | `DeathReason::SelfCollision` | idiom (`Self` is reserved in Rust) |
 | event "spawn food" | `"spawnFood"` | `Event::SpawnFood` | matches |
 | runner: new game | `newGame(options)` | `GameState::new(options)` | idiom (constructor; no randomness until waves spawn) |
 | runner: act, tick, start, toggle pause | `act`, `tick`, `start`, `togglePause` | `act`, `tick`, `start`, `toggle_pause` | matches |
-| runner: level, speed, spawn gap, wave size | `level`, `speed`, `spawnGap`, `waveSize` (functions of the state) | `level`, `speed`, `spawn_gap`, `wave_size` (methods) | matches |
-| runner: obstacle specs | `OBSTACLE_SPECS[kind]` | `obstacle_spec(kind)` | idiom (record lookup vs `match`) |
-| runner: player rect, obstacle rect | `playerRect`, `obstacleRect` | `Player::rect`, `Obstacle::rect` | idiom (method) |
-| match tile group: new game | `newGame(options, random)` | `GameState::new(options, rng)` | idiom (constructor) |
-| match tile group: swap, from grid, to grid | `swap`, `fromGrid`, `toGrid` | `swap`, `GameState::from_grid`, `to_grid` | matches (constructor idiom for `from_grid`) |
-| match tile group: lanes, cell side, matched cells, can swap | `lanes`, `cellSide`, `matchedCells`, `canSwap` (functions of the state) | `lanes`, `cell_side`, `matched_cells`, `can_swap` (methods) | matches |
-| match tile group: lane point | `lanePoint(lane, index, shape)` | `lane_point(lane, index, options)` | matches |
-| match tile group: box size, max blast radius | `boxSize(matchSize)`, `maxBlastRadius(width, height)` | `box_size(match_size)`, `max_blast_radius(width, height)` | matches |
-| match tile group: sides, over reasons | `"top"`, `"outOfMoves"` | `Side::Top`, `OverReason::OutOfMoves` | matches |
-| ice slide: new game | `newGame(options, random)` | `GameState::new(options, rng)` | idiom (constructor) |
-| ice slide: slide, restart, from grid, to grid | `slide`, `restart`, `fromGrid`, `toGrid` (return a new state) | `slide`, `restart`, `GameState::from_grid`, `to_grid` (change the state) | matches; Rust's `slide` returns only the events, and an empty list means nothing moved |
-| ice slide: solve | `solve(state)` | `GameState::solve` | idiom (method) |
+| runner: score, level, speed, spawn gap, wave size | `getScore`, `getLevel`, `getSpeed`, `getSpawnGap`, `getWaveSize` (functions of the state) | `score`, `level`, `speed`, `spawn_gap`, `wave_size` (methods) | matches |
+| runner: player body, obstacle body, airborne | `getPlayerBody(state)`, `getObstacleBody(kind, x)`, `isAirborne(state)` | `player_body`, `GameState::obstacle_body(kind, x)`, `is_airborne` | matches |
+| match tile group: new game | `newGame(options, random)` | `GameState::new(options, random)` | idiom (constructor) |
+| match tile group: swap, from rows, checked options | `swap`, `fromRows`, `getCheckedOptions` | `swap`, `GameState::from_rows`, `GameState::checked_options` | matches (constructor idiom for `from_rows`) |
+| match tile group: cell sides, waiting tiles, side queue, matched points, can swap | `getCellSides`, `getWaitingTiles`, `getSideQueue`, `getMatchedPoints`, `canSwap` (functions of the state) | `cell_sides`, `waiting_tiles`, `side_queue`, `matched_points`, `can_swap` (methods) | matches |
+| match tile group: box size, max blast radius | `getBoxSize(matchSize)`, `getMaxBlastRadius(width, height)` | `box_size(match_size)`, `max_blast_radius(width, height)` | matches |
+| match tile group: sides, over reasons | `"top"`, `"movesSpent"`, `"stuck"` | `Side::Top`, `OverReason::MovesSpent`, `OverReason::Stuck` | matches |
+| queue sort: new game, from board, filled board | `newGame(options, random)`, `fromBoard`, `getFilledBoard` | `GameState::new(options, random)`, `GameState::from_board`, `GameState::filled_board` | idiom (constructors) |
+| queue sort: pour, select queue, undo, restart | `pour`, `selectQueue`, `undo`, `restart` | `pour`, `select_queue`, `undo`, `restart` | matches |
+| queue sort: can pour, queue complete, solution | `canPour`, `isQueueComplete`, `getSolution` | `can_pour`, `is_queue_complete`, `solution` | matches |
+| shepherd: new game, from pens, sort | `newGame(options, random)`, `fromPens`, `sort` | `GameState::new(options, random)`, `GameState::from_pens`, `sort` | matches (constructor idiom for the first two) |
+| shepherd: herd, pen count | `getHerd`, `getPenCount` | `GameState::herd`, `pen_count` | matches |
+| ice slide: new game | `newGame(options, random)` | `GameState::new(options, random)` | idiom (constructor) |
+| ice slide: slide, restart, from grid, grid | `slide`, `restart`, `fromGrid`, `getGrid` (return a new state) | `slide`, `restart`, `GameState::from_grid`, `grid` (change the state) | matches; Rust's `slide` returns only the events, and an empty list means nothing moved |
+| ice slide: solution, hint | `getSolution(state)`, `getHint(state)` | `solution`, `hint` (methods) | matches |
 | ice slide: cells, events | `"ice"`, `"rock"`, `"gem"`, `"piece"`; `"slide"`, `"collect"`, `"win"` | `Cell::Ice`, ...; `Event::Slide`, `Event::Collect`, `Event::Win` | matches |
 | runner: actions, obstacles, movements | `"jump"`, `"hurdle"`, `"sliding"` | `Action::Jump`, `ObstacleKind::Hurdle`, `Movement::Sliding` | matches |
 

@@ -15,7 +15,7 @@ Folders mirror the libraries (`languages/typescript/src/core/<area>`, `languages
 
 ## What is wrapped so far
 
-Everything the snake game uses, what Ice slide adds (`random subset`, `open path`, `visiting directions`, `walk plan`, `random walk`, `matching points`, `retried result`), and what a game with a search of its own can (`step graph`, `shortest steps`):
+Everything the seven games use, and what a game with a search of its own can (`step graph`, `shortest steps`):
 
 | Phrase | File |
 | --- | --- |
@@ -24,7 +24,26 @@ Everything the snake game uses, what Ice slide adds (`random subset`, `open path
 | direction queueable | `core/math/geometry/direction-queueable.hyway` |
 | random | `core/math/random/random.hyway` |
 | seeded random | `core/math/random/seeded-random.hyway` |
+| scripted random | `core/math/random/scripted-random.hyway` |
 | retried result | `core/math/random/retried-result.hyway` |
+| random boolean | `core/math/random/random-boolean.hyway` |
+| random integer | `core/math/random/random-integer.hyway` |
+| random number | `core/math/random/random-number.hyway` |
+| mean | `core/math/statistics/mean.hyway` |
+| positional number | `core/math/digits/positional-number.hyway` |
+| rect | `core/math/geometry/rect.hyway` |
+| rect overlapping | `core/math/geometry/rect-overlapping.hyway` |
+| euclidean distance | `core/math/geometry/euclidean-distance.hyway` |
+| anomaly score | `core/machine-learning/isolation-forests/anomaly-score.hyway` |
+| forest label | `core/machine-learning/random-forests/forest-label.hyway` |
+| chunked items | `core/data-structures/arrays/chunked-items.hyway` |
+| flattened list | `core/data-structures/arrays/flattened-list.hyway` |
+| joined pairs | `core/data-structures/arrays/joined-pairs.hyway` |
+| list move | `core/data-structures/arrays/list-move.hyway` |
+| moved items | `core/data-structures/arrays/moved-items.hyway` |
+| shuffled array | `core/data-structures/arrays/shuffled-array.hyway` |
+| sorted items | `core/data-structures/arrays/sorted-items.hyway` |
+| trailing run length | `core/data-structures/arrays/trailing-run-length.hyway` |
 | random item | `core/data-structures/arrays/random-item.hyway` |
 | random subset | `core/data-structures/arrays/random-subset.hyway` |
 | required item | `core/data-structures/arrays/required-item.hyway` |
@@ -33,7 +52,19 @@ Everything the snake game uses, what Ice slide adds (`random subset`, `open path
 | random unoccupied index | `core/data-structures/arrays/random-unoccupied-index.hyway` |
 | step graph | `core/data-structures/graphs/step-graph.hyway` |
 | shortest steps | `core/data-structures/graphs/shortest-steps.hyway` |
+| depth first steps | `core/data-structures/graphs/depth-first-steps.hyway` |
 | grid point | `core/data-structures/grids/grid-point.hyway` |
+| grid size | `core/data-structures/grids/grid-size.hyway` |
+| grid points | `core/data-structures/grids/grid-points.hyway` |
+| grid item | `core/data-structures/grids/grid-item.hyway` |
+| grid neighbour | `core/data-structures/grids/grid-neighbour.hyway` |
+| replaced grid items | `core/data-structures/grids/replaced-grid-items.hyway` |
+| swapped grid items | `core/data-structures/grids/swapped-grid-items.hyway` |
+| equal box | `core/data-structures/grids/equal-box.hyway` |
+| equal box points | `core/data-structures/grids/equal-box-points.hyway` |
+| ring distance | `core/data-structures/grids/ring-distance.hyway` |
+| varied grid plan | `core/data-structures/grids/varied-grid-plan.hyway` |
+| random varied grid | `core/data-structures/grids/random-varied-grid.hyway` |
 | open path | `core/data-structures/grids/open-path.hyway` |
 | visiting directions | `core/data-structures/grids/visiting-directions.hyway` |
 | walk plan | `core/data-structures/grids/walk-plan.hyway` |
@@ -43,7 +74,7 @@ Everything the snake game uses, what Ice slide adds (`random subset`, `open path
 | wrapped point | `core/data-structures/grids/wrapped-point.hyway` |
 | point in grid | `core/data-structures/grids/point-in-grid.hyway` |
 
-The games themselves are in `games/snake/hyway/` and `games/ice-slide/hyway/`.
+The games themselves are in `games/<game>/hyway/`.
 
 ## Rules
 
