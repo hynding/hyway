@@ -4,5 +4,12 @@ import type { GridPoint } from "./GridPoint.js";
 export const getMatchingPoints = <T>(
   rows: readonly (readonly T[])[],
   isMatch: (item: T) => boolean,
-): GridPoint[] =>
-  rows.flatMap((row, y) => row.flatMap((item, x) => (isMatch(item) ? [{ x, y }] : [])));
+): GridPoint[] => {
+  const points: GridPoint[] = [];
+  for (const [y, row] of rows.entries()) {
+    row.forEach((item, x) => {
+      if (isMatch(item)) points.push({ x, y });
+    });
+  }
+  return points;
+};

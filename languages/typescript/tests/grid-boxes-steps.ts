@@ -8,6 +8,7 @@ import { getRingDistance } from "@/core/data-structures/grids/getRingDistance";
 import { getSwappedGridItems } from "@/core/data-structures/grids/getSwappedGridItems";
 import type { GridSize } from "@/core/data-structures/grids/GridSize";
 import { hasEqualBox } from "@/core/data-structures/grids/hasEqualBox";
+import { hasEqualBoxSwap } from "@/core/data-structures/grids/hasEqualBoxSwap";
 import { formatPoints } from "./formatPoints";
 import { getThrownMessage } from "./machine-learning/world";
 import { parsePoints } from "./parsePoints";
@@ -60,9 +61,19 @@ Then("the points in the boxes should be {string}", function (this: LibraryWorld,
   assert.strictEqual(this.text, points);
 });
 
-Then(/^there should be such a box: (yes|no)$/, function (this: LibraryWorld, answer: string) {
-  assert.strictEqual(this.result, answer === "yes");
-});
+When(
+  "I look for a swap that leaves an equal box of {string} in the rows",
+  function (this: LibraryWorld, boxes: string, table: DataTable) {
+    this.result = hasEqualBoxSwap(table.raw(), parseBoxes(boxes));
+  },
+);
+
+Then(
+  /^there should be such a (?:box|swap): (yes|no)$/,
+  function (this: LibraryWorld, answer: string) {
+    assert.strictEqual(this.result, answer === "yes");
+  },
+);
 
 Then(
   "finding the equal boxes of {string} should fail with {string}",

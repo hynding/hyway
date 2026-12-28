@@ -7,8 +7,8 @@ pub mod wasm;
 
 use hyway_core::data_structures::arrays::sorted_items;
 use hyway_core::data_structures::grids::{
-    equal_box_points, grid_item, grid_points, has_equal_box, is_grid_neighbour, is_point_in_grid,
-    random_varied_grid, replaced_grid_items, ring_distance, swapped_grid_items,
+    equal_box_points, grid_item, grid_points, has_equal_box, has_equal_box_swap, is_grid_neighbour,
+    is_point_in_grid, random_varied_grid, replaced_grid_items, ring_distance, swapped_grid_items,
 };
 use hyway_core::math::random::{random_integer, retried_result};
 
@@ -646,62 +646,9 @@ impl GameState {
         grid_points(size)
     }
 
-    /// Every two cells that share an edge.
-    ///
-    /// # Panics
-    ///
-    /// When a number does not fit in the type it is turned into.
-    fn tile_pairs(options: &Options) -> Vec<TilePair> {
-        let points = Self::board_points(options);
-        let lefts: Vec<_> = points
-            .iter()
-            .copied()
-            .filter(|&point| {
-                point.x + 1 < i32::try_from(options.width).expect("the number fits in an i32")
-            })
-            .collect();
-        let tops: Vec<_> = points
-            .iter()
-            .copied()
-            .filter(|&point| {
-                point.y + 1 < i32::try_from(options.height).expect("the number fits in an i32")
-            })
-            .collect();
-        let across: Vec<_> = lefts
-            .iter()
-            .copied()
-            .map(|point| Self::pair_beside(point, 1, 0))
-            .collect();
-        let down: Vec<_> = tops
-            .iter()
-            .copied()
-            .map(|point| Self::pair_beside(point, 0, 1))
-            .collect();
-        across.iter().copied().chain(down.iter().copied()).collect()
-    }
-
-    /// A cell and the one some columns and rows further.
-    fn pair_beside(one: GridPoint, columns: i32, rows: i32) -> TilePair {
-        let other = GridPoint {
-            x: one.x + columns,
-            y: one.y + rows,
-        };
-        TilePair { one, other }
-    }
-
-    /// Whether swapping two tiles lines up a match.
-    fn is_lining_up(rows: &[Vec<usize>], pair: TilePair, sizes: &[GridSize]) -> bool {
-        let swapped = swapped_grid_items(rows, pair.one, pair.other);
-        has_equal_box(&swapped, sizes)
-    }
-
     /// Whether some swap of neighbouring tiles lines up a match.
     fn is_playable(rows: &[Vec<usize>], options: &Options) -> bool {
-        let sizes = Self::match_sizes(options);
-        Self::tile_pairs(options)
-            .iter()
-            .copied()
-            .any(|pair| Self::is_lining_up(rows, pair, &sizes))
+        has_equal_box_swap(rows, &Self::match_sizes(options))
     }
 
     /// Whether some swap of neighbouring tiles lines up a match.
@@ -889,7 +836,8 @@ impl GameState {
         ) {
             return false;
         }
-        Self::is_lining_up(&self.tiles, pair, &Self::match_sizes(&self.options))
+        let swapped = swapped_grid_items(&self.tiles, pair.one, pair.other);
+        has_equal_box(&swapped, &Self::match_sizes(&self.options))
     }
 
     /// Clears what matches and refills the board, chain after chain, until nothing lines up.

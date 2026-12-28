@@ -41,48 +41,13 @@ Every cell of the board, row by row.
     Then let _size_ be a grid size with width -> width of options, height -> height of options
     give grid points of size
 
-## tile pairs (~%)
-
-Every two cells that share an edge.
-
-    Where _options_
-    Providing list of *tile pair*
-    Then let _points_ be board points of options
-    let _lefts_ be those _point_ in points where x of point + 1 < width of options
-    let _tops_ be those _point_ in points where y of point + 1 < height of options
-    let _across_ be each _point_ in lefts as pair beside of point, 1, 0
-    let _down_ be each _point_ in tops as pair beside of point, 0, 1
-    give across followed by down
-
-## pair beside (~%)
-
-A cell and the one some columns and rows further.
-
-    Where _one_ is *grid point*
-    And _columns_ is *integer*
-    And _rows_ is *integer*
-    Providing *tile pair*
-    Then let _other_ be a grid point with x -> x of one + columns, y -> y of one + rows
-    give a tile pair with one, other
-
-## lining up (~?)
-
-Whether swapping two tiles lines up a match.
-
-    Where _rows_ is list of list of *count*
-    And _pair_ is *tile pair*
-    And _sizes_ is list of *grid size*
-    Then let _swapped_ be swapped grid items of rows, one of pair, other of pair
-    give equal box of swapped, sizes
-
 ## playable (~?)
 
 Whether some swap of neighbouring tiles lines up a match.
 
     Where _rows_ is list of list of *count*
     And _options_
-    Then let _sizes_ be match sizes of options
-    give any _pair_ in tile pairs of options where lining up of rows, pair, sizes
+    Then give equal box swap of rows, match sizes of options
 
 ## can swap (?)
 

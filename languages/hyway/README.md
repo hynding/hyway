@@ -37,6 +37,7 @@ Everything the seven games use, and what a game with a search of its own can (`s
 | anomaly score | `core/machine-learning/isolation-forests/anomaly-score.hyway` |
 | forest label | `core/machine-learning/random-forests/forest-label.hyway` |
 | chunked items | `core/data-structures/arrays/chunked-items.hyway` |
+| counted items | `core/data-structures/arrays/counted-items.hyway` |
 | flattened list | `core/data-structures/arrays/flattened-list.hyway` |
 | joined pairs | `core/data-structures/arrays/joined-pairs.hyway` |
 | list move | `core/data-structures/arrays/list-move.hyway` |
@@ -62,6 +63,7 @@ Everything the seven games use, and what a game with a search of its own can (`s
 | swapped grid items | `core/data-structures/grids/swapped-grid-items.hyway` |
 | equal box | `core/data-structures/grids/equal-box.hyway` |
 | equal box points | `core/data-structures/grids/equal-box-points.hyway` |
+| equal box swap | `core/data-structures/grids/equal-box-swap.hyway` |
 | ring distance | `core/data-structures/grids/ring-distance.hyway` |
 | varied grid plan | `core/data-structures/grids/varied-grid-plan.hyway` |
 | random varied grid | `core/data-structures/grids/random-varied-grid.hyway` |

@@ -567,7 +567,7 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | from saplings | a field an input of its name hides    | typescript | nursery = { ...nursery, saplings };                                       |
                 | from saplings | a field an input of its name hides    | rust       | state.saplings = saplings.to_vec();                                       |
                 | from saplings | an item that reads no state, asked    | rust       | let best = Self::grown(&saplings[0]);                                     |
-                | drawn marks   | a place nothing reads                 | typescript | Array.from({ length: 3 }, () => getRandomNumber(low, 1, random))          |
+                | drawn marks   | a place nothing reads                 | typescript | getCountedItems(3, () => getRandomNumber(low, 1, random))                 |
                 | drawn marks   | a place nothing reads                 | rust       | (0..3).map(\|_\| random_number(low, 1.0, random)).collect()               |
                 | bare rows     | an item nothing reads                 | typescript | state.saplings.map(() => true)                                            |
                 | bare rows     | an item nothing reads                 | rust       | self.saplings.iter().map(\|_\| true).collect()                            |
@@ -666,7 +666,7 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | all plants  | a list joined to what a call gives    | typescript | return [...state.trees, ...hedge.rows.flat()];                            |
                 | all plants  | a list joined to what a call gives    | rust       | self.trees.iter().copied().chain(hedge.rows.concat()).collect() |
                 | longest row | an item of a field's list             | rust       | let row = &hedge.rows[0];                                                 |
-                | bare before | whole numbers searched                | typescript | return Array.from({ length: place }, (_, earlier) => earlier).some((earlier) => getRequiredItem(hedge.rows, earlier).length === 0); |
+                | bare before | whole numbers searched                | typescript | return getCountedItems(place, (earlier) => earlier).some((earlier) => getRequiredItem(hedge.rows, earlier).length === 0); |
                 | bare before | whole numbers searched                | rust       | (0..place).any(\|earlier\| hedge.rows[earlier].is_empty())                |
                 | from hedge  | an input kept for a field and read    | rust       | plan: Self::grown_plan(&trees),                                           |
                 | no berries  | none of a plural in ies               | typescript | return [];                                                                |

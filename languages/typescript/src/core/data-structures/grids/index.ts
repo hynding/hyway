@@ -14,6 +14,7 @@ export * from "./getWrappedPoint.js";
 export type * from "./GridPoint.js";
 export type * from "./GridSize.js";
 export * from "./hasEqualBox.js";
+export * from "./hasEqualBoxSwap.js";
 export * from "./isGridNeighbour.js";
 export * from "./isPointInGrid.js";
 export * from "./isSameGridPoint.js";

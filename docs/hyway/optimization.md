@@ -10,7 +10,31 @@ The code hyway writes should do no more work than careful hand-written code. Thi
 
 ## What it costs today
 
-Stage 3, measured with [`tools/benchmark`](../../tools/benchmark/README.md) on 2026-12-26 (TypeScript on Node 22), before and after, in nanoseconds per call. Each number is the lower of two runs on the same machine, taken in turns.
+All seven games, measured with [`tools/benchmark`](../../tools/benchmark/README.md) on 2026-12-28 (Rust in release mode, TypeScript on Node 22), before and after the last five games' costs were dealt with, in nanoseconds per call. Each number is the lower of two runs on the same machine, taken in turns.
+
+| Call | Rust before | Rust now | TypeScript before | TypeScript now |
+| --- | --- | --- | --- | --- |
+| Snake: `tick`, length 3 | 28 | 26 | 94 | 75 |
+| Snake: `tick`, length 40 | 40 | 41 | 257 | 200 |
+| Snake: `tick`, length 200 | 110 | 104 | 815 | 655 |
+| Snake: a `tick` that eats | 436 | 531 | 3762 | 3439 |
+| Ice slide: `new game` | 14870 | 16627 | 43796 | 40067 |
+| Ice slide: `slide` | 66 | 60 | 243 | 226 |
+| Ice slide: `solution` | 5978 | 5638 | 25010 | 24880 |
+| 2048: `move` | 849 | 806 | 2395 | 2147 |
+| Runner: `tick` | 60 | 67 | 531 | 490 |
+| Queue sort: `new game` | 37970 | 37215 | 145382 | 68597 |
+| Queue sort: `pour`, `undo` | 491 | 374 | 4046 | 1599 |
+| Queue sort: `solution` | 22248 | 19183 | 130790 | 64158 |
+| Match tile group: `new game` | 24327 | 10506 | 158751 | 26183 |
+| Match tile group: `swap` | 13303 | 6570 | 227649 | 35079 |
+| Match tile group: `can swap`, when none can | 51806 | 3908 | 752491 | 32683 |
+| Shepherd: `new game` | 685 | 613 | 4692 | 3166 |
+| Shepherd: `sort` | 458569 | 356125 | 1332478 | 1254599 |
+
+Only Queue sort, Match tile group and Shepherd's `new game` changed by more than the measuring does. The TypeScript that people wrote before these five games moved to hyway took, on the same machine earlier that day, 3842 for 2048's `move`, 502 for Runner's `tick`, 121344, 4271 and 118662 for Queue sort's three lines, 119830, 54129 and 384274 for Match tile group's, and 5718 and 1638534 for Shepherd's.
+
+Stage 3, measured the same way on 2026-12-26:
 
 | Call | TypeScript before | TypeScript now |
 | --- | --- | --- |
@@ -39,16 +63,12 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 
 **Stages 1 to 3: with Ice slide's move to hyway, and straight after.** Done, see below.
 
-**Next: what the last five games showed.** These came with 2048, Shepherd, Queue sort, Runner and Match tile group. None has been measured yet, so the first step is to add those games to the benchmark; a cost that does not show there moves to "Tried and left out".
+**What the last five games showed.** Done or left out, see below, but for these two. They go with the next change to the writers.
 
 | Cost | Where it shows | Instead |
 | --- | --- | --- |
-| A search copies the whole state for every step it tries | Queue sort's `solution` copies the queues for each pour, Match tile group's `can swap` copies the rows for each pair | Make the step, look, and take it back, on one copy |
-| Every possible step is made as a list before one is picked | Queue sort's allowed pours: an object for each pair of queues | Go through the pairs and keep only the allowed ones |
-| A check looks at everything when only a part changed | Match tile group looks at the whole board for each swap it tries, and at a swap once to allow it and again to make it | Look only at the lines and boxes through the swapped cells, and keep what the check found |
-| TypeScript copies the state for each change of a transition with many | Runner's `tick`, 60 times a second | One copy at the start of the transition, changed in place until it is given |
-| Rust clones what it could lend or hand over | Lists joined by `followed by`, the checked options, the cells of a clear event | Hand over a list nothing reads later, lend the rest |
-| `0 up to n` is a list before it is gone through | TypeScript's searches over places | A counting loop |
+| A list is made in full and then sifted, or only searched | Queue sort's allowed pours: an object for each pair of queues, kept by the next sentence; `any _place_ in 0 up to n` in TypeScript | One loop that keeps or looks as it goes. Written by hand it brings TypeScript's `solution` from about 64000 to 42000, and `pour`, `undo` from 1600 to 1150 |
+| Rust clones what it could lend or hand over | Lists joined by `followed by`, the checked options, the cells of a clear event | Hand over a list nothing reads later, lend the rest. Not measured by itself; Rust takes a fraction of TypeScript's time in every line above |
 
 **Stage 4: with the renderers, when hyway writes them.** This is the work around the game, not in it.
 
@@ -68,10 +88,20 @@ Stage 3 planned these for TypeScript. Each was written by hand into snake (and t
 | A plain loop in place of `some` with a function per item | About a tenth of a `tick`, and nothing in Ice slide, whose lists are short |
 | One frozen empty list of events for a transition that reports nothing | Nothing: a `tick` of a paused game takes about 10 nanoseconds either way |
 
+The last five games added these:
+
+| Tried or looked at | What it gained |
+| --- | --- |
+| One copy of the state at the start of Runner's `tick`, changed in place until it is given, in place of a copy per change | About a tenth of a `tick`, which takes half a microsecond 60 times a second |
+| Queue sort's `solution` making and taking back each pour on one copy of its queues | Not tried: moving the items is under a fiftieth of the time, since only the two queues of a pour are copied |
+
 Try them again if a game keeps a state of many more fields, or searches lists of hundreds.
 
 ## Done
 
+- **A swap is tried on the cells it touches.** Match tile group copied the board for each pair of neighbours and looked for a line or box all over it. The library's `equal box swap` swaps on one copy, looks only at the boxes through the two cells, and swaps back. The game says it in one sentence, so its hyway file lost three items too.
+- **TypeScript counts without `Array.from`.** `each _place_ in 0 up to count as value` is `getCountedItems(count, (place) => value)`, which fills a list in a counting loop. `Array.from({ length })` makes the same list and takes two to three times as long. Rust goes through the range itself.
+- **TypeScript's grid searches make a point only for what they find.** `equal box`, `equal box points`, `matching points` and `grid points` count through columns and rows.
 - **TypeScript copies a list once to put an item before the start of it.** `set snake to next followed by body`, where `body` is the snake or all but its last item, sliced the snake and then spread the slice. A name for the start of one of the state's lists that is only searched and then put back is now its length, as in Rust, and `getPrependedItems` makes the new list at its full size and fills it in one pass. Any other use of the name, or a change to the field meanwhile, makes the list as before.
 
 - **Rust changes the ends of a list in place.** `set snake to next followed by snake`, and `... followed by snake without its last`, are `push_front` and `pop_back` on a field Rust keeps in a `VecDeque`. A `let` that names all of such a field or all but its last item, is only searched, and is then put back behind a new first item is not a list at all but a length (`body_length`): the search looks at that much of the field and the change drops the rest. The snake was copied twice a tick and is now not copied. Any other use of the name, or a change to the field before it is put back, makes the list anew as before.

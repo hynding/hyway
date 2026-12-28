@@ -1,7 +1,5 @@
-import { getBoxCorners } from "./getBoxCorners.js";
-import { getGridItem } from "./getGridItem.js";
+import { getEqualBoxCorners } from "./getEqualBoxCorners.js";
 import type { GridSize } from "./GridSize.js";
-import { isEqualBox } from "./isEqualBox.js";
 
 /**
  * Whether some box of one of the sizes holds the same item in every cell. A run of items in a
@@ -10,9 +8,4 @@ import { isEqualBox } from "./isEqualBox.js";
 export const hasEqualBox = (
   rows: readonly (readonly unknown[])[],
   sizes: readonly GridSize[],
-): boolean =>
-  sizes.some((size) =>
-    getBoxCorners(rows, size).some((corner) =>
-      isEqualBox(rows, { corner, size }, getGridItem(rows, corner)),
-    ),
-  );
+): boolean => sizes.some((size) => getEqualBoxCorners(rows, size).length > 0);

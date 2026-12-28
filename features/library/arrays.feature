@@ -64,6 +64,16 @@ Feature: Arrays
             | -1     | cannot take -1 of 3 items |
             | 1.5    | cannot take 1.5 of 3 items |
 
+    Scenario Outline: counted items are made from the whole numbers below a count
+        When I make a counted item of twice each whole number below <count>
+        Then the counted items should be "<items>"
+
+        Examples:
+            | count | items |
+            | 3     | 0,2,4 |
+            | 1     | 0     |
+            | 0     |       |
+
     Scenario: adjacent mathends
         Given the following array
             | 0 | 2 | 0 | 2 |

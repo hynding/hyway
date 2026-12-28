@@ -13,7 +13,8 @@ Whether two cells are neighbours on the board and swapping their tiles lines up 
     Then give no unless status is playing and grid neighbour of one of pair, other of pair
     give no unless point in grid of one of pair, width, height
     give no unless point in grid of other of pair, width, height
-    give lining up of tiles, pair, match sizes of options
+    let _swapped_ be swapped grid items of tiles, one of pair, other of pair
+    give equal box of swapped, match sizes of options
 
 ## settle (~#)
 

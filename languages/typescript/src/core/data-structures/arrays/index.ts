@@ -3,6 +3,7 @@ export type * from "./MathendOptions.js";
 export type * from "./EqualRun.js";
 export * from "./getEqualRuns.js";
 export * from "./getBootstrapSample.js";
+export * from "./getCountedItems.js";
 export * from "./getFlattenedArray.js";
 export * from "./getMostFrequentIndex.js";
 export * from "./getPrependedItems.js";

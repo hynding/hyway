@@ -5,6 +5,7 @@
  */
 
 import {
+  getCountedItems,
   getEqualBoxPoints,
   getGridItem,
   getGridPoints,
@@ -17,6 +18,7 @@ import {
   getSortedItems,
   getSwappedGridItems,
   hasEqualBox,
+  hasEqualBoxSwap,
   isGridNeighbour,
   isPointInGrid,
   isSameGridPoint,
@@ -322,13 +324,13 @@ function getCellSide(point: GridPoint, options: Options): Side {
 
 /** The side of each cell in a row. */
 function getRowSides(row: number, options: Options): Side[] {
-  const points = Array.from({ length: options.width }, (_, column) => ({ x: column, y: row }));
+  const points = getCountedItems(options.width, (column) => ({ x: column, y: row }));
   return points.map((point) => getCellSide(point, options));
 }
 
 /** The side whose new tiles reach each cell, in rows from the top. */
 export function getCellSides(state: GameState): Side[][] {
-  return Array.from({ length: state.options.height }, (_, row) => getRowSides(row, state.options));
+  return getCountedItems(state.options.height, (row) => getRowSides(row, state.options));
 }
 
 /** The point some steps away from another; a count below 0 goes the other way. */
@@ -338,23 +340,19 @@ function getPointAlong(start: GridPoint, step: GridPoint, count: number): GridPo
 
 /** The cells just outside the board along an edge. */
 function getMouths(side: Side, options: Options): GridPoint[] {
-  if (side === "top") {
-    return Array.from({ length: options.width }, (_, column) => ({ x: column, y: -1 }));
-  }
+  if (side === "top") return getCountedItems(options.width, (column) => ({ x: column, y: -1 }));
   if (side === "bottom") {
-    return Array.from({ length: options.width }, (_, column) => ({ x: column, y: options.height }));
+    return getCountedItems(options.width, (column) => ({ x: column, y: options.height }));
   }
-  if (side === "left") {
-    return Array.from({ length: options.height }, (_, row) => ({ x: -1, y: row }));
-  }
-  return Array.from({ length: options.height }, (_, row) => ({ x: options.width, y: row }));
+  if (side === "left") return getCountedItems(options.height, (row) => ({ x: -1, y: row }));
+  return getCountedItems(options.height, (row) => ({ x: options.width, y: row }));
 }
 
 /** The lane that starts at a mouth. */
 function getLaneAt(mouth: GridPoint, edge: Edge, options: Options): Lane {
   const step = { x: edge.across, y: edge.down };
   const depth = edge.down === 0 ? options.width : options.height;
-  const line = Array.from({ length: depth }, (_, index) => getPointAlong(mouth, step, index + 1));
+  const line = getCountedItems(depth, (index) => getPointAlong(mouth, step, index + 1));
   const cells = line.filter((cell) => getCellSide(cell, options) === edge.side);
   return { side: edge.side, mouth, step, cells };
 }
@@ -379,7 +377,7 @@ function getWaitingTileAt(state: GameState, place: number): WaitingTile {
 
 /** The next tile of each lane, in the order of `lanes`. */
 export function getWaitingTiles(state: GameState): WaitingTile[] {
-  return Array.from({ length: state.lanes.length }, (_, place) => getWaitingTileAt(state, place));
+  return getCountedItems(state.lanes.length, (place) => getWaitingTileAt(state, place));
 }
 
 /** The next tiles of a side's lanes. */
@@ -416,32 +414,9 @@ function getBoardPoints(options: Options): GridPoint[] {
   return getGridPoints(size);
 }
 
-/** Every two cells that share an edge. */
-function getTilePairs(options: Options): TilePair[] {
-  const points = getBoardPoints(options);
-  const lefts = points.filter((point) => point.x + 1 < options.width);
-  const tops = points.filter((point) => point.y + 1 < options.height);
-  const across = lefts.map((point) => getPairBeside(point, 1, 0));
-  const down = tops.map((point) => getPairBeside(point, 0, 1));
-  return [...across, ...down];
-}
-
-/** A cell and the one some columns and rows further. */
-function getPairBeside(one: GridPoint, columns: number, rows: number): TilePair {
-  const other = { x: one.x + columns, y: one.y + rows };
-  return { one, other };
-}
-
-/** Whether swapping two tiles lines up a match. */
-function isLiningUp(rows: number[][], pair: TilePair, sizes: GridSize[]): boolean {
-  const swapped = getSwappedGridItems(rows, pair.one, pair.other);
-  return hasEqualBox(swapped, sizes);
-}
-
 /** Whether some swap of neighbouring tiles lines up a match. */
 function isPlayable(rows: number[][], options: Options): boolean {
-  const sizes = getMatchSizes(options);
-  return getTilePairs(options).some((pair) => isLiningUp(rows, pair, sizes));
+  return hasEqualBoxSwap(rows, getMatchSizes(options));
 }
 
 /** Whether some swap of neighbouring tiles lines up a match. */
@@ -511,11 +486,11 @@ function getLaneRefill(state: GameState, clearing: Clearing, random: Rng): Refil
   const left = clearing.kept.length;
   const gap = lane.cells.length - left;
   const waiting = getRequiredItem(state.incoming, clearing.place);
-  const fresh = Array.from({ length: gap }, () => getRandomTile(state.options, random));
+  const fresh = getCountedItems(gap, () => getRandomTile(state.options, random));
   const queue = [waiting, ...fresh];
-  const falls = Array.from({ length: left }, (_, index) => getFall(state, clearing, index));
+  const falls = getCountedItems(left, (index) => getFall(state, clearing, index));
   const moving = falls.filter((drop) => !isSameGridPoint(drop.from, drop.to));
-  const entries = Array.from({ length: gap }, (_, index) => getEntry(lane, queue, index));
+  const entries = getCountedItems(gap, (index) => getEntry(lane, queue, index));
   const drops = [...moving, ...entries];
   const next = getRequiredItem(queue, gap);
   return { drops, next };
@@ -532,7 +507,7 @@ function getClearingAt(state: GameState, place: number, cleared: GridPoint[]): C
 function refillBoard(state: GameState, cleared: GridPoint[], random: Rng): SwapResult {
   const events: GameEvent[] = [];
   let game = state;
-  const clearings = Array.from({ length: game.lanes.length }, (_, place) =>
+  const clearings = getCountedItems(game.lanes.length, (place) =>
     getClearingAt(game, place, cleared),
   );
   const refills = clearings.map((clearing) => getLaneRefill(game, clearing, random));
@@ -554,7 +529,8 @@ function isSwapAllowed(state: GameState, pair: TilePair): boolean {
   if (state.status !== "playing" || !isGridNeighbour(pair.one, pair.other)) return false;
   if (!isPointInGrid(pair.one, state.options.width, state.options.height)) return false;
   if (!isPointInGrid(pair.other, state.options.width, state.options.height)) return false;
-  return isLiningUp(state.tiles, pair, getMatchSizes(state.options));
+  const swapped = getSwappedGridItems(state.tiles, pair.one, pair.other);
+  return hasEqualBox(swapped, getMatchSizes(state.options));
 }
 
 /** Clears what matches and refills the board, chain after chain, until nothing lines up. */
