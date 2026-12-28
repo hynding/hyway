@@ -1,11 +1,11 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayStep } from "../../HywayStep.js";
 import type { HywayGame } from "../HywayGame.js";
 import { typeNames } from "../typeNames.js";
 import { getKeptNames } from "./getKeptNames.js";
 import { getStepBody } from "./getStepBody.js";
 import { getStepPlan } from "./getStepPlan.js";
+import { getWorldName } from "./getWorldName.js";
 import { getWrittenForm } from "./getWrittenForm.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayWrittenStep } from "./HywayWrittenStep.js";
@@ -48,7 +48,7 @@ const getWorldNames = (game: HywayGame): Parameters<typeof getStepBody>[1] => [
 
 const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const plan = getStepPlan(game, step);
-  const world = `${toPascalCase(game.file.title)}World`;
+  const world = getWorldName(game);
   const parameters = [
     `this: ${world}`,
     ...plan.placeholders.map(getParameter),

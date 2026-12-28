@@ -11,6 +11,8 @@ const LIST_LIKE = /\b(?:ArrayLike|Iterable)<([^<>]+)>/g;
 /** Brackets around a type that is one word or a list of one, which a list of it does not need. */
 const NEEDLESS_BRACKETS = /\((\w+(?:\[\])*)\)\[\]/g;
 const WORD = /"([^"]+)"/g;
+/** A default that says its input's type, which strict TypeScript then leaves out. */
+const NUMBER = /^-?\d[\d_.]*$/;
 
 const getPlainType = (type: string): string =>
   type.replace(READONLY, "").replace(LIST_LIKE, "$1[]").replace(NEEDLESS_BRACKETS, "$1[]");
@@ -29,8 +31,9 @@ const getMeantType = (type: string, code: string): string => {
 };
 
 const getInput = (text: string, code: string): HywaySignature["inputs"][number] => {
-  const [declared = ""] = getTopLevelParts(text, " = ");
-  const [name = "", type = ""] = getTopLevelParts(declared, ":");
+  const [declared = "", value = ""] = getTopLevelParts(text, " = ");
+  const valueType = NUMBER.test(value) ? "number" : "";
+  const [name = "", type = valueType] = getTopLevelParts(declared, ":");
   return { name: name.startsWith("{") ? null : name, type: getMeantType(type, code) };
 };
 

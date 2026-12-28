@@ -6,6 +6,7 @@ import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { typeNames } from "../typeNames.js";
+import { findCarriedParts } from "./findCarriedParts.js";
 import type { HywayShown } from "./HywayShown.js";
 
 type Found = Pick<HywayShown, "source" | "type" | "about">;
@@ -15,7 +16,9 @@ type FlatKind = "shape" | "shapes";
 const FUNCTION = "%";
 const CHOICE = "|";
 const TYPE = "@";
-/** How each kind crosses when the value may be nothing; a list that may be cannot yet. */
+/** The language whose number types the flat API is made of. */
+const LANGUAGE = "rust";
+/** How each kind crosses when the value may be nothing; a list that may be is `flat`. */
 const OPTIONAL_KINDS = {
   plain: "optionalPlain",
   choice: "optionalChoice",
@@ -50,11 +53,14 @@ const findSource = (game: HywayGame, text: string): Found | null => {
   return { source, type, about: item?.description ?? getAbout(findField(game, source)) };
 };
 
-/** Whether the type is a shape a flat API can carry: a type whose fields are all numbers. */
+/** Whether the type is a shape one typed array can carry: its fields are all numbers of one kind. */
 const isFlat = (game: HywayGame, type: string): boolean => {
   const item = game.items.get(type);
-  if (item?.kind !== TYPE || item.fields.length === 0) return false;
-  return item.fields.every((field) => typeNames.isNumber(field.type));
+  const [first] = item?.fields ?? [];
+  if (item?.kind !== TYPE || first === undefined || !typeNames.isNumber(first.type)) return false;
+  return item.fields.every(
+    (field) => field.type === first.type && field.keys[LANGUAGE] === first.keys[LANGUAGE],
+  );
 };
 
 /** How a value of `type`, one that is always there, crosses; null when it cannot. */
@@ -66,9 +72,9 @@ const findPresentKind = (game: HywayGame, type: string): "plain" | "choice" | Fl
 };
 
 const findKind = (game: HywayGame, type: string): HywayShown["kind"] | null => {
-  const kind = findPresentKind(game, typeNames.getPresent(type));
-  if (kind === null || !typeNames.isOptional(type)) return kind;
-  return OPTIONAL_KINDS[kind];
+  const present = findPresentKind(game, typeNames.getPresent(type));
+  const kind = present !== null && typeNames.isOptional(type) ? OPTIONAL_KINDS[present] : present;
+  return kind ?? (findCarriedParts(game, type) === null ? null : "flat");
 };
 
 /**

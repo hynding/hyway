@@ -1,4 +1,3 @@
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayStep } from "../../HywayStep.js";
 import type { HywayGame } from "../HywayGame.js";
 import { typeNames } from "../typeNames.js";
@@ -6,6 +5,7 @@ import { getKeptNames } from "./getKeptNames.js";
 import { getRustKeptType } from "./getRustKeptType.js";
 import { getStepBody } from "./getStepBody.js";
 import { getStepPlan } from "./getStepPlan.js";
+import { getWorldName } from "./getWorldName.js";
 import { getWrittenForm } from "./getWrittenForm.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayWrittenStep } from "./HywayWrittenStep.js";
@@ -83,7 +83,7 @@ const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const body = [...reads, ...getStepBody(lines, [...getWorldNames(game), borrowed])];
   // A step that only makes something and looks at it takes the world, as every step does, unnamed.
   const world = isMentioned(body.join("\n"), "world") ? "world" : "_";
-  const parameters = [`${world}: &mut ${toPascalCase(game.file.title)}World`, ...taken];
+  const parameters = [`${world}: &mut ${getWorldName(game)}`, ...taken];
   return {
     header: [
       plan.placeholders.length === 0

@@ -30,6 +30,22 @@ const REFUSAL_LINES = [
   "}",
 ];
 
+const COUNT_TABLE = rustParsingNames.getTableReaderName(typeNames.count);
+const COUNT_TABLE_LINES = [
+  '/// Reads the step\'s table of numbers, row by row; "." is 0.',
+  `pub fn ${COUNT_TABLE}(step: &Step) -> Vec<Vec<usize>> {`,
+  'let table = step.table.as_ref().expect("the step has a table");',
+  "let read = |text: &String| match text.as_str() {",
+  '"." => 0,',
+  'digits => digits.parse().expect("a number or a dot"),',
+  "};",
+  "table.rows.iter().map(|row| row.iter().map(read).collect()).collect()",
+  "}",
+];
+
+/** The letters that fit in a line of rustfmt.toml's 100 behind an arm's two indents. */
+const MOST_ARM_LETTERS = 92;
+
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 const getVariant = (word: HywayField): string => word.keys[LANGUAGE] ?? toPascalCase(word.name);
 
@@ -63,6 +79,7 @@ export class RustParsing {
       ...[...getWrittenPatterns(this.game)].flatMap(([type, pattern]) =>
         this.getPatterned(type, pattern),
       ),
+      { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
       { name: rustParsingNames.refusal, getLines: () => REFUSAL_LINES },
     ];
   }
@@ -71,10 +88,12 @@ export class RustParsing {
     const { options } = this.game;
     const type = this.expressions.getTypeName(options.phrase);
     const getArms = (): string[] =>
-      options.fields.map(
-        (field) =>
-          `"${field.name}" => options.${toSnakeCase(field.name)} = ${getOptionValue(field)},`,
-      );
+      options.fields.map((field) => {
+        const set = `options.${toSnakeCase(field.name)} = ${getOptionValue(field)}`;
+        const arm = `"${field.name}" => ${set},`;
+        // An arm too long for its line becomes a block, whose statement Clippy wants ended.
+        return arm.length <= MOST_ARM_LETTERS ? arm : `"${field.name}" => { ${set}; }`;
+      });
     return {
       name: rustParsingNames.options,
       getLines: () => [

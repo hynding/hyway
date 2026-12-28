@@ -1,34 +1,25 @@
-import type { Direction } from "hyway/core";
+import type { Direction, GameStatus, Tile } from "../typescript/src/index.ts";
 
-export type { Direction };
-export type Status = "playing" | "won" | "lost";
-
-export interface TileView {
-  /** Stable across moves, so renderers can animate the same element/sprite. */
-  id: number;
-  value: number;
-  row: number;
-  col: number;
-}
-
+/** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
+  /** Rows and columns. */
   size: number;
-  tiles: TileView[];
+  tiles: Tile[];
   score: number;
+  /** The highest score of the games played in a row. */
   best: number;
-  status: Status;
+  status: GameStatus;
 }
 
-/** Implemented by both the TypeScript and the Rust (WebAssembly) engine adapters. */
+/** What a renderer drives: implemented over the TypeScript game and over the Rust one. */
 export interface Engine {
   snapshot(): Snapshot;
-  /** Returns true when the board changed. */
-  move(direction: Direction): boolean;
+  /**
+   * A whole turn. Changes nothing when the slide changes nothing, and once the game is won or lost.
+   */
+  move(direction: Direction): void;
+  /** Starts over with the same options; the best score and the ids already given are kept. */
   restart(): void;
-  keepPlaying(): void;
-}
-
-/** Implemented by the DOM-element and canvas renderers. */
-export interface BoardRenderer {
-  render(snapshot: Snapshot): void;
+  /** The player goes on after reaching the target. */
+  continueGame(): void;
 }

@@ -103,6 +103,7 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   or: () => typeNames.yesOrNo,
   and: () => typeNames.yesOrNo,
   has: () => typeNames.yesOrNo,
+  search: () => typeNames.yesOrNo,
   call: (expression) => getCallType(scope, expression),
   choose: (expression) =>
     getEitherType(getTypeOf(scope, expression.chosen), getTypeOf(scope, expression.otherwise)),

@@ -362,3 +362,93 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | last turn     | the last of what may be nothing     | typescript | return getWay(state)?.at(-1) ?? null;                                     |
                 | last turn     | the last of what may be nothing     | rust       | self.way().and_then(\|found\| found.last().copied())                      |
                 | replant       | a borrowed list kept               | rust       | self.trees = spots.to_vec();                                              |
+
+    Rule: Lists of lists are lent, places are paired with what stands there, and numbers meet in one type
+
+        Background:
+            Given the hyway topic:
+                """
+                # Orchard harvest
+
+                ## can pick (?)
+
+                    Then give picked < max trees
+
+                ## has fruit (~?)
+
+                    Then give picked > 0
+
+                ## ripe (?)
+
+                    Then give can pick and has fruit
+
+                ## harvest (#)
+
+                    Where _baskets_ is list of list of *grid point*
+                    Then each _place_ in 0 up to length of baskets
+                        let _basket_ be required item of baskets, place
+                        add place to picked
+                        set trees to basket
+
+                ## empty baskets (#)
+
+                    Where _baskets_ is list of list of *grid point*
+                    Then each _place_ in 0 up to length of baskets
+                        let _basket_ be required item of baskets, place
+                        set trees to basket
+
+                ## walk (#)
+
+                    Then let _found_ be trees
+                    each _place_ in 0 up to length of found
+                        let _tree_ be required item of found, place
+                        add place to picked
+                        set gate to tree
+
+                ## second tree (%)
+
+                    Providing grid point
+                    Then give required item of trees, 1
+
+                ## wait (#)
+
+                    Where _random_
+                    And _turns_ is *count*
+                    Then let _luck_ be random integer of 0, 3, random when random boolean of 0.5, random, otherwise turns
+                    each _turn_ in 0 up to luck
+                        add 1 to picked
+
+                ## restarted (+)
+
+                    Where _options_
+                    And _plan_
+                    Then set plan to plan with width -> rows
+                    set trees to trees of plan
+                    set gate to gate of plan
+                    set picked to 0
+                """
+
+        Scenario Outline: <item> in <language>: <case>
+            When I write the hyway item "<item>" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item          | case                                | language   | text                                                                      |
+                | can pick      | a question that starts with can     | typescript | export function canPick(state: OrchardState): boolean {                   |
+                | can pick      | a question that starts with can     | rust       | pub fn can_pick(&self) -> bool {                                          |
+                | has fruit     | a question that starts with has     | typescript | function hasFruit(state: OrchardState): boolean {                         |
+                | ripe          | both asked                          | rust       | self.can_pick() && self.has_fruit()                                       |
+                | harvest       | a list of a list read at its place  | typescript | const basket = getRequiredItem(baskets, place);                           |
+                | harvest       | places and lists in one loop        | rust       | for (place, basket) in baskets.iter().enumerate() {                       |
+                | harvest       | a lent list kept                    | rust       | self.trees = basket.to_vec();                                             |
+                | empty baskets | a place nothing else reads          | rust       | for basket in baskets {                                                   |
+                | walk          | places and points in one loop       | rust       | for (place, &tree) in found.iter().enumerate() {                          |
+                | second tree   | an export that refuses is still one | typescript | return getRequiredItem(state.trees, 1);                                   |
+                | second tree   | what Rust's own syntax does         | rust       | self.trees[1]                                                             |
+                | wait          | a choice between two number types   | rust       | } else { i64::try_from(turns).expect("the number fits in an i64") };      |
+                | wait          | a number no sentence reads          | rust       | for _ in 0..luck {                                                        |
+                | restarted     | a field set from an input's own     | typescript | plan: { ...plan, width: options.rows },                                   |
+                | restarted     | a field set from an input's own     | rust       | plan: Plan { width: options.rows, ..plan.clone() }                        |

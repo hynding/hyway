@@ -11,11 +11,11 @@ type Change = Extract<HywaySentence, { kind: "add" | "set" }>;
 /** The type of the state's field that `sentence` changes. */
 const getFieldType = (scope: HywayScope, sentence: Change): string => {
   const { field } = sentence;
-  const reference = getFound(findReference(scope, field), `the name "${field}"`);
-  if (reference.owner !== "state") {
-    throw new RangeError(`hyway cannot change "${field}": it is not a field of the state`);
-  }
-  return reference.type;
+  // What is changed is the state's field, also where an input of the same name hides it.
+  const changed = scope.state.fields.find(({ name }) => name === field);
+  if (changed !== undefined && !scope.locals.has(field)) return changed.type;
+  getFound(findReference(scope, field), `the name "${field}"`);
+  throw new RangeError(`hyway cannot change "${field}": it is not a field of the state`);
 };
 
 /** How a type that stands for any one type starts: `<item>`. */

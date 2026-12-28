@@ -1,5 +1,6 @@
 import { ASSETS, assetUrl, tileAsset } from "../assets.ts";
-import type { BoardRenderer, Snapshot } from "../engine.ts";
+import type { Snapshot } from "../engine.ts";
+import type { BoardRenderer } from "../renderer.ts";
 
 const place = (el: HTMLElement, row: number, col: number) => {
   el.style.setProperty("--row", String(row));
@@ -56,7 +57,7 @@ export function createDomRenderer(root: HTMLElement): BoardRenderer {
           tiles.set(t.id, el);
           root.append(el);
         }
-        place(el, t.row, t.col);
+        place(el, t.at.y, t.at.x);
       }
     },
   };

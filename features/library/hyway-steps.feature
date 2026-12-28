@@ -683,7 +683,7 @@ Feature: The hyway language's steps
                 | parsing | typescript | a pattern of one field            | count  | is at _spot_    | where _spot_ is *spot* written "x"      | hyway cannot read values written "x" yet                                   |
                 | parsing | rust       | a pattern of one field            | count  | is at _spot_    | where _spot_ is *spot* written "x"      | hyway cannot read values written "x" yet                                   |
 
-        Scenario Outline: A table that is not rows of a choice's words in <language>
+        Scenario Outline: A table that is not rows of a choice's words or of numbers in <language>
             Given the hyway game:
                 """
                 # Sign
@@ -703,12 +703,58 @@ Feature: The hyway language's steps
                         where _row_ is list of *count* from the table
                         set count to length of row
                 """
-            Then writing the game's steps in <language> should fail with 'hyway cannot read a table as "list of count" yet, only as a list of lists of a choice'
+            Then writing the game's steps in <language> should fail with 'hyway cannot read a table as "list of count" yet, only as a list of lists of a choice or of counts'
 
             Examples:
                 | language   |
                 | typescript |
                 | rust       |
+
+    Rule: A step reads a board of numbers and holds a number between two others
+
+        Background:
+            Given the hyway game:
+                """
+                # 99 boards
+
+                ## options (*)
+
+                    size: { type: count, default: 1 }
+                    most boards on a stack: { type: count, default: 9 }
+
+                ## board state ($)
+
+                    options
+                    rows: list of list of count
+
+                ## Steps
+
+                    Given the options
+                        fill options from the table
+                    Given the board
+                        where _board_ is list of list of *count* from the table
+                        set rows to board
+                    Then there should be between _least_ and _most_ rows
+                        expect length of rows >= least and length of rows <= most
+                """
+
+        Scenario Outline: <part> in <language>
+            When I write the game's <part> in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | part    | language   | text                                                                                                 |
+                | steps   | typescript | function (this: Game99BoardsWorld, table: DataTable) {\nconst board = parseCountTable(table);         |
+                | steps   | rust       | fn the_board(world: &mut Game99BoardsWorld, step: &Step) {                                           |
+                | steps   | rust       | let board = parse_count_table(step);                                                                 |
+                | steps   | typescript | assert.ok(this.game.rows.length >= least && this.game.rows.length <= most);                          |
+                | steps   | rust       | assert!((least..=most).contains(&game.rows.len()));                                                  |
+                | parsing | typescript | return table.raw().map((row) => row.map((text) => (text === "." ? 0 : Number(text))));                |
+                | parsing | rust       | pub fn parse_count_table(step: &Step) -> Vec<Vec<usize>> {                                           |
+                | parsing | rust       | { options.most_boards_on_a_stack = value.parse().expect("most boards on a stack"); }                 |
 
     Rule: A game that reports nothing, keeps nothing and reads nothing
 

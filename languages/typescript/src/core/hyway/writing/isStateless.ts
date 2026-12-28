@@ -4,6 +4,7 @@ import { getHeldExpressions } from "./getHeldExpressions.js";
 import { getInnerExpressions } from "./getInnerExpressions.js";
 import { getIntroducedNames } from "./getIntroducedNames.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isWrittenItem } from "./isWrittenItem.js";
 import { itemKinds } from "./itemKinds.js";
 
 type Game = Pick<HywayScope, "items" | "state" | "options">;
@@ -26,7 +27,7 @@ const isReading = (game: Game, item: HywayItem, seen: ReadonlySet<string>): bool
     .some((name) => {
       if (own.has(name) || inputs.has(name)) return false;
       const called = game.items.get(name);
-      if (called === undefined || called.sentences.length === 0) return fields.has(name);
+      if (called === undefined || !isWrittenItem(called)) return fields.has(name);
       return !inside.has(name) && isReading(game, called, inside);
     });
 };
@@ -36,5 +37,5 @@ const isReading = (game: Game, item: HywayItem, seen: ReadonlySet<string>): bool
  * item, so that it is written without the state: all it needs are its inputs.
  */
 export function isStateless(game: Game, item: HywayItem): boolean {
-  return item.sentences.length > 0 && !isReading(game, item, new Set());
+  return isWrittenItem(item) && !isReading(game, item, new Set());
 }

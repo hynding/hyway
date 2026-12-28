@@ -45,8 +45,24 @@ const findInEach = (line: Line<"each">, name: string): Source => {
   return isEnd ? { kind: "count" } : findPlaceholderSource(line.lines, name);
 };
 
-const findInExpect = (line: Line<"expect">, name: string): Source => {
-  const { condition } = line;
+/** Either side of `<`, `<=`, `>` or `>=` is of the type of the other. */
+const findInOrder = (
+  order: Extract<HywayExpression, { kind: "compare" }>,
+  name: string,
+): Source => {
+  const { left, right } = order;
+  if (isNamed(right, name)) return { kind: "like", expression: left, isItem: false };
+  return isNamed(left, name) ? { kind: "like", expression: right, isItem: false } : null;
+};
+
+const findInCondition = (condition: HywayExpression, name: string): Source => {
+  if (condition.kind === "and" || condition.kind === "or") {
+    return condition.terms.reduce<Source>(
+      (found, term) => found ?? findInCondition(term, name),
+      null,
+    );
+  }
+  if (condition.kind === "compare") return findInOrder(condition, name);
   if (condition.kind === "is" && isNamed(condition.right, name)) {
     return { kind: "like", expression: condition.left, isItem: false };
   }
@@ -62,7 +78,7 @@ const findInLine = (line: HywayStepLine, name: string): Source => {
     return line.name === name ? { kind: "written", type: line.type } : null;
   }
   if (line.kind === "each") return findInEach(line, name);
-  if (line.kind === "expect") return findInExpect(line, name);
+  if (line.kind === "expect") return findInCondition(line.condition, name);
   if (line.kind === "refused") {
     return line.message === name
       ? { kind: "written", type: TEXT }

@@ -118,6 +118,28 @@ Feature: Rules a hyway file hands to a library function
                     }
                 """
 
+        Scenario Outline: a rule may answer yes or no about two things, in <language>
+            Given the hyway topic:
+                """
+                # Rink pairing
+
+                ## couples (%)
+
+                    Providing list of list of *grid point*
+                    Then give joined pairs of ice
+                        where _first_, _second_ are joined when x of first is x of second
+                """
+            When I write the hyway item "couples" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text                                                                     |
+                | typescript | return getJoinedPairs(state.ice, (first, second) => first.x === second.x); |
+                | rust       | joined_pairs(&self.ice, \|first, second\| first.x == second.x)           |
+
         Scenario Outline: the rules of one call go where the function takes them, in typescript: <item>
             When I write the hyway item "<item>" in typescript
             Then the written text should be:

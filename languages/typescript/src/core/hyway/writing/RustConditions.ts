@@ -22,6 +22,12 @@ interface Expressions {
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
 }
 
+/** How a range ends that a value is inside of when it is `<=` or `<` its end. */
+const RANGES: Readonly<Partial<Record<Of<"compare">["operator"], string>>> = {
+  "<=": "..=",
+  "<": "..",
+};
+
 const isSame = (left: HywayExpression, right: HywayExpression): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
 
@@ -40,13 +46,19 @@ export class RustConditions {
     const not = isNegated ? "!" : "";
     if (expression.kind === "is") return this.getComparison(expression, word);
     if (expression.kind === "compare") return this.getOrder(expression, word);
-    if (expression.kind === "and") return this.getJoined(expression, word);
+    if (expression.kind === "and") return this.getAllOf(expression, word);
     if (expression.kind === "has") return `${not}${this.expressions.lists.getSearch(expression)}`;
     if (expression.kind === "not") {
       return this.getCondition(expression.value, isNegated ? "when" : "unless");
     }
-    if (expression.kind !== "or") return `${not}${this.getValue(expression, "")}`;
-    return this.findRange(expression, word) ?? this.getAnyOf(expression, word);
+    if (expression.kind === "or") {
+      return this.findRange(expression, word) ?? this.getAnyOf(expression, word);
+    }
+    return `${not}${this.getValue(expression, "")}`;
+  }
+
+  private getAllOf(expression: Of<"and">, word: GuardWord): string {
+    return this.findBetween(expression, word) ?? this.getJoined(expression, word);
   }
 
   private getValue(expression: HywayExpression, type: string): string {
@@ -74,6 +86,19 @@ export class RustConditions {
     const range = `(${this.getRightSide(below, "")}..=${this.getRightSide(above, "")})`;
     const inside = `${range}.contains(&${this.getValue(below.left, "")})`;
     return word === "unless" ? inside : `!${inside}`;
+  }
+
+  /** `a >= low and a <= high`, or `a < high`, as the range `a` is inside of; null for any other `and`. */
+  private findBetween(expression: Of<"and">, word: GuardWord): string | null {
+    const [above, below, ...others] = expression.terms;
+    if (above?.kind !== "compare" || below?.kind !== "compare" || others.length > 0) return null;
+    const range = RANGES[below.operator];
+    if (above.operator !== ">=" || range === undefined || !isSame(below.left, above.left)) {
+      return null;
+    }
+    const ends = `(${this.getRightSide(above, "")}${range}${this.getRightSide(below, "")})`;
+    const inside = `${ends}.contains(&${this.getValue(above.left, "")})`;
+    return word === "unless" ? `!${inside}` : inside;
   }
 
   /** Conditions joined by `&&` or `||`; not (a or b) is written as (not a) and (not b). */

@@ -3,9 +3,12 @@ import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.
 import type { HywayItem } from "../../HywayItem.js";
 import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
+import { getRustPanicsSection } from "../getRustPanicsSection.js";
 import type { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
+import { getBoundName } from "./getBoundName.js";
 import type { HywayShown } from "./HywayShown.js";
+import type { RustFlatValues } from "./RustFlatValues.js";
 
 type Kind = HywayShown["kind"];
 
@@ -28,7 +31,7 @@ export class RustBindingShows {
   private readonly values: Readonly<Record<Kind, (shown: HywayShown) => string>>;
   private readonly notes: Readonly<Record<Kind, (shown: HywayShown) => string>>;
 
-  constructor(game: HywayGame, expressions: RustExpressions) {
+  constructor(game: HywayGame, expressions: RustExpressions, flat: RustFlatValues) {
     this.game = game;
     this.expressions = expressions;
     this.values = {
@@ -42,6 +45,14 @@ export class RustBindingShows {
         `${this.getPath(shown)}.iter().flat_map(|${EACH}| [${this.getMembers(shown, EACH)}]).collect()`,
       optionalShape: (shown) =>
         `${this.getPath(shown)}.map_or_else(Vec::new, |${EACH}| vec![${this.getMembers(shown, EACH)}])`,
+      flat: (shown) =>
+        [
+          `let shown = &${this.getPath(shown)};`,
+          "let mut numbers = Vec::new();",
+          "let flat = &mut numbers;",
+          ...flat.getPushLines({ type: shown.type, path: "shown", isBorrowed: true }),
+          "numbers",
+        ].join("\n"),
     };
     this.notes = {
       plain: () => "",
@@ -51,6 +62,7 @@ export class RustBindingShows {
       shape: (shown) => `\`[${this.getNames(shown)}]\`.`,
       shapes: (shown) => `Flat \`[${this.getNames(shown)}, ...]\`.`,
       optionalShape: (shown) => `\`[${this.getNames(shown)}]\`, or empty when there is none.`,
+      flat: () => "As one flat array, each list after its length.",
     };
   }
 
@@ -58,11 +70,14 @@ export class RustBindingShows {
   getLines(shown: HywayShown): string[] {
     const [first = "", ...others] = shown.about;
     const note = [this.notes[shown.kind](shown), first].filter((part) => part !== "").join(" ");
+    const description = [note, ...others].filter((line) => line !== "");
+    const value = this.values[shown.kind](shown);
     return [
-      ...[note, ...others].filter((line) => line !== "").map((line) => `/// ${line}`),
+      ...description.map((line) => `/// ${line}`),
+      ...getRustPanicsSection(value.split("\n"), description),
       "#[must_use]",
-      `pub fn ${toSnakeCase(shown.name)}(&self) -> ${this.getType(shown)} {`,
-      this.values[shown.kind](shown),
+      `pub fn ${getBoundName(shown.name, this.game.map)}(&self) -> ${this.getType(shown)} {`,
+      value,
       "}",
     ];
   }
@@ -70,12 +85,13 @@ export class RustBindingShows {
   /** The type the method gives. */
   private getType(shown: HywayShown): string {
     const type = this.getPresentType(shown);
-    const isWrapped = shown.shape === "" && typeNames.isOptional(shown.type);
+    const isWrapped = shown.kind === "optionalPlain" || shown.kind === "optionalChoice";
     return isWrapped ? `Option<${type}>` : type;
   }
 
   /** What the method gives when there is a value: its own type, a text for a word, numbers for a shape. */
   getPresentType(shown: HywayShown): string {
+    if (shown.kind === "flat") return "Vec<f64>";
     if (shown.shape !== "") return `Vec<${this.getNumberType(shown)}>`;
     if (shown.kind === "choice" || shown.kind === "optionalChoice") return "String";
     const isYesOrNo = typeNames.getPresent(shown.type) === typeNames.yesOrNo;

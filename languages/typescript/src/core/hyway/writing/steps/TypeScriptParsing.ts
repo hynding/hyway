@@ -16,6 +16,13 @@ const EVENTS = "!";
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const OPTIONS_DOC =
   "Reads a two-column table of option names and values; the rest keep their defaults.";
+const COUNT_TABLE = typeScriptParsingNames.getTableReaderName(typeNames.count);
+const COUNT_TABLE_LINES = [
+  '/** Reads the step\'s table of numbers, row by row; "." is 0. */',
+  `export function ${COUNT_TABLE}(table: DataTable): number[][] {`,
+  'return table.raw().map((row) => row.map((text) => (text === "." ? 0 : Number(text))));',
+  "}",
+];
 
 const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceAll(" ", "_");
 const toKey = (name: string): string => (IDENTIFIER.test(name) ? name : `"${name}"`);
@@ -50,6 +57,7 @@ export class TypeScriptParsing {
       ...[...getWrittenPatterns(this.game)].flatMap(([type, pattern]) =>
         this.getPatterned(type, pattern),
       ),
+      { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
     ];
   }
 

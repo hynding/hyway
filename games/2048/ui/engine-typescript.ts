@@ -1,26 +1,25 @@
-import { continueGame, move, newGame } from "../typescript/src/index.ts";
-import type { GameState } from "../typescript/src/index.ts";
+import { continueGame, move, newGame, playAgain } from "../typescript/src/index.ts";
+import type { GameState, Options, Rng } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
-export function createTypeScriptEngine(): Engine {
-  let state: GameState = newGame().state;
+/** The TypeScript game as an engine: it starts from `options` and draws from `random`. */
+export function createTypeScriptEngine(options: Options, random: Rng): Engine {
+  let state: GameState = newGame(options, random).state;
   return {
     snapshot: (): Snapshot => ({
-      size: state.size,
-      tiles: state.tiles.map(({ id, value, row, col }) => ({ id, value, row, col })),
+      size: state.options.size,
+      tiles: [...state.tiles],
       score: state.score,
       best: state.best,
       status: state.status,
     }),
     move(direction) {
-      const result = move(state, direction);
-      state = result.state;
-      return result.moved;
+      state = move(state, direction, random).state;
     },
     restart() {
-      state = newGame(Math.random, {}, state.best).state;
+      state = playAgain(state, random).state;
     },
-    keepPlaying() {
+    continueGame() {
       state = continueGame(state);
     },
   };

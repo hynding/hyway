@@ -15,7 +15,7 @@ Feature: 2048 sliding
             | . | . | . | . |
             | . | . | . | . |
             | . | . | . | . |
-        And the score gained should be 8
+        And the score should be 8
 
     Scenario: the tiles nearest the edge merge first
         Given the board
@@ -55,7 +55,7 @@ Feature: 2048 sliding
             | . | . | . | . |
             | . | . | . | . |
             | . | . | . | . |
-        And the score gained should be 4
+        And the score should be 4
 
     Scenario: a merge moves both tiles into the cell, then merges them
         Given the board

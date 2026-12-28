@@ -5,6 +5,7 @@ import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isRustDeque } from "./isRustDeque.js";
 import type { RustNumbers } from "./RustNumbers.js";
+import type { RustOwnership } from "./RustOwnership.js";
 import { typeNames } from "./typeNames.js";
 
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
@@ -13,6 +14,7 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 interface Expressions {
   readonly scope: HywayScope;
   readonly numbers: RustNumbers;
+  readonly ownership: RustOwnership;
   getPath(name: string): string;
   getValue(expression: HywayExpression, type: string): string;
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
@@ -118,11 +120,19 @@ export class RustLists {
   /** The items of a list, or whole numbers of a run, that a condition holds for. */
   getThose(those: Of<"those">): string {
     const [item, held] = this.getTest(those);
-    return `${this.getItems(those.list)}.filter(|&${item}| ${held})`;
+    const kept = `${this.getItems(those.list)}.filter(|&${item}| ${held})`;
+    return this.isCopied(those.list) ? kept : `${kept}.cloned()`;
   }
 
-  /** The name an item of a `those` goes by, and the condition that keeps it. */
-  getTest({ name, list, condition }: Of<"those">): [string, string] {
+  /** Whether a condition holds for any or for every item of a list or whole number of a run. */
+  getQuantity(search: Of<"search">): string {
+    const [item, held] = this.getTest(search);
+    const method = search.quantity === "any" ? "any" : "all";
+    return `${this.getItems(search.list)}.${method}(|${item}| ${held})`;
+  }
+
+  /** The name an item of a `those`, `any` or `every` goes by, and its condition. */
+  getTest({ name, list, condition }: Of<"those" | "search">): [string, string] {
     return this.withItem(name, list, () => this.expressions.getCondition(condition, "when"));
   }
 
@@ -145,17 +155,28 @@ export class RustLists {
 
   /** The name of a list's item and what `write` writes while that name holds the item's type. */
   withItem<Written>(name: string, list: HywayExpression, write: () => Written): [string, Written] {
-    const { scope, numbers } = this.expressions;
+    const { scope, numbers, ownership } = this.expressions;
     scope.locals.set(name, typeNames.getItem(getTypeOf(scope, list)));
     numbers.locals.set(name, numbers.getItemType(list));
+    if (!this.isCopied(list)) ownership.lent.add(name);
     const written: [string, Written] = [this.expressions.getPath(name), write()];
     scope.locals.delete(name);
     numbers.locals.delete(name);
+    ownership.lent.delete(name);
     return written;
   }
 
+  /** Whether the items of the list are copied as it is gone through; others are lent. */
+  isCopied(list: HywayExpression): boolean {
+    const { scope, ownership } = this.expressions;
+    return ownership.isCopied(typeNames.getItem(getTypeOf(scope, list)));
+  }
+
   private getItems(list: HywayExpression): string {
-    if (list.kind !== "range") return `${this.expressions.getValue(list, "")}.iter().copied()`;
+    if (list.kind !== "range") {
+      const items = `${this.expressions.getValue(list, "")}.iter()`;
+      return this.isCopied(list) ? `${items}.copied()` : items;
+    }
     const from = this.expressions.getValue(list.from, "");
     return `(${from}..${this.expressions.getValue(list.to, "")})`;
   }

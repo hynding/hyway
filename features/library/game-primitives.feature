@@ -35,6 +35,33 @@ Feature: Game primitives
         Then the point -1,5 wrapped in a 4x4 grid should be 3,1
         And ramping 140 to 60 by -4 over 100 steps should give 60
 
+    Scenario Outline: joined pairs take each item once, from the start
+        When I join equal neighbours of "<items>" into pairs
+        Then the joined pairs should be "<pairs>"
+
+        Examples:
+            | items     | pairs     |
+            | 2,2,2,2   | 2+2,2+2   |
+            | 2,2,2     | 2+2,2     |
+            | 4,2,2,8,8 | 4,2+2,8+8 |
+            | 1         | 1         |
+            |           |           |
+
+    Scenario: sorted items go from the lowest place to the highest and keep the order of equals
+        When I sort "ccc,a,bb,d" by length
+        Then the sorted items should be "a,d,bb,ccc"
+
+    Scenario Outline: grid neighbours share an edge
+        Then the points <first> and <second> should be neighbours: <answer>
+
+        Examples:
+            | first | second | answer |
+            | 1,1   | 1,2    | yes    |
+            | 1,1   | 0,1    | yes    |
+            | 1,1   | 1,1    | no     |
+            | 1,1   | 2,2    | no     |
+            | 1,1   | 3,1    | no     |
+
     Scenario: random item picks from the slice
         When I pick a random item from "a,b,c" with a fixed random of 0.5
         Then the random item should be "b"

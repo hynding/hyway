@@ -18,6 +18,7 @@ import { isStateless } from "./isStateless.js";
 import { itemKinds } from "./itemKinds.js";
 import { RustChanges } from "./RustChanges.js";
 import { RustExpressions } from "./RustExpressions.js";
+import { RustLoops } from "./RustLoops.js";
 import { typeNames } from "./typeNames.js";
 
 type Guard = NonNullable<HywaySentence["guard"]>;
@@ -55,6 +56,7 @@ export class RustWriter {
   private readonly creation: HywayCreation | null;
   private readonly expressions: RustExpressions;
   private readonly changes: RustChanges;
+  private readonly loops: RustLoops;
 
   constructor(scope: HywayScope) {
     this.scope = scope;
@@ -66,6 +68,10 @@ export class RustWriter {
         ? new RustExpressions(scope, SELF, `${SELF}.${OPTIONS}`)
         : new RustExpressions(scope, NEW_STATE, OPTIONS);
     this.changes = new RustChanges(this.expressions);
+    this.loops = new RustLoops(this.expressions, {
+      getBlockLines: (sentences, depth) => this.getBlockLines(sentences, depth),
+      getDeclaration: (sentence) => this.getDeclaration(sentence),
+    });
   }
 
   writeItem(): string {
@@ -205,7 +211,7 @@ export class RustWriter {
   private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
     const indent = INDENT.repeat(depth);
     if (sentence.kind === "when") return this.getWhenLines(sentence, depth);
-    if (sentence.kind === "each") return this.getEachLines(sentence, depth);
+    if (sentence.kind === "each") return this.loops.getLines(sentence, depth);
     if (!this.isTransition && STATE_KINDS.has(sentence.kind)) {
       throw new RangeError(`hyway cannot write "${sentence.text}" in "${this.scope.item.phrase}"`);
     }
@@ -258,21 +264,6 @@ export class RustWriter {
     return [...lines, `${indent}}`];
   }
 
-  /** A block run once per item of a list or whole number of a run, whose name holds it meanwhile. */
-  private getEachLines({ name, list, sentences }: Sentence<"each">, depth: number): string[] {
-    const { expressions } = this;
-    const [item, inner] = expressions.lists.withItem(name, list, () =>
-      this.getBlockLines(sentences, depth + 1),
-    );
-    const items = expressions.getValue(list.kind === "range" ? list.from : list, "");
-    const head =
-      list.kind === "range"
-        ? `${item} in ${items}..${expressions.getValue(list.to, "")}`
-        : `&${item} in ${expressions.ownership.getBorrowed(items, list)}`;
-    const indent = INDENT.repeat(depth);
-    return [`${indent}for ${head} {`, ...inner, `${indent}}`];
-  }
-
   /** A refusal: with a guard, an assertion of what must hold instead. */
   private getRefusal(sentence: Sentence<"refuse">, guard: Guard | null): string {
     const held =
@@ -323,7 +314,7 @@ export class RustWriter {
     const { numbers, lists } = this.expressions;
     const type = getTypeOf(this.scope, sentence.value);
     const unmade = lists.findUnmade(sentence.name, sentence.value);
-    const value = unmade ?? this.expressions.getGiven(sentence.value, type, "");
+    const value = unmade ?? this.getNamedValue(sentence, type);
     numbers.locals.set(sentence.name, numbers.getNatural(sentence.value));
     if (typeNames.isList(type)) {
       numbers.localItems.set(sentence.name, numbers.getItemType(sentence.value));
@@ -334,6 +325,15 @@ export class RustWriter {
     const isCollected = COLLECTED_KINDS.has(sentence.value.kind);
     const kept = isCollected ? ": Vec<_>" : "";
     return `let ${this.expressions.getPath(sentence.name)}${kept} = ${value};`;
+  }
+
+  /** The value a name is given: a borrow of an item that stays in its list, or a value of its own. */
+  private getNamedValue({ name, value }: Sentence<"let">, type: string): string {
+    const { ownership } = this.expressions;
+    if (!ownership.isLendable(value)) return this.expressions.getGiven(value, type, "");
+    const lent = `&${this.expressions.getValue(value, type)}`;
+    ownership.lent.add(name);
+    return lent;
   }
 
   /** Another transition done to the state; one that reports events hands them on. */

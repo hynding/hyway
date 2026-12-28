@@ -3,6 +3,7 @@ import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.
 import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
+import { getBoundName } from "./getBoundName.js";
 import type { HywayDone } from "./HywayDone.js";
 
 const LANGUAGE = "rust";
@@ -56,7 +57,7 @@ export class RustBindingDoes {
 
   /** The method for one thing the engine does, under the item's description. */
   getLines(done: HywayDone): string[] {
-    const name = toSnakeCase(done.name);
+    const name = getBoundName(done.name, this.game.map);
     const answer = done.isAnswering ? " -> bool" : "";
     const given = done.isReporting ? " -> Vec<f64>" : answer;
     if (done.isStarting) {

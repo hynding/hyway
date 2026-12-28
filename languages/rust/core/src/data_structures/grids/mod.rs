@@ -1,4 +1,6 @@
+mod grid_item;
 mod grid_point;
+mod is_grid_neighbour;
 mod is_point_in_grid;
 mod matching_points;
 mod open_path;
@@ -8,7 +10,9 @@ mod visiting_directions;
 mod walk_plan;
 mod wrapped_point;
 
+pub use grid_item::grid_item;
 pub use grid_point::GridPoint;
+pub use is_grid_neighbour::is_grid_neighbour;
 pub use is_point_in_grid::is_point_in_grid;
 pub use matching_points::matching_points;
 pub use open_path::open_path;

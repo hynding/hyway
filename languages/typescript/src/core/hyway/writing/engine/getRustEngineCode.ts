@@ -1,5 +1,4 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustExpressions } from "../RustExpressions.js";
@@ -7,12 +6,17 @@ import { getGameScope } from "../steps/getGameScope.js";
 import { getGameTypeNames } from "../steps/getGameTypeNames.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
+import { getBoundName } from "./getBoundName.js";
 import { getEnginePlan } from "./getEnginePlan.js";
 import { getEventReaderBlocks } from "./getEventReaderBlocks.js";
+import { getFlatRead } from "./getFlatRead.js";
+import { getFlatReaderBlocks } from "./getFlatReaderBlocks.js";
+import { getGameClassName } from "./getGameClassName.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import type { HywayShown } from "./HywayShown.js";
 import { RustBindingShows } from "./RustBindingShows.js";
+import { RustFlatValues } from "./RustFlatValues.js";
 
 const STATE = "state";
 const GAME_MODULE = "../typescript/src/index.ts";
@@ -31,8 +35,8 @@ const TYPED_ARRAYS: Readonly<Record<string, string>> = {
   f32: "Float32Array",
   f64: "Float64Array",
 };
-/** What the events cross in: the one number type that holds every other a game reports. */
-const EVENTS_ARRAY = "Float64Array";
+/** What events and nested values cross in: the one number type that holds every other. */
+const FLAT_ARRAY = "Float64Array";
 const RETURNED: Readonly<Record<string, string>> = { bool: "boolean", String: "string" };
 
 /** The game, its engine, how TypeScript names its types and how Rust's bindings show them. */
@@ -40,16 +44,16 @@ interface Writing {
   readonly game: HywayGame;
   readonly plan: HywayEnginePlan;
   readonly getTypeName: (phrase: string) => string;
+  readonly getBoundName: (phrase: string) => string;
   readonly shows: RustBindingShows;
 }
-
-const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
 /** The name of the function that reads a flat array as a list of the shape. */
 const getReaderName = (type: string): string => `get${type}List`;
 
 /** What a method of the Rust class gives, as TypeScript sees it. */
 const getReturned = ({ shows }: Writing, shown: HywayShown): string => {
+  if (shown.kind === "flat") return FLAT_ARRAY;
   if (shown.shape !== "") {
     const numbers = shows.getNumberType(shown);
     return getFound(TYPED_ARRAYS[numbers], `a typed array of ${numbers} for "${shown.name}"`);
@@ -59,8 +63,12 @@ const getReturned = ({ shows }: Writing, shown: HywayShown): string => {
 };
 
 /** A value read from the Rust class's method of the same name. */
-const getShownValue = ({ getTypeName }: Writing, shown: HywayShown): string => {
-  const call = `game.${toSnakeCase(shown.name)}()`;
+const getShownValue = (writing: Writing, shown: HywayShown): string => {
+  const { game, getTypeName } = writing;
+  const call = `game.${writing.getBoundName(shown.name)}()`;
+  if (shown.kind === "flat") {
+    return `getFlatValue(${call}, (next) => ${getFlatRead(game, shown.type, getTypeName)})`;
+  }
   const list = `${getReaderName(getTypeName(shown.shape))}(${call})`;
   const word = getTypeName(typeNames.getPresent(shown.type));
   const values = {
@@ -80,7 +88,7 @@ const getTaken = (done: HywayDone): string[] =>
 
 const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   const taken = getTaken(done).join(", ");
-  const call = `game.${toSnakeCase(done.name)}(${taken})`;
+  const call = `game.${writing.getBoundName(done.name)}(${taken})`;
   const start = `${toCamelCase(done.name)}: (${taken}) =>`;
   if (done.isReporting) {
     const events = writing.getTypeName(writing.plan.reported?.phrase ?? "");
@@ -111,9 +119,9 @@ const getReaderBlocks = (writing: Writing): string[][] => {
 
 /** The bound class as an interface: a method per value it shows and per thing it does. */
 const getShapeLines = (writing: Writing): string[] => {
-  const className = `${toPascalCase(writing.game.file.title)}Game`;
+  const className = getGameClassName(writing.game.file.title);
   const getGivenLine = (shown: HywayShown): string =>
-    `${toSnakeCase(shown.name)}(): ${getReturned(writing, shown)};`;
+    `${writing.getBoundName(shown.name)}(): ${getReturned(writing, shown)};`;
   return [
     `/** Shape of the wasm-bindgen \`${className}\` class (see \`rust/src/wasm.rs\`). */`,
     "export interface RustGame {",
@@ -121,8 +129,8 @@ const getShapeLines = (writing: Writing): string[] => {
     ...writing.plan.does.map((done) => {
       const taken = getTaken(done).map((name) => `${name}: string`);
       const answer = done.isAnswering ? "boolean" : "void";
-      const given = done.isReporting ? EVENTS_ARRAY : answer;
-      return `${toSnakeCase(done.name)}(${taken.join(", ")}): ${given};`;
+      const given = done.isReporting ? FLAT_ARRAY : answer;
+      return `${writing.getBoundName(done.name)}(${taken.join(", ")}): ${given};`;
     }),
     ...writing.plan.asked.map(getGivenLine),
     "}",
@@ -146,11 +154,14 @@ const getImportLines = ({ game, getTypeName }: Writing, code: string): string[] 
  */
 export function getRustEngineCode(game: HywayGame, bound: HywayGame): string {
   const names = new TypeScriptExpressions(getGameScope(game), STATE, STATE);
+  const expressions = new RustExpressions(getGameScope(bound), STATE, STATE);
+  const flat = new RustFlatValues(bound, expressions);
   const writing: Writing = {
     game,
     plan: getEnginePlan(game),
     getTypeName: (phrase) => names.getTypeName(phrase),
-    shows: new RustBindingShows(bound, new RustExpressions(getGameScope(bound), STATE, STATE)),
+    getBoundName: (phrase) => getBoundName(phrase, bound.map),
+    shows: new RustBindingShows(bound, expressions, flat),
   };
   const engine = [
     "/** The Rust game as an engine: its flat values turned back into the game's own. */",
@@ -171,6 +182,7 @@ export function getRustEngineCode(game: HywayGame, bound: HywayGame): string {
   const { reported } = writing.plan;
   const code = [
     ...getReaderBlocks(writing),
+    ...getFlatReaderBlocks(game, writing.plan, writing.getTypeName),
     ...(reported === null ? [] : getEventReaderBlocks(game, reported, writing.getTypeName)),
     getShapeLines(writing),
     engine,

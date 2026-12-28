@@ -1,25 +1,23 @@
 import { setWorldConstructor, World } from "@cucumber/cucumber";
-import type { GameEvent, GameState, MoveResult, Options } from "../src/index.ts";
+import { DEFAULT_OPTIONS } from "../src/index.ts";
+import type { GameEvent, GameState, Options } from "../src/index.ts";
 
-/** Scenario state for the 2048 steps: the game under test and the last result. */
+/** Scenario state for the 2048 steps: what one step leaves for the next. */
 export class Game2048World extends World {
-  options: Options = {};
+  options: Options = DEFAULT_OPTIONS;
   state: GameState | null = null;
-  lastResult: MoveResult | null = null;
-  comparedStates: GameState[] = [];
+  events: GameEvent[] = [];
+  earlierBoard: number[][] | null = null;
 
+  /** The game under test. */
   get game(): GameState {
-    if (!this.state) throw new Error("no game: add a step that creates the board or a new game");
-    return this.state;
+    return this.known(this.state, "game");
   }
 
-  get result(): MoveResult {
-    if (!this.lastResult) throw new Error("no result: add a step that slides or moves");
-    return this.lastResult;
-  }
-
-  get events(): GameEvent[] {
-    return this.result.events;
+  /** A value an earlier step put in the world; an error when none did. */
+  known<Value>(value: Value | null, name: string): Value {
+    if (value === null) throw new Error(`no ${name}: add a step that sets it`);
+    return value;
   }
 }
 

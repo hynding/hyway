@@ -1,6 +1,7 @@
 import assert from "assert";
 import { type DataTable, Then, When } from "@cucumber/cucumber";
 import type { GridPoint } from "@/core/data-structures/grids/GridPoint";
+import { getGridItem } from "@/core/data-structures/grids/getGridItem";
 import { getMatchingPoints } from "@/core/data-structures/grids/getMatchingPoints";
 import { getOpenPath } from "@/core/data-structures/grids/getOpenPath";
 import { getRandomWalk } from "@/core/data-structures/grids/getRandomWalk";
@@ -62,6 +63,17 @@ When(
     this.text = formatPoints(getMatchingPoints(table.raw(), (other) => other === item));
   },
 );
+
+When(
+  "I get the grid item at {int},{int} in the rows",
+  function (this: LibraryWorld, x: number, y: number, table: DataTable) {
+    this.text = getGridItem(table.raw(), { x, y });
+  },
+);
+
+Then("the grid item should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
 
 Then("the matching points should be {string}", function (this: LibraryWorld, expected: string) {
   assert.strictEqual(this.text, expected);

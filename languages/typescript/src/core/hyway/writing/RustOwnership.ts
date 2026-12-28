@@ -11,6 +11,8 @@ import { typeNames } from "./typeNames.js";
 const TEXT = "text";
 /** The phrases that take one item of a list, which stays in the list. */
 const ITEM_PHRASES: ReadonlySet<string> = new Set(["first", "last"]);
+/** The wrapping that takes the item at a place of a list, which Rust writes as an index. */
+const PLACED_ITEM = "required item";
 
 const getFields = (item: HywayItem): readonly HywayField[] =>
   item.fields.flatMap((field) => (field.fields.length > 0 ? field.fields : [field]));
@@ -22,6 +24,8 @@ const getFields = (item: HywayItem): readonly HywayField[] =>
  * where it was: in the state, in another value or behind a borrow.
  */
 export class RustOwnership {
+  /** The names a sentence introduced for a value that stays in the list it is an item of. */
+  readonly lent = new Set<string>();
   private readonly scope: HywayScope;
 
   constructor(scope: HywayScope) {
@@ -49,11 +53,24 @@ export class RustOwnership {
     return !this.isCopied(input.type) && !this.isKept(item, input.name);
   }
 
-  /** Whether the expression is an input the item being written has borrowed. */
+  /**
+   * Whether the expression is an item of a list that is an input or a name of this item's. The list
+   * stays as it is, so the item is lent to a name of its own rather than cloned.
+   */
+  isLendable(expression: HywayExpression): boolean {
+    if (expression.kind !== "call" || expression.phrase !== PLACED_ITEM) return false;
+    const [list] = expression.inputs;
+    if (list?.kind !== "name" || this.isCopied(getTypeOf(this.scope, expression))) return false;
+    const owner = findReference(this.scope, list.name)?.owner;
+    return owner === "local" || owner === "input";
+  }
+
+  /** Whether the expression is an input the item being written has borrowed, or a name lent a value. */
   isBorrowed(expression: HywayExpression): boolean {
     if (expression.kind !== "name") return false;
     const { item } = this.scope;
     const reference = findReference(this.scope, expression.name);
+    if (reference?.owner === "local") return this.lent.has(expression.name);
     const input = item.inputs.find(({ name }) => name === expression.name);
     return reference?.owner === "input" && input !== undefined && this.isLent(item, input);
   }
@@ -79,11 +96,16 @@ export class RustOwnership {
       const owner = findReference(this.scope, expression.name)?.owner;
       return owner === "state" || owner === "options" || this.isBorrowed(expression);
     }
-    if (expression.kind !== "call" || expression.inputs.length !== 1) return false;
-    const [holder] = expression.inputs;
-    if (holder === undefined) return false;
+    if (expression.kind !== "call") return false;
+    return expression.phrase === PLACED_ITEM || this.isPart(expression);
+  }
+
+  /** Whether the call takes the first or last item of a list, or a field of a value. */
+  private isPart({ phrase, inputs }: Extract<HywayExpression, { kind: "call" }>): boolean {
+    const [holder, ...others] = inputs;
+    if (holder === undefined || others.length > 0) return false;
     const type = getTypeOf(this.scope, holder);
-    const isItem = ITEM_PHRASES.has(expression.phrase) && !typeNames.isOptional(type);
-    return isItem || findFieldType(this.scope, type, expression.phrase) !== null;
+    const isItem = ITEM_PHRASES.has(phrase) && !typeNames.isOptional(type);
+    return isItem || findFieldType(this.scope, type, phrase) !== null;
   }
 }

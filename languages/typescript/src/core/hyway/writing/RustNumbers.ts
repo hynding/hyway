@@ -25,6 +25,13 @@ const getWholeParts = (type: string): { sign: string; bits: number } => {
   return { sign, bits: Number(bits) };
 };
 
+/** The two values a number comes of: the sides worked into one, or what is chosen between. */
+const getNumberSides = (expression: HywayExpression): readonly HywayExpression[] => {
+  if (expression.kind === "choose") return [expression.chosen, expression.otherwise];
+  const isWorked = expression.kind === "math" || expression.kind === "pick";
+  return isWorked ? [expression.left, expression.right] : [];
+};
+
 /** The first type, or the second where the first is not known. */
 const getEither = (first: string, second: string): string => (first === "" ? second : first);
 
@@ -73,11 +80,10 @@ export class RustNumbers {
 
   /** Whether the expression works numbers of different types into one, on any of its sides. */
   isMixed(expression: HywayExpression): boolean {
-    if (expression.kind !== "math" && expression.kind !== "pick") return false;
-    const left = this.getNatural(expression.left);
-    const right = this.getNatural(expression.right);
+    const sides = getNumberSides(expression);
+    const [left = "", right = ""] = sides.map((side) => this.getNatural(side));
     if (left !== "" && right !== "" && left !== right) return true;
-    return this.isMixed(expression.left) || this.isMixed(expression.right);
+    return sides.some((side) => this.isMixed(side));
   }
 
   /** The number type of the items of a list. */
@@ -150,6 +156,7 @@ export class RustNumbers {
       or: none,
       and: none,
       has: none,
+      search: none,
       without: none,
       followed: none,
       range: none,

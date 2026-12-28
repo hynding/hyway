@@ -9,6 +9,8 @@ type MathOperator = Extract<HywayExpression, { kind: "math" }>["operator"];
 const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
 const THOSE = /^those _([^_]+)_ in (.+?) where (.+)$/;
+const SEARCH = /^(any|every) _([^_]+)_ in (.+?) where (.+)$/;
+const SEARCH_START = /\b(?:any|every) _/;
 const MAKE = /^an? (.+?) with (.+)$/;
 /** `phrase of a type with pairs`: the new value is what the phrase takes. */
 const HANDED = /^((?:(?! of | with ).)+) of (an? .+? with .+)$/;
@@ -59,6 +61,19 @@ const findThose: Find = (text) => {
   if (name === "") return null;
   return {
     kind: "those",
+    name,
+    list: getParsedExpression(list),
+    condition: getParsedExpression(condition),
+  };
+};
+
+/** Reads `any _name_ in list where condition`, or `every`; null when `text` is neither. */
+const findSearch: Find = (text) => {
+  const [quantity, name = "", list = "", condition = ""] = getCaptures(SEARCH, text) ?? [];
+  if (quantity !== "any" && quantity !== "every") return null;
+  return {
+    kind: "search",
+    quantity,
     name,
     list: getParsedExpression(list),
     condition: getParsedExpression(condition),
@@ -116,11 +131,21 @@ const findComparison: Find = (text) => {
   }
 };
 
+/**
+ * The parts `split` makes of a condition. An `any` or `every` runs to the end of the text, so
+ * what joins the conditions after its `where` parts nothing.
+ */
+const getTerms = (text: string, split: (text: string) => string[]): string[] => {
+  const start = SEARCH_START.exec(text)?.index ?? text.length;
+  const terms = split(text.slice(0, start));
+  return [...terms.slice(0, -1), `${terms.at(-1) ?? ""}${text.slice(start)}`];
+};
+
 /** Reads `or`, `and`, `not` and the comparisons, in that order; null when `text` is none of them. */
 const findCondition: Find = (text) => {
-  const choices = text.split(OR);
+  const choices = getTerms(text, (whole) => whole.split(OR));
   if (choices.length > 1) return { kind: "or", terms: choices.map(getParsedExpression) };
-  const terms = getAndTerms(text);
+  const terms = getTerms(text, getAndTerms);
   if (terms.length > 1) return { kind: "and", terms: terms.map(getParsedExpression) };
   if (text.startsWith(NOT)) {
     return { kind: "not", value: getParsedExpression(text.slice(NOT.length)) };
@@ -199,6 +224,7 @@ const findPlainValue: Find = (text) => {
 const FORMS: readonly Find[] = [
   findChoice,
   findThose,
+  findSearch,
   findEach,
   findMadeValue,
   findChangedValue,
@@ -211,7 +237,7 @@ const FORMS: readonly Find[] = [
 
 /**
  * Reads an expression. `when ..., otherwise` binds loosest, then `those ... where`,
- * `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
+ * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
  * comparisons, then `followed by` and `without its`, then a call with several inputs and
  * `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
  * field's `of`.

@@ -96,12 +96,11 @@ export class RustExpressions {
       name: (expression) => this.getNamed(expression.name),
       number: (expression) => expression.text,
       call: (expression) => this.calls.getCall(expression),
-      choose: (expression) => {
-        const whole = getTypeOf(this.scope, expression);
-        const chosen = this.getGiven(expression.chosen, whole, "");
-        const otherwise = this.getGiven(expression.otherwise, whole, "");
-        return `if ${getCondition(expression.condition)} { ${chosen} } else { ${otherwise} }`;
-      },
+      choose: (expression) =>
+        this.getChosen(
+          expression,
+          this.numbers.isMixed(expression) ? this.numbers.getNatural(expression) : "",
+        ),
       without: (expression) => `${this.lists.getShortened(expression)}.collect()`,
       followed: (expression) => {
         const rest = this.getGiven(expression.rest, "", "");
@@ -113,6 +112,7 @@ export class RustExpressions {
       or: getCondition,
       and: getCondition,
       has: getCondition,
+      search: (expression) => this.lists.getQuantity(expression),
       math: (expression) => this.getMath(expression, this.numbers.getNatural(expression)),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
       pick: (expression) => this.getPick(expression, this.numbers.getNatural(expression)),
@@ -125,6 +125,14 @@ export class RustExpressions {
       with: (expression) => this.getChanged(expression),
       none: () => "Vec::new()",
     };
+  }
+
+  /** One of two values, each as a `target` where they are numbers of different types. */
+  private getChosen(expression: Of<"choose">, target: string): string {
+    const whole = getTypeOf(this.scope, expression);
+    const chosen = this.getGiven(expression.chosen, whole, target);
+    const otherwise = this.getGiven(expression.otherwise, whole, target);
+    return `if ${this.getCondition(expression.condition, "when")} { ${chosen} } else { ${otherwise} }`;
   }
 
   /** A value like another but for the fields the pairs name. */
@@ -148,6 +156,7 @@ export class RustExpressions {
     const isMixed = this.numbers.isMixed(expression);
     if (isMixed && expression.kind === "math") return this.getMath(expression, target);
     if (isMixed && expression.kind === "pick") return this.getPick(expression, target);
+    if (isMixed && expression.kind === "choose") return this.getChosen(expression, target);
     return this.numbers.getConverted(this.getValue(expression, type), natural, target);
   }
 

@@ -29,6 +29,7 @@ const INNER: ExpressionHandlers<Inner> = {
   range: (expression) => [expression.from, expression.to],
   each: (expression) => [expression.list, expression.value],
   those: (expression) => [expression.list, expression.condition],
+  search: (expression) => [expression.list, expression.condition],
   make: (expression) => expression.pairs.map((pair) => pair.value),
   with: (expression) => [expression.value, ...expression.pairs.map((pair) => pair.value)],
 };

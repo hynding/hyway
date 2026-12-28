@@ -18,4 +18,6 @@ export * from "./getShuffledArray.js";
 export * from "./getGroupConsolidatedCollectionArray.js";
 export type * from "./MergedLineEntry.js";
 export * from "./getMergedLine.js";
+export * from "./getJoinedPairs.js";
+export * from "./getSortedItems.js";
 export * from "./getUnoccupiedIndices.js";

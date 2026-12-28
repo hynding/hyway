@@ -1,0 +1,146 @@
+# 2048 sliding
+
+Sliding pushes every tile toward one edge. Equal neighbours merge once per slide,
+starting from the edge the tiles move toward. Sliding never adds a tile.
+
+## tile line (~%)
+
+The row a tile slides along, or its column when it slides up or down.
+
+    Where _tile_
+    And _direction_
+    Providing *integer*
+    Then give x of at of tile when direction is up or direction is down
+    give y of at of tile
+
+## tile place (~%)
+
+How far along its line a tile is: lowest nearest the edge it slides to.
+
+    Where _tile_
+    And _direction_
+    Providing *integer*
+    Then let _at_ be at of tile
+    give x of at when direction is left
+    give -x of at when direction is right
+    give y of at when direction is up
+    give -y of at
+
+## line cell (~%)
+
+The cell of the board that `spot` is on when tiles slide left, turned to the direction they
+slide in: `x` counts from the edge they slide to and `y` counts the lines.
+
+    Where _direction_
+    And _spot_ is *grid point*
+    Providing *grid point*
+    Then give spot when direction is left
+    let _far place_ be size - 1 - x of spot
+    give a grid point with x -> far place, y -> y of spot when direction is right
+    give a grid point with x -> y of spot, y -> x of spot when direction is up
+    give a grid point with x -> y of spot, y -> far place
+
+## settle (~#)
+
+Puts a tile on the cell it slides to, or merges two into a new one there.
+
+    Where _group_ is list of *tile*
+    And _cell_ is *grid point*
+    Then let _tile_ be first of group
+    let _second_ be last of group
+    let _merging_ be length of group is 2
+    each _moved_ in group
+        emit move with id -> id of moved, from -> at of moved, to -> cell when merging or at of moved is not cell
+    when merging
+        let _value_ be value of tile + value of second
+        emit merge with first -> id of tile, second -> id of second, into -> next id, at -> cell, value
+        add value to score
+        do add tile with value, cell
+    otherwise
+        let _settled_ be tile with at -> cell
+        add settled to tiles
+
+## slide (#)
+
+Slides every tile toward an edge, without adding one.
+
+    Where _direction_
+    Then let _before_ be tiles
+    set tiles to no tiles
+    each _line_ in 0 up to size
+        let _row_ be those _tile_ in before where tile line of tile, direction is line
+        let _sorted_ be sorted items of row
+            where place of _tile_ is tile place of tile, direction
+        let _groups_ be joined pairs of sorted
+            where _first_, _second_ are joined when value of first is value of second
+        each _place_ in 0 up to length of groups
+            let _group_ be required item of groups, place
+            let _spot_ be a grid point with x -> place, y -> line
+            let _cell_ be line cell of direction, spot
+            do settle with group, cell
+    set best to larger of best and score
+
+## Scenarios
+
+    Scenario: sliding merges each pair once
+        Given the board
+            | 2 | 2 | 2 | 2 |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I slide "left"
+        Then the board should be
+            | 4 | 4 | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        And the score should be 8
+
+    Scenario: the tiles nearest the edge merge first
+        Given the board
+            | 2 | 2 | 2 | . |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I slide "right"
+        Then the board should be
+            | . | . | 2 | 4 |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+
+    Scenario: sliding works along columns
+        Given the board
+            | 2 | . | . | . |
+            | 2 | . | . | . |
+            | 4 | . | . | . |
+            | . | . | . | . |
+        When I slide "down"
+        Then the board should be
+            | . | . | . | . |
+            | . | . | . | . |
+            | 4 | . | . | . |
+            | 4 | . | . | . |
+
+    Scenario: sliding up packs tiles against the top edge
+        Given the board
+            | . | . | . | . |
+            | . | 2 | . | . |
+            | . | . | . | . |
+            | . | 2 | . | 8 |
+        When I slide "up"
+        Then the board should be
+            | . | 4 | . | 8 |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        And the score should be 4
+
+    Scenario: a merge moves both tiles into the cell, then merges them
+        Given the board
+            | 2 | 2 | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I slide "left"
+        Then the events should be "move,move,merge"

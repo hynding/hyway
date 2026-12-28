@@ -7,7 +7,7 @@ import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
-import { getTableChoice } from "./getTableChoice.js";
+import { getTableCell } from "./getTableCell.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
@@ -113,7 +113,7 @@ export class RustStepLines {
   private getTableRead(line: Line<"fill" | "table">): string {
     if (line.kind === "fill") return `${WORLD}.options = ${rustParsingNames.options}(step);`;
     this.plan.scope.locals.set(line.name, line.type);
-    const reader = rustParsingNames.getTableReaderName(getTableChoice(line.type));
+    const reader = rustParsingNames.getTableReaderName(getTableCell(line.type));
     return `let ${toSnakeCase(line.name)} = ${reader}(step);`;
   }
 

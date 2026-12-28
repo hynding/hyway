@@ -1,6 +1,6 @@
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayGame } from "../HywayGame.js";
 import { getFeaturesFolder } from "./getFeaturesFolder.js";
+import { getWorldName } from "./getWorldName.js";
 
 /** The step file `getHywayStepsCode` writes, named after the game file its steps are in. */
 const STEP_FILE = "game";
@@ -22,7 +22,7 @@ const RUN_LINES = [
  */
 export function getRustRunnerCode(game: HywayGame): string {
   const folder = getFeaturesFolder(game);
-  const world = `${toPascalCase(game.file.title)}World`;
+  const world = getWorldName(game);
   const blocks = [
     [
       `//! Cucumber runner for the \`@rust\` scenarios in \`${folder}\`.`,

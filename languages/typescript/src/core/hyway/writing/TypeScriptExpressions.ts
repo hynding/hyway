@@ -21,6 +21,7 @@ import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptOperand } from "./getTypeScriptOperand.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
+import { isWrittenItem } from "./isWrittenItem.js";
 import { itemKinds } from "./itemKinds.js";
 import { TypeScriptConditions } from "./TypeScriptConditions.js";
 import { TypeScriptParts } from "./TypeScriptParts.js";
@@ -31,6 +32,8 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 
 /** What `slice` takes to leave out one end of a list. */
 const SLICES = { first: "1", last: "0, -1" };
+/** The methods that say whether a condition holds for some or all of a list's items. */
+const SEARCHES = { any: "some", every: "every" };
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
 /** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
@@ -116,6 +119,7 @@ export class TypeScriptExpressions {
       or: getCondition,
       and: getCondition,
       has: getCondition,
+      search: (expression) => this.getKept(expression, SEARCHES[expression.quantity]),
       math: (expression) => this.getMath(expression),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
       pick: (expression) => {
@@ -126,7 +130,7 @@ export class TypeScriptExpressions {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
       each: (expression) => this.getEach(expression),
-      those: (expression) => this.getThose(expression),
+      those: (expression) => this.getKept(expression, "filter"),
       make: (expression) => `{ ${this.getPairs(expression.type, expression.pairs)} }`,
       with: (expression) => this.getChanged(expression),
       none: () => "[]",
@@ -167,13 +171,13 @@ export class TypeScriptExpressions {
     return `Array.from({ length: ${this.getValue(list.to, "")} }, (_, ${item}) => ${body})`;
   }
 
-  /** The items a condition holds for, while the item's name holds its type. */
-  private getThose({ name, list, condition }: Of<"those">): string {
+  /** What the list's `method` makes of a condition, while the item's name holds its type. */
+  private getKept({ name, list, condition }: Of<"those" | "search">, method: string): string {
     this.scope.locals.set(name, typeNames.getItem(getTypeOf(this.scope, list)));
     const item = this.getPath(name);
     const held = this.getCondition(condition, "when");
     this.scope.locals.delete(name);
-    return `${this.getValue(list, "")}.filter((${item}) => ${held})`;
+    return `${this.getValue(list, "")}.${method}((${item}) => ${held})`;
   }
 
   /** The keys of an object of a type, one for each pair. */
@@ -244,7 +248,7 @@ export class TypeScriptExpressions {
     if (member !== null) return member;
     const item = this.scope.items.get(phrase);
     const values = this.getInputs(phrase, inputs, rules);
-    if (item !== undefined && item.sentences.length > 0) {
+    if (item !== undefined && isWrittenItem(item)) {
       const taken = isStateless(this.scope, item) ? values : [this.stateName, ...values];
       return `${this.getItemName(item)}(${taken.join(", ")})`;
     }

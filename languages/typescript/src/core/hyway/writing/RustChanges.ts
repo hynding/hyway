@@ -64,7 +64,8 @@ export class RustChanges {
       return `${path}.${this.getEndMethod(field, "pop", value.end)}();`;
     }
     const [item, held] = this.expressions.lists.getTest(value);
-    return METHOD.test(held) ? null : `${path}.retain(|&${item}| ${held});`;
+    const taken = this.expressions.lists.isCopied(value.list) ? `&${item}` : item;
+    return METHOD.test(held) ? null : `${path}.retain(|${taken}| ${held});`;
   }
 
   private getAssigned(change: HywayChange): string {

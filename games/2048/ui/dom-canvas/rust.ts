@@ -6,7 +6,7 @@ import { createRustEngine } from "../engine-rust.ts";
 import { createCanvasRenderer } from "./render.ts";
 
 await init();
-const game = new Game2048(Date.now() >>> 0, 0);
+const game = new Game2048(Date.now() >>> 0);
 startGame(
   createRustEngine(game),
   createCanvasRenderer(getRequiredElement("board", HTMLCanvasElement)),

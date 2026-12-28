@@ -1,4 +1,3 @@
-import { toPascalCase } from "../../../patterns/naming-conventions/toPascalCase.js";
 import { getUsedImports } from "../getUsedImports.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustExpressions } from "../RustExpressions.js";
@@ -6,11 +5,14 @@ import { getGameScope } from "../steps/getGameScope.js";
 import { getGameTypeNames } from "../steps/getGameTypeNames.js";
 import { getRustUseLine } from "../steps/getRustUseLine.js";
 import { typeNames } from "../typeNames.js";
+import { getCarriedTypes } from "./getCarriedTypes.js";
 import { getEnginePlan } from "./getEnginePlan.js";
+import { getGameClassName } from "./getGameClassName.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import { RustBindingDoes } from "./RustBindingDoes.js";
 import { RustBindingEvents } from "./RustBindingEvents.js";
 import { RustBindingShows } from "./RustBindingShows.js";
+import { RustFlatValues } from "./RustFlatValues.js";
 
 const LANGUAGE = "rust";
 const STATE_PATH = "self.state";
@@ -120,6 +122,12 @@ const getHolderLines = ({ game, plan, expressions }: Writing, className: string)
   "}",
 ];
 
+/** The choices whose words a host gives, each once. */
+const getChoiceTypes = ({ does }: HywayEnginePlan): string[] => {
+  const words = does.flatMap((done) => done.inputs).filter((input) => input.kind === "choice");
+  return [...new Set(words.map((input) => input.type))];
+};
+
 /**
  * A game's Rust bindings for WebAssembly: a class that holds a game, its options and its
  * random, with a method for each value its engine shows and each thing it does, and the
@@ -132,13 +140,11 @@ export function getRustBindingsCode(game: HywayGame): string {
   for (const seed of plan.seeded?.inputs ?? []) scope.locals.set(seed.name, seed.type);
   const expressions = new RustExpressions(scope, STATE_PATH, OPTIONS_PATH);
   const writing: Writing = { game, plan, expressions };
-  const shows = new RustBindingShows(game, expressions);
+  const flat = new RustFlatValues(game, expressions);
+  const shows = new RustBindingShows(game, expressions, flat);
   const does = new RustBindingDoes(game, expressions);
-  const className = `${toPascalCase(game.file.title)}Game`;
-  const words = plan.does.flatMap((done) => done.inputs).filter((input) => input.kind === "choice");
-  const readers = [...new Set(words.map((input) => input.type))].map((type) =>
-    does.getReaderLines(type),
-  );
+  const className = getGameClassName(game.file.title);
+  const readers = getChoiceTypes(plan).map((type) => does.getReaderLines(type));
   const methods = [
     getConstructorLines(writing, does),
     ...plan.shows.map((shown) => shows.getLines(shown)),
@@ -148,7 +154,8 @@ export function getRustBindingsCode(game: HywayGame): string {
   const { reported } = plan;
   const body = [
     ...readers,
-    ...(reported === null ? [] : new RustBindingEvents(game, expressions).getBlocks(reported)),
+    ...getCarriedTypes(game, plan).map((item) => flat.getTypeLines(item)),
+    ...(reported === null ? [] : new RustBindingEvents(expressions, flat).getBlocks(reported)),
     getHolderLines(writing, className),
     [
       `#[wasm_bindgen(js_class = ${className})]`,

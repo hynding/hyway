@@ -1,7 +1,9 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayGame } from "../HywayGame.js";
+import { isWrittenItem } from "../isWrittenItem.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
+import { typeNames } from "../typeNames.js";
 import { getEnginePlan } from "./getEnginePlan.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
@@ -23,7 +25,8 @@ interface Writing {
 /** A value as it is read from the state; a list is copied, since the state's own is not to be changed. */
 const getShownValue = ({ expressions }: Writing, { source, type, kind }: HywayShown): string => {
   const value = expressions.getValue(source, type);
-  return kind === "shapes" ? `[...${value}]` : value;
+  const isListed = kind === "shapes" || (kind === "flat" && typeNames.isList(type));
+  return isListed && !typeNames.isOptional(type) ? `[...${value}]` : value;
 };
 
 /** The call of a transition: the state first unless it starts one, then what it takes. */
@@ -68,7 +71,7 @@ const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
 const getImportLines = (writing: Writing, types: readonly string[], code: string): string[] => {
   const { game, expressions } = writing;
   const called = [...game.items.values()]
-    .filter((item) => item.sentences.length > 0)
+    .filter(isWrittenItem)
     .map((item) => expressions.getItemName(item))
     .filter((name) => code.includes(`${name}(${STATE}`) || code.includes(` = ${name}(`));
   return [

@@ -129,6 +129,24 @@ Feature: Checking wrappings against the libraries
             When I check the hyway wrapping
             Then the wrapping should have no problems
 
+        Scenario: A typescript input whose default says its type
+            Given the hyway wrapping:
+                """
+                # random boolean (%)
+
+                    Where _probability_ is *number*
+                    Providing yes or no
+
+                    Wraps
+                        In typescript, getRandomBoolean from hyway/core
+                """
+            And the typescript export "getRandomBoolean" is:
+                """
+                export const getRandomBoolean = (probability = 0.5): boolean => {
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
         Scenario: A shape and a choice
             Given the hyway wrapping:
                 """
@@ -337,6 +355,14 @@ Feature: Checking wrappings against the libraries
                         In typescript, getRampedNumber from hyway/core
                         In rust, ramped_number from hyway_core::math::ramp
                 """
+            And the project's file "languages/typescript/src/core/index.ts" is
+                """
+                export * from "./math/index.js";
+                """
+            And the project's file "languages/typescript/src/core/math/index.ts" is
+                """
+                export * from "./ramp/index.js";
+                """
             And the project's file "languages/typescript/src/core/math/ramp/index.ts" is
                 """
                 export * from "./getRampedNumber.js";
@@ -362,6 +388,22 @@ Feature: Checking wrappings against the libraries
                 languages/hyway: 1 of 1 wrappings match their exports
                 """
             And the hyway command should have passed
+
+        Scenario: Another file of the same name that the layer does not export is passed over
+            Given the project's file "languages/rust/core/src/math/ramp/ramped_number.rs" is
+                """
+                pub fn ramped_number(start: i64) -> i64 { start }
+                """
+            And the project's file "languages/typescript/src/core/drafts/index.ts" is
+                """
+                export * from "./getRampedNumber.js";
+                """
+            And the project's file "languages/typescript/src/core/drafts/getRampedNumber.ts" is
+                """
+                export const getRampedNumber = (first: string): number => 0;
+                """
+            When I run the hyway command "check"
+            Then the hyway command should have passed
 
         Scenario: A wrapping that differs fails the command
             Given the project's file "languages/rust/core/src/math/ramp/ramped_number.rs" is

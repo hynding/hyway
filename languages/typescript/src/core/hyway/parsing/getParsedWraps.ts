@@ -6,6 +6,7 @@ type Wraps = Map<string, HywayExport>;
 const REACHED = /^In (\w+), (\S+) from (\S+)$/;
 const EQUAL_BY = /^In (\w+), equal by (\S+) from \S+$/;
 const OWN_TYPE = /^In (\w+), written as (.+)$/;
+const OWN_CALL = /^In (\w+), called as (.+)$/;
 const WRITTEN_AS = /^written as (.+)$/;
 const CALLED_AS = /^called as (.+)$/;
 const PROVIDING = /^providing (.+)$/;
@@ -37,6 +38,17 @@ const readOwnType = (wraps: Wraps, line: string): string | null => {
   const [language = "", writtenAs = ""] = getCaptures(OWN_TYPE, line) ?? [];
   if (language === "") return null;
   wraps.set(language, { ...getExport("", ""), writtenAs });
+  return language;
+};
+
+/**
+ * Reads `In language, called as code`, for what the language's own syntax does with nothing to
+ * import; the language it names, or null for another line.
+ */
+const readOwnCall = (wraps: Wraps, line: string): string | null => {
+  const [language = "", calledAs = ""] = getCaptures(OWN_CALL, line) ?? [];
+  if (language === "") return null;
+  wraps.set(language, { ...getExport("", ""), calledAs });
   return language;
 };
 
@@ -80,7 +92,8 @@ export function getParsedWraps(lines: readonly string[]): Record<string, HywayEx
   const wraps: Wraps = new Map();
   let latest = "";
   for (const line of lines.map((indented) => indented.trim())) {
-    latest = readExport(wraps, line) ?? readOwnType(wraps, line) ?? latest;
+    latest =
+      readExport(wraps, line) ?? readOwnType(wraps, line) ?? readOwnCall(wraps, line) ?? latest;
     readEquality(wraps, line);
     readCall(wraps, latest, line);
     readTaking(wraps, latest, line);

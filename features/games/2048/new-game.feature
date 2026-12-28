@@ -19,8 +19,8 @@ Feature: 2048 new game
 
     Scenario Outline: random extra start tiles add between none and all of them
         Given the options
-            | extra start tiles        | 3    |
-            | random start tiles       | true |
+            | extra start tiles  | 3    |
+            | random start tiles | true |
         When I start a new game with seed <seed>
         Then the board should have between 2 and 5 tiles
 
@@ -32,3 +32,16 @@ Feature: 2048 new game
             | 3    |
             | 4    |
             | 5    |
+
+    Scenario: playing again starts over and keeps the best score
+        Given the board
+            | 2 | 2 | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+            | . | . | . | . |
+        When I slide "left"
+        And I play again with seed 1
+        Then the board should have 2 tiles
+        And the score should be 0
+        And the best score should be 4
+        And the status should be "playing"

@@ -8,7 +8,7 @@ import { isEventful } from "../isEventful.js";
 import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
-import { getTableChoice } from "./getTableChoice.js";
+import { getTableCell } from "./getTableCell.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
 import { isHeldInWorld } from "./isHeldInWorld.js";
 import { isTableLine } from "./isTableLine.js";
@@ -62,7 +62,7 @@ export class TypeScriptStepLines {
   private getTableRead(line: Line<"fill" | "table">): string {
     if (line.kind === "fill") return `${WORLD}.options = ${typeScriptParsingNames.options}(table);`;
     this.plan.scope.locals.set(line.name, line.type);
-    const reader = typeScriptParsingNames.getTableReaderName(getTableChoice(line.type));
+    const reader = typeScriptParsingNames.getTableReaderName(getTableCell(line.type));
     return `const ${toCamelCase(line.name)} = ${reader}(table);`;
   }
 

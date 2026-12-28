@@ -604,9 +604,222 @@ Feature: The hyway language's engine
                 | part      | language   | case                             | heading           | type                    | reported | message                                                                             |
                 | engine    | rust       | a value no flat array carries    | ## kite event (!) | text                    | events   | hyway cannot report "tug" with "by", a text, through an engine yet                  |
                 | bindings  | rust       | a value no flat array carries    | ## kite event (!) | text                    | events   | hyway cannot report "tug" with "by", a text, through an engine yet                  |
-                | bindings  | rust       | a list that may be nothing       | ## kite event (!) | list of spot or nothing | events   | hyway cannot report "tug" with "by", a list of spot or nothing, through an engine yet |
+                | bindings  | rust       | a list of what no array carries  | ## kite event (!) | list of text            | events   | hyway cannot report "tug" with "by", a list of text, through an engine yet          |
                 | interface | typescript | a game without events            | ## kite word (\|) | text                    | events   | hyway cannot find the events the engine reports                                     |
                 | interface | typescript | anything but events              | ## kite event (!) | text                    | news     | hyway cannot report "news" through an engine: only events                           |
+
+    Rule: An engine shows values however deep they are, and may restart with something kept
+
+        Background:
+            Given the hyway wrapping:
+                """
+                # spot (@)
+
+                    x: { type: integer, rust: i32 }
+                    y: { type: integer, rust: i32 }
+
+                    Wraps
+                        In typescript, GridSpot from pond/core
+                        In rust, GridSpot from pond_core::spots
+                """
+            And the hyway game:
+                """
+                # 99 lilies
+
+                ## options (*)
+
+                    size: { type: count, default: 9 }
+
+                ## colour (|)
+
+                    white: Plain.
+                    pink: Rare.
+
+                ## lily (@)
+
+                    colour
+                    at: spot
+                    petals: list of count
+
+                ## bud (@)
+
+                    at: spot
+                    opens: count or nothing
+
+                ## pond state ($)
+
+                    options
+                    lilies: list of lily
+                    buds: list of bud
+                    rows: list of list of count
+                    picked: list of colour or nothing
+                    best: count
+
+                ## new pond (+)
+
+                    Where _options_
+                    Then set lilies to no lilies
+                    set buds to no buds
+                    set rows to no rows
+                    set picked to nothing
+                    set best to 0
+
+                ## play again (#)
+
+                    Then set lilies to no lilies
+
+                ## move (#)
+
+                    Then set best to 1
+
+                ## Engine
+
+                    options: size
+                    shows:
+                        lilies
+                        buds
+                        rows
+                        picked
+                    does:
+                        restart: play again
+                        move
+                """
+
+        Scenario: the bindings lay each value out as one flat array, under a class named for the title
+            When I write the game's bindings in rust
+            Then the written text should hold:
+                """
+                fn push_lily(flat: &mut Vec<f64>, each: &Lily) {
+                flat.push(colour_place(each.colour));
+                push_spot(flat, each.at);
+                flat.push(f64::from(u32::try_from(each.petals.len()).expect("the number fits in a u32")));
+                for each in &each.petals {
+                flat.push(f64::from(u32::try_from(*each).expect("the number fits in a u32")));
+                }
+                }
+
+                fn push_bud(flat: &mut Vec<f64>, each: Bud) {
+                push_spot(flat, each.at);
+                if let Some(each) = each.opens {
+                flat.push(1.0);
+                flat.push(f64::from(u32::try_from(each).expect("the number fits in a u32")));
+                } else {
+                flat.push(0.0);
+                }
+                }
+
+                #[wasm_bindgen(js_name = Game99Lilies)]
+                """
+            And the written text should hold:
+                """
+                let state = PondState::new_pond(options);
+                """
+            And the written text should hold:
+                """
+                /// As one flat array, each list after its length.
+                ///
+                /// # Panics
+                ///
+                /// When a number does not fit in the type it is turned into.
+                #[must_use]
+                pub fn lilies(&self) -> Vec<f64> {
+                let shown = &self.state.lilies;
+                let mut numbers = Vec::new();
+                let flat = &mut numbers;
+                flat.push(f64::from(u32::try_from(shown.len()).expect("the number fits in a u32")));
+                for each in shown {
+                push_lily(flat, each);
+                }
+                numbers
+                }
+                """
+            And the written text should hold:
+                """
+                for each in shown {
+                flat.push(f64::from(u32::try_from(each.len()).expect("the number fits in a u32")));
+                for each in each {
+                flat.push(f64::from(u32::try_from(*each).expect("the number fits in a u32")));
+                }
+                }
+                """
+            And the written text should hold:
+                """
+                if let Some(each) = shown {
+                flat.push(1.0);
+                flat.push(f64::from(u32::try_from(each.len()).expect("the number fits in a u32")));
+                for each in each {
+                flat.push(colour_place(*each));
+                }
+                } else {
+                flat.push(0.0);
+                }
+                """
+            And the written text should hold:
+                """
+                pub fn restart(&mut self) {
+                self.state.play_again();
+                }
+                """
+
+        Scenario: what does a thing rust has a word for goes by the name the map gives it
+            When I write the game's bindings in rust
+            Then the written text should hold:
+                """
+                pub fn apply_move(&mut self) {
+                self.state.apply_move();
+                }
+                """
+            When I write the game's engine in rust
+            Then the written text should hold:
+                """
+                move: () => {
+                game.apply_move();
+                },
+                """
+
+        Scenario: the engine over the rust game reads each value from its flat array
+            When I write the game's engine in rust
+            Then the written text should hold:
+                """
+                const getLily = (next: Next): Lily => ({ colour: getRequiredItem(COLOUR_WORDS, next()), at: getSpot(next), petals: Array.from({ length: next() }, () => next()) });
+
+                const getBud = (next: Next): Bud => ({ at: getSpot(next), opens: next() === 0 ? null : next() });
+
+                /** The value `read` makes of a flat array's numbers. */
+                const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+                let index = 0;
+                return read(() => {
+                index += 1;
+                return getRequiredItem(flat, index - 1);
+                });
+                };
+                """
+            And the written text should hold:
+                """
+                lilies: getFlatValue(game.lilies(), (next) => Array.from({ length: next() }, () => getLily(next))),
+                """
+
+        Scenario: the engine over the typescript game starts it and restarts it in two ways
+            When I write the game's engine in typescript
+            Then the written text should hold:
+                """
+                let state: PondState = newPond(options);
+                return {
+                snapshot: (): Snapshot => ({
+                lilies: [...state.lilies],
+                buds: [...state.buds],
+                rows: [...state.rows],
+                picked: state.picked,
+                }),
+                restart() {
+                state = playAgain(state);
+                },
+                move() {
+                state = move(state);
+                },
+                };
+                }
+                """
 
     Rule: An engine that cannot be written fails by name
 
@@ -641,7 +854,7 @@ Feature: The hyway language's engine
 
                     options
                     mode
-                    notes: list of count
+                    notes: list of text
                     sign: mark
 
                 ## brightness (%)
@@ -685,16 +898,44 @@ Feature: The hyway language's engine
                 | part     | language   | case                             | options | random | shows        | does   | start             | message                                                                |
                 | engine   | typescript | nothing to show by that name     | level   |        | glow worm    | flicker | restart: new lamp | hyway cannot find "glow worm" for the engine to show                   |
                 | bindings | rust       | nothing to show by that name     | level   |        | glow worm    | flicker | restart: new lamp | hyway cannot find "glow worm" for the engine to show                   |
-                | engine   | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of count, through an engine yet      |
-                | bindings | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of count, through an engine yet      |
+                | engine   | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of text, through an engine yet       |
+                | bindings | rust       | a value no flat API carries      | level   |        | notes        | flicker | restart: new lamp | hyway cannot show "notes", a list of text, through an engine yet       |
                 | engine   | typescript | an item the game does not have   | level   |        | mode         | vanish | restart: new lamp | hyway cannot find an item called "vanish"                              |
                 | engine   | typescript | an item that is not a transition | level   |        | mode         | glow: lamp state | restart: new lamp | hyway cannot do "lamp state" through an engine: it is not a transition |
                 | engine   | typescript | an input that is not a choice    | level   |        | mode         | dim    | restart: new lamp | hyway cannot give "amount" to "dim" through an engine yet              |
                 | bindings | rust       | a second choice                  | level   |        | mode         | blend  | restart: new lamp | hyway cannot give "second" to "blend" through an engine yet            |
-                | engine   | typescript | nothing that starts a new game   | level   |        | mode         | flicker | again: flicker   | hyway cannot find what starts a new game among what the engine does    |
                 | engine   | rust       | an option the game does not have | size    |        | mode         | new lamp | restart: new lamp | hyway cannot find the option "size"                                  |
                 | bindings | rust       | a random the game does not have  | level   | dice   | mode         | new lamp | restart: new lamp | hyway cannot find an item called "dice"                              |
                 | engine   | rust       | a shape of numbers with no array | level   |        | sign         | new lamp | restart: new lamp | hyway cannot find a typed array of i64 for "sign"                    |
+
+        Scenario: nothing the options and the random suffice for starts a new game
+            Given the hyway game:
+                """
+                # Lamp
+
+                ## options (*)
+
+                    level: { type: count, default: 2 }
+
+                ## lamp state ($)
+
+                    options
+                    glow: count
+
+                ## lamp at (+)
+
+                    Where _options_
+                    And _amount_ is *count*
+                    Then set glow to amount
+
+                ## Engine
+
+                    options: level
+                    shows:
+                        glow
+                    does:
+                """
+            Then writing the game's engine in typescript should fail with "hyway cannot find what starts a new game"
 
         Scenario Outline: <part> in <language>: a game with no engine
             Given the hyway game:
