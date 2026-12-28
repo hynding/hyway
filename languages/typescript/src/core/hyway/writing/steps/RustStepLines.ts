@@ -8,6 +8,7 @@ import { itemKinds } from "../itemKinds.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getTableCell } from "./getTableCell.js";
+import { getKeptNames } from "./getKeptNames.js";
 import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayPlaceholderSource } from "./HywayPlaceholderSource.js";
 import type { HywayStepPlan } from "./HywayStepPlan.js";
@@ -44,7 +45,8 @@ export class RustStepLines {
     this.plan = plan;
     this.expressions = new RustExpressions(plan.scope, GAME, `${GAME}.options`);
     this.expectations = new RustStepExpectations(game, plan, this.expressions);
-    const { numbers } = this.expressions;
+    const { numbers, ownership } = this.expressions;
+    for (const { name } of getKeptNames(game)) ownership.lent.add(name);
     for (const placeholder of plan.placeholders) {
       const kept = this.getKept(placeholder.source);
       numbers.locals.set(placeholder.name, kept);
@@ -113,7 +115,7 @@ export class RustStepLines {
   private getTableRead(line: Line<"fill" | "table">): string {
     if (line.kind === "fill") return `${WORLD}.options = ${rustParsingNames.options}(step);`;
     this.plan.scope.locals.set(line.name, line.type);
-    const reader = rustParsingNames.getTableReaderName(getTableCell(line.type));
+    const reader = rustParsingNames.getTableReaderName(getTableCell(this.plan.scope, line.type));
     return `let ${toSnakeCase(line.name)} = ${reader}(step);`;
   }
 
@@ -127,7 +129,7 @@ export class RustStepLines {
   }
 
   private getLet(sentence: Sentence<"let">): string {
-    const value = this.expressions.getValue(sentence.value, "");
+    const value = this.expressions.getGiven(sentence.value, "", "");
     this.plan.scope.locals.set(sentence.name, getTypeOf(this.plan.scope, sentence.value));
     return `${WORLD}.${toSnakeCase(sentence.name)} = Some(${value});`;
   }

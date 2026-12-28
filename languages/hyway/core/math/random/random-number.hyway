@@ -1,0 +1,29 @@
+# random number (%)
+
+A uniformly random number from `low` up to, but not including, `high`.
+
+    Where _low_ is *number*
+    And _high_ is *number*
+    And _random_
+    Providing *number*
+
+    Wraps
+        In typescript, getRandomNumber from hyway/core
+        In rust, random_number from hyway_core::math::random
+
+    Steps
+        Then the random number between _low_ and _high_ with a fixed random of _random_ should be about _number_
+            native
+
+    Scenario Outline: a random number is as far between its ends as the random says
+        Then the random number between <low> and <high> with a fixed random of <random> should be about <number>
+
+        Examples:
+            | low  | high | random | number |
+            | 2.0  | 4.0  | 0.0    | 2.0    |
+            | 2.0  | 4.0  | 0.5    | 3.0    |
+            | -1.0 | 1.0  | 0.75   | 0.5    |
+
+## Notes
+
+The step is `native`: a fixed random has no wrapping yet.

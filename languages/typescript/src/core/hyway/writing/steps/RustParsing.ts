@@ -5,15 +5,18 @@ import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
+import { getRustShapeTable } from "./getRustShapeTable.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
+import { isGameShape } from "./isGameShape.js";
 import { rustParsingNames } from "./rustParsingNames.js";
 
 const CHOICE = "|";
 const EVENTS = "!";
 const LANGUAGE = "rust";
+const NUMBERS = [typeNames.number, typeNames.integer, typeNames.count];
 
 /** A refusal is a panic, whose message is a text of its own when it holds a value. */
 const REFUSAL_LINES = [
@@ -80,7 +83,40 @@ export class RustParsing {
         this.getPatterned(type, pattern),
       ),
       { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
+      ...NUMBERS.flatMap((base) => this.getNumber(base)),
+      ...items
+        .filter(isGameShape)
+        .map((item) =>
+          getRustShapeTable(this.game, item, this.expressions.getTypeName(item.phrase)),
+        ),
       { name: rustParsingNames.refusal, getLines: () => REFUSAL_LINES },
+    ];
+  }
+
+  /** The reader and the writer of a number, whatever spaces a scenario leaves around it. */
+  private getNumber(base: string): HywayParsingEntry[] {
+    const type = this.expressions.getTypeName(base);
+    const reader = rustParsingNames.getReaderName(base);
+    const writer = rustParsingNames.getWriterName({ base, kind: "number" });
+    return [
+      {
+        name: reader,
+        getLines: () => [
+          `/// Reads ${getWithArticle(base)}.`,
+          `pub fn ${reader}(text: &str) -> ${type} {`,
+          `text.trim().parse().expect("${getWithArticle(base)}")`,
+          "}",
+        ],
+      },
+      {
+        name: writer,
+        getLines: () => [
+          `/// Writes ${getWithArticle(base)}.`,
+          `pub fn ${writer}(${base}: ${type}) -> String {`,
+          `${base}.to_string()`,
+          "}",
+        ],
+      },
     ];
   }
 

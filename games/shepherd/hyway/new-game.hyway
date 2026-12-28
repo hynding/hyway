@@ -1,0 +1,249 @@
+# Shepherd new game
+
+A new game draws a look for each herd, fills each pen with critters that look like its herd,
+and brings the first critter to sort. The options are checked first.
+
+## max draws = 50
+
+Draws allowed to find looks that are different enough before giving up.
+
+## herd margin = 0.2
+
+How far a herd's look stays from the ends of every feature.
+
+## min herd distance = 0.45
+
+How different the two herds look at least: the distance between their looks.
+
+## min stray distance = 0.35
+
+How different a stray looks from each herd at least.
+
+## right herd chance = 0.5
+
+The chance that a critter of a herd comes from the right herd rather than the left.
+
+## drawn look (~%)
+
+A look with each feature at random from `low` up to `high`.
+
+    Where _low_ is *number*
+    And _high_ is *number*
+    And _random_
+    Providing list of *number*
+    Then give each _feature_ in 0 up to feature count as random number of low, high, random
+
+## tried herds (~%)
+
+One try at two herds; nothing when they look too much alike.
+
+    Where _random_
+    Providing *herd pair* or nothing
+    Then let _left look_ be drawn look of herd margin, 1 - herd margin, random
+    let _right look_ be drawn look of herd margin, 1 - herd margin, random
+    give nothing when euclidean distance of left look, right look < min herd distance
+    let _left_ be a critter with look -> left look, kind -> left
+    let _right_ be a critter with look -> right look, kind -> right
+    give a herd pair with left, right
+
+## tried stray (~%)
+
+One try at a stray; nothing when it looks too much like one of the herds.
+
+    Where _herds_ is *herd pair*
+    And _random_
+    Providing *critter* or nothing
+    Then let _look_ be drawn look of 0, 1, random
+    give nothing when euclidean distance of look, look of left of herds < min stray distance
+    give nothing when euclidean distance of look, look of right of herds < min stray distance
+    give a critter with look, kind -> stray
+
+## stray critter (~%)
+
+    Where _herds_ is *herd pair*
+    And _random_
+    Providing *critter*
+    Then let _stray_ be retried result of max draws
+        where attempt is tried stray of herds, random
+    refuse with "could not draw a stray that looks different enough" when stray is nothing
+    give stray
+
+## drifted feature (~%)
+
+A feature at most `spread` away from the herd's, kept between 0 and 1.
+
+    Where _feature_ is *number*
+    And _spread_ is *number*
+    And _random_
+    Providing *number*
+    Then let _drifted_ be random number of feature - spread, feature + spread, random
+    let _raised_ be larger of drifted and 0
+    give smaller of raised and 1
+
+## herd critter (~%)
+
+A critter that looks nearly like its herd.
+
+    Where _herd_ is *critter*
+    And _spread_ is *number*
+    And _random_
+    Providing *critter*
+    Then let _look_ be each _feature_ in look of herd as drifted feature of feature, spread, random
+    give herd with look
+
+## next critter (~%)
+
+The next critter to sort: a stray with the stray chance, else one of either herd.
+
+    Where _herds_ is *herd pair*
+    And _options_
+    And _random_
+    Providing *critter*
+    Then give stray critter of herds, random when random boolean of stray chance of options, random
+    let _herd_ be right of herds when random boolean of right herd chance, random, otherwise left of herds
+    give herd critter of herd, spread of options, random
+
+## start round (~+)
+
+The first round, with both pens empty.
+
+    Where _herds_ is *herd pair*
+    And _critter_
+    And _options_
+    Then set pens to no critters
+    set round to 1
+    set player score to 0
+    set shepherd score to 0
+    set shepherd choice to nothing
+    set status to playing
+
+## fill pens (~#)
+
+    Where _random_
+    Then each _place_ in 0 up to pen size
+        add herd critter of left of herds, spread, random to pens
+        add herd critter of right of herds, spread, random to pens
+
+## new game (+)
+
+Two herds with looks of their own, `pen size` critters of each in its pen, and the first
+critter to sort.
+
+    Where _options_
+    And _random_
+    But refuses when rounds of options < min rounds or rounds of options > max rounds with "rounds must be between {min rounds} and {max rounds}"
+    And when pen size of options < min pen size or pen size of options > max pen size with "pen size must be between {min pen size} and {max pen size}"
+    And when stray chance of options < 0 or stray chance of options > 1 with "stray chance must be between 0 and 1"
+    And when spread of options < 0 or spread of options > max spread with "spread must be between 0 and {max spread}"
+    Then let _herds_ be retried result of max draws
+        where attempt is tried herds of random
+    refuse with "could not draw two herds that look different enough" when herds is nothing
+    let _critter_ be next critter of herds, options, random
+    do start round with herds, critter, options
+    do fill pens with random
+
+## herd (%)
+
+The critters of one herd among some.
+
+    Where _critters_ is list of *critter*
+    And _pen_ is *kind*
+    Providing list of *critter*
+    Then give those _penned_ in critters where kind of penned is pen
+
+## pen count (%)
+
+How many critters are in one of the pens.
+
+    Where _pen_ is *kind*
+    Providing *count*
+    Then give length of herd of pens, pen
+
+## mean feature (~%)
+
+    Where _herd_ is list of *critter*
+    And _feature_ is *count*
+    Providing *number*
+    Then let _values_ be each _penned_ in herd as required item of look of penned, feature
+    give mean of values
+
+## mean critter (~%)
+
+A critter that looks like the mean of the pen's critters.
+
+    Where _pens_ is list of *critter*
+    And _pen_ is *kind*
+    Providing *critter*
+    Then let _herd_ be herd of pens, pen
+    let _look_ be each _feature_ in 0 up to feature count as mean feature of herd, feature
+    give a critter with look, kind -> pen
+
+## from pens (+)
+
+A game with the given penned critters and critter to sort; each herd looks like the mean of
+its pen.
+
+    Where _pens_ is list of *critter*
+    And _critter_
+    And _options_
+    But refuses when not any _penned_ in pens where kind of penned is left with "both pens need at least one critter"
+    And when not any _penned_ in pens where kind of penned is right with "both pens need at least one critter"
+    Then let _left_ be mean critter of pens, left
+    let _right_ be mean critter of pens, right
+    let _herds_ be a herd pair with left, right
+    do start round with herds, critter, options
+    set pens to pens
+
+## Scenarios
+
+    Scenario Outline: a new game fills both pens and brings the first critter
+        When I start a new game with seed <seed>
+        Then the "left" pen should have 10 critters
+        And the "right" pen should have 10 critters
+        And the game should be at round 1 of 10
+        And the scores should be 0 for me and 0 for the shepherd
+        And the status should be "playing"
+        And every critter should look like something between 0 and 1
+        And the herds should look at least 0.45 apart
+
+        Examples:
+            | seed |
+            | 1    |
+            | 7    |
+
+    Scenario: options set the pens and the rounds
+        Given the options
+            | pen size | 2 |
+            | rounds   | 3 |
+        When I start a new game with seed 1
+        Then the "left" pen should have 2 critters
+        And the "right" pen should have 2 critters
+        And the game should be at round 1 of 3
+
+    Scenario Outline: a stray chance of 1 brings only strays and 0 brings none
+        Given the options
+            | stray chance | <chance> |
+            | rounds       | 5        |
+        When I start a new game with seed 2
+        And I sort every critter into "stray" with seed 2
+        Then my score should be <mine>
+        And the game should be over
+
+        Examples:
+            | chance | mine |
+            | 1      | 5    |
+            | 0      | 0    |
+
+    Scenario Outline: a new game rejects options it can't run with
+        Given the options
+            | <option> | <value> |
+        Then a new game should fail with "<message>"
+
+        Examples:
+            | option       | value | message                              |
+            | rounds       | 0     | rounds must be between 1 and 50      |
+            | rounds       | 51    | rounds must be between 1 and 50      |
+            | pen size     | 1     | pen size must be between 2 and 20    |
+            | pen size     | 21    | pen size must be between 2 and 20    |
+            | stray chance | 1.5   | stray chance must be between 0 and 1 |
+            | spread       | 0.4   | spread must be between 0 and 0.3     |

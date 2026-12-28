@@ -1,7 +1,8 @@
 import { getCritterLook, SPOT_SIZE } from "../critter-look.ts";
-import type { FieldRenderer, Snapshot } from "../engine.ts";
+import type { Snapshot } from "../engine.ts";
 import { FIELD_HEIGHT, FIELD_WIDTH, getPlacements } from "../field-layout.ts";
 import type { Placement } from "../field-layout.ts";
+import type { FieldRenderer } from "../renderer.ts";
 
 const PERCENT = 100;
 
@@ -9,7 +10,7 @@ const PERCENT = 100;
 const percent = (value: number, whole: number): string => `${(value / whole) * PERCENT}%`;
 
 function critterElement(placement: Placement): HTMLElement {
-  const look = getCritterLook(placement.features);
+  const look = getCritterLook(placement.look);
   const diameter = placement.cell * look.radiusShare;
   const body = document.createElement("div");
   body.className = `critter critter-${placement.role}`;

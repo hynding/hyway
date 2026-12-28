@@ -13,6 +13,9 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 const LENGTH_TYPE = "usize";
 /** A whole number type: whether it is signed, and its width in bits or `size`. */
 const WHOLE = /^([iu])(\d+|size)$/;
+/** A number type with a fractional part, which Rust never reads whole digits as. */
+const FRACTIONAL = /^f\d+$/;
+const WHOLE_DIGITS = /^-?\d+$/;
 const PREDICATE = "?";
 const LANGUAGE = "rust";
 /** The phrases that take one item of a list. */
@@ -135,6 +138,11 @@ export class RustNumbers {
     if (isLossless(from, to)) return `${to}::from(${value})`;
     const article = to.startsWith("i") ? "an" : "a";
     return `${to}::try_from(${value}).expect("the number fits in ${article} ${to}")`;
+  }
+
+  /** A number written in digits where a `wanted` is expected: one with a point has one in Rust too. */
+  getDigits(text: string, wanted: string): string {
+    return FRACTIONAL.test(wanted) && WHOLE_DIGITS.test(text) ? `${text}.0` : text;
   }
 
   private getHandlers(): ExpressionHandlers<string> {

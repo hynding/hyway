@@ -1,0 +1,37 @@
+# euclidean distance (%)
+
+The straight-line distance between two points of any number of dimensions, each a list of its coordinates.
+
+    Where _point_ is list of *number*
+    And _other point_ is list of *number*
+    Providing *number*
+    But refuses when length of point is not length of other point with "points must have the same number of coordinates"
+
+    Wraps
+        In typescript, getEuclideanDistance from hyway/core
+        In rust, euclidean_distance from hyway_core::math::geometry
+            called as euclidean_distance(&_point_, &_other point_)
+            because it borrows both slices
+
+    Steps
+        Then the Euclidean distance between _point_ and _other point_ should be about _distance_
+            native
+        Then the Euclidean distance between _point_ and _other point_ should fail with _message_
+            expect euclidean distance of point, other point refuses with message
+
+    Scenario Outline: the Euclidean distance is the straight line between two points
+        Then the Euclidean distance between "<point>" and "<other point>" should be about <distance>
+
+        Examples:
+            | point | other point | distance |
+            | 0,0   | 3,4         | 5        |
+            | 1,2,3 | 1,2,3       | 0        |
+            | 1,2,2 | 0,0,0       | 3        |
+            | 2     | -1          | 3        |
+
+    Scenario: points of different dimensions have no distance
+        Then the Euclidean distance between "1,2" and "1,2,3" should fail with "points must have the same number of coordinates"
+
+## Notes
+
+The first step is `native`: hyway has no way to say `about` yet.

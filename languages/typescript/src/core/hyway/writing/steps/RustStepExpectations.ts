@@ -33,9 +33,8 @@ export class RustStepExpectations {
 
   getExpected(line: Expect): string {
     const { condition, isNegated } = line;
-    if (!isNegated && condition.kind === "is") {
-      return this.findEqual(condition) ?? this.getAsserted(line);
-    }
+    const compared = this.findCompared(line);
+    if (compared !== null) return compared;
     if (condition.kind === "has" && this.isCompared(condition.item)) {
       const itemType = typeNames.getItem(getTypeOf(this.plan.scope, condition.list));
       const writer = rustParsingNames.getWriterName(getWrittenForm(this.game, itemType));
@@ -46,19 +45,29 @@ export class RustStepExpectations {
     return this.getAsserted(line);
   }
 
-  /** Two values a failure should show side by side; null for any other comparison. */
-  private findEqual(condition: Of<"is">): string | null {
+  /** `is`, and `is not` or `expect not`, as the macro Clippy asks for; null for any other line. */
+  private findCompared({ condition, isNegated }: Expect): string | null {
+    const isDifferent = condition.kind === "not";
+    const compared = isDifferent ? condition.value : condition;
+    if (compared.kind !== "is") return null;
+    return this.findEqual(compared, isDifferent === isNegated ? "assert_eq" : "assert_ne");
+  }
+
+  /** Two values a failure of the `macro` should show side by side; null for any other comparison. */
+  private findEqual(condition: Of<"is">, macro: "assert_eq" | "assert_ne"): string | null {
     const { left, right } = condition;
     const type = getTypeOf(this.plan.scope, left);
     if (this.isCompared(right)) {
       const form = getWrittenForm(this.game, type);
       const written = rustParsingNames.getWritten(form, this.expressions.getValue(left, ""));
-      return `assert_eq!(${written}, ${this.expressions.getValue(right, "")});`;
+      return `${macro}!(${written}, ${this.expressions.getValue(right, "")});`;
     }
     if (getComparisonKind(this.plan.scope, condition) === "check") return null;
     const wanted = this.expressions.numbers.getNatural(left);
-    const expected = this.expressions.getGiven(right, type, wanted);
-    return `assert_eq!(${this.expressions.getValue(left, "")}, ${this.isLent(right) ? "*" : ""}${expected});`;
+    const expected = this.isLent(right)
+      ? `*${this.expressions.getValue(right, type)}`
+      : this.expressions.getGiven(right, type, wanted);
+    return `${macro}!(${this.expressions.getValue(left, "")}, ${expected});`;
   }
 
   private getAsserted({ condition, isNegated }: Expect): string {

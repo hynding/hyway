@@ -10,6 +10,7 @@ const OWN_CALL = /^In (\w+), called as (.+)$/;
 const WRITTEN_AS = /^written as (.+)$/;
 const CALLED_AS = /^called as (.+)$/;
 const PROVIDING = /^providing (.+)$/;
+const ALSO_IMPORTING = /^also importing (\S+) from (\S+)$/;
 const TAKING = /^taking _([^_]+)_ as (.+)$/;
 
 const getExport = (name: string, module: string): HywayExport => ({
@@ -20,6 +21,7 @@ const getExport = (name: string, module: string): HywayExport => ({
   provides: null,
   taking: {},
   equalBy: null,
+  alsoImported: [],
 });
 
 /** Reads `In language, export from module`; the language it names, or null for another line. */
@@ -84,9 +86,17 @@ const readTaking = (wraps: Wraps, language: string, line: string): void => {
   wraps.set(language, { ...wrapped, taking: { ...wrapped.taking, [input]: type } });
 };
 
+/** Reads `also importing name from module` onto the export of the language named last. */
+const readAlsoImported = (wraps: Wraps, language: string, line: string): void => {
+  const [name = "", module = ""] = getCaptures(ALSO_IMPORTING, line) ?? [];
+  const wrapped = wraps.get(language);
+  if (name === "" || wrapped === undefined) return;
+  wraps.set(language, { ...wrapped, alsoImported: [...wrapped.alsoImported, { name, module }] });
+};
+
 /**
  * Reads the lines under `Wraps`: one export per language, with its `called as`, `providing`,
- * `taking`, `written as` and `equal by` lines if any. A `because` line says nothing code needs.
+ * `taking`, `written as`, `equal by` and `also importing` lines if any. A `because` line says nothing code needs.
  */
 export function getParsedWraps(lines: readonly string[]): Record<string, HywayExport> {
   const wraps: Wraps = new Map();
@@ -98,6 +108,7 @@ export function getParsedWraps(lines: readonly string[]): Record<string, HywayEx
     readCall(wraps, latest, line);
     readTaking(wraps, latest, line);
     readWrittenAs(wraps, latest, line);
+    readAlsoImported(wraps, latest, line);
   }
   return Object.fromEntries(wraps);
 }

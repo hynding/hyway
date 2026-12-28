@@ -5,10 +5,12 @@ import type { HywayGame } from "../HywayGame.js";
 import type { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
+import { getTypeScriptShapeTable } from "./getTypeScriptShapeTable.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import { getWrittenWord } from "./getWrittenWord.js";
 import type { HywayParsingEntry } from "./HywayParsingEntry.js";
+import { isGameShape } from "./isGameShape.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
 
 const CHOICE = "|";
@@ -58,6 +60,11 @@ export class TypeScriptParsing {
         this.getPatterned(type, pattern),
       ),
       { name: COUNT_TABLE, getLines: () => COUNT_TABLE_LINES },
+      ...items
+        .filter(isGameShape)
+        .map((item) =>
+          getTypeScriptShapeTable(this.game, item, this.expressions.getTypeName(item.phrase)),
+        ),
     ];
   }
 

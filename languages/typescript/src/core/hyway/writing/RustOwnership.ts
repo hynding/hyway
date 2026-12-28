@@ -80,10 +80,15 @@ export class RustOwnership {
     return this.isBorrowed(expression) ? code : `&${code}`;
   }
 
+  /** Whether a value to keep must be cloned: what the expression stands for stays where it is. */
+  isCloned(expression: HywayExpression): boolean {
+    return this.isStaying(expression) && !this.isCopied(getTypeOf(this.scope, expression));
+  }
+
   /** `code` as a value to keep: cloned when what it stands for stays where it is. */
   getOwned(code: string, expression: HywayExpression): string {
     const type = getTypeOf(this.scope, expression);
-    if (!this.isStaying(expression) || this.isCopied(type)) return code;
+    if (!this.isCloned(expression)) return code;
     // A borrowed list is a slice, whose clone would be another borrow.
     return this.isBorrowed(expression) && typeNames.isList(type)
       ? `${code}.to_vec()`

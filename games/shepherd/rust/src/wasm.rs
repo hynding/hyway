@@ -1,141 +1,175 @@
-//! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API: numbers, typed
-//! arrays and strings instead of nested structs. Events leave as JSON in the same shape as the
-//! TypeScript `GameEvent`s.
-#![expect(
-    clippy::cast_precision_loss,
-    reason = "pen codes and counts are tiny whole numbers"
-)]
+//! WebAssembly bindings (`--features wasm`). Exposes a flat, JS-friendly API:
+//! typed arrays and strings instead of nested structs.
 
+use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{Event, GameState, Kind, Options, Pen, SeededRng, Status};
+use crate::{Critter, Event, GameState, Kind, Options, Status};
 
-fn kind_name(kind: Kind) -> &'static str {
-    match kind {
-        Kind::Left => "left",
-        Kind::Right => "right",
-        Kind::Stray => "stray",
-    }
-}
-
-fn parse_kind(name: &str) -> Kind {
+fn parse_kind(name: &str) -> Option<Kind> {
     match name {
-        "left" => Kind::Left,
-        "right" => Kind::Right,
-        "stray" => Kind::Stray,
-        other => panic!("unknown kind {other:?}"),
+        "left" => Some(Kind::Left),
+        "right" => Some(Kind::Right),
+        "stray" => Some(Kind::Stray),
+        _ => None,
     }
 }
 
-fn status_name(status: Status) -> &'static str {
-    match status {
-        Status::Playing => "playing",
-        Status::Won => "won",
-        Status::Lost => "lost",
-        Status::Tied => "tied",
+fn kind_place(each: Kind) -> f64 {
+    match each {
+        Kind::Left => 0.0,
+        Kind::Right => 1.0,
+        Kind::Stray => 2.0,
     }
 }
 
-/// An event as JSON in the TypeScript `GameEvent` shape.
-fn event_json(event: &Event) -> String {
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Playing => 0.0,
+        Status::Won => 1.0,
+        Status::Lost => 2.0,
+        Status::Tied => 3.0,
+    }
+}
+
+fn push_critter(flat: &mut Vec<f64>, each: &Critter) {
+    flat.push(f64::from(
+        u32::try_from(each.look.len()).expect("the number fits in a u32"),
+    ));
+    for each in &each.look {
+        flat.push(*each);
+    }
+    flat.push(kind_place(each.kind));
+}
+
+fn push_event(flat: &mut Vec<f64>, event: &Event) {
     match event {
         Event::Sorted {
             choice,
             shepherd_choice,
             kind,
             anomaly_score,
-        } => format!(
-            r#"{{"type":"sorted","choice":"{}","shepherdChoice":"{}","kind":"{}","anomalyScore":{anomaly_score}}}"#,
-            kind_name(*choice),
-            kind_name(*shepherd_choice),
-            kind_name(*kind),
-        ),
+        } => {
+            flat.push(0.0);
+            flat.push(kind_place(*choice));
+            flat.push(kind_place(*shepherd_choice));
+            flat.push(kind_place(*kind));
+            flat.push(*anomaly_score);
+        }
         Event::Penned { pen } => {
-            format!(
-                r#"{{"type":"penned","pen":"{}"}}"#,
-                kind_name((*pen).into())
-            )
+            flat.push(1.0);
+            flat.push(kind_place(*pen));
         }
         Event::Over { status } => {
-            format!(r#"{{"type":"over","status":"{}"}}"#, status_name(*status))
+            flat.push(2.0);
+            flat.push(status_place(*status));
         }
     }
 }
 
-/// A game of Shepherd with its own seeded random, on the default options.
-#[wasm_bindgen]
-pub struct ShepherdGame {
-    state: GameState,
-    rng: SeededRng,
+/// Each event as its place among the game's events, then what it carries.
+fn flat_events(events: &[Event]) -> Vec<f64> {
+    let mut flat = Vec::new();
+    for event in events {
+        push_event(&mut flat, event);
+    }
+    flat
 }
 
-#[wasm_bindgen]
-impl ShepherdGame {
+#[wasm_bindgen(js_name = ShepherdGame)]
+pub struct Game {
+    state: GameState,
+    rng: SeededRng,
+    options: Options,
+}
+
+#[wasm_bindgen(js_class = ShepherdGame)]
+impl Game {
     #[wasm_bindgen(constructor)]
     #[must_use]
-    pub fn new(seed: u32) -> ShepherdGame {
+    pub fn new(seed: u32) -> Game {
+        let options = Options::default();
         let mut rng = SeededRng::new(u64::from(seed));
-        let state = GameState::new(Options::default(), &mut rng);
-        ShepherdGame { state, rng }
+        let state = GameState::new(options, &mut rng);
+        Game {
+            state,
+            rng,
+            options,
+        }
     }
 
-    /// Flat `[pen, size, hue, spots, ...]` for every penned critter; pen is 0 for left, 1 for right.
+    /// As one flat array, each list after its length. Every critter known to be in a pen, in the order they arrived.
+    ///
+    /// # Panics
+    ///
+    /// When a number does not fit in the type it is turned into.
     #[must_use]
     pub fn pens(&self) -> Vec<f64> {
-        self.state
-            .pens
-            .iter()
-            .flat_map(|critter| {
-                let pen = if critter.kind.pen() == Some(Pen::Right) {
-                    1.0
-                } else {
-                    0.0
-                };
-                std::iter::once(pen).chain(critter.features.iter().copied())
-            })
-            .collect()
+        let shown = &self.state.pens;
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        flat.push(f64::from(
+            u32::try_from(shown.len()).expect("the number fits in a u32"),
+        ));
+        for each in shown {
+            push_critter(flat, each);
+        }
+        numbers
     }
 
-    /// The waiting critter's `[size, hue, spots]`.
+    /// As one flat array, each list after its length. The critter waiting to be sorted.
     #[must_use]
     pub fn critter(&self) -> Vec<f64> {
-        self.state.critter.features.clone()
+        let shown = &self.state.critter;
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        push_critter(flat, shown);
+        numbers
+    }
+
+    /// The round being played, from 1 up to the rounds option.
+    #[must_use]
+    pub fn round(&self) -> usize {
+        self.state.round
+    }
+
+    /// Critters to sort before the game ends, 1 to 50.
+    #[must_use]
+    pub fn rounds(&self) -> usize {
+        self.options.rounds
     }
 
     #[must_use]
-    pub fn round(&self) -> f64 {
-        self.state.round as f64
+    pub fn player_score(&self) -> usize {
+        self.state.player_score
     }
 
     #[must_use]
-    pub fn rounds(&self) -> f64 {
-        self.state.options.rounds as f64
+    pub fn shepherd_score(&self) -> usize {
+        self.state.shepherd_score
     }
 
-    #[must_use]
-    pub fn player_score(&self) -> f64 {
-        self.state.player_score as f64
-    }
-
-    #[must_use]
-    pub fn shepherd_score(&self) -> f64 {
-        self.state.shepherd_score as f64
-    }
-
+    /// `"playing"`, `"won"`, `"lost"` or `"tied"`.
     #[must_use]
     pub fn status(&self) -> String {
-        status_name(self.state.status).into()
+        match self.state.status {
+            Status::Playing => "playing",
+            Status::Won => "won",
+            Status::Lost => "lost",
+            Status::Tied => "tied",
+        }
+        .to_string()
     }
 
-    /// Sorts the waiting critter as `choice` ("left", "right" or "stray"); returns the events as a JSON array.
-    pub fn sort(&mut self, choice: &str) -> String {
-        let events = self.state.sort(parse_kind(choice), &mut self.rng);
-        let items: Vec<String> = events.iter().map(event_json).collect();
-        format!("[{}]", items.join(","))
+    /// Sorts the waiting critter as `choice`, asks the shepherd for its guess, scores both, then
+    /// brings the next critter or ends the game. Does nothing once the game is over.
+    pub fn sort(&mut self, choice: &str) -> Vec<f64> {
+        parse_kind(choice).map_or_else(Vec::new, |read| {
+            flat_events(&self.state.sort(read, &mut self.rng))
+        })
     }
 
-    /// A new game with the same seeded random carrying on.
     pub fn restart(&mut self) {
-        self.state = GameState::new(Options::default(), &mut self.rng);
+        self.state = GameState::new(self.options, &mut self.rng);
     }
 }

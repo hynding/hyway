@@ -1,17 +1,24 @@
 import { setWorldConstructor, World } from "@cucumber/cucumber";
-import type { Critter, GameEvent, GameState, Options, Rng } from "../src/index.ts";
+import { DEFAULT_OPTIONS } from "../src/index.ts";
+import type { Critter, GameEvent, GameState, Options } from "../src/index.ts";
 
-/** Scenario state for the shepherd steps: the game under test and the events of the last sort. */
+/** Scenario state for the Shepherd steps: what one step leaves for the next. */
 export class ShepherdWorld extends World {
-  options: Options = {};
-  random: Rng = Math.random;
-  pens: Critter[] = [];
+  options: Options = DEFAULT_OPTIONS;
   state: GameState | null = null;
-  events: readonly GameEvent[] = [];
+  events: GameEvent[] = [];
+  herdCritters: Critter[] | null = null;
+  newcomer: Critter | null = null;
 
+  /** The game under test. */
   get game(): GameState {
-    if (!this.state) throw new Error("no game: add a step that starts a game or sets the critter");
-    return this.state;
+    return this.known(this.state, "game");
+  }
+
+  /** A value an earlier step put in the world; an error when none did. */
+  known<Value>(value: Value | null, name: string): Value {
+    if (value === null) throw new Error(`no ${name}: add a step that sets it`);
+    return value;
   }
 }
 

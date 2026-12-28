@@ -147,6 +147,31 @@ Feature: Checking wrappings against the libraries
             When I check the hyway wrapping
             Then the wrapping should have no problems
 
+        Scenario: An export with a name of its own for any type, called on what another export makes
+            Given the hyway wrapping:
+                """
+                # grove label (%)
+
+                    Where _tree_ is <item>
+                    Providing <item>
+
+                    Wraps
+                        In typescript, getGroveLabel from hyway/core
+                            called as getGroveLabel(getGrove(_tree_), _tree_)
+                            also importing getGrove from hyway/core
+                            because a grove is grown first
+                """
+            And the typescript export "getGroveLabel" is:
+                """
+                export const getGroveLabel = <Label>(tree: Label): Label => {
+                """
+            And the typescript export "getGrove" is:
+                """
+                export const getGrove = (tree: string): string => tree;
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
         Scenario: A shape and a choice
             Given the hyway wrapping:
                 """
@@ -298,6 +323,25 @@ Feature: Checking wrappings against the libraries
                 """
                 typescript: hyway/core has no GridPoint
                 typescript: hyway/core has no isSamePoint
+                """
+
+        Scenario: What a call names beside the export is not there
+            Given the hyway wrapping:
+                """
+                # grove size (%)
+
+                    Where _tree_ is *count*
+                    Providing *count*
+
+                    Wraps
+                        In rust, called as Grove::new(_tree_).size()
+                            also importing Grove from hyway_core::groves
+                            because the size is a method of the grove
+                """
+            When I check the hyway wrapping
+            Then the wrapping's problems should be
+                """
+                rust: hyway_core::groves has no Grove
                 """
 
         Scenario: A wrapping that wraps nothing

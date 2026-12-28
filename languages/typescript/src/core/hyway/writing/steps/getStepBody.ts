@@ -13,6 +13,11 @@ interface WorldName {
 
 const getWith = (body: readonly string[], world: WorldName): string[] => {
   const put = body.findIndex((line) => line.startsWith(world.start));
+  // A new value made from the one the world holds reads that one first.
+  const made = body[put]?.slice(world.start.length) ?? "";
+  if (isMentioned(made, world.name)) {
+    return [...body.slice(0, put), world.line, ...body.slice(put)];
+  }
   const rest = body.slice(put + 1);
   if (!isMentioned(rest.join("\n"), world.name)) return [...body];
   return [...body.slice(0, put + 1), world.line, ...rest];

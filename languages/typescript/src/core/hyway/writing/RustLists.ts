@@ -1,6 +1,7 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import { getFlowingNames } from "./getFlowingNames.js";
 import { getKeptParts } from "./getKeptParts.js";
+import { getReadNames } from "./getReadNames.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isRustDeque } from "./isRustDeque.js";
@@ -21,6 +22,9 @@ interface Expressions {
   getGiven(expression: HywayExpression, type: string, wanted: string): string;
   getCondition(expression: HywayExpression, word: "when" | "unless"): string;
 }
+
+/** What a closure takes that does not read what it is handed. */
+const UNREAD = "_";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
@@ -112,9 +116,10 @@ export class RustLists {
   /** One value per item of a list or whole number of a run, each a `wanted` number if it is one. */
   getEach({ name, list, value }: Of<"each">, wanted: string): string {
     const [item, made] = this.withItem(name, list, () =>
-      this.expressions.getFitted(value, "", wanted),
+      this.expressions.getGiven(value, "", wanted),
     );
-    return `${this.getItems(list)}.map(|${item}| ${made})`;
+    const taken = getReadNames(value).includes(name) ? item : UNREAD;
+    return `${this.getItems(list)}.map(|${taken}| ${made})`;
   }
 
   /** The items of a list, or whole numbers of a run, that a condition holds for. */

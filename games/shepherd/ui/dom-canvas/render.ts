@@ -1,7 +1,7 @@
 import { getCanvasContext } from "hyway/web/dom-helpers/getCanvasContext";
 import { FIELD_COLOURS } from "../assets.ts";
 import { getCritterLook, SPOT_SIZE } from "../critter-look.ts";
-import type { FieldRenderer, Snapshot } from "../engine.ts";
+import type { Snapshot } from "../engine.ts";
 import {
   FIELD_HEIGHT,
   FIELD_WIDTH,
@@ -10,6 +10,7 @@ import {
   penLeft,
 } from "../field-layout.ts";
 import type { Placement } from "../field-layout.ts";
+import type { FieldRenderer } from "../renderer.ts";
 
 const OUTLINE_WIDTH = 2;
 const OUTLINE_COLOUR = "rgba(0, 0, 0, 0.35)";
@@ -24,7 +25,7 @@ function drawGround(context: CanvasRenderingContext2D): void {
 }
 
 function drawCritter(context: CanvasRenderingContext2D, placement: Placement): void {
-  const look = getCritterLook(placement.features);
+  const look = getCritterLook(placement.look);
   const radius = (placement.cell / 2) * look.radiusShare;
   context.beginPath();
   context.arc(placement.x, placement.y, radius, 0, 2 * Math.PI);

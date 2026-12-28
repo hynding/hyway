@@ -9,9 +9,9 @@ const WORD_SEPARATOR = ",";
 const PATTERN_SEPARATOR = " ";
 
 /**
- * How a scenario writes a value of `type` as text. Choice words of a list are parted by a
- * comma, values that follow a pattern by a space. Throws a RangeError for a type that is
- * neither a choice nor given a pattern by a `where ... written` line.
+ * How a scenario writes a value of `type` as text. Choice words and numbers of a list are
+ * parted by a comma, values that follow a pattern by a space. Throws a RangeError for a type
+ * that is no choice, no number and not given a pattern by a `where ... written` line.
  */
 export function getWrittenForm(game: HywayGame, type: string): HywayWrittenForm {
   const present = typeNames.getPresent(type);
@@ -20,6 +20,7 @@ export function getWrittenForm(game: HywayGame, type: string): HywayWrittenForm 
   if (getWrittenPatterns(game).has(base)) {
     return { ...shape, kind: "pattern", separator: PATTERN_SEPARATOR };
   }
+  if (typeNames.isNumber(base)) return { ...shape, kind: "number", separator: WORD_SEPARATOR };
   if (WORD_KINDS.includes(game.items.get(base)?.kind ?? " ")) {
     return { ...shape, kind: "choice", separator: WORD_SEPARATOR };
   }

@@ -5,8 +5,11 @@ import type { HywayWrittenForm } from "./HywayWrittenForm.js";
 /** What a scenario writes where a value may be nothing and is. */
 const NOTHING = '"none"';
 
-const getWriterName = (form: Pick<HywayWrittenForm, "base" | "kind">): string =>
-  `${toCamelCase(form.base)}${form.kind === "choice" ? "Name" : "Text"}`;
+/** A number is read and written by TypeScript's own functions, which pass over spaces around it. */
+const NUMBERS = { reader: "Number", writer: "String" };
+
+const getWriterName = ({ base, kind }: Pick<HywayWrittenForm, "base" | "kind">): string =>
+  kind === "number" ? NUMBERS.writer : `${toCamelCase(base)}${kind === "choice" ? "Name" : "Text"}`;
 
 /** How TypeScript's parsing module names its functions, and how step code calls them. */
 export const typeScriptParsingNames = {
@@ -19,7 +22,7 @@ export const typeScriptParsingNames = {
   getWriterName,
   /** The value the text in `code` stands for. */
   getRead: (form: HywayWrittenForm, code: string): string => {
-    const reader = `parse${toPascalCase(form.base)}`;
+    const reader = form.kind === "number" ? NUMBERS.reader : `parse${toPascalCase(form.base)}`;
     return form.isList ? `${code}.split("${form.separator}").map(${reader})` : `${reader}(${code})`;
   },
   /** The value in `code` as a scenario writes it. */

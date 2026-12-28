@@ -55,6 +55,15 @@ const findInOrder = (
   return isNamed(left, name) ? { kind: "like", expression: right, isItem: false } : null;
 };
 
+/** The right side of `is` is of the type of the left; either may hand the name to a call. */
+const findInEquality = (
+  { left, right }: Extract<HywayExpression, { kind: "is" }>,
+  name: string,
+): Source => {
+  if (isNamed(right, name)) return { kind: "like", expression: left, isItem: false };
+  return findInValue(left, name) ?? findInValue(right, name);
+};
+
 const findInCondition = (condition: HywayExpression, name: string): Source => {
   if (condition.kind === "and" || condition.kind === "or") {
     return condition.terms.reduce<Source>(
@@ -62,11 +71,9 @@ const findInCondition = (condition: HywayExpression, name: string): Source => {
       null,
     );
   }
+  if (condition.kind === "not") return findInCondition(condition.value, name);
   if (condition.kind === "compare") return findInOrder(condition, name);
-  if (condition.kind === "is" && isNamed(condition.right, name)) {
-    return { kind: "like", expression: condition.left, isItem: false };
-  }
-  if (condition.kind === "is") return findInValue(condition.right, name);
+  if (condition.kind === "is") return findInEquality(condition, name);
   if (condition.kind === "has" && isNamed(condition.item, name)) {
     return { kind: "like", expression: condition.list, isItem: true };
   }

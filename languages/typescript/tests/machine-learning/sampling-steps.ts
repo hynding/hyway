@@ -3,6 +3,8 @@ import { Given, Then, When } from "@cucumber/cucumber";
 import { getBootstrapSample } from "@/core/data-structures/arrays/getBootstrapSample";
 import { getMostFrequentIndex } from "@/core/data-structures/arrays/getMostFrequentIndex";
 import { getRandomSubset } from "@/core/data-structures/arrays/getRandomSubset";
+import { getEuclideanDistance } from "@/core/math/geometry/getEuclideanDistance";
+import { getRandomNumber } from "@/core/math/random/getRandomNumber";
 import { getSeededRandom } from "@/core/math/random/getSeededRandom";
 import { getHarmonicNumber } from "@/core/math/statistics/getHarmonicNumber";
 import { getMean } from "@/core/math/statistics/getMean";
@@ -77,6 +79,30 @@ Then(
       getThrownMessage(() => getMean(parseNumbers(values))),
       message,
     );
+  },
+);
+
+Then(
+  "the Euclidean distance between {string} and {string} should be about {float}",
+  function (this: LibraryWorld, point: string, otherPoint: string, expected: number) {
+    const distance = getEuclideanDistance(parseNumbers(point), parseNumbers(otherPoint));
+    assert.ok(Math.abs(distance - expected) < TOLERANCE);
+  },
+);
+
+Then(
+  "the Euclidean distance between {string} and {string} should fail with {string}",
+  function (this: LibraryWorld, point: string, otherPoint: string, message: string) {
+    const action = (): unknown =>
+      getEuclideanDistance(parseNumbers(point), parseNumbers(otherPoint));
+    assert.strictEqual(getThrownMessage(action), message);
+  },
+);
+
+Then(
+  "the random number between {float} and {float} with a fixed random of {float} should be about {float}",
+  function (this: LibraryWorld, low: number, high: number, fixed: number, expected: number) {
+    assert.ok(Math.abs(getRandomNumber(low, high, () => fixed) - expected) < TOLERANCE);
   },
 );
 

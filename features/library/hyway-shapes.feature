@@ -344,7 +344,7 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | widened       | an item that reads no state         | typescript | export function getWidened(plan: Plan, more: number): Plan {              |
                 | widened       | an item that reads no state         | rust       | pub fn widened(plan: &Plan, more: usize) -> Plan {                        |
                 | widened       | a value with a field changed        | typescript | return { ...plan, width: plan.width + more };                             |
-                | widened       | a value with a field changed        | rust       | Plan { width: plan.width + more, ..plan.clone() }                         |
+                | widened       | a value with a field changed        | rust       | Plan { width: plan.width + more, trees: plan.trees.clone(), gate: plan.gate } |
                 | twice widened | a call to an item that needs none   | typescript | return getWidened(state.plan, 2);                                         |
                 | twice widened | the state's own value lent          | rust       | Self::widened(&self.plan, 2)                                              |
                 | taken         | a list taken as a slice             | rust       | fn is_taken(spots: &[GridPoint], spot: GridPoint) -> bool {               |
@@ -451,4 +451,144 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | wait          | a choice between two number types   | rust       | } else { i64::try_from(turns).expect("the number fits in an i64") };      |
                 | wait          | a number no sentence reads          | rust       | for _ in 0..luck {                                                        |
                 | restarted     | a field set from an input's own     | typescript | plan: { ...plan, width: options.rows },                                   |
-                | restarted     | a field set from an input's own     | rust       | plan: Plan { width: options.rows, ..plan.clone() }                        |
+                | restarted     | a field set from an input's own     | rust       | plan: Plan { width: options.rows, trees: plan.trees.clone(), gate: plan.gate } |
+
+    Rule: What is kept is copied, digits take the type they meet, and a name nothing reads is left out
+
+        Background:
+            Given the hyway game:
+                """
+                # Nursery
+
+                ## options (*)
+
+                    rows: { type: count, default: 3 }
+
+                ## sort (|)
+
+                    apple: Red.
+                    pear: Green.
+
+                ## sapling (@)
+
+                    marks: list of number
+                    sort
+
+                ## nursery state ($)
+
+                    options
+                    saplings: list of sapling
+                    best: sapling
+                """
+            And the hyway topic:
+                """
+                # Nursery growing
+
+                ## start (~+)
+
+                    Where _options_
+                    And _best_
+                    Then set saplings to no saplings
+
+                ## from saplings (+)
+
+                    Where _saplings_ is list of *sapling*
+                    And _options_
+                    Then let _best_ be grown of first of saplings
+                    do start with options, best
+                    set saplings to saplings
+
+                ## drawn marks (%)
+
+                    Where _low_ is *number*
+                    And _random_
+                    Providing list of *number*
+                    Then give each _place_ in 0 up to 3 as random number of low, 1, random
+
+                ## raised (%)
+
+                    Where _mark_ is *number*
+                    Providing *number*
+                    Then give larger of mark + 1 and 0
+
+                ## grown (%)
+
+                    Where _sapling_
+                    Providing *sapling*
+                    Then let _marks_ be each _mark_ in marks of sapling as raised of mark
+                    give sapling with marks
+
+                ## bare rows (%)
+
+                    Providing list of yes or no
+                    Then give each _sapling_ in saplings as yes
+
+                ## all marks (%)
+
+                    Providing list of list of *number*
+                    Then give each _sapling_ in saplings as marks of sapling
+
+                ## seen marks (%)
+
+                    Providing list of list of *number*
+                    Then give marks of best followed by all marks
+
+                ## picked count (%)
+
+                    Where _random_
+                    Providing *count*
+                    Then give length of random subset of saplings, 2, random
+
+                ## first pear (%)
+
+                    Where _marks_ is list of *number*
+                    Providing *sapling*
+                    Then let _pear_ be a sapling with marks, sort -> pear
+                    give pear
+
+                ## oddness (%)
+
+                    Where _marks_ is list of *number*
+                    And _random_
+                    Providing *number*
+                    Then give anomaly score of marks, all marks, 50, random
+                """
+
+        Scenario Outline: <item> in <language>: <case>
+            When I write the hyway item "<item>" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item          | case                                  | language   | text                                                                      |
+                | from saplings | a field an input of its name hides    | typescript | nursery = { ...nursery, saplings };                                       |
+                | from saplings | a field an input of its name hides    | rust       | state.saplings = saplings.to_vec();                                       |
+                | from saplings | an item that reads no state, asked    | rust       | let best = Self::grown(&saplings[0]);                                     |
+                | drawn marks   | a place nothing reads                 | typescript | Array.from({ length: 3 }, () => getRandomNumber(low, 1, random))          |
+                | drawn marks   | a place nothing reads                 | rust       | (0..3).map(\|_\| random_number(low, 1.0, random)).collect()               |
+                | bare rows     | an item nothing reads                 | typescript | state.saplings.map(() => true)                                            |
+                | bare rows     | an item nothing reads                 | rust       | self.saplings.iter().map(\|_\| true).collect()                            |
+                | raised        | digits beside a number                | typescript | return Math.max(mark + 1, 0);                                             |
+                | raised        | digits beside a number                | rust       | (mark + 1.0).max(0.0)                                                     |
+                | grown         | only the fields left are copied       | rust       | Sapling { marks, sort: sapling.sort }                                     |
+                | all marks     | lists that stay where they are        | rust       | self.saplings.iter().map(\|sapling\| sapling.marks.clone()).collect()     |
+                | seen marks    | a list that stays, put first          | rust       | std::iter::once(self.best.marks.clone()).chain(self.all_marks()).collect() |
+                | picked count  | the length of what a call gives       | typescript | getRandomSubset(state.saplings, 2, random).length                         |
+                | picked count  | the length of what a call gives       | rust       | random_subset(&self.saplings, 2, random).len()                            |
+                | first pear    | a word in a value of its own          | typescript | const pear: Sapling = { marks, sort: "pear" };                            |
+                | oddness       | an export called in words of its own  | typescript | getAnomalyScore(getIsolationForest(getAllMarks(state), { treeCount: 50 }, random), marks) |
+                | oddness       | an export that is a method            | rust       | ..IsolationForestOptions::default() }, random).anomaly_score(marks)       |
+
+        Scenario Outline: What a call names beside its export is imported in <language>
+            When I write the hyway file in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text                                                                                                  |
+                | typescript | import { getAnomalyScore, getIsolationForest,                                                         |
+                | rust       | use hyway_core::machine_learning::isolation_forests::{IsolationForest, IsolationForestOptions};       |

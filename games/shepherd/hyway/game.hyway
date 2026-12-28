@@ -1,0 +1,200 @@
+# Shepherd
+
+Shepherd: sort each critter that wanders up into the left pen, the right pen, or away as a
+stray, against a shepherd who learns the herds with a random forest and spots strays with an
+isolation forest. Turn-based, pure and UI-agnostic: `sort` gives the events to animate.
+
+## feature count = 3
+
+How many features a look has: size, hue and spots.
+
+## min rounds = 1
+
+The fewest critters a game brings.
+
+## max rounds = 50
+
+The most critters a game brings.
+
+## min pen size = 2
+
+The fewest critters a pen starts with.
+
+## max pen size = 20
+
+The most critters a pen starts with.
+
+## max spread = 0.3
+
+The furthest a herd's critters may stray from the herd's look.
+
+## options (*)
+
+    rounds:
+        type: count
+        default: 10
+        about: "Critters to sort before the game ends, 1 to 50."
+    pen size:
+        type: count
+        default: 10
+        about: "Critters in each pen at the start, 2 to 20."
+    stray chance:
+        type: number
+        default: 0.25
+        about: "Chance that the next critter is a stray, 0 to 1."
+    spread:
+        type: number
+        default: 0.1
+        about: "How far a herd's critters stray from the herd's look in each feature, 0 to 0.3."
+
+## kind (|)
+
+What a critter is, and what the player or the shepherd says it is.
+
+    left: One of the herd of the left pen.
+    right: One of the herd of the right pen.
+    stray: A critter of neither herd.
+
+## status (|)
+
+Whether the game is still being played, and for whom it ended.
+
+    playing: There are critters left to sort.
+    won: The player has more right answers than the shepherd.
+    lost: The shepherd has more right answers than the player.
+    tied: Both have as many right answers.
+
+## critter (@)
+
+How a critter looks and what it really is.
+
+    look:
+        type: list of number
+        about: "Its size, hue and spots, each between 0 and 1, in that order."
+    kind
+
+## herd pair (@)
+
+A critter of each herd that looks just as its herd does.
+
+    left: critter
+    right: critter
+
+## event (!)
+
+What sorting reports, for the renderer to animate.
+
+    sorted:
+        choice: kind
+        shepherd choice: kind
+        kind: kind
+        anomaly score:
+            type: number
+            about: How unusual the critter looked to the shepherd.
+    penned:
+        pen: kind
+    over:
+        status: status
+
+## game state ($)
+
+    options
+    herds: herd pair
+    pens:
+        type: list of critter
+        about: "Every critter known to be in a pen, in the order they arrived."
+    critter: { type: critter, about: The critter waiting to be sorted. }
+    round:
+        type: count
+        about: "The round being played, from 1 up to the rounds option."
+    player score: count
+    shepherd score: count
+    shepherd choice:
+        type: kind or nothing
+        about: "What the shepherd said the last critter was, once one is sorted."
+    status
+
+## Layout
+
+    topics: new game, sorting
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: SortResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    random: seeded random
+    reports: events
+    shows:
+        pens
+        critter
+        round
+        rounds
+        player score
+        shepherd score
+        status
+    does:
+        sort
+        restart: new game
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given the penned critters
+        where _rows_ is list of *critter* from the table
+        let _herd critters_ be rows
+    Given only the _pen_ pen has critters
+        let _herd critters_ be herd of herd critters, pen
+    Given the critter is a _kind_ critter that looks like _look_
+        let _newcomer_ be a critter with look, kind
+        do from pens with herd critters, newcomer, options
+    When I start a new game with seed _seed_
+        do new game with options, seeded random of seed
+    When I sort the critter into _choice_ with seed _seed_
+        do sort with choice, seeded random of seed
+    When I sort every critter into _choice_ with seed _seed_
+        each _turn_ in 0 up to rounds
+            do sort with choice, seeded random of seed
+    Then a new game should fail with _message_
+        expect new game with options, seeded random of 0 refuses with message
+    Then a game with these pens should fail with _message_
+        expect from pens with herd critters, first of herd critters, options refuses with message
+    Then the _pen_ pen should have _count_ critters
+        expect pen count of pen is count
+    Then the game should be at round _expected_ of _last_
+        expect round is expected
+        expect rounds is last
+    Then the scores should be _mine_ for me and _theirs_ for the shepherd
+        expect player score is mine
+        expect shepherd score is theirs
+    Then my score should be _mine_
+        expect player score is mine
+    Then the game should be over
+        expect status is not playing
+    Then every critter should look like something between 0 and 1
+        expect every _penned_ in pens where every _feature_ in look of penned where feature >= 0 and feature <= 1
+    Then the herds should look at least _distance_ apart
+        expect euclidean distance of look of left of herds, look of right of herds >= distance
+    Then the shepherd should have chosen _expected_
+        expect shepherd choice is expected
+    Then the events should be _expected_
+        expect events is expected
+    Then nothing should have happened
+        expect events is empty
+    Then the status should be _expected_
+        expect status is expected

@@ -1,6 +1,8 @@
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
 import { assetUrl, ICONS } from "./assets.ts";
-import type { Engine, FieldRenderer, GameEvent, GameStatus, Kind, Snapshot } from "./engine.ts";
+import type { GameEvent, GameStatus, Kind } from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
+import type { FieldRenderer } from "./renderer.ts";
 
 const OVER_TITLES: Record<Exclude<GameStatus, "playing">, string> = {
   won: "You out-herded the shepherd!",

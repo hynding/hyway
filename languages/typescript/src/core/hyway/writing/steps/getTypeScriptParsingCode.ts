@@ -12,8 +12,9 @@ const GAME_MODULE = "../src/index.ts";
 /** What the module's functions may need from outside, each brought in when it is named. */
 const NEEDS: readonly { readonly name: string; readonly line: string }[] = [
   { name: "DataTable", line: 'import type { DataTable } from "@cucumber/cucumber";' },
-  { name: "getRequiredItems", line: 'import { getRequiredItems } from "hyway/core";' },
 ];
+/** The library functions the module's functions may call. */
+const CALLED = ["getRequiredItem", "getRequiredItems"];
 const DEFAULTS = /\bDEFAULT_\w+/;
 
 /**
@@ -29,8 +30,10 @@ export function getTypeScriptParsingCode(game: HywayGame): string {
   const code = entries.map((entry) => entry.getLines().join("\n")).join("\n\n");
   const [defaults] = DEFAULTS.exec(code) ?? [];
   const types = getGameTypeNames(game, code, (phrase) => expressions.getTypeName(phrase));
+  const called = CALLED.filter((name) => isMentioned(code, name));
   const imports = [
     ...NEEDS.filter(({ name }) => isMentioned(code, name)).map(({ line }) => line),
+    ...(called.length === 0 ? [] : [`import { ${called.join(", ")} } from "hyway/core";`]),
     ...(defaults === undefined ? [] : [`import { ${defaults} } from "${GAME_MODULE}";`]),
     ...(types.length === 0 ? [] : [`import type { ${types.join(", ")} } from "${GAME_MODULE}";`]),
   ];

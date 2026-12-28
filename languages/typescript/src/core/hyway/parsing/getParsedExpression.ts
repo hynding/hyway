@@ -27,6 +27,8 @@ const FOLLOWED_BY = " followed by ";
 const UP_TO = " up to ";
 const OF = " of ";
 const SEPARATOR = ", ";
+/** The phrases that take one list, so that a comma after them is that of the call which gives it. */
+const LIST_PARTS: ReadonlySet<string> = new Set(["first", "last", "length"]);
 /** The operators of one binding strength; the last one in a text is worked out last. */
 const SUMS: readonly MathOperator[] = ["+", "-"];
 const PRODUCTS: readonly MathOperator[] = ["*", "/", "divided down by", "modulo"];
@@ -186,7 +188,10 @@ const findLongForm: Find = (text) => {
   const pick = findPick(text);
   if (pick !== null) return pick;
   const [phrase = "", inputs = ""] = getSides(text, OF) ?? [];
-  return inputs.includes(SEPARATOR) ? getCall(phrase, inputs) : null;
+  if (!inputs.includes(SEPARATOR)) return null;
+  return LIST_PARTS.has(phrase)
+    ? { kind: "call", phrase, inputs: [getParsedExpression(inputs)], rules: [] }
+    : getCall(phrase, inputs);
 };
 
 /** Reads the last of `operators` in `text` with what stands on each side of it; null when it has none. */

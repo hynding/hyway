@@ -16,4 +16,6 @@ export interface HywayExport {
   /** By input: the type the export takes it as, where a `taking` line says one. */
   readonly taking: Readonly<Record<string, string>>;
   readonly equalBy: string | null;
+  /** What its `called as` line names beside the export, each from its `also importing` line. */
+  readonly alsoImported: readonly { readonly name: string; readonly module: string }[];
 }

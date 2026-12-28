@@ -39,7 +39,7 @@ export class RustChanges {
   }
 
   private getStatement(change: HywayChange): string {
-    const path = this.expressions.getPath(change.field);
+    const path = this.expressions.getFieldPath(change.field);
     const { value } = change;
     if (change.kind === "append") {
       const item = this.expressions.getGiven(value, change.type, "");

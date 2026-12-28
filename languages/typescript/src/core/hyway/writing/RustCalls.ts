@@ -27,6 +27,7 @@ interface Expressions {
   readonly stateName: string;
   getPath(name: string): string;
   getItemName(item: HywayItem): string;
+  getTypeName(type: string): string;
   getValue(expression: HywayExpression, type: string): string;
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
   getGiven(expression: HywayExpression, type: string, wanted: string): string;
@@ -35,6 +36,8 @@ interface Expressions {
 
 /** What an export provides when it lends an item that a caller must copy to keep. */
 const LENT_ITEM = "Option<&";
+/** What the state goes by in the game's own methods, and in those that start a new one. */
+const OWN_NAMES: ReadonlySet<string> = new Set(["self", "state"]);
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
 /** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
@@ -63,7 +66,11 @@ export class RustCalls {
     if (part !== null) return part;
     const item = getFound(scope.items.get(phrase), `the rust export of "${phrase}"`);
     if (!isWrittenItem(item)) return this.getWrapped(item, call);
-    const holder = isStateless(scope, item) ? "Self::" : `${stateName}.`;
+    // Only the game's own methods know its type as `Self`.
+    const type = OWN_NAMES.has(stateName)
+      ? "Self"
+      : this.expressions.getTypeName(scope.state.phrase);
+    const holder = isStateless(scope, item) ? `${type}::` : `${stateName}.`;
     const values = this.getInputs(phrase, inputs, rules).join(", ");
     return `${holder}${this.expressions.getItemName(item)}(${values})`;
   }

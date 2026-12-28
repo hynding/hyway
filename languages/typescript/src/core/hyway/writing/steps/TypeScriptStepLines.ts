@@ -62,7 +62,8 @@ export class TypeScriptStepLines {
   private getTableRead(line: Line<"fill" | "table">): string {
     if (line.kind === "fill") return `${WORLD}.options = ${typeScriptParsingNames.options}(table);`;
     this.plan.scope.locals.set(line.name, line.type);
-    const reader = typeScriptParsingNames.getTableReaderName(getTableCell(line.type));
+    const cell = getTableCell(this.plan.scope, line.type);
+    const reader = typeScriptParsingNames.getTableReaderName(cell);
     return `const ${toCamelCase(line.name)} = ${reader}(table);`;
   }
 

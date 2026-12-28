@@ -11,6 +11,8 @@ const LIST_LIKE = /\b(?:ArrayLike|Iterable)<([^<>]+)>/g;
 /** Brackets around a type that is one word or a list of one, which a list of it does not need. */
 const NEEDLESS_BRACKETS = /\((\w+(?:\[\])*)\)\[\]/g;
 const WORD = /"([^"]+)"/g;
+const TYPE_NAME = /^\w+$/;
+const ANY_TYPE = "T";
 /** A default that says its input's type, which strict TypeScript then leaves out. */
 const NUMBER = /^-?\d[\d_.]*$/;
 
@@ -45,11 +47,19 @@ const findDeclared = (code: string, name: string): { rest: string; end: string }
   return { rest, end: found[0].includes("function") ? "{" : "=>" };
 };
 
+/** `code` with its one type parameter (`Label`) called what a wrapping's `<item>` is: `T`. */
+const getWithAnyType = (code: string, parameter: string): string =>
+  TYPE_NAME.test(parameter)
+    ? code.replaceAll(new RegExp(String.raw`\b${parameter}\b`, "g"), ANY_TYPE)
+    : code;
+
 const findSignature = (code: string, name: string): HywaySignature | null => {
   const declared = findDeclared(code, name);
   if (declared === null) return null;
   const { rest, end } = declared;
-  const taken = getBracketed(rest.startsWith("<") ? (getBracketed(rest)?.rest ?? "") : rest);
+  const generic = rest.startsWith("<") ? getBracketed(rest) : null;
+  const signature = generic === null ? rest : getWithAnyType(generic.rest, generic.inside);
+  const taken = getBracketed(signature);
   if (taken?.rest.startsWith(":") !== true) return null;
   const [provides = ""] = getTopLevelParts(taken.rest.slice(1), end);
   const inputs = getTopLevelParts(taken.inside, ",").filter((input) => input !== "");

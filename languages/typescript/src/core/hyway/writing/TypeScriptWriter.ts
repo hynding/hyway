@@ -316,10 +316,12 @@ export class TypeScriptWriter {
   private getChangeEntry(sentence: Sentence<"add" | "set">): string {
     const change = getChange(this.scope, sentence);
     const key = toCamelCase(change.field);
-    const path = this.expressions.getPath(change.field);
+    // An input of the same name hides the field, but what is added to is the field.
+    const path = `${this.stateName}.${key}`;
     const value = this.expressions.getValue(change.value, change.type);
     if (change.kind === "append") return `${key}: [...${path}, ${value}]`;
-    return change.kind === "increase" ? `${key}: ${path} + ${value}` : `${key}: ${value}`;
+    if (change.kind === "increase") return `${key}: ${path} + ${value}`;
+    return key === value ? key : `${key}: ${value}`;
   }
 
   /** Another transition done to the state; one that reports events hands them on. */

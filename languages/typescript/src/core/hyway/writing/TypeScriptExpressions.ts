@@ -15,6 +15,7 @@ import { getCallInputs } from "./getCallInputs.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
+import { getReadNames } from "./getReadNames.js";
 import { getRuleShape } from "./getRuleShape.js";
 import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
@@ -88,7 +89,19 @@ export class TypeScriptExpressions {
   getDeclaration(name: string, value: HywayExpression): string {
     const made = this.getValue(value, "");
     this.scope.locals.set(name, getTypeOf(this.scope, value));
-    return this.parts.findUnmade(name, value) ?? `const ${this.getPath(name)} = ${made};`;
+    const type = this.isMadeOfWords(value) ? `: ${this.getTypeName(value.type)}` : "";
+    return this.parts.findUnmade(name, value) ?? `const ${this.getPath(name)}${type} = ${made};`;
+  }
+
+  /** Whether a new value has a choice's word in it, which on its own TypeScript takes for any text. */
+  private isMadeOfWords(value: HywayExpression): value is Of<"make"> {
+    return (
+      value.kind === "make" &&
+      value.pairs.some((pair) => {
+        const type = findFieldType(this.scope, value.type, pair.name) ?? "";
+        return findChoiceWord(this.scope, pair.value, typeNames.getPresent(type)) !== null;
+      })
+    );
   }
 
   /** A value where a `type` is expected: one of the type's choice words, or any expression. */
@@ -164,11 +177,15 @@ export class TypeScriptExpressions {
     const made = this.getValue(value, "");
     this.scope.locals.delete(name);
     const body = OBJECT_KINDS.has(value.kind) ? `(${made})` : made;
-    if (list.kind !== "range") return `${this.getValue(list, "")}.map((${item}) => ${body})`;
+    const isRead = getReadNames(value).includes(name);
+    if (list.kind !== "range") {
+      return `${this.getValue(list, "")}.map((${isRead ? item : ""}) => ${body})`;
+    }
     if (list.from.kind !== "number" || list.from.text !== "0") {
       throw new RangeError('hyway cannot write "up to" yet, but from 0');
     }
-    return `Array.from({ length: ${this.getValue(list.to, "")} }, (_, ${item}) => ${body})`;
+    const taken = isRead ? `_, ${item}` : "";
+    return `Array.from({ length: ${this.getValue(list.to, "")} }, (${taken}) => ${body})`;
   }
 
   /** What the list's `method` makes of a condition, while the item's name holds its type. */
@@ -253,6 +270,10 @@ export class TypeScriptExpressions {
       return `${this.getItemName(item)}(${taken.join(", ")})`;
     }
     const wrapped = getFound(item?.wraps.typescript, `the typescript export of "${phrase}"`);
-    return `${wrapped.name}(${values.join(", ")})`;
+    if (wrapped.calledAs === null) return `${wrapped.name}(${values.join(", ")})`;
+    return (item?.inputs ?? []).reduce(
+      (written, input, index) => written.replaceAll(`_${input.name}_`, values[index] ?? ""),
+      wrapped.calledAs,
+    );
   }
 }

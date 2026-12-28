@@ -82,6 +82,11 @@ export class RustExpressions {
     return `${this.ownerPaths[reference.owner]}${toSnakeCase(words)}`;
   }
 
+  /** The state's field called `field`, also where an input of the same name hides it. */
+  getFieldPath(field: string): string {
+    return `${this.ownerPaths.state}${toSnakeCase(field)}`;
+  }
+
   /** A value where a `type` is expected: a choice word, yes or no, or any expression. */
   getValue(expression: HywayExpression, type: string): string {
     const word = this.findChoiceValue(expression, typeNames.getPresent(type));
@@ -104,7 +109,7 @@ export class RustExpressions {
       without: (expression) => `${this.lists.getShortened(expression)}.collect()`,
       followed: (expression) => {
         const rest = this.getGiven(expression.rest, "", "");
-        return `std::iter::once(${this.getValue(expression.first, "")}).chain(${rest}).collect()`;
+        return `std::iter::once(${this.getGiven(expression.first, "", "")}).chain(${rest}).collect()`;
       },
       is: getCondition,
       compare: getCondition,
@@ -138,8 +143,23 @@ export class RustExpressions {
   /** A value like another but for the fields the pairs name. */
   private getChanged(expression: Of<"with">): string {
     const type = getTypeOf(this.scope, expression);
-    const kept = this.getGiven(expression.value, type, "");
-    return `${this.getTypeName(type)} { ${this.getPairs(type, expression.pairs)}, ..${kept} }`;
+    const changed = this.getPairs(type, expression.pairs);
+    const kept = this.ownership.isCloned(expression.value)
+      ? this.getKeptFields(type, expression)
+      : `..${this.getGiven(expression.value, type, "")}`;
+    return `${this.getTypeName(type)} { ${changed}, ${kept} }`;
+  }
+
+  /** The fields no pair names, each copied on its own: what the pairs replace is then not cloned. */
+  private getKeptFields(type: string, { value, pairs }: Of<"with">): string {
+    const fields = this.scope.items.get(type)?.fields ?? [];
+    return fields
+      .filter((field) => !pairs.some((pair) => pair.name === field.name))
+      .map(({ name }) => {
+        const kept: HywayExpression = { kind: "call", phrase: name, inputs: [value], rules: [] };
+        return `${toSnakeCase(name)}: ${this.getGiven(kept, "", "")}`;
+      })
+      .join(", ");
   }
 
   /**
@@ -151,18 +171,24 @@ export class RustExpressions {
   getFitted(expression: HywayExpression, type: string, wanted: string): string {
     const natural = this.numbers.getNatural(expression);
     const target = wanted === "" ? natural : wanted;
+    if (expression.kind === "number") return this.numbers.getDigits(expression.text, target);
     if (natural === "") return this.getValue(expression, type);
     if (expression.kind === "negate") return `-${this.getFitted(expression.value, type, target)}`;
-    const isMixed = this.numbers.isMixed(expression);
-    if (isMixed && expression.kind === "math") return this.getMath(expression, target);
-    if (isMixed && expression.kind === "pick") return this.getPick(expression, target);
-    if (isMixed && expression.kind === "choose") return this.getChosen(expression, target);
-    return this.numbers.getConverted(this.getValue(expression, type), natural, target);
+    const mixed = this.numbers.isMixed(expression) ? this.findMixed(expression, target) : null;
+    return mixed ?? this.numbers.getConverted(this.getValue(expression, type), natural, target);
+  }
+
+  /** Two numbers of different types worked into one `target`; null for any other value. */
+  private findMixed(expression: HywayExpression, target: string): string | null {
+    if (expression.kind === "math") return this.getMath(expression, target);
+    if (expression.kind === "pick") return this.getPick(expression, target);
+    return expression.kind === "choose" ? this.getChosen(expression, target) : null;
   }
 
   /** The side of a sum, product or pick as a `target`; sides of one type stay in it. */
   private getSide(whole: Of<"math" | "pick">, side: HywayExpression, target: string): string {
-    return this.getFitted(side, "", this.numbers.isMixed(whole) ? target : "");
+    const isFitted = side.kind === "number" || this.numbers.isMixed(whole);
+    return this.getFitted(side, "", isFitted ? target : "");
   }
 
   /** The lesser or greater of two numbers, as a method of the left one. */
