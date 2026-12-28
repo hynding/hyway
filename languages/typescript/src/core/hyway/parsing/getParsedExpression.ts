@@ -8,6 +8,7 @@ type MathOperator = Extract<HywayExpression, { kind: "math" }>["operator"];
 
 const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
+const CARRIED = /^((?:(?! of ).)+) of each ([^_]+?) in (.+)$/;
 const THOSE = /^those _([^_]+)_ in (.+?) where (.+)$/;
 const SEARCH = /^(any|every) _([^_]+)_ in (.+?) where (.+)$/;
 const SEARCH_START = /\b(?:any|every) _/;
@@ -87,6 +88,12 @@ const findEach: Find = (text) => {
   const [name = "", list = "", value = ""] = getCaptures(EACH, text) ?? [];
   if (name === "") return null;
   return { kind: "each", name, list: getParsedExpression(list), value: getParsedExpression(value) };
+};
+
+/** Reads `field of each event in list`; null when `text` is not one. */
+const findCarried: Find = (text) => {
+  const [field = "", event = "", list = ""] = getCaptures(CARRIED, text) ?? [];
+  return field === "" ? null : { kind: "carried", field, event, list: getParsedExpression(list) };
 };
 
 /** Reads `a type with pairs` and a call handed one; null when `text` is neither. */
@@ -235,6 +242,7 @@ const FORMS: readonly Find[] = [
   findChangedValue,
   findCondition,
   findListForm,
+  findCarried,
   findLongForm,
   findNumberForm,
   findPlainValue,
@@ -243,8 +251,8 @@ const FORMS: readonly Find[] = [
 /**
  * Reads an expression. `when ..., otherwise` binds loosest, then `those ... where`,
  * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
- * comparisons, then `followed by` and `without its`, then a call with several inputs and
- * `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
+ * comparisons, then `followed by` and `without its`, then `of each ... in`, then a call with
+ * several inputs and `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
  * field's `of`.
  */
 export function getParsedExpression(text: string): HywayExpression {

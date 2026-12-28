@@ -1,0 +1,33 @@
+# replaced grid items (%)
+
+The rows with the item at each of `points` replaced by the one at its place in `items`.
+
+    Where _rows_ is list of list of <item>
+    And _points_ is list of *grid point*
+    And _items_ is list of <item>
+    Providing list of list of <item>
+    But refuses when length of points is not length of items with "there must be as many items as points"
+
+    Wraps
+        In typescript, getReplacedGridItems from hyway/core
+        In rust, replaced_grid_items from hyway_core::data_structures::grids
+            called as replaced_grid_items(&_rows_, &_points_, &_items_)
+            because it borrows all three lists
+
+    Steps
+        When I replace the grid items at _points_ by _items_ in the rows
+            native
+        Then the rows should be
+            native
+
+    Scenario: replaced items leave the others as they are
+        When I replace the grid items at "0,0 1,0" by "x,y" in the rows
+            | a | b |
+            | c | d |
+        Then the rows should be
+            | x | y |
+            | c | d |
+
+## Notes
+
+- A point outside the rows is refused.

@@ -1,5 +1,6 @@
 import { getRequiredItem } from "hyway/core";
-import type { Snapshot, Tile } from "./engine.ts";
+import type { Snapshot } from "./engine.ts";
+import type { Tile } from "./tile.ts";
 import type { Phase } from "./timeline.ts";
 
 /** The tiles as the player currently sees them, which lag behind the engine until the animation ends. */
@@ -26,7 +27,7 @@ export interface Animation {
 }
 
 export function boardOf(snapshot: Snapshot): VisualBoard {
-  return { width: snapshot.width, height: snapshot.height, cells: [...snapshot.tiles] };
+  return { width: snapshot.width, height: snapshot.height, cells: snapshot.tiles.flat() };
 }
 
 const index = (board: VisualBoard, point: { x: number; y: number }) =>

@@ -1,0 +1,186 @@
+# Match tile group lanes
+
+New tiles come in from one or more sides of the board ("top" by default). Each cell belongs to
+the nearest of those sides, with ties going to the first of top, bottom, left and right. Tiles
+drift away from their side toward the cells' far border, and new tiles enter from that side.
+
+## edges = list of *edge*
+
+Every side, in the order that breaks ties between equally near ones.
+
+    | side   | across | down |
+    | top    | 0      | 1    |
+    | bottom | 0      | -1   |
+    | left   | 1      | 0    |
+    | right  | -1     | 0    |
+
+## open edges (~%)
+
+The edges that new tiles come in from.
+
+    Where _options_
+    Providing list of *edge*
+    Then give those _edge_ in edges where sides of options has side of edge
+
+## edge distance (~%)
+
+Steps from an edge to a point.
+
+    Where _point_ is *grid point*
+    And _edge_
+    And _options_
+    Providing *integer*
+    Then give y of point when side of edge is top
+    give height of options - 1 - y of point when side of edge is bottom
+    give x of point when side of edge is left
+    give width of options - 1 - x of point
+
+## cell side (~%)
+
+The side whose new tiles reach a cell.
+
+    Where _point_ is *grid point*
+    And _options_
+    Providing *side*
+    Then let _open_ be open edges of options
+    let _nearest_ be sorted items of open
+        where place of _edge_ is edge distance of point, edge, options
+    let _winner_ be required item of nearest, 0
+    give side of winner
+
+## row sides (~%)
+
+The side of each cell in a row.
+
+    Where _row_ is *count*
+    And _options_
+    Providing list of *side*
+    Then let _points_ be each _column_ in 0 up to width of options as a grid point with x -> column, y -> row
+    give each _point_ in points as cell side of point, options
+
+## cell sides (%)
+
+The side whose new tiles reach each cell, in rows from the top.
+
+    Providing list of list of *side*
+    Then give each _row_ in 0 up to height of options as row sides of row, options
+
+## point along (~%)
+
+The point some steps away from another; a count below 0 goes the other way.
+
+    Where _start_ is *grid point*
+    And _step_ is *grid point*
+    And _count_ is *integer*
+    Providing *grid point*
+    Then give a grid point with x -> x of start + x of step * count, y -> y of start + y of step * count
+
+## mouths (~%)
+
+The cells just outside the board along an edge.
+
+    Where _side_
+    And _options_
+    Providing list of *grid point*
+    Then give each _column_ in 0 up to width of options as a grid point with x -> column, y -> -1 when side is top
+    give each _column_ in 0 up to width of options as a grid point with x -> column, y -> height of options when side is bottom
+    give each _row_ in 0 up to height of options as a grid point with x -> -1, y -> row when side is left
+    give each _row_ in 0 up to height of options as a grid point with x -> width of options, y -> row
+
+## lane at (~%)
+
+The lane that starts at a mouth.
+
+    Where _mouth_ is *grid point*
+    And _edge_
+    And _options_
+    Providing *lane*
+    Then let _step_ be a grid point with x -> across of edge, y -> down of edge
+    let _depth_ be width of options when down of edge is 0, otherwise height of options
+    let _line_ be each _index_ in 0 up to depth as point along of mouth, step, index + 1
+    let _cells_ be those _cell_ in line where cell side of cell, options is side of edge
+    give a lane with side -> side of edge, mouth, step, cells
+
+## edge lanes (~%)
+
+The lanes of an edge, without those that have no cells.
+
+    Where _edge_
+    And _options_
+    Providing list of *lane*
+    Then let _all_ be each _mouth_ in mouths of side of edge, options as lane at of mouth, edge, options
+    give those _lane_ in all where cells of lane is not empty
+
+## board lanes (~%)
+
+Every lane, edge by edge.
+
+    Where _options_
+    Providing list of *lane*
+    Then let _lane lists_ be each _edge_ in open edges of options as edge lanes of edge, options
+    give flattened list of lane lists
+
+## waiting tile at (~%)
+
+    Where _place_ is *count*
+    Providing *waiting tile*
+    Then let _lane_ be required item of lanes, place
+    let _tile_ be required item of incoming, place
+    give a waiting tile with side -> side of lane, cell -> mouth of lane, tile
+
+## waiting tiles (%)
+
+The next tile of each lane, in the order of `lanes`.
+
+    Providing list of *waiting tile*
+    Then give each _place_ in 0 up to length of lanes as waiting tile at of place
+
+## side queue (%)
+
+The next tiles of a side's lanes.
+
+    Where _side_
+    Providing list of *count*
+    Then let _there_ be those _waiting_ in waiting tiles where side of waiting is side
+    give each _waiting_ in there as tile of waiting
+
+## Scenarios
+
+    Scenario: with top and bottom, each half belongs to its nearer edge
+        Given the options
+            | width  | 4          |
+            | height | 4          |
+            | sides  | top,bottom |
+        When I start a new game with seed 1
+        Then the cell sides should be
+            | top    | top    | top    | top    |
+            | top    | top    | top    | top    |
+            | bottom | bottom | bottom | bottom |
+            | bottom | bottom | bottom | bottom |
+        And there should be 8 incoming tiles
+
+    Scenario: with a horizontal and a vertical side, the cells split along a staircase
+        Given the options
+            | width  | 4        |
+            | height | 4        |
+            | sides  | left,top |
+        When I start a new game with seed 1
+        Then the cell sides should be
+            | top  | top  | top  | top |
+            | left | top  | top  | top |
+            | left | left | top  | top |
+            | left | left | left | top |
+        And there should be 7 incoming tiles
+
+    Scenario: with all four sides, ties go to top, then bottom, then left
+        Given the options
+            | width  | 4                     |
+            | height | 4                     |
+            | sides  | top,bottom,left,right |
+        When I start a new game with seed 1
+        Then the cell sides should be
+            | top    | top    | top    | top    |
+            | left   | top    | top    | right  |
+            | left   | bottom | bottom | right  |
+            | bottom | bottom | bottom | bottom |
+        And there should be 12 incoming tiles

@@ -27,9 +27,23 @@ export class RustOwnership {
   /** The names a sentence introduced for a value that stays in the list it is an item of. */
   readonly lent = new Set<string>();
   private readonly scope: HywayScope;
+  /** The names that something after what is being written still reads. */
+  private readAfter: ReadonlySet<string> = new Set();
 
   constructor(scope: HywayScope) {
     this.scope = scope;
+  }
+
+  /**
+   * What `write` writes while something after it still reads `names`, beside what is read after
+   * the whole it is a part of: a value one of them holds is then cloned rather than moved.
+   */
+  withReadAfter<Written>(names: readonly string[], write: () => Written): Written {
+    const outer = this.readAfter;
+    this.readAfter = new Set([...outer, ...names]);
+    const written = write();
+    this.readAfter = outer;
+    return written;
   }
 
   /** Whether a value of the type is copied bit by bit. */
@@ -45,7 +59,13 @@ export class RustOwnership {
   isKept(item: HywayItem, name: string): boolean {
     if (!itemKinds.isCreation(item.kind)) return false;
     const isSet = item.sentences.some((other) => other.kind === "set" && other.field === name);
-    return !isSet && this.scope.state.fields.some((field) => field.name === name);
+    if (isSet || !this.scope.state.fields.some((field) => field.name === name)) return false;
+    // An item that begins with another creation keeps only what it hands on as it is.
+    const start = item.sentences.find((sentence) => sentence.kind === "do");
+    return (
+      start === undefined ||
+      start.inputs.some((input) => input.kind === "name" && input.name === name)
+    );
   }
 
   /** Whether one of the game's own items borrows what it takes as its input of this name and type. */
@@ -112,12 +132,18 @@ export class RustOwnership {
   /** Whether the expression names a value held by the state, by another value or behind a borrow. */
   private isStaying(expression: HywayExpression): boolean {
     if (expression.kind === "name") {
-      const owner = findReference(this.scope, expression.name)?.owner;
-      if (owner === "input" && this.isTaken(expression.name)) return true;
-      return owner === "state" || owner === "options" || this.isBorrowed(expression);
+      return this.isHeld(expression.name) || this.isBorrowed(expression);
     }
     if (expression.kind !== "call") return false;
     return expression.phrase === PLACED_ITEM || this.isPart(expression);
+  }
+
+  /** Whether something but this place needs what the name holds: the state, or a later line. */
+  private isHeld(name: string): boolean {
+    const owner = findReference(this.scope, name)?.owner;
+    if (owner === "input") return this.isTaken(name);
+    if (owner === "local") return this.readAfter.has(name);
+    return owner === "state" || owner === "options";
   }
 
   /**

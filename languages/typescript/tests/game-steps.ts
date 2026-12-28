@@ -16,9 +16,12 @@ import type { Direction } from "@/core/math/geometry/Direction";
 import { isDirectionQueueable } from "@/core/math/geometry/isDirectionQueueable";
 import { isRectOverlapping } from "@/core/math/geometry/isRectOverlapping";
 import type { Rect } from "@/core/math/geometry/Rect";
+import { getRandomInteger } from "@/core/math/random/getRandomInteger";
 import { getRetriedResult } from "@/core/math/random/getRetriedResult";
+import { getScriptedRandom } from "@/core/math/random/getScriptedRandom";
 import { getSeededRandom } from "@/core/math/random/getSeededRandom";
 import { getRampedNumber } from "@/core/math/ramp/getRampedNumber";
+import { getThrownMessage } from "./machine-learning/world";
 import { parseDirection } from "./parseDirection";
 import type { LibraryWorld } from "./world";
 
@@ -103,6 +106,26 @@ Then("they should produce the same sequence in [0, 1)", function (this: LibraryW
     assert.strictEqual(a, b);
     assert.ok(a >= 0 && a < 1);
   }
+});
+
+When(
+  "I draw {int} random integers below {int} from the scripted picks {string}",
+  function (this: LibraryWorld, draws: number, count: number, picks: string) {
+    const random = getScriptedRandom(picks.split(",").map(Number), count);
+    const drawn = Array.from({ length: draws }, () => getRandomInteger(0, count - 1, random));
+    this.text = drawn.join(",");
+  },
+);
+
+Then("the drawn integers should be {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.text, expected);
+});
+
+Then("a scripted random with no picks should fail with {string}", (message: string) => {
+  assert.strictEqual(
+    getThrownMessage(() => getScriptedRandom([], 1)),
+    message,
+  );
 });
 
 Given("the current direction is {string}", function (this: LibraryWorld, direction: string) {

@@ -37,10 +37,12 @@ export class RustStepExpectations {
     if (compared !== null) return compared;
     if (condition.kind === "has" && this.isCompared(condition.item)) {
       const itemType = typeNames.getItem(getTypeOf(this.plan.scope, condition.list));
-      const writer = rustParsingNames.getWriterName(getWrittenForm(this.game, itemType));
+      const form = getWrittenForm(this.game, itemType);
+      const writer = rustParsingNames.getWriterName(form);
+      const items = form.isCopied ? "iter().copied()" : "iter()";
       const list = this.expressions.getValue(condition.list, "");
       const sought = this.expressions.getValue(condition.item, "");
-      return `assert!(${isNegated ? "!" : ""}${list}.iter().copied().any(|${EACH}| ${writer}(${EACH}) == ${sought}));`;
+      return `assert!(${isNegated ? "!" : ""}${list}.${items}.any(|${EACH}| ${writer}(${EACH}) == ${sought}));`;
     }
     return this.getAsserted(line);
   }

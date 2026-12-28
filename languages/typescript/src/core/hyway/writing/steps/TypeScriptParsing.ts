@@ -1,10 +1,10 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import type { HywayField } from "../../HywayField.js";
 import type { HywayItem } from "../../HywayItem.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
+import { getTypeScriptOptionRead } from "./getTypeScriptOptionRead.js";
 import { getTypeScriptShapeTable } from "./getTypeScriptShapeTable.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
@@ -37,13 +37,6 @@ const COUNT_ROWS_LINES = [
 
 const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceAll(" ", "_");
 const toKey = (name: string): string => (IDENTIFIER.test(name) ? name : `"${name}"`);
-
-/** How an option's value is read from the text a table holds it as. */
-const getOptionValue = (field: HywayField): string => {
-  if (typeNames.isNumber(field.type)) return "Number(value)";
-  if (field.type === typeNames.yesOrNo) return 'value === "true"';
-  throw new RangeError(`hyway cannot read the option "${field.name}" from a table yet`);
-};
 
 /**
  * Writes what a game's TypeScript parsing module may hold: a reader of the options table,
@@ -84,7 +77,7 @@ export class TypeScriptParsing {
     const getReaders = (): string[] =>
       options.fields.map(
         (field) =>
-          `${toKey(field.name)}: (value) => ({ ${toCamelCase(field.name)}: ${getOptionValue(field)} }),`,
+          `${toKey(field.name)}: (value) => ({ ${toCamelCase(field.name)}: ${getTypeScriptOptionRead(this.game, field)} }),`,
       );
     return {
       name: typeScriptParsingNames.options,

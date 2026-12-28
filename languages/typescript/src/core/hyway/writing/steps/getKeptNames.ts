@@ -3,7 +3,7 @@ import type { HywayStepLine } from "../../HywayStepLine.js";
 import { getTypeOf } from "../getTypeOf.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { HywayScope } from "../HywayScope.js";
-import { getGameScope } from "./getGameScope.js";
+import { getStepsScope } from "./getStepsScope.js";
 import type { HywayKeptName } from "./HywayKeptName.js";
 import { isReadingWorld } from "./isReadingWorld.js";
 
@@ -31,7 +31,7 @@ const getStepKept = (scope: HywayScope, { lines }: HywayStep): HywayKeptName[] =
  * introduce them with `let`. A name no other step reads is a variable of its own step.
  */
 export function getKeptNames(game: HywayGame): HywayKeptName[] {
-  const scope = getGameScope(game);
+  const scope = getStepsScope(game);
   const kept = game.file.steps.flatMap((step) => getStepKept(scope, step));
   return kept.filter(
     (candidate, index) =>

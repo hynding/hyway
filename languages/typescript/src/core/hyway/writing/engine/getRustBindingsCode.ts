@@ -7,7 +7,9 @@ import { getRustUseLine } from "../steps/getRustUseLine.js";
 import { typeNames } from "../typeNames.js";
 import { getCarriedTypes } from "./getCarriedTypes.js";
 import { getEnginePlan } from "./getEnginePlan.js";
+import { getFlatInputs } from "./getFlatInputs.js";
 import { getGameClassName } from "./getGameClassName.js";
+import { getRustTakenOption } from "./getRustTakenOption.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import { RustBindingDoes } from "./RustBindingDoes.js";
 import { RustBindingEvents } from "./RustBindingEvents.js";
@@ -38,14 +40,16 @@ interface Writing {
   readonly expressions: RustExpressions;
 }
 
-const getOptionType = ({ game, expressions }: Writing, name: string, type: string): string =>
-  type === typeNames.yesOrNo ? "bool" : expressions.numbers.getMember(game.options, name);
-
-/** The lints the constructor's flat inputs set off, which nothing but a flat API excuses. */
-const getExpectLines = (writing: Writing, inputs: number): string[] => {
-  const isFlagged = writing.plan.options.some((option) => option.type === typeNames.yesOrNo);
+/** The lints flat inputs set off, which nothing but a flat API excuses. */
+const getExpectLines = ({ plan }: Writing): string[] => {
+  const isFlagged = plan.options.some((option) => option.type === typeNames.yesOrNo);
+  const inputs = [
+    plan.options.length + (plan.seeded === null ? 0 : 1),
+    // A method also takes the game itself.
+    ...plan.does.map((done) => getFlatInputs(done).length + 1),
+  ];
   const lints = [
-    ...(inputs > MOST_INPUTS ? ["clippy::too_many_arguments"] : []),
+    ...(Math.max(...inputs) > MOST_INPUTS ? ["clippy::too_many_arguments"] : []),
     ...(isFlagged ? ["clippy::fn_params_excessive_bools"] : []),
   ];
   if (lints.length === 0) return [];
@@ -85,22 +89,24 @@ const getConstructorLines = (
 ): string[] => {
   const { game, plan, expressions } = writing;
   const [seed] = plan.seeded?.inputs ?? [];
-  const names = plan.options.map((option) => toSnakeCase(option.name));
+  const taken = plan.options.map((option) => ({
+    name: toSnakeCase(option.name),
+    ...getRustTakenOption(game, expressions, option),
+  }));
+  const names = taken.map(({ name }) => name);
   const inputs = [
     ...(seed === undefined ? [] : [`${toSnakeCase(seed.name)}: ${SEED_TYPE}`]),
-    ...plan.options.map(
-      (option) =>
-        `${toSnakeCase(option.name)}: ${getOptionType(writing, option.name, option.type)}`,
-    ),
+    ...taken.map(({ name, type }) => `${name}: ${type}`),
   ];
   const options = expressions.getTypeName(game.options.phrase);
   const isWhole = names.length === game.options.fields.length;
   const rest = isWhole ? [] : [`..${options}::default()`];
-  const start = does.getStartLines(plan.start, "");
+  const start = does.getStartLines(plan.start, { path: "", isKeeping: held.includes(OPTIONS) });
   return [
     "#[wasm_bindgen(constructor)]",
     "#[must_use]",
     `pub fn new(${inputs.join(", ")}) -> Game {`,
+    ...taken.flatMap(({ reading }) => reading),
     names.length === 0
       ? `let options = ${options}::default();`
       : `let options = ${options} { ${[...names, ...rest].join(", ")} };`,
@@ -150,9 +156,10 @@ const getHolderLines = (
 };
 
 /** The choices whose words a host gives, each once. */
-const getChoiceTypes = ({ does }: HywayEnginePlan): string[] => {
+const getChoiceTypes = ({ options, does }: HywayEnginePlan): string[] => {
+  const listed = options.filter(({ type }) => typeNames.isList(type));
   const words = does.flatMap((done) => done.inputs).filter((input) => input.kind === "choice");
-  return [...new Set(words.map((input) => input.type))];
+  return [...new Set([...listed, ...words].map(({ type }) => typeNames.getItem(type)))];
 };
 
 const getExpressions = (game: HywayGame, plan: HywayEnginePlan): RustExpressions => {
@@ -196,10 +203,9 @@ export function getRustBindingsCode(game: HywayGame): string {
       "}",
     ],
   ];
-  const body = [...flat.getNumberBlocks(blocks.flat().join("\n")), ...blocks];
+  const body = [...flat.getSharedBlocks(blocks.flat().join("\n")), ...blocks];
   const code = body.flat().join("\n");
-  const inputs = plan.options.length + (plan.seeded === null ? 0 : 1);
-  const head = [...DESCRIPTION, ...getExpectLines(writing, inputs)];
+  const head = [...DESCRIPTION, ...getExpectLines(writing)];
   return [head, ...getUseBlocks(writing, code), ...body]
     .filter((block) => block.length > 0)
     .map((block) => block.join("\n"))

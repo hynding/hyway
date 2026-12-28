@@ -1,18 +1,13 @@
 //! Cucumber runner for the `@rust` scenarios in `features/games/match-tile-group`.
 #![expect(
     clippy::needless_pass_by_value,
-    clippy::too_many_arguments,
     reason = "cucumber passes each captured value as its own owned step argument"
-)]
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    reason = "scenario boards and tile kinds are tiny"
 )]
 
 mod parsing;
-mod steps;
+mod steps {
+    mod game;
+}
 mod world;
 
 use cucumber::World as _;

@@ -4,6 +4,7 @@ import type { ExpressionHandlers } from "./ExpressionHandlers.js";
 import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getBoundTypes } from "./getBoundTypes.js";
+import { getCarriedType } from "./getCarriedType.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getProvidedType } from "./getProvidedType.js";
 import { getSingular } from "./getSingular.js";
@@ -116,6 +117,8 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   pick: (expression) => getTypeOf(scope, expression.left),
   range: () => typeNames.toList(typeNames.count),
   each: (expression) => getEachType(scope, expression),
+  carried: (expression) =>
+    typeNames.toList(getCarriedType(scope, getTypeOf(scope, expression.list), expression)),
   those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
   with: (expression) => getTypeOf(scope, expression.value),

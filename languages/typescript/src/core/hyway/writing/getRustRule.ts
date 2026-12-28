@@ -17,13 +17,17 @@ interface Expressions {
   getGiven(expression: HywayExpression, type: string, wanted: string): string;
 }
 
+/** The number type an export hands a rule, or expects of it; only exports take rules so far. */
+const getLibraryType = (scope: HywayScope, type: string): string =>
+  typeNames.isNumber(type) ? scope.libraryTypes[type] : "";
+
 /** A rule as a closure. The names it gives hold their types while its value is written. */
 export function getRustRule(rule: HywayRule, type: string, expressions: Expressions): string {
   const { scope, numbers, ownership } = expressions;
   const { items, provides } = getRuleShape(rule, type);
   for (const item of items) {
     scope.locals.set(item.name, item.type);
-    numbers.locals.set(item.name, numbers.getKept(item.type, undefined));
+    numbers.locals.set(item.name, getLibraryType(scope, item.type));
     // An export lends a rule what cannot be copied bit by bit.
     if (!ownership.isCopied(item.type)) ownership.lent.add(item.name);
   }
@@ -37,7 +41,7 @@ export function getRustRule(rule: HywayRule, type: string, expressions: Expressi
     .join(", ");
   const value =
     rule.word === null
-      ? expressions.getGiven(rule.value, provides, numbers.getKept(provides, undefined))
+      ? expressions.getGiven(rule.value, provides, getLibraryType(scope, provides))
       : expressions.getCondition(rule.value, rule.word);
   for (const item of items) {
     scope.locals.delete(item.name);

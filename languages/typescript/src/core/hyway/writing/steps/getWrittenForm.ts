@@ -1,5 +1,7 @@
 import type { HywayGame } from "../HywayGame.js";
+import { RustOwnership } from "../RustOwnership.js";
 import { typeNames } from "../typeNames.js";
+import { getGameScope } from "./getGameScope.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
 import type { HywayWrittenForm } from "./HywayWrittenForm.js";
 
@@ -18,7 +20,12 @@ const ROW = typeNames.toList(typeNames.count);
 export function getWrittenForm(game: HywayGame, type: string): HywayWrittenForm {
   const present = typeNames.getPresent(type);
   const base = typeNames.getItem(present);
-  const shape = { base, isList: typeNames.isList(present), isOptional: typeNames.isOptional(type) };
+  const shape = {
+    base,
+    isList: typeNames.isList(present),
+    isOptional: typeNames.isOptional(type),
+    isCopied: new RustOwnership(getGameScope(game)).isCopied(base),
+  };
   if (getWrittenPatterns(game).has(base)) {
     return { ...shape, kind: "pattern", separator: PATTERN_SEPARATOR };
   }

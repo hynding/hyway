@@ -143,11 +143,18 @@ export class TypeScriptExpressions {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
       each: (expression) => this.getEach(expression),
+      carried: (expression) => this.getCarried(expression),
       those: (expression) => this.getKept(expression, "filter"),
       make: (expression) => `{ ${this.getPairs(expression.type, expression.pairs)} }`,
       with: (expression) => this.getChanged(expression),
       none: () => "[]",
     };
+  }
+
+  /** What each event of one kind carried in a field, as a list. */
+  private getCarried({ list, event, field }: Of<"carried">): string {
+    const kept = `event.type === "${toCamelCase(event)}" ? [event.${toCamelCase(field)}] : []`;
+    return `${this.getValue(list, "")}.flatMap((event) => (${kept}))`;
   }
 
   /** A value like another but for the fields the pairs name. */

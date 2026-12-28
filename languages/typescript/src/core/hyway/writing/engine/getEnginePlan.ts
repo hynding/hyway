@@ -3,6 +3,7 @@ import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import { itemKinds } from "../itemKinds.js";
 import { getDone } from "./getDone.js";
+import { getEngineOption } from "./getEngineOption.js";
 import { getShown } from "./getShown.js";
 import type { HywayDone } from "./HywayDone.js";
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
@@ -48,12 +49,7 @@ export function getEnginePlan(game: HywayGame): HywayEnginePlan {
       does.find((done) => done.isStarting) ?? findStart(game, randomType),
       "what starts a new game",
     ),
-    options: engine.options.map((name) =>
-      getFound(
-        game.options.fields.find((field) => field.name === name),
-        `the option "${name}"`,
-      ),
-    ),
+    options: engine.options.map((name) => getEngineOption(game, name)),
     seeded,
     randomType,
     reported: engine.isReporting

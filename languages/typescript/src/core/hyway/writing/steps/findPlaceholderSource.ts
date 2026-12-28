@@ -77,6 +77,15 @@ const findInEquality = (
   return findInValue(left, name) ?? findInValue(right, name);
 };
 
+/** What a search asks of each item may be about the name, and is worked out with the item at hand. */
+const findInSearch = (
+  { condition, name: item, list }: Extract<HywayExpression, { kind: "search" }>,
+  name: string,
+): Source => {
+  const of = findInCondition(condition, name);
+  return of === null ? null : { kind: "inner", name: item, list, of };
+};
+
 const findInCondition = (condition: HywayExpression, name: string): Source => {
   if (condition.kind === "and" || condition.kind === "or") {
     return condition.terms.reduce<Source>(
@@ -85,6 +94,7 @@ const findInCondition = (condition: HywayExpression, name: string): Source => {
     );
   }
   if (condition.kind === "not") return findInCondition(condition.value, name);
+  if (condition.kind === "search") return findInSearch(condition, name);
   if (condition.kind === "compare") return findInOrder(condition, name);
   if (condition.kind === "is") return findInEquality(condition, name);
   if (condition.kind === "call") return findInValue(condition, name);

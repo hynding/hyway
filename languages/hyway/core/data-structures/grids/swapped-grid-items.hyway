@@ -1,0 +1,32 @@
+# swapped grid items (%)
+
+The rows with the items at two points in each other's place.
+
+    Where _rows_ is list of list of <item>
+    And _first_ is *grid point*
+    And _second_ is *grid point*
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getSwappedGridItems from hyway/core
+        In rust, swapped_grid_items from hyway_core::data_structures::grids
+            called as swapped_grid_items(&_rows_, _first_, _second_)
+            because it borrows the rows
+
+    Steps
+        When I swap the grid items at _first_ and _second_ in the rows
+            native
+        Then the rows should be
+            native
+
+    Scenario: swapped items take each other's place
+        When I swap the grid items at 0,0 and 1,1 in the rows
+            | a | b |
+            | c | d |
+        Then the rows should be
+            | d | b |
+            | c | a |
+
+## Notes
+
+- A point outside the rows is refused.

@@ -9,25 +9,13 @@ import { getVisitingDirections } from "@/core/data-structures/grids/getVisitingD
 import { isPointInGrid } from "@/core/data-structures/grids/isPointInGrid";
 import { isSameGridPoint } from "@/core/data-structures/grids/isSameGridPoint";
 import type { Direction } from "@/core/math/geometry/Direction";
+import { formatPoints } from "./formatPoints";
 import { getThrownMessage } from "./machine-learning/world";
 import { parseDirection } from "./parseDirection";
+import { parsePoints } from "./parsePoints";
 import type { LibraryWorld } from "./world";
 
 type GetPath = (from: GridPoint, direction: Direction) => GridPoint[];
-
-const formatPoint = (point: GridPoint): string => `${point.x},${point.y}`;
-
-const formatPoints = (points: readonly GridPoint[]): string => points.map(formatPoint).join(" ");
-
-/** Reads points written as "x,y x,y". */
-const parsePoints = (text: string): GridPoint[] =>
-  text
-    .split(" ")
-    .filter((point) => point !== "")
-    .map((point) => {
-      const [x = 0, y = 0] = point.split(",").map(Number);
-      return { x, y };
-    });
 
 /** The open paths on a 4x4 grid with the points in `closed` not open. */
 const getPathOn = (closed: string): GetPath => {

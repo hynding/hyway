@@ -180,6 +180,7 @@ export class RustNumbers {
       followed: none,
       range: none,
       each: none,
+      carried: none,
       those: none,
       make: none,
       with: none,

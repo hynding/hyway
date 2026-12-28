@@ -505,6 +505,14 @@ Feature: The hyway language's engine
                 f64::from(i32::try_from(each).expect("the number fits in an i32"))
                 }
 
+                /// How many items there are, then each.
+                fn push_each<T: Copy>(flat: &mut Vec<f64>, items: &[T], push: fn(&mut Vec<f64>, T)) {
+                flat.push(flat_usize(items.len()));
+                for each in items {
+                push(flat, *each);
+                }
+                }
+
                 fn parse_wind(name: &str) -> Option<Wind> {
                 match name {
                 "softBreeze" => Some(Wind::SoftBreeze),
@@ -550,10 +558,7 @@ Feature: The hyway language's engine
                 }
                 KiteEvent::Tangle { knots, loose, length, height, strain } => {
                 flat.push(1.0);
-                flat.push(flat_usize(knots.len()));
-                for each in knots {
-                push_knot(flat, *each);
-                }
+                push_each(flat, knots, push_knot);
                 flat.push(f64::from(u8::from(*loose)));
                 flat.push(flat_usize(*length));
                 flat.push(flat_i64(*height));
@@ -901,7 +906,7 @@ Feature: The hyway language's engine
 
                 ## dim (#)
 
-                    Where _amount_ is *mark*
+                    Where _amount_ is list of *mark*
                     Then set mode to cold
 
                 ## blend (#)

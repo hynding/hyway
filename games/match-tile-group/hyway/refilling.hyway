@@ -1,0 +1,162 @@
+# Match tile group refilling
+
+Cleared cells are filled lane by lane: the tiles that are left pack away from the lane's side,
+the lane's incoming tile goes deepest into the gap, and a fresh random tile queues behind each
+one that enters.
+
+## fall (~%)
+
+The drop of a tile that is left in a lane, which may not move.
+
+    Where _clearing_
+    And _index_ is *count*
+    Providing *drop*
+    Then let _lane_ be required item of lanes, place of clearing
+    let _cells_ be cells of lane
+    let _kept_ be kept of clearing
+    let _gap_ be length of cells - length of kept
+    let _from_ be required item of kept, index
+    let _to_ be required item of cells, gap + index
+    let _tile_ be grid item of tiles, from
+    give a drop with from, to, tile, is new -> no
+
+## entry (~%)
+
+The drop of a new tile: the first of the queue goes deepest.
+
+    Where _lane_
+    And _queue_ is list of *count*
+    And _index_ is *count*
+    Providing *drop*
+    Then let _gap_ be length of queue - 1
+    let _from_ be point along of mouth of lane, step of lane, -index
+    let _to_ be required item of cells of lane, gap - 1 - index
+    let _tile_ be required item of queue, index
+    give a drop with from, to, tile, is new -> yes
+
+## lane refill (~%)
+
+What fills the cleared cells of a lane.
+
+    Where _clearing_
+    And _random_
+    Providing *refill*
+    Then let _lane_ be required item of lanes, place of clearing
+    let _left_ be length of kept of clearing
+    let _gap_ be length of cells of lane - left
+    let _waiting_ be required item of incoming, place of clearing
+    let _fresh_ be each _draw_ in 0 up to gap as random tile of options, random
+    let _queue_ be waiting followed by fresh
+    let _falls_ be each _index_ in 0 up to left as fall of clearing, index
+    let _moving_ be those _drop_ in falls where from of drop is not to of drop
+    let _entries_ be each _index_ in 0 up to gap as entry of lane, queue, index
+    let _drops_ be moving followed by entries
+    let _next_ be required item of queue, gap
+    give a refill with drops, next
+
+## clearing at (~%)
+
+What cleared cells leave of the lane at `place`.
+
+    Where _place_ is *count*
+    And _cleared_ is list of *grid point*
+    Providing *clearing*
+    Then let _lane_ be required item of lanes, place
+    let _kept_ be those _cell_ in cells of lane where not cleared has cell
+    give a clearing with place, kept
+
+## refill board (~#)
+
+Fills the cleared cells of every lane.
+
+    Where _cleared_ is list of *grid point*
+    And _random_
+    Then let _clearings_ be each _place_ in 0 up to length of lanes as clearing at of place, cleared
+    let _refills_ be each _clearing_ in clearings as lane refill of clearing, random
+    let _drop lists_ be each _refill_ in refills as drops of refill
+    let _drops_ be flattened list of drop lists
+    let _landings_ be each _drop_ in drops as to of drop
+    let _landed_ be each _drop_ in drops as tile of drop
+    set tiles to replaced grid items of tiles, landings, landed
+    set incoming to each _refill_ in refills as next of refill
+    emit drop with drops, incoming
+
+## Scenarios
+
+    Scenario: tiles from the bottom rise and new tiles enter at the bottom
+        Given the options
+            | sides | bottom |
+        And the incoming tiles are "4,5"
+        And the board
+            | 0 | 0 | 1 | 0 | 2 |
+            | 3 | 1 | 2 | 3 | 0 |
+            | 2 | 3 | 1 | 2 | 3 |
+            | 1 | 2 | 3 | 1 | 2 |
+            | 0 | 1 | 2 | 3 | 1 |
+        When I swap "2,0" with "3,0"
+        Then the board should be
+            | 3 | 1 | 2 | 1 | 2 |
+            | 2 | 3 | 1 | 3 | 0 |
+            | 1 | 2 | 3 | 2 | 3 |
+            | 0 | 1 | 2 | 1 | 2 |
+            | 4 | 5 | 4 | 3 | 1 |
+        And a new tile should drop from "0,5" to "0,4"
+
+    Scenario: tiles from the left drift right and new tiles enter at the left
+        Given the options
+            | sides | left |
+        And the incoming tiles are "4,5"
+        And the board
+            | 0 | 1 | 2 | 3 | 0 |
+            | 1 | 2 | 3 | 1 | 0 |
+            | 2 | 3 | 1 | 2 | 1 |
+            | 3 | 1 | 2 | 3 | 0 |
+            | 1 | 2 | 3 | 0 | 2 |
+        When I swap "4,2" with "4,3"
+        Then the board should be
+            | 4 | 0 | 1 | 2 | 3 |
+            | 5 | 1 | 2 | 3 | 1 |
+            | 4 | 2 | 3 | 1 | 2 |
+            | 3 | 1 | 2 | 3 | 1 |
+            | 1 | 2 | 3 | 0 | 2 |
+        And a new tile should drop from "-1,0" to "0,0"
+
+    Scenario: tiles from the right drift left and new tiles enter at the right
+        Given the options
+            | sides | right |
+        And the incoming tiles are "4,5"
+        And the board
+            | 0 | 3 | 2 | 1 | 0 |
+            | 0 | 1 | 3 | 2 | 1 |
+            | 1 | 2 | 1 | 3 | 2 |
+            | 0 | 3 | 2 | 1 | 3 |
+            | 2 | 0 | 3 | 2 | 1 |
+        When I swap "0,2" with "0,3"
+        Then the board should be
+            | 3 | 2 | 1 | 0 | 4 |
+            | 1 | 3 | 2 | 1 | 5 |
+            | 2 | 1 | 3 | 2 | 4 |
+            | 1 | 3 | 2 | 1 | 3 |
+            | 2 | 0 | 3 | 2 | 1 |
+        And a new tile should drop from "5,0" to "4,0"
+
+    Scenario: with top and bottom, tiles in the bottom half rise toward the middle
+        Given the options
+            | width  | 4          |
+            | height | 4          |
+            | sides  | top,bottom |
+        And the incoming tiles are "4,5"
+        And the board
+            | 0 | 1 | 2 | 3 |
+            | 1 | 2 | 3 | 1 |
+            | 0 | 0 | 1 | 0 |
+            | 2 | 3 | 0 | 2 |
+        When I swap "2,2" with "3,2"
+        Then the board should be
+            | 0 | 1 | 2 | 3 |
+            | 1 | 2 | 3 | 1 |
+            | 2 | 3 | 0 | 1 |
+            | 4 | 5 | 4 | 2 |
+        And a tile should drop from "0,3" to "0,2"
+        And a new tile should drop from "0,4" to "0,3"
+        And the incoming tiles from the "bottom" should be "4,5,4,5"

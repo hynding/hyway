@@ -1,16 +1,16 @@
 import {
+  DEFAULT_OPTIONS,
   MAX_BOARD_LENGTH,
   MAX_MATCH_SIZE,
   MAX_TILE_KINDS,
   MIN_BOARD_LENGTH,
   MIN_MATCH_SIZE,
   MIN_TILE_KINDS,
-  SIDES,
-} from "../typescript/src/constants.ts";
-import { boxSize } from "../typescript/src/matching.ts";
-import { DEFAULT_OPTIONS, maxBlastRadius, resolveOptions } from "../typescript/src/options.ts";
-import type { Options, Side } from "./engine.ts";
-import { optionsProblem } from "./settings.ts";
+  getBoxSize,
+  getMaxBlastRadius,
+} from "../typescript/src/index.ts";
+import type { Options, Side } from "../typescript/src/index.ts";
+import { SIDES, optionsProblem } from "./settings.ts";
 import type { LoadedSettings, Settings } from "./settings.ts";
 
 type NumberKey = "width" | "height" | "matchSize" | "tileKinds";
@@ -70,8 +70,8 @@ interface Controls {
 }
 
 function boxLabelText(matchSize: number): string {
-  const { short, long } = boxSize(matchSize);
-  return `Match ${short}×${long} boxes`;
+  const { width, height } = getBoxSize(matchSize);
+  return `Match ${width}×${height} boxes`;
 }
 
 /** Keeps the box controls in step: the box label follows the match size, and each box option only shows when it applies. */
@@ -82,7 +82,7 @@ function refreshBoxControls(controls: Controls): void {
   }
   const maxRadius = Math.max(
     1,
-    maxBlastRadius(Number(controls.numbers.width.value), Number(controls.numbers.height.value)),
+    getMaxBlastRadius(Number(controls.numbers.width.value), Number(controls.numbers.height.value)),
   );
   controls.blastRadius.max = String(maxRadius);
   if (Number(controls.blastRadius.value) > maxRadius) {
@@ -180,6 +180,7 @@ function fill(controls: Controls, settings: Settings): void {
 
 function read(controls: Controls): { options: Options; shouldShowIncoming: boolean } {
   const options: Options = {
+    ...DEFAULT_OPTIONS,
     sides: SIDES.filter((side) => controls.sides[side].checked),
     moveLimit: controls.noLimit.checked ? null : Number(controls.moveLimit.value),
     boxMatches: controls.boxMatches.checked,
@@ -210,6 +211,6 @@ export function bindSettingsForm(
     const problem = optionsProblem(options);
     controls.problem.textContent = problem ?? "";
     if (problem !== null) return;
-    apply({ options: resolveOptions(options), shouldShowIncoming });
+    apply({ options, shouldShowIncoming });
   });
 }

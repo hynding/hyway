@@ -38,7 +38,8 @@ export const rustParsingNames = {
   getWritten: (form: HywayWrittenForm, code: string): string => {
     const writer = getWriterName(form);
     if (form.isList) {
-      const joined = `.iter().copied().map(${writer}).collect::<Vec<_>>().join("${form.separator}")`;
+      const items = form.isCopied ? ".iter().copied()" : ".iter()";
+      const joined = `${items}.map(${writer}).collect::<Vec<_>>().join("${form.separator}")`;
       return form.isOptional
         ? `${code}.map_or(${NOTHING}.to_string(), |found| found${joined})`
         : `${code}${joined}`;

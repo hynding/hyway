@@ -1,8 +1,8 @@
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayField } from "../HywayField.js";
 import type { HywayItem } from "../HywayItem.js";
-import { findMappedValue } from "../maps/findMappedValue.js";
 import { getConstants } from "./getConstants.js";
+import { getDefaultExpressions } from "./getDefaultExpressions.js";
 import { getRustDerives } from "./getRustDerives.js";
 import type { HywayGame } from "./HywayGame.js";
 import type { RustExpressions } from "./RustExpressions.js";
@@ -99,12 +99,11 @@ export class RustTypes {
   /** The value each option has unless a caller says otherwise. */
   private getDefaultLines(item: HywayItem): string[] {
     const values = item.fields.map((field) => {
-      const value = field.keys.default;
-      if (value === undefined) {
-        throw new RangeError(`hyway cannot write the option "${field.name}": it has no default`);
-      }
-      const written = findMappedValue(value, this.game.map) ?? value;
-      return `${VALUE_INDENT}${toSnakeCase(field.name)}: ${written},`;
+      const isList = typeNames.isList(field.type);
+      const values = getDefaultExpressions(field)
+        .map((value) => this.expressions.getGiven(value, typeNames.getItem(field.type), ""))
+        .join(", ");
+      return `${VALUE_INDENT}${toSnakeCase(field.name)}: ${isList ? `vec![${values}]` : values},`;
     });
     return [
       `impl Default for ${this.expressions.getTypeName(item.phrase)} {`,

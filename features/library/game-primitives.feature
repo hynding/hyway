@@ -15,6 +15,18 @@ Feature: Game primitives
         Given two seeded randoms with seed 42
         Then they should produce the same sequence in [0, 1)
 
+    Scenario Outline: a scripted random makes whole numbers turn out as its picks, over and over
+        When I draw <draws> random integers below <count> from the scripted picks "<picks>"
+        Then the drawn integers should be "<drawn>"
+
+        Examples:
+            | draws | count | picks | drawn     |
+            | 3     | 6     | 5,0,3 | 5,0,3     |
+            | 5     | 2     | 1,0   | 1,0,1,0,1 |
+
+    Scenario: a scripted random needs a pick
+        Then a scripted random with no picks should fail with "there must be at least one pick"
+
     Scenario Outline: a retried result is the first an attempt gives, within the attempts allowed
         When I retry at most <attempts> times an attempt that works on try <try>
         Then the retried result should be "<result>"

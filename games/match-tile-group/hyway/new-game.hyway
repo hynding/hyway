@@ -1,0 +1,190 @@
+# Match tile group new game
+
+A new game deals a full board with no lines already made and at least one swap that makes one,
+and queues one incoming tile at each lane of each side. The options are checked first.
+
+## max deals = 1000
+
+Boards dealt before a new game settles for one without a swap that lines anything up.
+
+## checked board (~%)
+
+The options, once the board's size, tiles and sides are known to work.
+
+    Where _options_
+    Providing *options*
+    But refuses when width of options < min board length or width of options > max board length with "width must be between {min board length} and {max board length}"
+    And when height of options < min board length or height of options > max board length with "height must be between {min board length} and {max board length}"
+    And when tile kinds of options < min tile kinds or tile kinds of options > max tile kinds with "tile kinds must be between {min tile kinds} and {max tile kinds}"
+    And when sides of options is empty with "sides must name at least one side"
+    And when length of open edges of options < length of sides of options with "sides must not repeat"
+    Then give options
+
+## checked options (%)
+
+The options, once they are all known to work together.
+
+    Where _options_
+    Providing *options*
+    Then let _checked_ be checked board of options
+    refuse with "match size must be between {min match size} and {max match size}" when match size of checked < min match size or match size of checked > max match size
+    refuse with "match size must fit on the board" when match size of checked > width of checked and match size of checked > height of checked
+    let _moves_ be move limit of checked
+    refuse with "move limit must be at least 1" when moves is 0
+    give checked boxes of checked
+
+## checked boxes (~%)
+
+The options, once their boxes are known to work.
+
+    Where _options_
+    Providing *options*
+    But refuses when exploding boxes of options and not box matches of options with "exploding boxes need box matches"
+    Then let _furthest_ be max blast radius of width of options, height of options
+    refuse with "blast radius must be between 1 and half the longest side" when blast radius of options < 1 or blast radius of options > furthest
+    give options
+
+## dealt rows (~%)
+
+A full board with no matches.
+
+    Where _options_
+    And _random_
+    Providing list of list of *count*
+    Then let _size_ be a grid size with width -> width of options, height -> height of options
+    let _plan_ be a varied grid plan with size, kinds -> tile kinds of options, boxes -> match sizes of options
+    give random varied grid of plan, random
+
+## playable rows (~%)
+
+One try at a board with a swap to make.
+
+    Where _options_
+    And _random_
+    Providing list of list of *count* or nothing
+    Then let _dealt_ be dealt rows of options, random
+    give dealt when playable of dealt, options
+    give nothing
+
+## starting rows (~%)
+
+A board with a swap to make, or after `max deals` tries (an extreme match size for the board)
+any deal.
+
+    Where _options_
+    And _random_
+    Providing list of list of *count*
+    Then let _found_ be retried result of max deals
+        where attempt is playable rows of options, random
+    give dealt rows of options, random when found is nothing
+    give found
+
+## random tile (~%)
+
+A random kind of tile.
+
+    Where _options_
+    And _random_
+    Providing *count*
+    Then give random integer of 0, tile kinds of options - 1, random
+
+## fresh game (~+)
+
+A game on a full board, which is over at once if no swap lines anything up.
+
+    Where _tiles_ is list of list of *count*
+    And _options_
+    And _random_
+    Then let _ways in_ be board lanes of options
+    set incoming to each _lane_ in ways in as random tile of options, random
+    set lanes to ways in
+    set score to 0
+    set moves to 0
+    set moves left to move limit of options
+    set status to playing
+    set over reason to nothing
+    when not can swap
+        set status to over
+        set over reason to stuck
+
+## new game (+)
+
+Deals a full board with no matches and at least one swap that makes one.
+
+    Where _options_
+    And _random_
+    Then let _checked_ be checked options of options
+    let _rows_ be starting rows of checked, random
+    do fresh game with rows, checked, random
+
+## from rows (+)
+
+A game on the given rows of tile kinds, whose size takes the place of the options' own.
+
+    Where _rows_ is list of list of *count*
+    And _options_
+    And _random_
+    But refuses when rows is empty with "there must be at least one row"
+    Then let _width_ be length of first of rows
+    refuse with "every row must have the same width" unless every _row_ in rows where length of row is width
+    let _sized_ be options with width, height -> length of rows
+    do fresh game with rows, sized, random
+
+## Scenarios
+
+    Scenario Outline: a new board is ready to play
+        Given the options
+            | width      | <width>  |
+            | height     | <height> |
+            | match size | <match>  |
+            | tile kinds | <kinds>  |
+            | sides      | <sides>  |
+        When I start a new game with seed <seed>
+        Then the board should be <width> by <height>
+        And the board should have no matches
+        And a swap should be possible
+        And the status should be "playing"
+
+        Examples:
+            | width | height | match | kinds | sides                 | seed |
+            | 8     | 8      | 3     | 6     | top                   | 0    |
+            | 8     | 8      | 3     | 6     | top                   | 1    |
+            | 8     | 8      | 3     | 3     | top                   | 2    |
+            | 7     | 9      | 4     | 5     | left,right            | 3    |
+            | 10    | 6      | 5     | 4     | top,bottom,left,right | 4    |
+            | 3     | 3      | 3     | 3     | bottom                | 5    |
+
+    Scenario: the defaults are an 8 by 8 board, matches of 3, tiles from the top and 30 moves
+        When I start a new game with seed 7
+        Then the board should be 8 by 8
+        And there should be 8 incoming tiles
+        And the moves left should be 30
+
+    Scenario: a move limit of none never runs out
+        Given the options
+            | move limit | none |
+        When I start a new game with seed 7
+        Then the moves should be unlimited
+
+    Scenario Outline: invalid options are rejected
+        Given the options
+            | <option> | <value> |
+        Then a new game should fail with "<message>"
+
+        Examples:
+            | option     | value   | message                            |
+            | width      | 2       | width must be between 3 and 16     |
+            | height     | 17      | height must be between 3 and 16    |
+            | match size | 2       | match size must be between 3 and 6 |
+            | match size | 7       | match size must be between 3 and 6 |
+            | tile kinds | 2       | tile kinds must be between 3 and 8 |
+            | tile kinds | 9       | tile kinds must be between 3 and 8 |
+            | sides      | top,top | sides must not repeat              |
+            | move limit | 0       | move limit must be at least 1      |
+
+    Scenario: the match size must fit on the board
+        Given the options
+            | width      | 4 |
+            | height     | 4 |
+            | match size | 5 |
+        Then a new game should fail with "match size must fit on the board"

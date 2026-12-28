@@ -14,6 +14,14 @@ fn flat_usize(each: usize) -> f64 {
     f64::from(u32::try_from(each).expect("the number fits in a u32"))
 }
 
+/// How many items there are, then each.
+fn push_each<T: Copy>(flat: &mut Vec<f64>, items: &[T], push: fn(&mut Vec<f64>, T)) {
+    flat.push(flat_usize(items.len()));
+    for each in items {
+        push(flat, *each);
+    }
+}
+
 fn push_list_move(flat: &mut Vec<f64>, each: ListMove) {
     flat.push(flat_usize(each.from));
     flat.push(flat_usize(each.to));
@@ -154,10 +162,7 @@ impl Game {
         let flat = &mut numbers;
         if let Some(each) = shown {
             flat.push(1.0);
-            flat.push(flat_usize(each.len()));
-            for each in each {
-                push_list_move(flat, *each);
-            }
+            push_each(flat, each, push_list_move);
         } else {
             flat.push(0.0);
         }

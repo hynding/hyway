@@ -122,6 +122,7 @@ export class RustExpressions {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
       each: (expression) => `${this.lists.getEach(expression, "")}.collect()`,
+      carried: (expression) => `${this.lists.getCarried(expression)}.collect()`,
       those: (expression) => `${this.lists.getThose(expression)}.collect()`,
       make: ({ type, pairs }) => `${this.getTypeName(type)} { ${this.getPairs(type, pairs)} }`,
       with: (expression) => this.getChanged(expression),

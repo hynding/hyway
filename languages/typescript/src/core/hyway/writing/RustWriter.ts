@@ -7,6 +7,7 @@ import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
+import { getNamesReadIn } from "./getNamesReadIn.js";
 import { getRustDeclaration } from "./getRustDeclaration.js";
 import { getRustPanicsSection } from "./getRustPanicsSection.js";
 import { getRustRefusal } from "./getRustRefusal.js";
@@ -149,8 +150,13 @@ export class RustWriter {
   /** A new state: the names worked out first, the state with every field, then the rest. */
   private getCreationLines(creation: HywayCreation): string[] {
     const indent = INDENT.repeat(BODY_DEPTH);
-    const opening = this.getBlockLines(creation.opening, BODY_DEPTH);
-    const built = this.getStartValue(creation);
+    const { ownership } = this.expressions;
+    const restNames = getNamesReadIn(creation.rest);
+    const setNames = getNamesReadIn([...creation.sets.values()]);
+    const opening = ownership.withReadAfter([...setNames, ...restNames], () =>
+      this.getBlockLines(creation.opening, BODY_DEPTH),
+    );
+    const built = ownership.withReadAfter(restNames, () => this.getStartValue(creation));
     const isChanging = getAllSentences(creation.rest).some(({ kind }) => CHANGING_KINDS.has(kind));
     const keyword = isChanging ? "let mut" : "let";
     const isDone = creation.rest.length === 0 && this.getResult() === NEW_STATE;
@@ -170,10 +176,16 @@ export class RustWriter {
     const moved = fields.filter(
       ({ name, type }) => !sets.has(name) && !this.expressions.ownership.isCopied(type),
     );
-    const entries = [...fields.filter((field) => !moved.includes(field)), ...moved].map((field) => {
+    const ordered = [...fields.filter((field) => !moved.includes(field)), ...moved];
+    const entries = ordered.map((field, index) => {
       const sentence = sets.get(field.name);
       const key = toSnakeCase(field.name);
-      return sentence === undefined ? key : `${key}: ${this.changes.getFirstValue(sentence)}`;
+      if (sentence === undefined) return key;
+      const later = ordered.slice(index + 1).flatMap(({ name }) => sets.get(name) ?? []);
+      const value = this.expressions.ownership.withReadAfter(getNamesReadIn(later), () =>
+        this.changes.getFirstValue(sentence),
+      );
+      return key === value ? key : `${key}: ${value}`;
     });
     return `Self { ${entries.join(", ")} }`;
   }
@@ -195,9 +207,12 @@ export class RustWriter {
   }
 
   private getBlockLines(sentences: readonly HywaySentence[], depth: number): string[] {
-    return sentences.flatMap((sentence) => {
+    return sentences.flatMap((sentence, index) => {
       const narrowed = findNarrowedName(this.scope, sentence);
-      const lines = this.getSentenceLines(sentence, depth);
+      const names = getNamesReadIn(sentences.slice(index + 1));
+      const lines = this.expressions.ownership.withReadAfter(names, () =>
+        this.getSentenceLines(sentence, depth),
+      );
       if (narrowed !== null) {
         const type = this.scope.locals.get(narrowed) ?? "";
         this.scope.locals.set(narrowed, typeNames.getPresent(type));
@@ -320,10 +335,13 @@ export class RustWriter {
 
   private getEmitStatement(sentence: Sentence<"emit">): string {
     const events = this.getEvents();
-    const types = events.fields.find((field) => field.name === sentence.event)?.keys ?? {};
+    const carried = events.fields.find((field) => field.name === sentence.event)?.fields ?? [];
     const pairs = sentence.pairs.map((pair) => {
       const key = toSnakeCase(pair.name);
-      const value = this.expressions.getValue(pair.value, types[pair.name] ?? "");
+      const field = carried.find(({ name }) => name === pair.name);
+      const type = field?.type ?? "";
+      const wanted = this.expressions.numbers.getKept(type, field?.keys.rust);
+      const value = this.expressions.getGiven(pair.value, type, wanted);
       return key === value ? key : `${key}: ${value}`;
     });
     const name = `${this.expressions.getTypeName(events.phrase)}::${toPascalCase(sentence.event)}`;

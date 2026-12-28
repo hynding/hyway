@@ -5,6 +5,7 @@ import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
 import { typeNames } from "../typeNames.js";
 import { getPatternParts } from "./getPatternParts.js";
+import { getRustOptionRead } from "./getRustOptionRead.js";
 import { getRustShapeTable } from "./getRustShapeTable.js";
 import { getWithArticle } from "./getWithArticle.js";
 import { getWrittenPatterns } from "./getWrittenPatterns.js";
@@ -65,13 +66,6 @@ const MOST_ARM_LETTERS = 92;
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 const getVariant = (word: HywayField): string => word.keys[LANGUAGE] ?? toPascalCase(word.name);
-
-/** How an option's value is read from the text a table holds it as. */
-const getOptionValue = (field: HywayField): string => {
-  if (typeNames.isNumber(field.type)) return `value.parse().expect("${field.name}")`;
-  if (field.type === typeNames.yesOrNo) return 'value == "true"';
-  throw new RangeError(`hyway cannot read the option "${field.name}" from a table yet`);
-};
 
 /**
  * Writes what a game's Rust parsing module may hold: a reader of the options table, a
@@ -140,7 +134,7 @@ export class RustParsing {
     const type = this.expressions.getTypeName(options.phrase);
     const getArms = (): string[] =>
       options.fields.map((field) => {
-        const set = `options.${toSnakeCase(field.name)} = ${getOptionValue(field)}`;
+        const set = `options.${toSnakeCase(field.name)} = ${getRustOptionRead(this.game, field)}`;
         const arm = `"${field.name}" => ${set},`;
         // An arm too long for its line becomes a block, whose statement Clippy wants ended.
         return arm.length <= MOST_ARM_LETTERS ? arm : `"${field.name}" => { ${set}; }`;
@@ -205,11 +199,12 @@ export class RustParsing {
     const type = this.expressions.getTypeName(item.phrase);
     const value = toSnakeCase(item.phrase);
     const writer = rustParsingNames.getWriterName({ base: item.phrase, kind: "choice" });
+    const borrow = this.expressions.ownership.isCopied(item.phrase) ? "" : "&";
     return {
       name: writer,
       getLines: () => [
         `/// Writes ${getWithArticle(item.phrase)} as a scenario writes it.`,
-        `pub fn ${writer}(${value}: ${type}) -> &'static str {`,
+        `pub fn ${writer}(${value}: ${borrow}${type}) -> &'static str {`,
         `match ${value} {`,
         ...item.fields.map((word) => `${type}::${getPattern(word)} => "${getWrittenWord(word)}",`),
         "}",

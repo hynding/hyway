@@ -6,7 +6,13 @@ import { typeNames } from "./typeNames.js";
 type Let = Extract<HywaySentence, { kind: "let" }>;
 
 /** The values that are lists made item by item. */
-const COLLECTED_KINDS: ReadonlySet<string> = new Set(["each", "those", "without", "followed"]);
+const COLLECTED_KINDS: ReadonlySet<string> = new Set([
+  "each",
+  "carried",
+  "those",
+  "without",
+  "followed",
+]);
 
 /** The value a name is given: a borrow of an item that stays in its list, or a value of its own. */
 const getNamedValue = (expressions: RustExpressions, { name, value }: Let): string => {

@@ -1,0 +1,32 @@
+# random varied grid (%)
+
+A grid of random numbers in which no box of the plan holds one number in every cell, filled row by row.
+
+    Where _plan_ is *varied grid plan*
+    And _random_
+    Providing list of list of *count*
+
+    Wraps
+        In typescript, getRandomVariedGrid from hyway/core
+        In rust, random_varied_grid from hyway_core::data_structures::grids
+            called as random_varied_grid(&_plan_, _random_)
+            because it borrows the plan
+
+    Steps
+        Given the random numbers _randoms_
+            native
+        When I make a random varied grid of _size_ with _kinds_ kinds and no _boxes_
+            native
+        Then the rows should be
+            native
+
+    Scenario: the numbers are picked from those that fill no box
+        Given the random numbers "0"
+        When I make a random varied grid of 2 by 2 with 3 kinds and no "2 by 1, 1 by 2"
+        Then the rows should be
+            | 0 | 1 |
+            | 1 | 0 |
+
+## Notes
+
+- A cell that is left with no number to take is refused with "every kind would fill a box". Three kinds always leave one: a kind that would fill a box is the one to the left or the one above.

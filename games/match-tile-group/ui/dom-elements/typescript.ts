@@ -4,9 +4,8 @@ import { createTypeScriptEngine } from "../engine-typescript.ts";
 import { settingsFromQuery } from "../settings.ts";
 import { createElementsRenderer } from "./render.ts";
 
-const initial = settingsFromQuery(location.search);
 startGame(
-  createTypeScriptEngine(initial.settings.options),
+  (options) => createTypeScriptEngine(options, Math.random),
   createElementsRenderer(getRequiredElement("board", HTMLElement)),
-  initial,
+  settingsFromQuery(location.search),
 );

@@ -1,4 +1,6 @@
+import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayExpression } from "../HywayExpression.js";
+import { getCarriedType } from "./getCarriedType.js";
 import { getFlowingNames } from "./getFlowingNames.js";
 import { getKeptParts } from "./getKeptParts.js";
 import { getReadNames } from "./getReadNames.js";
@@ -18,6 +20,7 @@ interface Expressions {
   readonly numbers: RustNumbers;
   readonly ownership: RustOwnership;
   getPath(name: string): string;
+  getTypeName(type: string): string;
   getValue(expression: HywayExpression, type: string): string;
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
   getGiven(expression: HywayExpression, type: string, wanted: string): string;
@@ -131,6 +134,22 @@ export class RustLists {
     return `${this.getItems(list)}.map(|${taken}| ${made})`;
   }
 
+  /** What each event of one kind among those of a list carries as one of its fields. */
+  getCarried(expression: Of<"carried">): string {
+    const { scope, ownership } = this.expressions;
+    const type = getTypeOf(scope, expression.list);
+    const field = toSnakeCase(expression.field);
+    const events = this.expressions.getTypeName(typeNames.getItem(type));
+    const isCopied = ownership.isCopied(getCarriedType(scope, type, expression));
+    const kept = isCopied ? `*${field}` : `${field}.clone()`;
+    return [
+      `${this.expressions.getValue(expression.list, "")}.iter().filter_map(|event| match event {`,
+      `${events}::${toPascalCase(expression.event)} { ${field}, .. } => Some(${kept}),`,
+      "_ => None,",
+      "})",
+    ].join("\n");
+  }
+
   /** The items of a list, or whole numbers of a run, that a condition holds for. */
   getThose(those: Of<"those">): string {
     const [item, held] = this.getTest(those);
@@ -154,16 +173,25 @@ export class RustLists {
   getFollowed(followed: Of<"followed">): string {
     const { first, rest } = followed;
     if (isJoiningLists(this.expressions.scope, followed)) {
-      return `${this.getOwnedItems(first)}.chain(${this.getOwnedItems(rest)}).collect()`;
+      // Clippy asks for a list itself where one is chained, as `chain` goes through it anyway.
+      const chained = this.isMade(rest)
+        ? this.expressions.getValue(rest, "")
+        : this.getOwnedItems(rest);
+      return `${this.getOwnedItems(first)}.chain(${chained}).collect()`;
     }
     const [item, items] = [first, rest].map((side) => this.expressions.getGiven(side, "", ""));
     return `std::iter::once(${item ?? ""}).chain(${items ?? ""}).collect()`;
   }
 
+  /** Whether a call makes the list anew, so that its items may be moved out of it. */
+  private isMade(list: HywayExpression): boolean {
+    return list.kind === "call" && !this.expressions.ownership.isCloned(list);
+  }
+
   /** The items of a list as values to keep: copied or cloned from a list that has a name. */
   private getOwnedItems(list: HywayExpression): string {
     if (list.kind === "each" || list.kind === "those") return this.getIterator(list, "");
-    if (list.kind === "call" && !this.expressions.ownership.isCloned(list)) {
+    if (this.isMade(list)) {
       return `${this.expressions.getValue(list, "")}.into_iter()`;
     }
     const items = this.getItems(list);

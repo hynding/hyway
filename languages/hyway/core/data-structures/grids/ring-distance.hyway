@@ -1,0 +1,21 @@
+# ring distance (%)
+
+Steps from a point to the nearest of `centers`, where a diagonal step counts as one.
+
+    Where _point_ is *grid point*
+    And _centers_ is list of *grid point*
+    Providing *count*
+    But refuses when centers is empty with "there must be at least one center"
+
+    Wraps
+        In typescript, getRingDistance from hyway/core
+        In rust, ring_distance from hyway_core::data_structures::grids
+            called as ring_distance(_point_, &_centers_)
+            because it borrows the centers
+
+    Steps
+        Then the ring distance from _point_ to _centers_ should be _distance_
+            native
+
+    Scenario: the ring distance is the steps to the nearest center
+        Then the ring distance from 2,2 to "0,1 5,5" should be 2

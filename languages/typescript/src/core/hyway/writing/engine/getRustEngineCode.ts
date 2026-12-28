@@ -9,6 +9,7 @@ import { typeNames } from "../typeNames.js";
 import { getBoundName } from "./getBoundName.js";
 import { getEnginePlan } from "./getEnginePlan.js";
 import { getEventReaderBlocks } from "./getEventReaderBlocks.js";
+import { getFlatInputs } from "./getFlatInputs.js";
 import { getFlatRead } from "./getFlatRead.js";
 import { getFlatReaderBlocks } from "./getFlatReaderBlocks.js";
 import { getGameClassName } from "./getGameClassName.js";
@@ -84,12 +85,14 @@ const getShownValue = (writing: Writing, shown: HywayShown): string => {
   return values[shown.kind];
 };
 
-const getTaken = (done: HywayDone): string[] =>
-  getHostInputs(done).map(({ name }) => toCamelCase(name));
-
 const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
-  const taken = getTaken(done).join(", ");
-  const call = `game.${writing.getBoundName(done.name)}(${taken})`;
+  const taken = getHostInputs(done)
+    .map(({ name }) => toCamelCase(name))
+    .join(", ");
+  const given = getFlatInputs(done).map(({ input, number }) =>
+    [input.name, ...(number?.path ?? [])].map(toCamelCase).join("."),
+  );
+  const call = `game.${writing.getBoundName(done.name)}(${given.join(", ")})`;
   const start = `${toCamelCase(done.name)}: (${taken}) =>`;
   if (done.isReporting) {
     const events = writing.getTypeName(writing.plan.reported?.phrase ?? "");
@@ -137,8 +140,9 @@ const getShapeLines = (writing: Writing): string[] => {
     "export interface RustGame {",
     ...writing.plan.shows.map(getGivenLine),
     ...writing.plan.does.map((done) => {
-      const taken = getHostInputs(done).map(
-        ({ name, kind }) => `${toCamelCase(name)}: ${kind === "number" ? "number" : "string"}`,
+      const taken = getFlatInputs(done).map(
+        ({ name, input }) =>
+          `${toCamelCase(name)}: ${input.kind === "choice" ? "string" : "number"}`,
       );
       const answer = done.isAnswering ? "boolean" : "void";
       const given = done.isReporting ? FLAT_ARRAY : answer;

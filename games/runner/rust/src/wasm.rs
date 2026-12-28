@@ -12,6 +12,14 @@ fn flat_usize(each: usize) -> f64 {
     f64::from(u32::try_from(each).expect("the number fits in a u32"))
 }
 
+/// How many items there are, then each.
+fn push_each<T: Copy>(flat: &mut Vec<f64>, items: &[T], push: fn(&mut Vec<f64>, T)) {
+    flat.push(flat_usize(items.len()));
+    for each in items {
+        push(flat, *each);
+    }
+}
+
 fn parse_action(name: &str) -> Option<Action> {
     match name {
         "jump" => Some(Action::Jump),
@@ -185,10 +193,7 @@ impl Game {
         let shown = &self.state.obstacles;
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(flat_usize(shown.len()));
-        for each in shown {
-            push_obstacle(flat, *each);
-        }
+        push_each(flat, shown, push_obstacle);
         numbers
     }
 
@@ -198,10 +203,7 @@ impl Game {
         let shown = &self.state.projectiles;
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(flat_usize(shown.len()));
-        for each in shown {
-            push_projectile(flat, *each);
-        }
+        push_each(flat, shown, push_projectile);
         numbers
     }
 

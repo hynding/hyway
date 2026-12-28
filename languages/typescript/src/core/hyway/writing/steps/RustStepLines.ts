@@ -86,14 +86,24 @@ export class RustStepLines {
           source.name,
         );
       case "like":
-        return source.isItem
-          ? numbers.getItemType(source.expression)
-          : numbers.getNatural(source.expression);
+        return this.getKeptLike(source);
       case "count":
         return COUNT;
       case "items":
         return this.getKept(source.of);
+      case "inner": {
+        const { lists } = this.expressions;
+        return lists.withItem(source.name, source.list, () => this.getKept(source.of))[1];
+      }
     }
+  }
+
+  /** The number type of the value a placeholder is held against, or of its items. */
+  private getKeptLike(source: Extract<HywayPlaceholderSource, { kind: "like" }>): string {
+    const { numbers } = this.expressions;
+    return source.isItem
+      ? numbers.getItemType(source.expression)
+      : numbers.getNatural(source.expression);
   }
 
   private getLine(line: HywayStepLine): string[] {
@@ -171,9 +181,14 @@ export class RustStepLines {
     const { scope } = this.plan;
     const item = getFound(scope.items.get(phrase), `an item called "${phrase}"`);
     const given = this.expressions.getInputs(phrase, inputs, []);
-    const taken = inputs.map((input, index) =>
-      isHeldInWorld(scope, input) ? `${WORLD}.${toSnakeCase(input.name)}` : (given[index] ?? ""),
-    );
+    const { ownership } = this.expressions;
+    const taken = inputs.map((input, index) => {
+      const expected = item.inputs[index];
+      if (!isHeldInWorld(scope, input) || expected === undefined) return given[index] ?? "";
+      const held = `${WORLD}.${toSnakeCase(input.name)}`;
+      if (ownership.isCopied(expected.type)) return held;
+      return ownership.isLent(item, expected) ? `&${held}` : `${held}.clone()`;
+    });
     const type = this.expressions.getTypeName(scope.state.phrase);
     return `${type}::${this.expressions.getItemName(item)}(${taken.join(", ")})`;
   }

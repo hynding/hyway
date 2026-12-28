@@ -151,7 +151,8 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | language   | text                                                                |
                 | typescript | if (tried === null) throw new RangeError("nothing grows here");     |
                 | typescript | return planted(tried);                                              |
-                | rust       | let tried = Self::tried_plan(&plan);                                |
+                | rust       | pub fn grown(plan: &Plan) -> Self {                                 |
+                | rust       | let tried = Self::tried_plan(plan);                                 |
                 | rust       | let Some(tried) = tried else {                                      |
                 | rust       | panic!("nothing grows here");                                       |
 
@@ -663,7 +664,7 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | both        | a list joined to one made from others | typescript | return [...state.trees, ...others.map(() => state.plan.gate)];            |
                 | both        | a list joined to one made from others | rust       | self.trees.iter().copied().chain(others.iter().copied().map(\|_\| self.plan.gate)).collect() |
                 | all plants  | a list joined to what a call gives    | typescript | return [...state.trees, ...hedge.rows.flat()];                            |
-                | all plants  | a list joined to what a call gives    | rust       | self.trees.iter().copied().chain(hedge.rows.concat().into_iter()).collect() |
+                | all plants  | a list joined to what a call gives    | rust       | self.trees.iter().copied().chain(hedge.rows.concat()).collect() |
                 | longest row | an item of a field's list             | rust       | let row = &hedge.rows[0];                                                 |
                 | bare before | whole numbers searched                | typescript | return Array.from({ length: place }, (_, earlier) => earlier).some((earlier) => getRequiredItem(hedge.rows, earlier).length === 0); |
                 | bare before | whole numbers searched                | rust       | (0..place).any(\|earlier\| hedge.rows[earlier].is_empty())                |

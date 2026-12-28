@@ -1,48 +1,37 @@
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
 use cucumber::gherkin::Step;
-use game_match_tile_group::{Event, GridPoint, Options, OverReason, Side, Tile};
+use game_match_tile_group::{Event, GridPoint, GridSize, Options, OverReason, Side, Status};
 
-const FIRST_TILE_LETTER: u8 = b'A';
-
-fn table(step: &Step) -> &Vec<Vec<String>> {
-    &step.table.as_ref().expect("step needs a table").rows
+/// Reads a two-column table of option names and values; the rest keep their defaults.
+pub fn parse_options(step: &Step) -> Options {
+    let mut options = Options::default();
+    for row in &step.table.as_ref().expect("the step has a table").rows {
+        read_option(&mut options, &row[0], &row[1]);
+    }
+    options
 }
 
-/// Tiles are letters in scenarios: "A" is kind 0.
-pub fn parse_tile(letter: char) -> Tile {
-    letter as u8 - FIRST_TILE_LETTER
-}
-
-pub fn format_tile(tile: Tile) -> char {
-    (FIRST_TILE_LETTER + tile) as char
-}
-
-pub fn parse_grid(step: &Step) -> Vec<Vec<Tile>> {
-    table(step)
-        .iter()
-        .map(|row| {
-            row.iter()
-                .map(|cell| parse_tile(cell.chars().next().expect("empty cell")))
-                .collect()
-        })
-        .collect()
-}
-
-pub fn format_grid(grid: &[Vec<Tile>]) -> Vec<Vec<String>> {
-    grid.iter()
-        .map(|row| {
-            row.iter()
-                .map(|&tile| format_tile(tile).to_string())
-                .collect()
-        })
-        .collect()
-}
-
-pub fn table_rows(step: &Step) -> Vec<Vec<String>> {
-    table(step).clone()
-}
-
-pub fn parse_side(name: &str) -> Side {
+fn read_option(options: &mut Options, name: &str, value: &str) {
     match name {
+        "width" => options.width = value.parse().expect("width"),
+        "height" => options.height = value.parse().expect("height"),
+        "match size" => options.match_size = value.parse().expect("match size"),
+        "tile kinds" => options.tile_kinds = value.parse().expect("tile kinds"),
+        "sides" => options.sides = value.split(',').map(parse_side).collect(),
+        "move limit" => {
+            options.move_limit = (value != "none").then(|| value.parse().expect("move limit"));
+        }
+        "box matches" => options.box_matches = value == "true",
+        "exploding boxes" => options.exploding_boxes = value == "true",
+        "blast radius" => options.blast_radius = value.parse().expect("blast radius"),
+        other => panic!("unknown option {other:?}"),
+    }
+}
+
+/// Reads a side as a scenario writes it.
+pub fn parse_side(text: &str) -> Side {
+    match text {
         "top" => Side::Top,
         "bottom" => Side::Bottom,
         "left" => Side::Left,
@@ -51,101 +40,33 @@ pub fn parse_side(name: &str) -> Side {
     }
 }
 
-/// Reads "x,y".
-pub fn parse_point(text: &str) -> GridPoint {
-    let (x, y) = text.split_once(',').expect("a point is written x,y");
-    GridPoint {
-        x: x.parse().expect("x"),
-        y: y.parse().expect("y"),
-    }
-}
-
-/// Reads "on" or "off".
-fn parse_switch(value: &str) -> bool {
-    match value {
-        "on" => true,
-        "off" => false,
-        other => panic!("expected on or off, got {other:?}"),
-    }
-}
-
-/// Writes points as "x,y x,y".
-pub fn format_points(points: &[GridPoint]) -> String {
-    points
+/// Reads the step's table, row by row, as a scenario writes each side.
+pub fn parse_side_table(step: &Step) -> Vec<Vec<Side>> {
+    let table = step.table.as_ref().expect("the step has a table");
+    table
+        .rows
         .iter()
-        .map(|p| format!("{},{}", p.x, p.y))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-fn apply_option(mut options: Options, name: &str, value: &str) -> Options {
-    let number = || {
-        value
-            .parse::<usize>()
-            .unwrap_or_else(|_| panic!("{name} needs a number"))
-    };
-    if let Some(count) = count_option(&mut options, name) {
-        *count = number();
-        return options;
-    }
-    match name {
-        "sides" => Options {
-            sides: value.split(',').map(parse_side).collect(),
-            ..options
-        },
-        "move limit" => Options {
-            move_limit: (value != "none")
-                .then(|| u32::try_from(number()).unwrap_or_else(|_| panic!("{name} is too large"))),
-            ..options
-        },
-        "box matches" => Options {
-            box_matches: parse_switch(value),
-            ..options
-        },
-        "exploding boxes" => Options {
-            exploding_boxes: parse_switch(value),
-            ..options
-        },
-        other => panic!("unknown match tile group option {other:?}"),
-    }
-}
-
-/// The count option a canonical name refers to, or `None` for any other option.
-fn count_option<'a>(options: &'a mut Options, name: &str) -> Option<&'a mut usize> {
-    match name {
-        "width" => Some(&mut options.width),
-        "height" => Some(&mut options.height),
-        "match size" => Some(&mut options.match_size),
-        "tile kinds" => Some(&mut options.tile_kinds),
-        "blast radius" => Some(&mut options.blast_radius),
-        _ => None,
-    }
-}
-
-/// Reads a two-column table of canonical option names and values.
-pub fn parse_options(step: &Step) -> Options {
-    table(step).iter().fold(Options::default(), |options, row| {
-        apply_option(options, &row[0], &row[1])
-    })
-}
-
-/// Values that make the game draw the given tiles in turn, for `tile_kinds` kinds: each lands in
-/// the middle of its kind's share of [0, 1).
-pub fn scripted_values(letters: &str, tile_kinds: usize) -> Vec<f64> {
-    letters
-        .chars()
-        .map(|letter| (f64::from(parse_tile(letter)) + 0.5) / tile_kinds as f64)
+        .map(|row| row.iter().map(|text| parse_side(text)).collect())
         .collect()
 }
 
-pub fn over_reason_name(reason: Option<OverReason>) -> &'static str {
-    match reason {
-        None => "none",
-        Some(OverReason::OutOfMoves) => "out of moves",
-        Some(OverReason::NoMatches) => "no matches",
+/// Writes a status as a scenario writes it.
+pub fn status_name(status: Status) -> &'static str {
+    match status {
+        Status::Playing => "playing",
+        Status::Over => "over",
     }
 }
 
+/// Writes an over reason as a scenario writes it.
+pub fn over_reason_name(over_reason: OverReason) -> &'static str {
+    match over_reason {
+        OverReason::MovesSpent => "moves spent",
+        OverReason::Stuck => "stuck",
+    }
+}
+
+/// Writes an event as a scenario writes it.
 pub fn event_name(event: &Event) -> &'static str {
     match event {
         Event::Swap { .. } => "swap",
@@ -156,6 +77,57 @@ pub fn event_name(event: &Event) -> &'static str {
     }
 }
 
-pub fn moves_left_name(moves_left: Option<u32>) -> String {
-    moves_left.map_or_else(|| "unlimited".to_string(), |left| left.to_string())
+/// Reads a grid point written as "x,y".
+pub fn parse_grid_point(text: &str) -> GridPoint {
+    let mut parts = text.split(',');
+    GridPoint {
+        x: parts.next().expect("x").parse().expect("x"),
+        y: parts.next().expect("y").parse().expect("y"),
+    }
+}
+
+/// Writes a grid point as "x,y".
+pub fn grid_point_text(grid_point: GridPoint) -> String {
+    format!("{},{}", grid_point.x, grid_point.y)
+}
+
+/// Writes a grid size as "width,height".
+pub fn grid_size_text(grid_size: GridSize) -> String {
+    format!("{},{}", grid_size.width, grid_size.height)
+}
+
+/// Reads the step's table of numbers, row by row; "." is 0.
+pub fn parse_count_table(step: &Step) -> Vec<Vec<usize>> {
+    let table = step.table.as_ref().expect("the step has a table");
+    let read = |text: &String| match text.as_str() {
+        "." => 0,
+        digits => digits.parse().expect("a number or a dot"),
+    };
+    table
+        .rows
+        .iter()
+        .map(|row| row.iter().map(read).collect())
+        .collect()
+}
+
+/// Reads a count.
+pub fn parse_count(text: &str) -> usize {
+    text.trim().parse().expect("a count")
+}
+
+/// Writes a count.
+pub fn count_text(count: usize) -> String {
+    count.to_string()
+}
+
+/// Gives the message that making something is refused with.
+pub fn refusal_message<Made>(make: impl FnOnce() -> Made) -> String {
+    let Err(refusal) = catch_unwind(AssertUnwindSafe(make)) else {
+        panic!("nothing was refused");
+    };
+    refusal
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| refusal.downcast_ref::<&str>().map(ToString::to_string))
+        .expect("a refusal has a message")
 }

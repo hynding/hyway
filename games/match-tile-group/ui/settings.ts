@@ -1,10 +1,9 @@
-import { DEFAULT_OPTIONS, SIDES } from "../typescript/src/index.ts";
-import { resolveOptions } from "../typescript/src/options.ts";
-import type { Options, Side } from "./engine.ts";
+import { DEFAULT_OPTIONS, getCheckedOptions } from "../typescript/src/index.ts";
+import type { Options, Side } from "../typescript/src/index.ts";
 
 /** Everything the settings form controls: the game's options plus how the board is shown. */
 export interface Settings {
-  options: Required<Options>;
+  options: Options;
   /** Show each side's next tiles just outside the board. */
   shouldShowIncoming: boolean;
 }
@@ -17,28 +16,23 @@ export interface LoadedSettings {
 
 export const DEFAULT_SETTINGS: Settings = { options: DEFAULT_OPTIONS, shouldShowIncoming: true };
 
+/** Every side, in the order the form lists them. */
+export const SIDES: readonly Side[] = ["top", "bottom", "left", "right"];
+
 const NO_LIMIT = "none";
 const OPTION_KEYS = ["width", "height", "matchSize", "tileKinds", "blastRadius"] as const;
 const SWITCH_KEYS = ["boxMatches", "explodingBoxes"] as const;
 const ON = "1";
 const OFF = "0";
 
-/** Writes the options as a query string; the Rust engine reads the same format. */
-export function optionsQuery(options: Required<Options>): string {
-  const params = new URLSearchParams();
-  for (const key of OPTION_KEYS) params.set(key, String(options[key]));
-  for (const key of SWITCH_KEYS) params.set(key, options[key] ? ON : OFF);
-  params.set("sides", options.sides.join(","));
-  params.set("moveLimit", options.moveLimit === null ? NO_LIMIT : String(options.moveLimit));
-  return params.toString().replaceAll("%2C", ",");
-}
-
 function parseSides(text: string): Side[] {
-  return text.split(",").filter((name): name is Side => SIDES.includes(name as Side));
+  const names = text.split(",");
+  return names.flatMap((name) => SIDES.filter((side) => side === name));
 }
 
+/** The defaults, with what the query string says in their place. */
 function parseOptions(params: URLSearchParams): Options {
-  const options: Options = {};
+  const options: Options = { ...DEFAULT_OPTIONS };
   for (const key of OPTION_KEYS) {
     const value = params.get(key);
     if (value !== null) options[key] = Number(value);
@@ -54,10 +48,17 @@ function parseOptions(params: URLSearchParams): Options {
   return options;
 }
 
+/** The game counts in whole numbers, so typed text that is not one is refused before it gets there. */
+function hasWholeNumbers(options: Options): boolean {
+  const counts = [...OPTION_KEYS.map((key) => options[key]), options.moveLimit ?? 0];
+  return counts.every((count) => Number.isInteger(count) && count >= 0);
+}
+
 /** Checks options the way a new game would; returns the message of the first problem, or null. */
 export function optionsProblem(options: Options): string | null {
+  if (!hasWholeNumbers(options)) return "every number must be a whole number";
   try {
-    resolveOptions(options);
+    getCheckedOptions(options);
     return null;
   } catch (error) {
     if (error instanceof RangeError) return error.message;
@@ -72,18 +73,19 @@ export function optionsProblem(options: Options): string | null {
 export function settingsFromQuery(search: string): LoadedSettings {
   const params = new URLSearchParams(search);
   const options = parseOptions(params);
-  const shouldShowIncoming = params.get("incoming") !== "0";
+  const shouldShowIncoming = params.get("incoming") !== OFF;
   const problem = optionsProblem(options);
   if (problem !== null) return { settings: { ...DEFAULT_SETTINGS, shouldShowIncoming }, problem };
-  return { settings: { options: resolveOptions(options), shouldShowIncoming }, problem: null };
+  return { settings: { options, shouldShowIncoming }, problem: null };
 }
 
 /** The page's query string for these settings, keeping its other parameters (such as the engine). */
-export function settingsQuery(settings: Settings, search: string): string {
+export function settingsQuery({ options, shouldShowIncoming }: Settings, search: string): string {
   const params = new URLSearchParams(search);
-  for (const [key, value] of new URLSearchParams(optionsQuery(settings.options))) {
-    params.set(key, value);
-  }
-  params.set("incoming", settings.shouldShowIncoming ? "1" : "0");
+  for (const key of OPTION_KEYS) params.set(key, String(options[key]));
+  for (const key of SWITCH_KEYS) params.set(key, options[key] ? ON : OFF);
+  params.set("sides", options.sides.join(","));
+  params.set("moveLimit", options.moveLimit === null ? NO_LIMIT : String(options.moveLimit));
+  params.set("incoming", shouldShowIncoming ? ON : OFF);
   return `?${params.toString().replaceAll("%2C", ",")}`;
 }

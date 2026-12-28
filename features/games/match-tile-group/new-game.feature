@@ -29,13 +29,13 @@ Feature: Match tile group new game
         When I start a new game with seed 7
         Then the board should be 8 by 8
         And there should be 8 incoming tiles
-        And the moves left should be "30"
+        And the moves left should be 30
 
     Scenario: a move limit of none never runs out
         Given the options
             | move limit | none |
         When I start a new game with seed 7
-        Then the moves left should be "unlimited"
+        Then the moves should be unlimited
 
     Scenario Outline: invalid options are rejected
         Given the options
@@ -43,15 +43,15 @@ Feature: Match tile group new game
         Then a new game should fail with "<message>"
 
         Examples:
-            | option     | value   | message                             |
-            | width      | 2       | width must be between 3 and 16      |
-            | height     | 17      | height must be between 3 and 16     |
-            | match size | 2       | match size must be between 3 and 6  |
-            | match size | 7       | match size must be between 3 and 6  |
-            | tile kinds | 2       | tile kinds must be between 3 and 8  |
-            | tile kinds | 9       | tile kinds must be between 3 and 8  |
-            | sides      | top,top | sides must not repeat               |
-            | move limit | 0       | move limit must be at least 1       |
+            | option     | value   | message                            |
+            | width      | 2       | width must be between 3 and 16     |
+            | height     | 17      | height must be between 3 and 16    |
+            | match size | 2       | match size must be between 3 and 6 |
+            | match size | 7       | match size must be between 3 and 6 |
+            | tile kinds | 2       | tile kinds must be between 3 and 8 |
+            | tile kinds | 9       | tile kinds must be between 3 and 8 |
+            | sides      | top,top | sides must not repeat              |
+            | move limit | 0       | move limit must be at least 1      |
 
     Scenario: the match size must fit on the board
         Given the options

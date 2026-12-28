@@ -1,0 +1,10 @@
+# grid size (@)
+
+The size of a grid, or of a box of cells in one.
+
+    width: { type: count, about: Columns. }
+    height: { type: count, about: Rows. }
+
+    Wraps
+        In typescript, GridSize from hyway/core
+        In rust, GridSize from hyway_core::data_structures::grids

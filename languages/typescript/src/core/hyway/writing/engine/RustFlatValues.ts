@@ -8,10 +8,22 @@ import { typeNames } from "../typeNames.js";
 
 const LANGUAGE = "rust";
 const CHOICE = "|";
+const SHAPE = "@";
 /** What a value inside another (of a list, or where one may be nothing) is called. */
 const EACH = "each";
 /** The one number type a flat array is made of. */
 const FLAT = "f64";
+/** The function that pushes a list of shapes, each with the function handed to it. */
+const PUSH_EACH = "push_each";
+const PUSH_EACH_LINES = [
+  "/// How many items there are, then each.",
+  `fn ${PUSH_EACH}<T: Copy>(flat: &mut Vec<${FLAT}>, items: &[T], push: fn(&mut Vec<${FLAT}>, T)) {`,
+  "flat.push(flat_usize(items.len()));",
+  `for ${EACH} in items {`,
+  `push(flat, *${EACH});`,
+  "}",
+  "}",
+];
 /** The number types `f64::from` does not take, by the narrower one each is checked into first. */
 const NARROWED: Readonly<Record<string, string>> = {
   usize: "u32",
@@ -112,6 +124,10 @@ export class RustFlatValues {
   /** How many items there are, then each. */
   private getListLines(value: FlatValue): string[] {
     const type = typeNames.getItem(value.type);
+    const isShape = this.game.items.get(type)?.kind === SHAPE;
+    if (isShape && this.isCopied(type)) {
+      return [`${PUSH_EACH}(flat, ${this.getBorrowed(value)}, push_${toSnakeCase(type)});`];
+    }
     return [
       `flat.push(${this.getNumber(`${value.path}.len()`, "usize")});`,
       `for ${EACH} in ${this.getBorrowed(value)} {`,
@@ -133,14 +149,20 @@ export class RustFlatValues {
     return kept in NARROWED ? `${getNumberName(kept)}(${value})` : `${FLAT}::from(${value})`;
   }
 
-  /** One function for each number type `code` turns into a flat array's own by its name. */
-  getNumberBlocks(code: string): string[][] {
-    return Object.entries(NARROWED)
-      .filter(([kept]) => isMentioned(code, getNumberName(kept)))
+  /**
+   * What `code` calls by name: one function for each number type it turns into a flat array's
+   * own, and the one that pushes a list of shapes.
+   */
+  getSharedBlocks(code: string): string[][] {
+    const shared = isMentioned(code, PUSH_EACH) ? [PUSH_EACH_LINES] : [];
+    const whole = [code, ...shared.flat()].join("\n");
+    const numbers = Object.entries(NARROWED)
+      .filter(([kept]) => isMentioned(whole, getNumberName(kept)))
       .map(([kept, narrowed]) => [
         `fn ${getNumberName(kept)}(${EACH}: ${kept}) -> ${FLAT} {`,
         `${FLAT}::from(${this.expressions.numbers.getConverted(EACH, kept, narrowed)})`,
         "}",
       ]);
+    return [...numbers, ...shared];
   }
 }

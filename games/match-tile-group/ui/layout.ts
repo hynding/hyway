@@ -1,6 +1,6 @@
 import { getRequiredItem } from "hyway/core";
-import { lanePoint } from "../typescript/src/lanes.ts";
-import type { GridPoint, Side, Snapshot } from "./engine.ts";
+import type { GridPoint, Side } from "../typescript/src/index.ts";
+import type { Snapshot } from "./engine.ts";
 
 /** Cells of space around the board, where each side's next tiles wait. */
 export const MARGIN_CELLS = 1;
@@ -51,15 +51,6 @@ export function outward(side: Side): GridPoint {
   return OUTWARD[side];
 }
 
-/** Where a lane's next tile waits: the cell just outside the board, beyond the lane's edge. */
-export function incomingCell(
-  side: Side,
-  line: number,
-  size: { width: number; height: number },
-): GridPoint {
-  return lanePoint({ side, line }, -1, size);
-}
-
 /** How far a cell is from its side's edge (0 at the edge). */
 export function depthFromEdge(
   point: GridPoint,
@@ -84,7 +75,7 @@ export function isSamePoint(a: GridPoint, b: GridPoint): boolean {
 
 /** The side that refills a cell. */
 export function sideOf(snapshot: Snapshot, point: GridPoint): Side {
-  return getRequiredItem(snapshot.cellSides, point.y * snapshot.width + point.x);
+  return getRequiredItem(getRequiredItem(snapshot.cellSides, point.y), point.x);
 }
 
 /** The column or row of a cell's lane. */
