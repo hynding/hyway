@@ -131,7 +131,7 @@ fn nothing_should_have_moved(world: &mut Game2048World) {
 #[then("the board should have changed")]
 fn the_board_should_have_changed(world: &mut Game2048World) {
     let events = &world.events;
-    assert!(!events.is_empty());
+    assert_ne!(events.as_slice(), []);
 }
 
 #[then(expr = "the score should be {int}")]

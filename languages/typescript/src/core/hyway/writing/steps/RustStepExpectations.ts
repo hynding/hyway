@@ -73,12 +73,15 @@ export class RustStepExpectations {
   }
 
   private getAsserted({ condition, isNegated }: Expect): string {
-    if (isNegated) return `assert!(${this.expressions.getCondition(condition, "unless")});`;
-    if (this.isEmptyList(condition)) {
+    const isDifferent = condition.kind === "not";
+    const compared = isDifferent ? condition.value : condition;
+    if (this.isEmptyList(compared)) {
       // Clippy asks for the list itself, so that a failure shows what it held.
-      return `assert_eq!(${this.expressions.getValue(condition.left, "")}.as_slice(), []);`;
+      const macro = isDifferent === isNegated ? "assert_eq" : "assert_ne";
+      return `${macro}!(${this.expressions.getValue(compared.left, "")}.as_slice(), []);`;
     }
-    return `assert!(${this.expressions.getCondition(condition, "when")});`;
+    const written = this.expressions.getCondition(condition, isNegated ? "unless" : "when");
+    return `assert!(${written});`;
   }
 
   /** Whether `value` is a placeholder the step compares a value with as a scenario writes it. */

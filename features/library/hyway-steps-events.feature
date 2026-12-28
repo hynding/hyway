@@ -66,6 +66,12 @@ Feature: Steps that look into what a game reported and what its options say
                 Then the croaks should be _volumes_
                     let _heard_ be volume of each croak in events
                     expect heard is volumes
+                Then something should have happened
+                    expect events is not empty
+                Then nothing should have happened
+                    expect events is empty
+                Then the pond should have lilies
+                    expect not lilies is empty
             """
         And the hyway topic:
             """
@@ -105,6 +111,21 @@ Feature: Steps that look into what a game reported and what its options say
                 | a placeholder in a search    | typescript | assert.ok(leaps.some((leap) => isSameGridPoint(leap.from, start)));                  |
                 | a placeholder in a search    | rust       | assert!(leaps.iter().copied().any(\|leap\| leap.from == start));                     |
                 | options that are not copied  | rust       | PondState::new_pond(world.options.clone())                                           |
+
+    Rule: Rust shows what a list held when it should have been empty, or should not
+
+        Scenario Outline: <case>
+            When I write the game's steps in rust
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | case                        | text                                    |
+                | a list that must have items | assert_ne!(events.as_slice(), []);      |
+                | a list that must have none  | assert_eq!(events.as_slice(), []);      |
+                | a list that must not be so  | assert_ne!(game.lilies.as_slice(), []); |
 
     Rule: The options table reads every type an option may have
 
