@@ -1,15 +1,22 @@
 import { getDirectionDegrees, getGridPoints, getRequiredItem } from "hyway/core";
 import type { BoardScene, BoardSprite, GamePage, PageOverlay } from "hyway/web";
-import type { GameStatus } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
 /** What covers the board, by the status. */
-const OVERLAYS: Partial<Record<GameStatus, PageOverlay>> = {
-  ready: { url: "../svg/icon-play.svg", text: "Press an arrow key to start" },
-  paused: { url: "../svg/icon-pause.svg", text: "Paused" },
-  won: { url: "../svg/icon-trophy.svg", text: "You win!" },
-  lost: { url: "../svg/icon-skull.svg", text: "Game over" },
-};
+function getOverlay(snapshot: Snapshot): PageOverlay | null {
+  switch (snapshot.status) {
+    case "ready":
+      return { url: "../svg/icon-play.svg", text: "Press an arrow key to start" };
+    case "paused":
+      return { url: "../svg/icon-pause.svg", text: "Paused" };
+    case "won":
+      return { url: "../svg/icon-trophy.svg", text: "You win!" };
+    case "lost":
+      return { url: "../svg/icon-skull.svg", text: "Game over" };
+    case "playing":
+      return null;
+  }
+}
 
 /** What the board shows of a snapshot, back to front. */
 function getScene(snapshot: Snapshot): BoardScene {
@@ -41,7 +48,7 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
     getPictures: (snapshot) => ({
       "pause-icon": snapshot.status === "paused" ? "../svg/icon-play.svg" : "../svg/icon-pause.svg",
     }),
-    getOverlay: (snapshot) => OVERLAYS[snapshot.status] ?? null,
+    getOverlay,
     buttons: {
       pause: () => {
         engine.togglePause();

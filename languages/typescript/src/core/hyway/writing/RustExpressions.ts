@@ -127,6 +127,11 @@ export class RustExpressions {
       make: ({ type, pairs }) => `${this.getTypeName(type)} { ${this.getPairs(type, pairs)} }`,
       with: (expression) => this.getChanged(expression),
       none: () => "Vec::new()",
+      text: () => {
+        throw new RangeError(
+          "hyway cannot write a text in rust yet, but as the message of a refusal",
+        );
+      },
     };
   }
 

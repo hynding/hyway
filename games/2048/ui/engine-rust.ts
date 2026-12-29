@@ -20,7 +20,8 @@ const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): V
 
 /** Shape of the wasm-bindgen `Game2048` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  size(): number;
+  width(): number;
+  height(): number;
   tiles(): Float64Array;
   score(): number;
   best(): number;
@@ -34,7 +35,8 @@ export interface RustGame {
 export function createRustEngine(game: RustGame): Engine {
   return {
     snapshot: (): Snapshot => ({
-      size: game.size(),
+      width: game.width(),
+      height: game.height(),
       tiles: getFlatValue(game.tiles(), (next) =>
         Array.from({ length: next() }, () => getTile(next)),
       ),

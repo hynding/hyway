@@ -3,7 +3,9 @@ import type { Direction, GameStatus, Tile } from "../typescript/src/index.ts";
 /** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
   /** Rows and columns. */
-  size: number;
+  width: number;
+  /** Rows and columns. */
+  height: number;
   tiles: Tile[];
   score: number;
   /** The highest score of the games played in a row. */

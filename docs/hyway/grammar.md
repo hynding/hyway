@@ -379,7 +379,7 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 | `add <expression> to <field>` | transition | A number field grows by the value; a list field gets the item at its end. The field's type says which |
 | `take <expression> from <field>` | transition | A number field shrinks by the value |
 | `remove <expression> from <field>` | transition | A list field loses every item equal to the value |
-| `draw <picture> at <grid point>`, or with `, turned to <direction>` | board | Puts a picture on a cell (see Page) |
+| `draw <picture> at <grid point>`, or with `, turned to <direction>`, `, sliding`, `, popping in`, `, fading out` | board | Puts a picture on a cell (see Page) |
 | `emit <event>` or `emit <event> with <pairs>` | transition | Adds an event to the ones the transition provides |
 | `do <transition>` or `do <transition> with <expression>, ...` | transition | Runs another transition of the same game on the same state; its events are added in order |
 | `stop` | transition | Ends the transition here |
@@ -472,7 +472,7 @@ Values:
 | --- | --- |
 | `12`, `-3`, `0.5` | Numbers |
 | `playing` | A choice word (see Choice words) |
-| `"Game over"` | A text |
+| `"Game over"`, `"{moves} slides"` | A text. What stands in braces is an expression, whose value takes its place |
 | `yes`, `no` | Booleans |
 | `nothing` | The missing value |
 | `a <type> with <pairs>` | A new value of a `type`. It may be the one input of a call: `shown cell of a grid point with x, y` |
@@ -679,14 +679,45 @@ A game's page is what the player sees around the board and what each key and but
 | Line | Meaning |
 | --- | --- |
 | `title: <text>` | The page's title |
-| `shows:` | One indented line per number under its label, `<Label>: <value>`. A label is written as the player reads it |
-| `buttons:` | One indented line per button, `<name>: <action>`. Its picture is `icon <name>`, and `, shown as <picture> when <condition>` gives it another for as long as the condition holds |
+| `shows:` | One indented line per number under its label, `<Label>: <value>`. A label is written as the player reads it. A number that is nothing is shown as a dash |
+| `buttons:` | One indented line per button, `<name>: <action>`. Its picture is `icon <name>`, and `, shown as <picture> when <condition>` gives it another for as long as the condition holds. `<question>, answered by <item>` asks the engine something instead of changing the game (see below) |
 | `keys:` | One indented line per key, `<key>: <action>`. A key is `space`, `enter`, `escape`, `backspace` or a letter. `arrows` is the arrow keys, W A S D and swipes together, for an action that takes a direction. A key that is held down acts once |
 | `ticks: every <milliseconds>` | Does the engine's `tick` each time that long has passed, and only `while <condition>` when that follows. The time is read again after each change, so it may shrink as the game goes on. A key pressed meanwhile does not put a tick off |
 | `leaving: <action>` | What happens when the player looks away: another tab of the page, or of the browser. It may end in `when` or `unless` |
-| `overlay:` | A table of what covers the board: a choice the engine shows, then `picture` and `text`, with a row per word that covers it. A word without a row leaves the board clear |
+| `moving: <number> ms` | How long a picture takes to slide to another cell, however far, and `<number> ms a cell` how long over each cell. With `when <condition>`, every picture is where it belongs at once while the condition does not hold. A board with pictures that move needs this line |
+| `help: <text>` | A line of text under the board |
+| `overlay:` | A table of what covers the board: a choice the engine shows, then `picture` and `text`, with a row per word that covers it. A word without a row leaves the board clear. A fourth column, `button`, puts a button under the text of the rows that fill it in, `<Label>: <action>` |
 
 Only `title` is needed. An action is a line of the engine's `does` and a value or a condition reads a line of its `shows`, so a page can neither say nor do what the engine does not hand over; anything else fails by name. An action that takes a value fits only `arrows`.
+
+**A page's own items** stand beside `## Page` and `## Board`: constants, functions and predicates that read what the engine shows. They are the page's alone, so the game cannot call them, nor they the game's. Ice slide's page words its result and its hint with them:
+
+```text
+## Page
+
+    buttons:
+        hint: hint, answered by hint answer
+    overlay:
+        | status | picture     | text     | button                |
+        | won    | icon trophy | {result} | Next level: new level |
+
+## hint answer (%)
+
+    Where _direction_ is *direction or nothing*
+    Providing *text*
+    Then give "No solution from here: restart" when direction is nothing
+    give "Try {direction}"
+
+## result (%)
+
+    Providing *text*
+    Then give "Solved in {slides taken}" when par is nothing
+    give "Solved in {slides taken}, right on par!" when moves <= par
+    give "Solved in {slides taken}. Par is {par}."
+```
+
+- A text of the overlay's table may hold values in braces, as any text does.
+- `answered by <item>` names a function of the page that takes what the engine gives back and provides a text. The question is a function under the engine's `does`. The text stays on the page until the game changes.
 
 **`## Board`** draws one picture after another, and what is drawn later lies on top:
 
@@ -710,7 +741,22 @@ Only `title` is needed. An action is a line of the engine's `does` and a value o
 - `let`, `each`, and `when` blocks are as in any logic. The board changes nothing: `set`, `do` and the like are refused, and `draw` is refused everywhere else.
 - The board is `width` by `height` cells, so the engine must show both.
 
-Pictures jump from cell to cell. Pictures that slide, for games that move tiles, are not in the language yet.
+**Pictures that move.** A picture jumps from cell to cell unless its sentence ends otherwise. The endings stand in this order, after `turned to`, and 2048 uses two of them:
+
+```text
+each _tile_ in tiles
+    let _spot_ be at of tile
+    when value of tile <= largest drawn value
+        draw tile {value of tile} at spot, sliding as id of tile, popping in
+    otherwise
+        draw tile super at spot, sliding as id of tile, popping in
+```
+
+- `, sliding` moves the picture to its new cell when it was drawn on another one before. That is enough for a picture drawn once (`draw piece at piece, sliding`); of several, `, sliding as <number>` says which one it is, by a number no other picture has.
+- `, popping in` grows the picture when it is new to the board.
+- `, fading out` lets it fade once it is no longer drawn. One that a sliding picture runs over fades when that picture gets there.
+- `{<number>}` in a picture's name puts a value there: `tile {value of tile}` is `tile-8.svg` for a tile of 8.
+- How long a slide takes is the page's `moving` line. Growing and fading take the same short time in every game.
 
 ## Game files
 
@@ -792,7 +838,7 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 
 Ice slide is the second game, and the first whose code came from its hyway files rather than the other way round: its `typescript/src/index.ts`, `rust/src/lib.rs`, four feature files, adapters and test files are what `games/ice-slide/hyway` writes. They took the place of 16 hand-written files of logic and 14 of tests. 2048, Shepherd, Queue sort, Runner and Match tile group followed the same way, and no game's logic is written by hand any more. No native block was needed in any of them.
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). So is snake's page (see "A game's page" below); the other games' renderers and what drives them (`ui/app.ts`, `ui/renderer.ts`, the `dom-*` folders) are not yet. There is no Rust twin of the writer yet.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). So are the pages of snake, 2048 and Ice slide (see "A game's page" below); the other games' renderers and what drives them (`ui/app.ts`, `ui/renderer.ts`, the `dom-*` folders) are not yet. There is no Rust twin of the writer yet.
 
 **A whole file** is, in this order, with a blank line between each:
 
@@ -832,9 +878,9 @@ A choice word's `about` is not written yet.
 
 **A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` holds the scenarios.
 
-- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: `OVERLAYS`, a record by the choice's words; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn }`), written as any TypeScript logic is but reading `snapshot` in place of the state; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, key, tick and leaving. Lines the page file leaves out are left out here.
+- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }`) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, key, tick and leaving. Lines the page file leaves out are left out here. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
 - **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons` and the board; `typescript.ts` and `rust.ts` make the engine from the game's default options and hand it to `startGamePage`.
-- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, and keeps the clock.
+- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers and keeps the clock. The boards compare each scene with the one before it, and move, grow and fade the pictures between them.
 
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 

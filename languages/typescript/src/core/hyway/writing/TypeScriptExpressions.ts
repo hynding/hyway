@@ -20,6 +20,7 @@ import { getRuleShape } from "./getRuleShape.js";
 import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptOperand } from "./getTypeScriptOperand.js";
+import { getTypeScriptText } from "./getTypeScriptText.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
 import { isWrittenItem } from "./isWrittenItem.js";
@@ -148,7 +149,19 @@ export class TypeScriptExpressions {
       make: (expression) => `{ ${this.getPairs(expression.type, expression.pairs)} }`,
       with: (expression) => this.getChanged(expression),
       none: () => "[]",
+      text: (expression) => this.getText(expression),
     };
+  }
+
+  /** A text with its values in place; one that is another text and nothing else is that text. */
+  private getText({ parts }: Of<"text">): string {
+    const [only] = parts;
+    const isAnother =
+      parts.length === 1 &&
+      typeof only === "object" &&
+      getTypeOf(this.scope, only) === typeNames.text;
+    if (isAnother) return this.getValue(only, "");
+    return getTypeScriptText(parts, (expression, type) => this.getValue(expression, type));
   }
 
   /** What each event of one kind carried in a field, as a list. */

@@ -2,6 +2,7 @@ import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
 
 type Block = Extract<HywaySentence, { kind: "when" | "each" }>;
+type Drawing = Extract<HywaySentence, { kind: "draw" }>;
 
 /** The expressions at the head of a block: the conditions of its branches, or its list. */
 const getHead = (block: Block): readonly HywayExpression[] =>
@@ -9,13 +10,16 @@ const getHead = (block: Block): readonly HywayExpression[] =>
     ? [block.list]
     : block.branches.map(({ condition }) => condition).filter((held) => held !== null);
 
+const getDrawn = ({ picture, at, turn, id }: Drawing): readonly HywayExpression[] =>
+  [...picture, at, turn, id].filter((held) => held !== null && typeof held !== "string");
+
 /** The expressions a sentence says itself, without its guard and the sentences of a block. */
 const getOwn = (sentence: HywaySentence): readonly HywayExpression[] => {
   if (sentence.kind === "when" || sentence.kind === "each") return getHead(sentence);
   if ("value" in sentence) return [sentence.value];
   if ("inputs" in sentence) return sentence.inputs;
   if ("pairs" in sentence) return sentence.pairs.map((pair) => pair.value);
-  if (sentence.kind === "draw") return [sentence.at, sentence.turn].filter((held) => held !== null);
+  if (sentence.kind === "draw") return getDrawn(sentence);
   if (sentence.kind !== "refuse") return [];
   return sentence.message.filter((part) => typeof part !== "string");
 };

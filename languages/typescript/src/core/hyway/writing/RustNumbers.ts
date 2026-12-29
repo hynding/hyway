@@ -184,6 +184,7 @@ export class RustNumbers {
       those: none,
       make: none,
       with: none,
+      text: none,
       none,
     };
   }

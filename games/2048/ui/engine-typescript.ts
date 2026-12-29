@@ -7,7 +7,8 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
   let state: GameState = newGame(options, random).state;
   return {
     snapshot: (): Snapshot => ({
-      size: state.options.size,
+      width: state.options.size,
+      height: state.options.size,
       tiles: [...state.tiles],
       score: state.score,
       best: state.best,

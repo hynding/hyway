@@ -1,0 +1,144 @@
+import type { GridSize } from "../../core/index.js";
+import type { BoardPicture } from "./BoardPicture.js";
+import type { BoardScene } from "./BoardScene.js";
+import type { BoardSprite } from "./BoardSprite.js";
+import { findReachedShare } from "./findReachedShare.js";
+import { getCellDistance } from "./getCellDistance.js";
+
+type Pace = NonNullable<BoardScene["getSlideMs"]>;
+type Change = BoardPicture["change"];
+
+const PLACED: Change = { kind: "placed" };
+
+/** What a sprite is known by from scene to scene; null for one known by its place among the others. */
+const getKey = ({ id, isPoppingIn, isFadingOut, url, at }: BoardSprite): string | number | null => {
+  if (id !== undefined) return id;
+  return isPoppingIn === true || isFadingOut === true
+    ? `${url} ${String(at.x)},${String(at.y)}`
+    : null;
+};
+
+/** Finds each sprite of a scene the picture it had before, every picture at most once. */
+const createFinder = (
+  pictures: readonly BoardPicture[],
+): ((sprite: BoardSprite) => BoardPicture | undefined) => {
+  const known = new Map<string | number, BoardPicture>();
+  const others: BoardPicture[] = [];
+  for (const picture of pictures) {
+    if (picture.change.kind === "fading") continue;
+    const key = getKey(picture.sprite);
+    if (key === null) others.push(picture);
+    else known.set(key, picture);
+  }
+  let used = 0;
+  return (sprite) => {
+    const key = getKey(sprite);
+    if (key === null) return others[used++];
+    const picture = known.get(key);
+    known.delete(key);
+    return picture;
+  };
+};
+
+const isSameSprite = (one: BoardSprite, other: BoardSprite): boolean =>
+  one.url === other.url &&
+  one.turn === other.turn &&
+  one.at.x === other.at.x &&
+  one.at.y === other.at.y;
+
+const isSameSize = (one: GridSize, other: GridSize): boolean =>
+  one.width === other.width && one.height === other.height;
+
+/** How a picture comes from the cell it had to the one its sprite has now. */
+const getMove = (before: BoardSprite, sprite: BoardSprite, pace: Pace | null): Change => {
+  const cells = getCellDistance(before.at, sprite.at);
+  if (pace === null || sprite.id === undefined || cells === 0) return PLACED;
+  return { kind: "slid", from: before.at, ms: pace(cells) };
+};
+
+/** The milliseconds until the first picture that slides over `sprite` reaches it; 0 when none does. */
+const getReachedMs = (shown: readonly BoardPicture[], { at }: BoardSprite): number => {
+  const times = shown.flatMap(({ sprite, change }) => {
+    if (change.kind !== "slid") return [];
+    const share = findReachedShare({ from: change.from, to: sprite.at }, at);
+    return share === null ? [] : [share * change.ms];
+  });
+  return times.length === 0 ? 0 : Math.min(...times);
+};
+
+/** The pictures shown, with those that fade away still lying on what they lay on before. */
+const getMerged = (
+  before: readonly BoardPicture[],
+  shown: readonly BoardPicture[],
+  fading: ReadonlyMap<number, BoardPicture>,
+): BoardPicture[] => {
+  const kept = new Set(shown.map(({ number }) => number));
+  const onTop = new Map<number, BoardPicture[]>();
+  const lowest: BoardPicture[] = [];
+  let pile = lowest;
+  for (const { number } of before) {
+    const picture = fading.get(number);
+    if (picture !== undefined) pile.push(picture);
+    else if (kept.has(number)) onTop.set(number, (pile = []));
+  }
+  return [
+    ...lowest,
+    ...shown.flatMap((picture) => [picture, ...(onTop.get(picture.number) ?? [])]),
+  ];
+};
+
+/**
+ * Works out what each scene changes on a board: which pictures stay, slide, pop in, fade away or
+ * are new. It knows nothing of how a board shows them, so every board moves alike.
+ */
+export class BoardStage {
+  private pictures: readonly BoardPicture[] = [];
+  private size: GridSize | null = null;
+  private made = 0;
+
+  /**
+   * The pictures on the board once `scene` is shown, back to front. One that is the same object
+   * as before has not changed. Nothing moves when the board gets another size.
+   */
+  show({ size, sprites, getSlideMs = null }: BoardScene): readonly BoardPicture[] {
+    const isResized = this.size !== null && !isSameSize(this.size, size);
+    const pace = isResized ? null : getSlideMs;
+    const find = createFinder(this.pictures);
+    const shown = sprites.map((sprite): BoardPicture => {
+      const before = find(sprite);
+      if (before === undefined) return this.getNew(sprite, pace);
+      if (!isResized && isSameSprite(before.sprite, sprite)) return before;
+      return { number: before.number, sprite, change: getMove(before.sprite, sprite, pace) };
+    });
+    const fading = pace === null ? new Map<number, BoardPicture>() : this.getFading(shown);
+    this.pictures = fading.size === 0 ? shown : getMerged(this.pictures, shown, fading);
+    this.size = size;
+    return this.pictures;
+  }
+
+  /** Takes a picture that has faded away off the board. */
+  drop(number: number): void {
+    this.pictures = this.pictures.filter((picture) => picture.number !== number);
+  }
+
+  private getNew(sprite: BoardSprite, pace: Pace | null): BoardPicture {
+    const isPopping = pace !== null && sprite.isPoppingIn === true;
+    return { number: this.made++, sprite, change: isPopping ? { kind: "popped" } : PLACED };
+  }
+
+  /** The pictures no longer shown that are fading away, or begin to, by their numbers. */
+  private getFading(shown: readonly BoardPicture[]): Map<number, BoardPicture> {
+    const kept = new Set(shown.map(({ number }) => number));
+    const fading = new Map<number, BoardPicture>();
+    for (const picture of this.pictures) {
+      const { number, sprite, change } = picture;
+      if (kept.has(number)) continue;
+      if (change.kind === "fading") fading.set(number, picture);
+      else if (sprite.isFadingOut === true) {
+        const after = getReachedMs(shown, sprite);
+        fading.set(number, { number, sprite, change: { kind: "fading", after } });
+      }
+    }
+    return fading;
+  }
+}

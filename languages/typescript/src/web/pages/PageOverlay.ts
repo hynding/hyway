@@ -3,4 +3,6 @@ export interface PageOverlay {
   /** Where the overlay's picture is loaded from. */
   readonly url: string;
   readonly text: string;
+  /** The button under the text, when there is something to do from here. */
+  readonly button?: { readonly label: string; press(): void };
 }

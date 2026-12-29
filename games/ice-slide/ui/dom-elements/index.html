@@ -10,25 +10,29 @@
     <main class="game">
       <header>
         <h1>Ice slide</h1>
-        <button id="hint" aria-label="Hint"><img id="hint-icon" alt="" /></button>
-        <button id="restart" aria-label="Restart level"><img id="restart-icon" alt="" /></button>
-        <button id="new-level" aria-label="New level"><img id="new-level-icon" alt="" /></button>
+        <div class="score">Slides <b id="slides">0</b></div>
+        <div class="score">Par <b id="par">0</b></div>
+        <div class="score">Gems left <b id="gems-left">0</b></div>
+        <button id="hint" aria-label="Hint">
+          <img id="hint-icon" src="../svg/icon-hint.svg" alt="" />
+        </button>
+        <button id="restart" aria-label="Restart">
+          <img id="restart-icon" src="../svg/icon-restart.svg" alt="" />
+        </button>
+        <button id="new-level" aria-label="New level">
+          <img id="new-level-icon" src="../svg/icon-new-level.svg" alt="" />
+        </button>
       </header>
-      <div class="hud">
-        <div>Slides <b id="moves">0</b></div>
-        <div>Par <b id="par">–</b></div>
-        <div>Gems left <b id="gems-left">0</b></div>
-      </div>
       <p class="engine">
         <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
-        <span id="hint-text" class="hint-text" aria-live="polite"></span>
+        <span id="answer" class="answer" aria-live="polite"></span>
       </p>
       <div class="stage">
         <div id="board" class="board"></div>
         <div id="overlay" class="overlay" hidden>
           <img id="overlay-icon" alt="" />
           <p id="overlay-text"></p>
-          <button id="next-level">Next level</button>
+          <button id="overlay-button"></button>
         </div>
       </div>
       <p class="help">

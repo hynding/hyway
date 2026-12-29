@@ -17,6 +17,11 @@ export interface GamePage<Snapshot> {
   getOverlay?(snapshot: Snapshot): PageOverlay | null;
   /** What a click does, by the button's id. */
   readonly buttons: Readonly<Record<string, () => void>>;
+  /**
+   * What a click asks the game, by the button's id. The answer is shown in the element `answer`
+   * until the game changes. Left out when nothing is ever asked.
+   */
+  readonly questions?: Readonly<Record<string, () => string>>;
   /** What keys do, each by its `KeyboardEvent.code`. */
   readonly keys: readonly { readonly code: string; readonly press: () => void }[];
   /** What the arrow keys, WASD and swipes do. */

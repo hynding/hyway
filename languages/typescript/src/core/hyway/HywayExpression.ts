@@ -35,7 +35,8 @@ interface Rule {
  * (`any _part_ in snake where ...`, `every _part_ in snake where ...`), what each event of one
  * kind among several carries (`points of each clear in events`), a new value of a type
  * (`a grid point with x -> 1, y -> 2`), a value with some of its fields changed
- * (`level with gems -> found`) and an empty list (`no directions`).
+ * (`level with gems -> found`), an empty list (`no directions`) and a text with the values in its
+ * braces in their places (`"{moves} slides"`).
  */
 export type HywayExpression =
   | { readonly kind: "name"; readonly name: string }
@@ -110,4 +111,5 @@ export type HywayExpression =
       readonly value: HywayExpression;
       readonly pairs: readonly Pair[];
     }
-  | { readonly kind: "none"; readonly plural: string };
+  | { readonly kind: "none"; readonly plural: string }
+  | { readonly kind: "text"; readonly parts: readonly (string | HywayExpression)[] };

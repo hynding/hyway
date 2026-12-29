@@ -1,0 +1,18 @@
+import type { GridPoint } from "../../core/index.js";
+import type { BoardSprite } from "./BoardSprite.js";
+
+/**
+ * A picture on a board, the same object for as long as nothing about it changes. `number` is
+ * its own from the scene that brings it to the one it is gone from. `change` is how it came to be
+ * as it is: put there, grown there, slid there in `ms` milliseconds, or fading away, which begins
+ * `after` milliseconds.
+ */
+export interface BoardPicture {
+  readonly number: number;
+  readonly sprite: BoardSprite;
+  readonly change:
+    | { readonly kind: "placed" }
+    | { readonly kind: "popped" }
+    | { readonly kind: "slid"; readonly from: GridPoint; readonly ms: number }
+    | { readonly kind: "fading"; readonly after: number };
+}

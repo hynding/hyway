@@ -22,12 +22,14 @@ body {
 }
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 12px 8px;
 }
+/* As wide as the three buttons and the gaps beside them leave, so nothing else joins its row. */
 h1 {
   margin: 0;
-  flex: 1;
+  flex: 1 0 calc(100% - 3 * (40px + 8px));
   font-size: 40px;
   letter-spacing: 0.02em;
   color: var(--frost);
@@ -47,13 +49,10 @@ header img {
   height: 22px;
   display: block;
 }
-.hud {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.hud div {
-  flex: 1;
+/* The numbers share a row of their own, under the title and the buttons. */
+.score {
+  order: 1;
+  flex: 1 0 25%;
   background: var(--panel);
   border-radius: 8px;
   padding: 6px 10px;
@@ -62,7 +61,7 @@ header img {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.hud b {
+.score b {
   display: block;
   font-size: 22px;
   color: var(--frost);
@@ -73,7 +72,7 @@ header img {
 .engine a {
   color: var(--accent);
 }
-.hint-text {
+.answer {
   float: right;
   color: var(--frost);
   font-weight: 700;
@@ -86,10 +85,8 @@ header img {
   position: relative;
 }
 
-/* Board geometry is driven by --width, --height, --x and --y so any board size works. */
+/* The board places its own pictures, whatever its size. */
 .board {
-  position: relative;
-  aspect-ratio: var(--width) / var(--height);
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
@@ -99,29 +96,6 @@ canvas.board {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: auto;
-}
-.cell,
-.gem,
-.piece {
-  position: absolute;
-  width: calc(100% / var(--width));
-  height: calc(100% / var(--height));
-  left: calc(100% / var(--width) * var(--x));
-  top: calc(100% / var(--height) * var(--y));
-}
-.gem {
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-.gem.collected {
-  opacity: 0;
-  transform: scale(1.6);
-}
-.piece {
-  transition-property: left, top;
-  transition-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
 }
 
 .overlay {

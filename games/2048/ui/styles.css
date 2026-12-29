@@ -27,11 +27,7 @@ h1 {
   font-size: 48px;
   flex: 1;
 }
-.scores {
-  display: flex;
-  gap: 8px;
-}
-.scores div {
+.score {
   background: var(--board);
   color: #eee4da;
   border-radius: 6px;
@@ -40,7 +36,7 @@ h1 {
   font-size: 12px;
   text-transform: uppercase;
 }
-.scores b {
+.score b {
   display: block;
   font-size: 20px;
   color: #fff;
@@ -64,44 +60,16 @@ h1 {
   position: relative;
 }
 
-/* Board geometry is driven by --size, --row and --col so any grid size works. */
+/* The board places its own pictures, whatever its size; the gaps between tiles are in the pictures. */
 .board {
-  position: relative;
-  aspect-ratio: 1;
   background: var(--board);
   border-radius: 10px;
-  padding: 0;
   touch-action: none;
 }
 canvas.board {
   display: block;
   width: 100%;
   height: auto;
-}
-.cell,
-.tile {
-  position: absolute;
-  width: calc(100% / var(--size));
-  height: calc(100% / var(--size));
-  left: calc(100% / var(--size) * var(--col));
-  top: calc(100% / var(--size) * var(--row));
-  padding: 1.2%;
-}
-.tile {
-  transition:
-    left 0.12s ease,
-    top 0.12s ease;
-}
-.tile.pop {
-  animation: pop 0.18s ease;
-}
-@keyframes pop {
-  from {
-    transform: scale(0.4);
-  }
-  to {
-    transform: scale(1);
-  }
 }
 
 .overlay {

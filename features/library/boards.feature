@@ -66,6 +66,175 @@ Feature: Boards
                 | picture  | left | top | width | height | transform |
                 | food.svg | 50%  | 50% | 50%   | 50%    |           |
 
+    Rule: Pictures move on an element board when the scene says how long a slide takes
+
+        Background:
+            Given motions are recorded
+            And an element board in "board"
+
+        Scenario: A picture with an id slides to its new cell and one that pops in grows there
+            Given I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture  | at  | id |
+                | ice.svg  | 0,0 |    |
+                | tile.svg | 0,1 | 7  |
+            Then nothing should move
+            When I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture  | at  | id | motion  |
+                | ice.svg  | 1,0 |    |         |
+                | tile.svg | 2,1 | 7  | pops in |
+                | new.svg  | 3,1 | 8  | pops in |
+            Then the pictures should move
+                """
+                tile.svg: left 0% to 50%, top 50% to 50% in 200 ms
+                new.svg: scale 0.4 to 1 in 180 ms
+                """
+            And the board should show
+                | picture  | left | top | width | height | transform |
+                | ice.svg  | 25%  | 0%  | 25%   | 50%    |           |
+                | tile.svg | 50%  | 50% | 25%   | 50%    |           |
+                | new.svg  | 75%  | 50% | 25%   | 50%    |           |
+
+        Scenario: A picture fades once the one that slides reaches it, under what lay on it
+            Given I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    | motion    |
+                | left.svg  | 1,0 |       | fades out |
+                | ice.svg   | 0,0 |       |           |
+                | gem.svg   | 2,0 |       | fades out |
+                | far.svg   | 2,1 |       | fades out |
+                | piece.svg | 0,0 | piece |           |
+            When I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    |
+                | ice.svg   | 0,0 |       |
+                | piece.svg | 3,0 | piece |
+            Then the pictures should move
+                """
+                left.svg: opacity 1 to 0, scale 1 to 1.6 in 150 ms after 100 ms
+                gem.svg: opacity 1 to 0, scale 1 to 1.6 in 150 ms after 200 ms
+                far.svg: opacity 1 to 0, scale 1 to 1.6 in 150 ms after 0 ms
+                piece.svg: left 0% to 75%, top 0% to 0% in 300 ms
+                """
+            And the pictures should lie in the order "left.svg, ice.svg, gem.svg, far.svg, piece.svg"
+            When the motion of the picture "gem.svg" ends
+            Then the pictures should lie in the order "left.svg, ice.svg, far.svg, piece.svg"
+
+        Scenario: A motion goes on while the next scene leaves its picture alone
+            Given I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    | motion    |
+                | gem.svg   | 1,0 |       | fades out |
+                | piece.svg | 0,0 | piece |           |
+            And I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    |
+                | piece.svg | 3,0 | piece |
+            When I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    |
+                | piece.svg | 3,0 | piece |
+            Then nothing should move
+            And the pictures should lie in the order "gem.svg, piece.svg"
+
+        Scenario Outline: Everything is where it belongs at once when <what>
+            Given I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    | motion    |
+                | gem.svg   | 1,0 |       | fades out |
+                | piece.svg | 0,0 | piece |           |
+            And I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture   | at  | id    |
+                | piece.svg | 3,0 | piece |
+            When I draw a <scene>
+                | picture   | at  | id    | motion  |
+                | piece.svg | 1,1 | piece |         |
+                | new.svg   | 0,0 | new   | pops in |
+            Then the motion of the picture "piece.svg" should be cut short
+            And the pictures should lie in the order "piece.svg, new.svg"
+
+            Examples:
+                | what                       | scene                                     |
+                | the scene does not move    | 4 by 2 scene                              |
+                | the board has another size | 3 by 2 scene that slides at 100 ms a cell |
+
+        Scenario: A picture that comes to lie elsewhere among the others keeps its image
+            Given I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture | at  | id |
+                | a.svg   | 0,0 | 1  |
+                | b.svg   | 1,0 | 2  |
+            When I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture | at  | id |
+                | b.svg   | 1,0 | 2  |
+                | a.svg   | 0,0 | 1  |
+            Then the pictures should lie in the order "b.svg, a.svg"
+            And the board should have made 2 images
+            And nothing should move
+
+    Rule: Pictures move on a canvas board, frame by frame
+
+        Background:
+            Given a canvas board in "drawn"
+
+        Scenario: A picture slides, another fades and a third pops in
+            Given I draw a 4 by 1 scene that slides at 100 ms a cell
+                | picture   | at  | id    | motion    |
+                | gem.svg   | 1,0 |       | fades out |
+                | piece.svg | 0,0 | piece |           |
+            Then no animation frame should be waiting
+            When I draw a 4 by 1 scene that slides at 100 ms a cell
+                | picture   | at  | id    | motion  |
+                | piece.svg | 2,0 | piece |         |
+                | new.svg   | 3,0 | new   | pops in |
+            Then the frame at 1000 ms should draw
+                """
+                clearRect(0, 0, 128, 32)
+                drawImage(gem.svg, 32, 0, 32, 32)
+                drawImage(piece.svg, 0, 0, 32, 32)
+                save()
+                translate(112, 16)
+                drawImage(new.svg, -6.4, -6.4, 12.8, 12.8)
+                restore()
+                """
+            And the frame at 1175 ms should draw
+                """
+                clearRect(0, 0, 128, 32)
+                save()
+                translate(48, 16)
+                globalAlpha = 0.5
+                drawImage(gem.svg, -20.8, -20.8, 41.6, 41.6)
+                restore()
+                drawImage(piece.svg, 56, 0, 32, 32)
+                save()
+                translate(112, 16)
+                drawImage(new.svg, -15.733333333333333, -15.733333333333333, 31.466666666666665, 31.466666666666665)
+                restore()
+                """
+            And the frame at 1400 ms should draw
+                """
+                clearRect(0, 0, 128, 32)
+                save()
+                translate(48, 16)
+                globalAlpha = 0
+                drawImage(gem.svg, -25.6, -25.6, 51.2, 51.2)
+                restore()
+                drawImage(piece.svg, 64, 0, 32, 32)
+                drawImage(new.svg, 96, 0, 32, 32)
+                """
+            And no animation frame should be waiting
+
+        Scenario: A picture that arrives while another moves does not hold it up
+            Given the picture "late.svg" is still loading
+            And I draw a 2 by 1 scene that slides at 100 ms a cell
+                | picture   | at  | id    |
+                | late.svg  | 0,0 |       |
+                | piece.svg | 0,0 | piece |
+            And I draw a 2 by 1 scene that slides at 100 ms a cell
+                | picture   | at  | id    |
+                | late.svg  | 0,0 |       |
+                | piece.svg | 1,0 | piece |
+            When the picture "late.svg" arrives
+            Then the frame at 500 ms should draw
+                """
+                clearRect(0, 0, 64, 32)
+                drawImage(late.svg, 0, 0, 32, 32)
+                drawImage(piece.svg, 0, 0, 32, 32)
+                """
+            And an animation frame should be waiting
+
     Rule: A canvas board draws the pictures that have loaded
 
         Background:

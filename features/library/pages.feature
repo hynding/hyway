@@ -9,7 +9,10 @@ Feature: Game pages
         """
         <!DOCTYPE html><html><body>
         <b id="count"></b><button id="pause"><img id="pause-icon"></button>
-        <div id="overlay"><img id="overlay-icon"><p id="overlay-text"></p></div>
+        <button id="hint"></button><i id="answer"></i>
+        <div id="overlay">
+        <img id="overlay-icon"><p id="overlay-text"></p><button id="overlay-button"></button>
+        </div>
         </body></html>
         """
         And the page of a game that ticks every 100 ms while it is played
@@ -61,6 +64,31 @@ Feature: Game pages
         Given I press the key "ArrowUp"
         When I hold the key "Space" down
         Then the overlay should be shown
+
+    Scenario: The overlay has a button only where there is something to do from it
+        Then the overlay's button should be hidden
+        Given I press the key "ArrowUp"
+        When I press the key "Space"
+        Then the overlay's button should be shown
+        And the page should show
+            | element        | shows     |
+            | overlay-button | Play on   |
+        When I click the button "overlay-button"
+        Then the overlay should be hidden
+
+    Scenario: An answer stays until the game changes
+        When I click the button "hint"
+        Then the page should show
+            | element | shows            |
+            | answer  | Look at 0        |
+        When I press the key "KeyN"
+        Then the page should show
+            | element | shows            |
+            | answer  | Look at 0        |
+        When I press the key "ArrowUp"
+        Then the page should show
+            | element | shows |
+            | answer  |       |
 
     Scenario: A picture that stays is not loaded again
         Given I count the pictures loaded

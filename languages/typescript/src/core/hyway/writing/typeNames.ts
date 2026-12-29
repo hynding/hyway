@@ -15,6 +15,7 @@ export const typeNames = {
   number: "number",
   integer: "integer",
   count: "count",
+  text: "text",
   toList: (type: string): string => `${LIST}${type}`,
   isList: (type: string): boolean => type.startsWith(LIST),
   isOptional: (type: string): boolean => type.endsWith(OPTIONAL),

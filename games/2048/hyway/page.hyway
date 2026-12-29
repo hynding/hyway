@@ -1,0 +1,37 @@
+# 2048 page
+
+What the player sees, and what each key and button does.
+
+## Page
+
+    title: 2048
+    shows:
+        Score: score
+        Best: best
+    buttons:
+        restart: restart
+    keys:
+        arrows: move
+    moving: 120 ms
+    overlay:
+        | status | picture     | text      | button                      |
+        | won    | icon trophy | You win!  | Keep playing: continue game |
+        | lost   | icon skull  | Game over |                             |
+
+## largest drawn value = 2048
+
+The largest tile with a picture of its own; the ones above it share one.
+
+## Board
+
+A tile is known by its id, so it slides to its new cell; a merge draws a new tile, which pops in.
+
+    Then let _size_ be a grid size with width, height
+    each _cell_ in grid points of size
+        draw cell at cell
+    each _tile_ in tiles
+        let _spot_ be at of tile
+        when value of tile <= largest drawn value
+            draw tile {value of tile} at spot, sliding as id of tile, popping in
+        otherwise
+            draw tile super at spot, sliding as id of tile, popping in

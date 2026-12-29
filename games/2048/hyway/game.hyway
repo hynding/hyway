@@ -97,7 +97,8 @@ What a renderer reads from a game and does to it, the same over each language's 
 
     random: seeded random
     shows:
-        size
+        width: size
+        height: size
         tiles
         score
         best
