@@ -8,17 +8,17 @@
   </head>
   <body>
     <main class="game">
-      <header class="hud">
+      <header>
         <h1>Queue sort</h1>
-        <div class="stat">Moves <b id="moves">0</b></div>
-        <span class="engine">
-          <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust</a>
-        </span>
+        <div class="score">Moves <b id="moves">0</b></div>
       </header>
+      <p class="engine">
+        <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
+      </p>
       <div id="stage" class="stage">
         <div id="board" class="board"></div>
       </div>
-      <p id="status" class="status" role="status"></p>
+      <p id="answer" class="message" role="status"></p>
       <nav class="controls" aria-label="Controls">
         <button id="undo" type="button">Undo</button>
         <button id="restart" type="button">Restart</button>

@@ -1,9 +1,11 @@
+import { createElementBoard } from "hyway/web/boards/createElementBoard";
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
-import { startGame } from "../app.ts";
+import { startGamePage } from "hyway/web/pages/startGamePage";
 import { createTypeScriptEngine } from "../engine-typescript.ts";
-import { createDomRenderer } from "./render.ts";
+import { getPage } from "../page.ts";
 
-startGame(
-  (options) => createTypeScriptEngine(options, Math.random),
-  createDomRenderer(getRequiredElement("board", HTMLElement)),
+const board = createElementBoard(getRequiredElement("board", HTMLElement));
+startGamePage(
+  getPage((options) => createTypeScriptEngine(options, Math.random)),
+  board,
 );

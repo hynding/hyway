@@ -23,6 +23,9 @@ const getDirection = (dx: number, dy: number): Direction => {
   return dy > 0 ? "down" : "up";
 };
 
+/** Where the page is scrolled to. A touch that moves it was meant for the page. */
+const getScroll = (): string => `${window.scrollX},${window.scrollY}`;
+
 /** A keydown listener that reports mapped keys pressed without a modifier. */
 const createKeyHandler =
   (keys: Partial<Record<string, Direction>>, onDirection: (direction: Direction) => void) =>
@@ -42,7 +45,8 @@ const createKeyHandler =
   };
 
 /**
- * Maps arrow/WASD keys and touch swipes on `target` to directions.
+ * Maps arrow/WASD keys and touch swipes on `target` to directions. A touch that scrolls the page is
+ * no swipe.
  * Returns a function that removes the listeners.
  */
 export const bindDirectionInput = (
@@ -52,14 +56,14 @@ export const bindDirectionInput = (
 ): (() => void) => {
   const onKeyDown = createKeyHandler({ ...DEFAULT_KEYS, ...options.keys }, onDirection);
   const threshold = options.swipeThreshold ?? DEFAULT_SWIPE_THRESHOLD;
-  let start: { x: number; y: number } | null = null;
+  let start: { x: number; y: number; scroll: string } | null = null;
 
   const onTouchStart = (event: Event) => {
     const t = (event as TouchEvent).changedTouches[0];
     if (!t) {
       return;
     }
-    start = { x: t.clientX, y: t.clientY };
+    start = { x: t.clientX, y: t.clientY, scroll: getScroll() };
   };
   const onTouchEnd = (event: Event) => {
     const t = (event as TouchEvent).changedTouches[0];
@@ -68,8 +72,9 @@ export const bindDirectionInput = (
     }
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
+    const isScrolled = start.scroll !== getScroll();
     start = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) {
+    if (isScrolled || Math.max(Math.abs(dx), Math.abs(dy)) < threshold) {
       return;
     }
     onDirection(getDirection(dx, dy));

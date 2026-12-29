@@ -71,24 +71,30 @@ Feature: Boards
                 | picture  | at      | size          |
                 | tube.svg | 0.5,0   | 1x2           |
                 | ring.svg | 2.5,1.5 | 0.5x1 centred |
+                | gem.svg  | 2,0     | 2             |
             Then the board should show
-                | picture  | left  | top | width | height | transform |
-                | tube.svg | 12.5% | 0%  | 25%   | 100%   |           |
+                | picture  | left   | top | width | height | transform |
+                | tube.svg | 12.5%  | 0%  | 25%   | 100%   |           |
                 | ring.svg | 56.25% | 50% | 12.5% | 50%    |           |
+                | gem.svg  | 50%    | 0%  | 50%   | 100%   |           |
 
-        Scenario: A picture that can be pressed is a button, and any other lets a press through
+        Scenario: A picture with a name that can be pressed is a button, and any other an image
             Given I draw a 4 by 2 scene
                 | picture  | at  | name    | pressed  |
                 | tube.svg | 0,0 | Tube 1  | tube one |
-                | item.svg | 0,0 |         |          |
+                | item.svg | 0,0 |         | item     |
+                | dot.svg  | 0,0 |         |          |
                 | gem.svg  | 1,0 | One gem |          |
             Then the board's pictures should be
                 | picture  | is     | name    |
                 | tube.svg | button | Tube 1  |
                 | item.svg | image  |         |
+                | dot.svg  | image  |         |
                 | gem.svg  | image  | One gem |
+            And a press should go through the pictures "dot.svg, gem.svg"
             When I press the picture "tube.svg"
-            Then the page should have heard "tube one"
+            And I press the picture "item.svg"
+            Then the page should have heard "tube one, item"
 
         Scenario: A press does what the latest scene says, though nothing else changed
             Given I draw a 4 by 2 scene
@@ -102,14 +108,14 @@ Feature: Boards
 
         Scenario: A picture that can no longer be pressed is an image again
             Given I draw a 4 by 2 scene
-                | picture  | at  | pressed |
-                | tube.svg | 0,0 | pick    |
+                | picture  | at  | name | pressed |
+                | tube.svg | 0,0 | Tube | pick    |
             When I draw a 4 by 2 scene
-                | picture  | at  | pressed |
-                | tube.svg | 1,0 |         |
+                | picture  | at  | name | pressed |
+                | tube.svg | 1,0 | Tube |         |
             Then the board's pictures should be
                 | picture  | is    | name |
-                | tube.svg | image |      |
+                | tube.svg | image | Tube |
 
         Scenario: A picture's blanks are filled, and its file is read once
             Given the page reads the scenario's files
@@ -246,6 +252,22 @@ Feature: Boards
             Then the pictures should move
                 """
                 tube.svg: translate 0 to 6% to -6% to 6% to -6% to 6% to -6% to 0 in 320 ms
+                """
+
+        Scenario: A moment that is shown again neither shakes nor glows again
+            Given I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | shakes |
+            When I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | shakes |
+            Then nothing should move
+            When I draw a 4 by 2 scene of the moment "another pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | shakes |
+            Then the pictures should move
+                """
+                tube.svg: translate 0 to 12% to -12% to 12% to -12% to 12% to -12% to 0 in 320 ms
                 """
 
     Rule: Pictures move on a canvas board, frame by frame

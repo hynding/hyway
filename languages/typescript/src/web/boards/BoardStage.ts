@@ -110,19 +110,22 @@ export class BoardStage {
   /** What a press does, by the number of the picture, as the latest scene has it. */
   private presses: ReadonlyMap<number, BoardSprite["press"]> = new Map();
   private size: GridSize | null = null;
+  private moment: unknown = undefined;
   private made = 0;
 
   /**
    * The pictures on the board once `scene` is shown, back to front. One that is the same object
    * as before has not changed. Nothing moves when the board gets another size.
    */
-  show({ size, sprites, getSlideMs = null }: BoardScene): readonly BoardPicture[] {
+  show({ size, sprites, getSlideMs = null, moment }: BoardScene): readonly BoardPicture[] {
     const isResized = this.size !== null && !isSameSize(this.size, size);
     const pace = isResized ? null : getSlideMs;
+    const isShownAgain = moment !== undefined && moment === this.moment;
+    this.moment = moment;
     const find = createFinder(this.pictures);
     const shown = sprites.map((sprite): BoardPicture => {
       const before = find(sprite);
-      const effects = getEffects(sprite, pace);
+      const effects = getEffects(sprite, isShownAgain ? null : pace);
       if (before === undefined) {
         return { number: this.made++, sprite, change: getArrival(sprite, pace), ...effects };
       }

@@ -1,18 +1,45 @@
+import type { HywayAction } from "../../HywayAction.js";
 import type { HywaySentence } from "../../HywaySentence.js";
 import { getAllSentences } from "../getAllSentences.js";
+import { getTypeOf } from "../getTypeOf.js";
+import { itemKinds } from "../itemKinds.js";
+import { typeNames } from "../typeNames.js";
 import { TypeScriptWriter } from "../TypeScriptWriter.js";
+import { getActionStatement } from "./getActionStatement.js";
+import { getPageHands } from "./getPageHands.js";
+import { hasPressedPicture } from "./hasPressedPicture.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 
 /** The sentences a board may hold, beside the blocks they stand in. */
 const DRAWING_KINDS: ReadonlySet<string> = new Set(["let", "draw", "unknown"]);
-/** What the engine has to show for a board to know its size. */
+/** What a board's size is called. */
 const SIZE = ["width", "height"];
 
 const isMoving = (sentence: HywaySentence): boolean =>
   sentence.kind === "draw" &&
-  (sentence.id !== null || sentence.isPoppingIn || sentence.isFadingOut);
+  (sentence.id !== null ||
+    sentence.shaking !== null ||
+    sentence.glowing !== null ||
+    [sentence.isPoppingIn, sentence.isDroppingIn, sentence.isFadingOut].includes(true));
 
-const refuseWrongBoard = ({ file, page, engine }: HywayPagePlan): void => {
+/** How many cells the board has each way, as the engine shows it or the page itself says. */
+const getSize = ({ file, engine, scope, expressions }: HywayPagePlan): string => {
+  const sides = SIZE.map((name) => {
+    const isShown = engine.shows.some((shown) => shown.name === name);
+    if (!isShown && !file.items.some(({ phrase }) => phrase === name)) {
+      throw new RangeError(`hyway cannot size the board: the engine does not show its ${name}`);
+    }
+    const side = { kind: "name", name } as const;
+    const type = getTypeOf(scope, side);
+    const isNumber =
+      typeNames.isNumber(type) || itemKinds.isConstant(scope.items.get(name)?.kind ?? "");
+    if (!isNumber) throw new RangeError(`hyway cannot size the board: its ${name} is no number`);
+    return `${name}: ${expressions.getValue(side, "")}`;
+  });
+  return `{ ${sides.join(", ")} }`;
+};
+
+const refuseWrongBoard = ({ file, page }: HywayPagePlan): void => {
   const sentences = getAllSentences(file.board);
   const other = sentences.find(({ kind }) => !DRAWING_KINDS.has(kind));
   if (other !== undefined) {
@@ -23,10 +50,6 @@ const refuseWrongBoard = ({ file, page, engine }: HywayPagePlan): void => {
     throw new RangeError(
       `hyway cannot move a picture on a page that does not say how long it takes with "moving": "${moving.text}"`,
     );
-  }
-  const missing = SIZE.find((side) => !engine.shows.some(({ name }) => name === side));
-  if (missing !== undefined) {
-    throw new RangeError(`hyway cannot size the board: the engine does not show its ${missing}`);
   }
 };
 
@@ -54,17 +77,22 @@ const getSlideEntry = ({ page, expressions }: HywayPagePlan): string => {
 /**
  * The function that gives a snapshot's scene, from the game's `## Board`, below how long a slide
  * takes. Throws a RangeError for a sentence that does more than draw, for a picture that moves on
- * a page which does not say how long, and when the engine shows no `width` or `height`.
+ * a page which does not say how long, and when neither the engine shows nor the page defines the
+ * board's `width` or `height`.
  */
 export function getSceneLines(plan: HywayPagePlan): string[] {
   refuseWrongBoard(plan);
+  const { kept } = plan;
+  const hands = hasPressedPicture(plan) ? `, ${getPageHands(plan).taken}` : "";
+  const getPress = (action: HywayAction): string => getActionStatement(plan, action);
+  const moment = kept === null || kept.eventType === "" ? "" : ", moment: snapshot.events";
   return [
     ...getMovingLines(plan),
     "/** What the board shows of a snapshot, back to front. */",
-    "function getScene(snapshot: Snapshot): BoardScene {",
+    `function getScene(snapshot: ${kept === null ? "Snapshot" : "View"}${hands}): BoardScene {`,
     "  const sprites: BoardSprite[] = [];",
-    ...new TypeScriptWriter(plan.scope).writeSentences(),
-    `  return { size: { width: snapshot.width, height: snapshot.height }, sprites${getSlideEntry(plan)} };`,
+    ...new TypeScriptWriter({ ...plan.scope, getPress }).writeSentences(),
+    `  return { size: ${getSize(plan)}, sprites${getSlideEntry(plan)}${moment} };`,
     "}",
   ];
 }

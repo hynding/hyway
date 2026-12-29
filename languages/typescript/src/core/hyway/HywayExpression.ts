@@ -33,7 +33,9 @@ interface Rule {
  * another (`each _part_ in snake as x of part`), the items of a list a condition holds for
  * (`those _part_ in snake where x of part is 0`), whether one holds for some or all of them
  * (`any _part_ in snake where ...`, `every _part_ in snake where ...`), what each event of one
- * kind among several carries (`points of each clear in events`), a new value of a type
+ * kind among several carries (`points of each clear in events`), the first event of a kind among
+ * them, or nothing (`first clear in events`), a number rounded to a whole one (`nearest whole of
+ * share`) or written with so many decimals (`share to 2 places`), a new value of a type
  * (`a grid point with x -> 1, y -> 2`), a value with some of its fields changed
  * (`level with gems -> found`), an empty list (`no directions`) and a text with the values in its
  * braces in their places (`"{moves} slides"`).
@@ -105,6 +107,9 @@ export type HywayExpression =
       readonly event: string;
       readonly list: HywayExpression;
     }
+  | { readonly kind: "found"; readonly event: string; readonly list: HywayExpression }
+  | { readonly kind: "nearest"; readonly value: HywayExpression }
+  | { readonly kind: "places"; readonly value: HywayExpression; readonly places: string }
   | { readonly kind: "make"; readonly type: string; readonly pairs: readonly Pair[] }
   | {
       readonly kind: "with";

@@ -48,6 +48,7 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
     getPictures: (snapshot) => ({
       "pause-icon": snapshot.status === "paused" ? "../svg/icon-play.svg" : "../svg/icon-pause.svg",
     }),
+    getStatus: (snapshot) => snapshot.status,
     getOverlay,
     buttons: {
       pause: () => {

@@ -32,6 +32,16 @@ Feature: Game pages
         Then the overlay should be hidden
         And a tick should be due in 100 ms
 
+    Scenario Outline: A swipe <what>
+        When I swipe <swipe>
+        Then the overlay should be <overlay>
+
+        Examples:
+            | what                                 | swipe                               | overlay |
+            | is a direction                       | 40 pixels down                      | hidden  |
+            | that goes nowhere is none            | 10 pixels down                      | shown   |
+            | that scrolls the page is not a swipe | 40 pixels down and the page scrolls | shown   |
+
     Scenario: Each tick is shown and brings the next
         Given I press the key "ArrowUp"
         When the tick comes

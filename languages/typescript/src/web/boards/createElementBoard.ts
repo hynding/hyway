@@ -15,24 +15,22 @@ const showImages = (root: HTMLElement, images: readonly PlacedImage[]): void => 
   }
 };
 
-/** The image a picture has, or a new one where it has none or can be pressed only now. */
+/** The image a picture has, or a new one where it has none or one that is pressed otherwise. */
 const getPlaced = (
   known: PlacedImage | undefined,
   picture: BoardPicture,
   stage: BoardStage,
 ): PlacedImage => {
-  const isButton = stage.getPress(picture) !== undefined;
+  const kind = PlacedImage.getKind(picture.sprite, stage.getPress(picture));
   const isLeaving = picture.change.kind === "fading";
-  if (known !== undefined && (isLeaving || known.isButton === isButton)) return known;
-  return isButton
-    ? PlacedImage.createButton((pressed) => stage.getPress(pressed)?.())
-    : PlacedImage.createPicture();
+  if (known !== undefined && (isLeaving || known.kind === kind)) return known;
+  return new PlacedImage(kind, (pressed) => stage.getPress(pressed)?.());
 };
 
 /**
  * A board of `<img>` elements in `root`, which keeps the shape of the scene. The images stay from
  * one scene to the next, and only those whose sprite changed are touched. A picture that can be
- * pressed is a button, which keys reach too.
+ * pressed and has a name is a button, which keys reach too.
  */
 export const createElementBoard = (root: HTMLElement): Board => {
   const stage = new BoardStage();

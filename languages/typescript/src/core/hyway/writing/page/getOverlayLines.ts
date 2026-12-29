@@ -3,7 +3,8 @@ import type { HywayPage } from "../../HywayPage.js";
 import { findReference } from "../findReference.js";
 import { getFound } from "../getFound.js";
 import { getPictureUrl } from "../getPictureUrl.js";
-import { getActionCall } from "./getActionCall.js";
+import { getActionStatement } from "./getActionStatement.js";
+import { getPageHands } from "./getPageHands.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 
 type Row = NonNullable<HywayPage["overlay"]>["rows"][number];
@@ -11,14 +12,15 @@ type Row = NonNullable<HywayPage["overlay"]>["rows"][number];
 const CHOICE = "|";
 
 /** What a row covers the board with, as an object. */
-const getCover = (plan: HywayPagePlan, { picture, text, button }: Row): string => {
+const getCover = (plan: HywayPagePlan, { picture, text, detail, button }: Row): string => {
   const fields = [
-    `url: "${getPictureUrl(picture)}"`,
+    ...(picture === "" ? [] : [`url: "${getPictureUrl(picture)}"`]),
     `text: ${plan.expressions.getValue(text, "")}`,
+    ...(detail === null ? [] : [`detail: ${plan.expressions.getValue(detail, "")}`]),
     ...(button === null
       ? []
       : [
-          `button: { label: ${JSON.stringify(button.name)}, press: () => { ${getActionCall(plan, button.action, {})}; } }`,
+          `button: { label: ${JSON.stringify(button.name)}, press: () => { ${getActionStatement(plan, button.action)} } }`,
         ]),
   ];
   return `{ ${fields.join(", ")} }`;
@@ -45,10 +47,12 @@ export function getOverlayLines(plan: HywayPagePlan): string[] {
     return `case "${toCamelCase(found.name)}": return ${getCover(plan, row)};`;
   });
   const uncovered = choice.fields.filter(({ name }) => rows.every(({ word }) => word !== name));
-  const engine = rows.some(({ button }) => button !== null) ? ", engine: Engine" : "";
+  const hasButton = rows.some(({ button }) => button !== null);
+  const hands = hasButton ? `, ${getPageHands(plan).taken}` : "";
+  const snapshot = plan.kept === null ? "Snapshot" : "View";
   return [
     `/** What covers the board, by the ${field}. */`,
-    `function getOverlay(snapshot: Snapshot${engine}): PageOverlay | null {`,
+    `function getOverlay(snapshot: ${snapshot}${hands}): PageOverlay | null {`,
     `switch (snapshot.${toCamelCase(field)}) {`,
     ...cases,
     ...uncovered.map(({ name }) => `case "${toCamelCase(name)}":`),

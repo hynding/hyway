@@ -19,6 +19,9 @@ Feature: The hyway language's pages
                 | snake     | ui/dom-canvas/rust.ts         |
                 | 2048      | ui/dom-elements/typescript.ts |
                 | ice-slide | ui/dom-canvas/rust.ts         |
+                | shepherd  | ui/dom-canvas/typescript.ts   |
+                | queue-sort | ui/dom-elements/typescript.ts |
+                | queue-sort | ui/dom-canvas/rust.ts        |
 
         Scenario Outline: Snake's page has <what>
             Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"
@@ -437,11 +440,12 @@ Feature: The hyway language's pages
 
             Examples:
                 | label   | what                            | line                          | next                           | message                                                               |
-                | shows   | a word                          | Mood: mood                    | Angle: angle                   | hyway cannot show "Mood" on a page: it is no number                   |
+                | shows   | a word                          | Mood: mood                    | Angle: angle                   | hyway cannot show "Mood" on a page: it is no number or text           |
                 | shows   | what the engine does not show   | High: height above            | Angle: angle                   | hyway cannot find the name "height above"                             |
                 | keys    | a key hyway has no name for     | hyper: flap                   | f: flap                        | hyway cannot find the key "hyper"                                     |
                 | keys    | steering what takes no direction | arrows: flap                 | f: flap                        | hyway cannot do "flap" there: it takes nothing                        |
-                | overlay | a table with other columns      | \| mood \| text \|            | \| calm \| Dark \|             | hyway cannot read "\| mood \| text \|" in a page                      |
+                | overlay | a table with no text            | \| mood \| picture \|         | \| calm \| moth \|             | hyway cannot read "\| mood \| picture \|" in a page                   |
+                | overlay | a table with other columns      | \| mood \| text \| sound \|   | \| calm \| Dark \| hum \|      | hyway cannot read "\| mood \| text \| sound \|" in a page             |
                 | overlay | a value that is no choice       | \| angle \| picture \| text \| | \| calm \| moth \| Dark \|    | hyway cannot find the choice "angle" to cover by                      |
                 | overlay | a word the choice does not have | \| mood \| picture \| text \| | \| angry \| moth \| Dark \|    | hyway cannot find "angry" among the words of "mood"                   |
                 | overlay | a button that does nothing      | \| mood \| picture \| text \| button \| | \| lit \| moth \| Lit \| Again \| | hyway cannot read "Again" in a page                      |

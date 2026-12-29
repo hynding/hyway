@@ -27,6 +27,18 @@ import { typeNames } from "./typeNames.js";
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
 
+/** What refuses an expression that only a page, which is TypeScript, has had a use for. */
+const getRefusing = (what: string) => (): never => {
+  throw new RangeError(`hyway cannot write ${what}`);
+};
+
+const PAGE_ONLY = {
+  text: getRefusing("a text in rust yet, but as the message of a refusal"),
+  found: getRefusing('"first ... in" in rust yet'),
+  nearest: getRefusing('"nearest whole of" in rust yet'),
+  places: getRefusing('"to ... places" in rust yet'),
+};
+
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
 
 /**
@@ -127,11 +139,7 @@ export class RustExpressions {
       make: ({ type, pairs }) => `${this.getTypeName(type)} { ${this.getPairs(type, pairs)} }`,
       with: (expression) => this.getChanged(expression),
       none: () => "Vec::new()",
-      text: () => {
-        throw new RangeError(
-          "hyway cannot write a text in rust yet, but as the message of a refusal",
-        );
-      },
+      ...PAGE_ONLY,
     };
   }
 

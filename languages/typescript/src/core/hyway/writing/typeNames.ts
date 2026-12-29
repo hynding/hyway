@@ -17,6 +17,8 @@ export const typeNames = {
   count: "count",
   text: "text",
   toList: (type: string): string => `${LIST}${type}`,
+  /** One word of the events called `events`, with what it carries as its fields. */
+  toEvent: (events: string, word: string): string => `${word} ${events}`,
   isList: (type: string): boolean => type.startsWith(LIST),
   isOptional: (type: string): boolean => type.endsWith(OPTIONAL),
   isNumber: (type: string): type is "number" | "integer" | "count" => NUMBERS.has(type),

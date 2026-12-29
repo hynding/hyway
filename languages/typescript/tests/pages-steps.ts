@@ -79,6 +79,26 @@ When("I hold the key {string} down", function (this: LibraryWorld, name: string)
   sendKey(this, name, { repeat: true });
 });
 
+/** Sends a touch at a height of the page, as it starts or ends. */
+const sendTouch = (world: LibraryWorld, type: "touchstart" | "touchend", clientY: number): void => {
+  const { window } = getPresent(world.dom, "the HTML");
+  const touch = Object.assign(new window.Event(type), {
+    changedTouches: [{ clientX: 0, clientY }],
+  });
+  window.dispatchEvent(touch);
+};
+
+When("I swipe {int} pixels down", function (this: LibraryWorld, far: number) {
+  sendTouch(this, "touchstart", 0);
+  sendTouch(this, "touchend", far);
+});
+
+When("I swipe {int} pixels down and the page scrolls", function (this: LibraryWorld, far: number) {
+  sendTouch(this, "touchstart", 0);
+  Object.assign(getPresent(this.dom, "the HTML").window, { scrollY: far });
+  sendTouch(this, "touchend", far);
+});
+
 When("I click the button {string}", (id: string) => {
   getRequiredElement(id, HTMLElement).click();
 });

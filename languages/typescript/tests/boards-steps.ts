@@ -37,10 +37,11 @@ const MOTIONS: Readonly<Record<string, Partial<BoardSprite>>> = {
   glows: { isGlowing: true },
 };
 
-/** Reads `2x3` or `2x3 centred`, a picture's size in cells. */
+/** Reads `2x3` or `2x3 centred`, a picture's size in cells, or `2` for one that is as high as wide. */
 const parseSize = (text: string): Partial<BoardSprite> => {
-  const [width = 1, height = 1] = text.replace(" centred", "").split("x").map(Number);
-  return { size: { width, height }, isCentred: text.endsWith("centred") };
+  const [width = 1, height] = text.replace(" centred", "").split("x").map(Number);
+  const size = height === undefined ? width : { width, height };
+  return { size, isCentred: text.endsWith("centred") };
 };
 
 /** Reads `hue=120 mark=!`, what fills a picture's blanks. */
@@ -197,6 +198,14 @@ When(
   },
 );
 
+When(
+  "I draw a 4 by 2 scene of the moment {string}",
+  function (this: LibraryWorld, moment: string, table: DataTable) {
+    for (const motion of this.motions) motion.isNew = false;
+    drawScene(this, { size: { width: 4, height: 2 }, getSlideMs: () => 1, moment }, table);
+  },
+);
+
 When("the motion of the picture {string} ends", function (this: LibraryWorld, url: string) {
   const motion = this.motions.find(({ text }) => text.startsWith(`${url}: `));
   getPresent(motion, `the motion of "${url}"`).events.dispatchEvent(new Event("finish"));
@@ -266,6 +275,11 @@ Then("the board's pictures should be", (table: DataTable) => {
     name: image.alt,
   }));
   assert.deepStrictEqual(shown, table.hashes());
+});
+
+Then("a press should go through the pictures {string}", (pictures: string) => {
+  const passing = boardImages().filter(({ style }) => style.pointerEvents === "none");
+  assert.strictEqual(passing.map(getSource).join(", "), pictures);
 });
 
 Then("the page should have heard {string}", function (this: LibraryWorld, expected: string) {

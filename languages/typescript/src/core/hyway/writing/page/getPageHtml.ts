@@ -1,65 +1,80 @@
-import { toHyphenated } from "../../../patterns/naming-conventions/toHyphenated.js";
 import { getPictureUrl } from "../getPictureUrl.js";
+import { getControlId } from "./getControlId.js";
+import { getEscapedHtml } from "./getEscapedHtml.js";
+import { getSettingsHtml } from "./getSettingsHtml.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 import type { PAGE_BOARDS } from "./PAGE_BOARDS.js";
 
-const ENTITIES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-};
-
-const getEscaped = (text: string): string =>
-  text.replace(/[&<>"]/g, (character) => ENTITIES[character] ?? character);
-
-/** The values beside the board, each under its label, then the buttons. */
+/** The values beside the board, each under its label, then the buttons with pictures. */
 const getHeaderLines = ({ page }: HywayPagePlan): string[] => [
-  `<h1>${getEscaped(page.title)}</h1>`,
+  `<h1>${getEscapedHtml(page.title)}</h1>`,
   ...page.shows.map(
     ({ label }) =>
-      `<div class="score">${getEscaped(label)} <b id="${toHyphenated(label)}">0</b></div>`,
+      `<div class="score">${getEscapedHtml(label)} <b id="${getControlId(label)}">0</b></div>`,
   ),
   ...page.buttons.map(({ name }) => {
-    const id = toHyphenated(name);
-    const label = getEscaped(name.charAt(0).toUpperCase() + name.slice(1));
+    const id = getControlId(name);
+    const label = getEscapedHtml(name.charAt(0).toUpperCase() + name.slice(1));
     const icon = `<img id="${id}-icon" src="${getPictureUrl(`icon ${name}`)}" alt="" />`;
     return `<button id="${id}" aria-label="${label}">${icon}</button>`;
   }),
 ];
 
-/** What may cover the board, with a button where any row of its table has one. */
+/** What may cover the board, with the parts any row of its table has. */
 const getOverlayLines = ({ page: { overlay } }: HywayPagePlan): string[] => {
   if (overlay === null) return [];
-  const hasButton = overlay.rows.some(({ button }) => button !== null);
+  const { rows } = overlay;
   return [
     '<div id="overlay" class="overlay" hidden>',
-    '<img id="overlay-icon" alt="" />',
+    ...(rows.some(({ picture }) => picture !== "") ? ['<img id="overlay-icon" alt="" />'] : []),
     '<p id="overlay-text"></p>',
-    ...(hasButton ? ['<button id="overlay-button"></button>'] : []),
+    ...(rows.some(({ detail }) => detail !== null) ? ['<small id="overlay-detail"></small>'] : []),
+    ...(rows.some(({ button }) => button !== null)
+      ? ['<button id="overlay-button"></button>']
+      : []),
     "</div>",
   ];
 };
 
+/** Whether the page answers in a line under the board, which a page with a message has. */
+const isAnsweringBelow = ({ page }: HywayPagePlan): boolean =>
+  page.message !== null || page.controls.some(({ answer }) => answer !== null);
+
 /** Where the answers to what the buttons ask are shown; none for a page that asks nothing. */
-const getAnswerLines = ({ page }: HywayPagePlan): string[] =>
-  page.buttons.some(({ answer }) => answer !== null)
+const getAnswerLines = (plan: HywayPagePlan): string[] =>
+  !isAnsweringBelow(plan) && plan.page.buttons.some(({ answer }) => answer !== null)
     ? ['<span id="answer" class="answer" aria-live="polite"></span>']
     : [];
 
+/** What stands under the board: the line that says how the game stands, buttons and settings. */
+const getLowerLines = (plan: HywayPagePlan): string[] => {
+  const { controls, help } = plan.page;
+  const buttons = controls.map(
+    ({ name }) =>
+      `<button id="${getControlId(name)}" type="button">${getEscapedHtml(name)}</button>`,
+  );
+  return [
+    ...(isAnsweringBelow(plan) ? ['<p id="answer" class="message" role="status"></p>'] : []),
+    ...(buttons.length === 0
+      ? []
+      : ['<nav class="controls" aria-label="Controls">', ...buttons, "</nav>"]),
+    ...getSettingsHtml(plan),
+    ...(help === "" ? [] : [`<p class="help">${getEscapedHtml(help)}</p>`]),
+  ];
+};
+
 /**
  * A game's page as HTML: its title and values, its buttons and their answers, the board, what may
- * cover it and the line of help under it.
+ * cover it, and under it how the game stands, more buttons, the settings and the line of help.
  */
 export function getPageHtml(plan: HywayPagePlan, board: (typeof PAGE_BOARDS)[number]): string {
-  const { page } = plan;
   return [
     "<!doctype html>",
     '<html lang="en">',
     "<head>",
     '<meta charset="utf-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1" />',
-    `<title>${getEscaped(page.title)} · ${board.title}</title>`,
+    `<title>${getEscapedHtml(plan.page.title)} · ${board.title}</title>`,
     '<link rel="stylesheet" href="../styles.css" />',
     "</head>",
     "<body>",
@@ -71,11 +86,11 @@ export function getPageHtml(plan: HywayPagePlan, board: (typeof PAGE_BOARDS)[num
     '<a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>',
     ...getAnswerLines(plan),
     "</p>",
-    '<div class="stage">',
+    '<div id="stage" class="stage">',
     `<${board.tag} id="board" class="board"></${board.tag}>`,
     ...getOverlayLines(plan),
     "</div>",
-    ...(page.help === "" ? [] : [`<p class="help">${getEscaped(page.help)}</p>`]),
+    ...getLowerLines(plan),
     "</main>",
     '<script type="module">',
     'const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";',

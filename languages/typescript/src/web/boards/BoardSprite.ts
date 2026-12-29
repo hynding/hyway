@@ -6,8 +6,8 @@ export interface BoardSprite {
   readonly url: string;
   /** The cell the picture fills. It may lie between cells. */
   readonly at: GridPoint;
-  /** How many cells the picture is wide and high; one each when left out. */
-  readonly size?: GridSize;
+  /** How many cells the picture is wide and high, one number for both; one each when left out. */
+  readonly size?: GridSize | number;
   /** Whether the middle of the picture is `at`, and not its top left corner. */
   readonly isCentred?: boolean;
   /** Degrees clockwise the picture is turned by; none when left out. */
@@ -34,6 +34,9 @@ export interface BoardSprite {
   readonly isGlowing?: boolean;
   /** What a screen reader calls the picture; one with no name is only looked at. */
   readonly name?: string;
-  /** What happens when the player presses the picture. One without it lets a press through. */
+  /**
+   * What happens when the player presses the picture. One without it lets a press through. One that
+   * has a name too is a button that keys reach.
+   */
   readonly press?: () => void;
 }

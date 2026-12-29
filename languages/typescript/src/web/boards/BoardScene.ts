@@ -12,4 +12,10 @@ export interface BoardScene {
    * moves on the way to this scene: every picture is then where it belongs at once.
    */
   readonly getSlideMs?: ((cells: number) => number) | null;
+  /**
+   * What the scene shows the outcome of, such as the events of an action. Pictures shake and glow
+   * only when it is another than that of the scene before, so that a scene shown again is still.
+   * Every scene is another moment when it is left out.
+   */
+  readonly moment?: unknown;
 }

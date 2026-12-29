@@ -1,5 +1,6 @@
 import type { GridSize } from "../../core/index.js";
 import type { BoardPicture } from "./BoardPicture.js";
+import type { BoardSprite } from "./BoardSprite.js";
 import { getPictureBox } from "./getPictureBox.js";
 import { getPictureMotions } from "./getPictureMotions.js";
 
@@ -11,14 +12,15 @@ interface BoardShape {
   readonly cellPixels: number;
 }
 
-const createImage = (): HTMLImageElement => {
-  const image = document.createElement("img");
-  // A press goes through to the picture under it that can be pressed.
-  image.style.pointerEvents = "none";
-  return image;
-};
+/**
+ * What an image is on the page: one to look at, which lets a press through to what lies under it,
+ * one that hears a press too, or a button that keys and screen readers reach.
+ */
+type ImageKind = "picture" | "pressed" | "button";
 
-/** A button that shows an image, which keys and screen readers reach. */
+const createImage = (): HTMLImageElement => document.createElement("img");
+
+/** A button that shows an image. */
 const createImageButton = (): HTMLInputElement => {
   const button = document.createElement("input");
   button.type = "image";
@@ -27,31 +29,28 @@ const createImageButton = (): HTMLInputElement => {
 
 /** An image on an element board, the picture it was last placed for and how it moves there. */
 export class PlacedImage {
+  readonly kind: ImageKind;
   readonly image: HTMLImageElement | HTMLInputElement;
   picture: BoardPicture | null = null;
   private motions: readonly Animation[] = [];
 
-  private constructor(image: HTMLImageElement | HTMLInputElement) {
-    this.image = image;
-    image.style.position = "absolute";
+  /** An image that calls `onPress` with its picture, unless it is one to look at. */
+  constructor(kind: ImageKind, onPress: (picture: BoardPicture) => void) {
+    this.kind = kind;
+    this.image = kind === "button" ? createImageButton() : createImage();
+    this.image.style.position = "absolute";
+    if (kind === "picture") this.image.style.pointerEvents = "none";
+    else {
+      this.image.addEventListener("click", () => {
+        if (this.picture !== null) onPress(this.picture);
+      });
+    }
   }
 
-  /** Whether it is a button, for a picture that can be pressed. */
-  get isButton(): boolean {
-    return "type" in this.image;
-  }
-
-  static createPicture(): PlacedImage {
-    return new PlacedImage(createImage());
-  }
-
-  /** An image that calls `onPress` with its picture. */
-  static createButton(onPress: (picture: BoardPicture) => void): PlacedImage {
-    const placed = new PlacedImage(createImageButton());
-    placed.image.addEventListener("click", () => {
-      if (placed.picture !== null) onPress(placed.picture);
-    });
-    return placed;
+  /** What the image of a sprite is: a button only where a screen reader has a name for it. */
+  static getKind({ name }: BoardSprite, press: BoardSprite["press"]): ImageKind {
+    if (press === undefined) return "picture";
+    return name === undefined ? "pressed" : "button";
   }
 
   /** Shows what is at `url`; an image that is there already, or not known yet, is left alone. */

@@ -1,0 +1,127 @@
+# Shepherd page
+
+What the player sees, and how a critter is sent into a pen.
+
+## Page
+
+    title: Shepherd
+    shows:
+        Round: {round}/{rounds}
+        You: player score
+        Shepherd: shepherd score
+    buttons:
+        restart: restart
+    controls:
+        ← Left pen: sort with left
+        ↓ Stray: sort with stray
+        Right pen →: sort with right
+    keys:
+        left: sort with left
+        down: sort with stray
+        right: sort with right
+    message: verdict
+    help: Sort the critter in the middle into the pen of the herd it belongs to, or send it away as a stray. The shepherd answers too, using a random forest and an isolation forest.
+    overlay:
+        | status | text                        | detail                                         | button              |
+        | won    | You out-herded the shepherd! | You {player score} · Shepherd {shepherd score} | Play again: restart |
+        | lost   | The shepherd wins this time | You {player score} · Shepherd {shepherd score} | Play again: restart |
+        | tied   | A tie with the shepherd     | You {player score} · Shepherd {shepherd score} | Play again: restart |
+
+## mark (%)
+
+Whether what somebody said of a critter was right.
+
+    Where _said_ is *kind*
+    And _kind_
+    Providing *text*
+    Then give "✓" when said is kind, otherwise "✗"
+
+## origin (%)
+
+Where a critter comes from, in words.
+
+    Where _kind_
+    Providing *text*
+    Then give "a stray" when kind is stray, otherwise "from the {kind} herd"
+
+## verdict (%)
+
+What the last critter was, and who got it right. It stands until the next one is sorted.
+
+    Providing *text*
+    Then let _report_ be first sorted in events
+    give "" when report is nothing
+    let _kind_ be kind of report
+    let _yours_ be choice of report
+    let _theirs_ be shepherd choice of report
+    let _score_ be anomaly score of report to 2 places
+    give "It was {origin of kind}. You said {yours} {mark of yours, kind} · the shepherd said {theirs} {mark of theirs, kind} (stray score {score})"
+
+## width = 10
+
+The field's width in the cells of a pen.
+
+## height = 5
+
+The field's height in the cells of a pen.
+
+## pen columns = 4
+
+The critters that stand side by side in a pen.
+
+## pen (%)
+
+The pen on a side of the field, 0 for the left one.
+
+    Where _side_ is *count*
+    Providing *kind*
+    Then give left when side is 0, otherwise right
+
+## critter width (%)
+
+A critter's width as a share of its cell: the size of its look.
+
+    Where _look_ is list of *number*
+    Providing *number*
+    Then give 0.45 + 0.55 * required item of look, 0
+
+## hue (%)
+
+The colour of a look, from red round to purple.
+
+    Where _look_ is list of *number*
+    Providing *number*
+    Then give 300 * required item of look, 1
+
+## spots (%)
+
+How many spots a look has.
+
+    Where _look_ is list of *number*
+    Providing *count*
+    Then give nearest whole of 6 * required item of look, 2
+
+## Board
+
+Each herd stands in its pen, and the critter to sort in the middle, larger and with a ring.
+
+    Then draw meadow at 0 across, 0 down, 10 wide, 5 high
+    draw pen left at 0 across, 0 down, 4 wide, 5 high
+    draw pen right at 6 across, 0 down, 4 wide, 5 high
+    each _side_ in 0 up to 2
+        let _herd_ be those _member_ in pens where kind of member is pen of side
+        each _place_ in 0 up to length of herd
+            let _member_ be required item of herd, place
+            let _look_ be look of member
+            let _column_ be place modulo pen columns
+            let _row_ be place divided down by pen columns
+            draw critter {spots of look} at side * 6 + column + 0.5 across, row + 0.5 down, critter width of look wide
+                centred
+                with hue -> hue of look
+    when status is playing
+        let _look_ be look of critter
+        draw ring at 5 across, 2.5 down, critter width of look * 1.83 + 0.13 wide
+            centred
+        draw critter {spots of look} at 5 across, 2.5 down, critter width of look * 1.83 wide
+            centred
+            with hue -> hue of look

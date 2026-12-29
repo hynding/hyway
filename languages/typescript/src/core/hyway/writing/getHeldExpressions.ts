@@ -10,8 +10,16 @@ const getHead = (block: Block): readonly HywayExpression[] =>
     ? [block.list]
     : block.branches.map(({ condition }) => condition).filter((held) => held !== null);
 
-const getDrawn = ({ picture, at, turn, id }: Drawing): readonly HywayExpression[] =>
-  [...picture, at, turn, id].filter((held) => held !== null && typeof held !== "string");
+const getDrawn = (drawing: Drawing): readonly HywayExpression[] => {
+  const { at, wide, high, turn, id, shaking, glowing } = drawing;
+  return [
+    ...drawing.picture,
+    ...[at, wide, high, turn, id, shaking, glowing],
+    ...drawing.blanks.map(({ value }) => value),
+    ...(drawing.pressed?.inputs ?? []),
+    ...(drawing.named ?? []),
+  ].filter((held) => held !== null && typeof held !== "string");
+};
 
 /** The expressions a sentence says itself, without its guard and the sentences of a block. */
 const getOwn = (sentence: HywaySentence): readonly HywayExpression[] => {
