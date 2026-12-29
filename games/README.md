@@ -5,7 +5,7 @@
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
-Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, and the whole pages of Snake, 2048 and Ice slide (`hyway/page.hyway`), are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
+Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, and the whole pages of Snake, 2048, Ice slide, Queue sort and Shepherd (`hyway/page.hyway`), are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
 
 On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
 
@@ -73,7 +73,7 @@ Pour balls between queues until each queue holds one kind. Click or tap a queue 
 
 ## Shepherd
 
-Two herds of critters graze in two pens. Each critter has a size, a hue and some spots, and each herd has a look of its own. A critter wanders up each round: send it to the left pen, the right pen, or away as a stray (buttons, or the Left, Down and Right arrow keys).
+Two herds of critters graze in two pens. Each critter has a size, a hue and some spots, and each herd has a look of its own. A critter wanders up each round: send it to the left pen, the right pen, or away as a stray (buttons, the Left, Down and Right arrow keys, A, S and D, or a swipe that way).
 
 - A right answer scores a point. So does the shepherd's: after you choose, the shepherd shows its own guess.
 - The shepherd grows an isolation forest on the penned critters plus the newcomer (`getIsolationForest` / `IsolationForest::new` from hyway), and calls the newcomer a stray when its anomaly score reaches 0.58. Otherwise a random forest grown on the penned critters (`getRandomForest` / `RandomForest::new`) picks the pen.
