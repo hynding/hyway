@@ -33,6 +33,7 @@ const INNER: ExpressionHandlers<Inner> = {
   search: (expression) => [expression.list, expression.condition],
   make: (expression) => expression.pairs.map((pair) => pair.value),
   with: (expression) => [expression.value, ...expression.pairs.map((pair) => pair.value)],
+  text: (expression) => expression.parts.filter((part) => typeof part !== "string"),
 };
 
 /** The expressions that stand directly inside `expression`; none for a name, a number or an empty list. */

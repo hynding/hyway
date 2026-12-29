@@ -122,6 +122,7 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
   with: (expression) => getTypeOf(scope, expression.value),
+  text: () => typeNames.text,
   none: (expression) => {
     const item = getSingular(scope, expression.plural);
     return item === "" ? "" : typeNames.toList(item);

@@ -3,13 +3,15 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { findParsedRefusal } from "./findParsedRefusal.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
+import { getTextParts } from "./getTextParts.js";
 
 /** Each kind of sentence without its text and guard. */
 type Body<Sentence = HywaySentence> = Sentence extends unknown
   ? Omit<Sentence, "guard" | "text">
   : never;
 
-const GUARDED = /^(.+) (when|unless) (.+)$/;
+/** A condition holds no text, so a `when` before a closing quote is a word of the text. */
+const GUARDED = /^(.+) (when|unless) ([^"]+)$/;
 /** A value that is one of two (`a when c, otherwise b`): its `when` is not a guard. */
 const OTHERWISE = ", otherwise ";
 const GIVE = /^give (.+)$/;
@@ -20,7 +22,8 @@ const STOP = "stop";
 const LET = /^let _([^_]+)_ be (.+)$/;
 const DO = /^do (.+?)(?: with (.+))?$/;
 const EMIT = /^emit (.+?)(?: with (.+))?$/;
-const DRAW = /^draw (.+?) at (.+?)(?:, turned to (.+))?$/;
+const DRAW =
+  /^draw (.+?) at (.+?)(?:, turned to (.+?))?(?:, (sliding)(?: as (.+?))?)?(, popping in)?(, fading out)?$/;
 const PAIR = /^(.+?) -> (.+)$/;
 const SEPARATOR = ", ";
 
@@ -67,14 +70,22 @@ const findEmit = (text: string): Body | null => {
   return event === "" ? null : { kind: "emit", event, pairs: getParts(pairs).map(getPair) };
 };
 
+/** Reads `draw` with its endings. A picture that is `sliding` as nothing else goes by its own name. */
 const findDraw = (text: string): Body | null => {
-  const [picture = "", at = "", turn = ""] = getCaptures(DRAW, text) ?? [];
-  if (picture === "") return null;
+  const captures = getCaptures(DRAW, text);
+  if (captures === null) return null;
+  const [name = "", at = "", turn = "", sliding, id = "", popping, fading] = captures;
+  const picture = getTextParts(name, getParsedExpression);
+  const known: HywayExpression =
+    id === "" ? { kind: "text", parts: picture } : getParsedExpression(id);
   return {
     kind: "draw",
     picture,
     at: getParsedExpression(at),
     turn: turn === "" ? null : getParsedExpression(turn),
+    id: sliding === "" ? null : known,
+    isPoppingIn: popping !== "",
+    isFadingOut: fading !== "",
   };
 };
 

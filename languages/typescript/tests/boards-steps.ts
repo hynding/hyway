@@ -21,13 +21,35 @@ const boardImages = (): HTMLImageElement[] => [
 
 const parseSprite = (row: Record<string, string>): BoardSprite => {
   const [at] = parsePoints(row.at ?? "");
-  const sprite = { url: row.picture ?? "", at: getPresent(at, "the point") };
-  return row.turn === "" ? sprite : { ...sprite, turn: Number(row.turn) };
+  const { picture = "", turn = "", id = "", motion = "" } = row;
+  return {
+    url: picture,
+    at: getPresent(at, "the point"),
+    ...(turn === "" ? {} : { turn: Number(turn) }),
+    ...(id === "" ? {} : { id }),
+    ...(motion.includes("pops in") ? { isPoppingIn: true } : {}),
+    ...(motion.includes("fades out") ? { isFadingOut: true } : {}),
+  };
 };
 
-const drawScene = (world: LibraryWorld, size: BoardScene["size"], table: DataTable): void => {
+const drawScene = (
+  world: LibraryWorld,
+  scene: Omit<BoardScene, "sprites">,
+  table: DataTable,
+): void => {
   const board = getPresent(world.board, "the board");
-  board.draw({ size, sprites: table.hashes().map(parseSprite) });
+  board.draw({ ...scene, sprites: table.hashes().map(parseSprite) });
+};
+
+/** An animation's keyframes and timing, a line of its own: `tile.svg left 0% to 25%, 100 ms`. */
+const formatMotion = (
+  image: HTMLImageElement,
+  keyframes: Readonly<Record<string, readonly string[]>>,
+  { duration, delay }: KeyframeAnimationOptions,
+): string => {
+  const values = Object.entries(keyframes).map(([name, ends]) => `${name} ${ends.join(" to ")}`);
+  const wait = delay === undefined ? "" : ` after ${String(delay)} ms`;
+  return `${image.getAttribute("src") ?? ""}: ${values.join(", ")} in ${String(duration)} ms${wait}`;
 };
 
 Given("pictures load at once", function (this: LibraryWorld) {
@@ -53,6 +75,30 @@ Given("pictures load at once", function (this: LibraryWorld) {
   };
 });
 
+Given("motions are recorded", function (this: LibraryWorld) {
+  const { motions } = this;
+  Object.assign(scenarioWindow(this).HTMLImageElement.prototype, {
+    animate(
+      this: HTMLImageElement,
+      keyframes: Record<string, string[]>,
+      timing: KeyframeAnimationOptions,
+    ) {
+      const motion = {
+        text: formatMotion(this, keyframes, timing),
+        events: new EventTarget(),
+        isCancelled: false,
+        isNew: true,
+      };
+      motions.push(motion);
+      return Object.assign(motion.events, {
+        cancel: () => {
+          motion.isCancelled = true;
+        },
+      });
+    },
+  });
+});
+
 Given("the picture {string} is still loading", function (this: LibraryWorld, url: string) {
   this.loadingPictures.add(url);
 });
@@ -75,16 +121,30 @@ Given(
 When(
   "I draw a {int} by {int} scene",
   function (this: LibraryWorld, width: number, height: number, table: DataTable) {
-    drawScene(this, { width, height }, table);
+    drawScene(this, { size: { width, height } }, table);
   },
 );
+
+When(
+  "I draw a {int} by {int} scene that slides at {int} ms a cell",
+  function (this: LibraryWorld, width: number, height: number, ms: number, table: DataTable) {
+    const getSlideMs = (cells: number): number => cells * ms;
+    for (const motion of this.motions) motion.isNew = false;
+    drawScene(this, { size: { width, height }, getSlideMs }, table);
+  },
+);
+
+When("the motion of the picture {string} ends", function (this: LibraryWorld, url: string) {
+  const motion = this.motions.find(({ text }) => text.startsWith(`${url}: `));
+  getPresent(motion, `the motion of "${url}"`).events.dispatchEvent(new Event("finish"));
+});
 
 When(
   "I count the changes while I draw a {int} by {int} scene",
   function (this: LibraryWorld, width: number, height: number, table: DataTable) {
     const observer = new (scenarioWindow(this).MutationObserver)(() => undefined);
     observer.observe(document.body, { subtree: true, childList: true, attributes: true });
-    drawScene(this, { width, height }, table);
+    drawScene(this, { size: { width, height } }, table);
     const changed = observer
       .takeRecords()
       .map(({ target }) => (target as Element).getAttribute("src"))
@@ -108,6 +168,41 @@ Then("the board should show", (table: DataTable) => {
   }));
   assert.deepStrictEqual(shown, table.hashes());
 });
+
+Then("the pictures should lie in the order {string}", (order: string) => {
+  assert.strictEqual(
+    boardImages()
+      .map((image) => image.getAttribute("src"))
+      .join(", "),
+    order,
+  );
+});
+
+Then("nothing should move", function (this: LibraryWorld) {
+  assert.ok(this.motions.every(({ isNew }) => !isNew));
+});
+
+Then("the pictures should move", function (this: LibraryWorld, lines: string) {
+  const latest = this.motions.filter(({ isNew }) => isNew);
+  assert.strictEqual(latest.map(({ text }) => text).join("\n"), lines);
+});
+
+Then(
+  "the motion of the picture {string} should be cut short",
+  function (this: LibraryWorld, url: string) {
+    const motion = this.motions.find(({ text }) => text.startsWith(`${url}: `));
+    assert.ok(getPresent(motion, `the motion of "${url}"`).isCancelled);
+  },
+);
+
+Then(
+  "the frame at {int} ms should draw",
+  function (this: LibraryWorld, time: number, drawing: string) {
+    this.drawing.length = 0;
+    getPresent(this.frames.shift(), "an animation frame")(time);
+    assert.strictEqual(this.drawing.join("\n"), drawing);
+  },
+);
 
 Then("the board should be shaped {string}", function (shape: string) {
   assert.strictEqual(getRequiredElement("board", HTMLElement).style.aspectRatio, shape);

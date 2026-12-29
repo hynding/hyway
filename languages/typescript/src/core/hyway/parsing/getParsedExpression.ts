@@ -2,10 +2,12 @@ import type { HywayExpression } from "../HywayExpression.js";
 import { getAndTerms } from "./getAndTerms.js";
 import { getCaptures } from "./getCaptures.js";
 import { getComparisonSides } from "./getComparisonSides.js";
+import { getTextParts } from "./getTextParts.js";
 
 type Find = (text: string) => HywayExpression | null;
 type MathOperator = Extract<HywayExpression, { kind: "math" }>["operator"];
 
+const TEXT = /^"([^"]*)"$/;
 const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
 const CARRIED = /^((?:(?! of ).)+) of each ([^_]+?) in (.+)$/;
@@ -44,6 +46,13 @@ const getSides = (text: string, word: string): [string, string] | null => {
 const getPair = (text: string): { name: string; value: HywayExpression } => {
   const [name = text, value = text] = getCaptures(PAIR, text) ?? [];
   return { name, value: getParsedExpression(value) };
+};
+
+/** Reads `"a text"`, whose braces hold expressions; null when `text` is not one. */
+const findText: Find = (text) => {
+  const [words] = getCaptures(TEXT, text) ?? [];
+  if (words === undefined) return null;
+  return { kind: "text", parts: getTextParts(words, getParsedExpression) };
 };
 
 /** Reads `a when c, otherwise b`; null when `text` is not one of two values. */
@@ -234,6 +243,7 @@ const findPlainValue: Find = (text) => {
 
 /** The forms an expression may take, loosest first: the first that reads a text is its reading. */
 const FORMS: readonly Find[] = [
+  findText,
   findChoice,
   findThose,
   findSearch,
@@ -249,7 +259,7 @@ const FORMS: readonly Find[] = [
 ];
 
 /**
- * Reads an expression. `when ..., otherwise` binds loosest, then `those ... where`,
+ * Reads an expression. A text in quotes is one whatever it says. `when ..., otherwise` binds loosest, then `those ... where`,
  * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
  * comparisons, then `followed by` and `without its`, then `of each ... in`, then a call with
  * several inputs and `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a

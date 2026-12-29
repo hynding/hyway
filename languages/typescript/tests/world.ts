@@ -76,6 +76,8 @@ export class LibraryWorld extends World {
   /** The timers the scenario's page set, in order; one that has run or was cleared is not due. */
   timers: { run: () => void; delay: number; isDue: boolean }[] = [];
   board: Board | undefined;
+  /** The animations the scenario's scenes started, in order; `isNew` for those of the latest one. */
+  motions: { text: string; events: EventTarget; isCancelled: boolean; isNew: boolean }[] = [];
   /** The images the scenario's page made, in order. */
   pictures: HTMLImageElement[] = [];
   /** The pictures that have not arrived yet, by URL. */

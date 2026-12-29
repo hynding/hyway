@@ -28,14 +28,29 @@ const getHeaderLines = ({ page }: HywayPagePlan): string[] => [
   }),
 ];
 
-const OVERLAY_LINES = [
-  '<div id="overlay" class="overlay" hidden>',
-  '<img id="overlay-icon" alt="" />',
-  '<p id="overlay-text"></p>',
-  "</div>",
-];
+/** What may cover the board, with a button where any row of its table has one. */
+const getOverlayLines = ({ page: { overlay } }: HywayPagePlan): string[] => {
+  if (overlay === null) return [];
+  const hasButton = overlay.rows.some(({ button }) => button !== null);
+  return [
+    '<div id="overlay" class="overlay" hidden>',
+    '<img id="overlay-icon" alt="" />',
+    '<p id="overlay-text"></p>',
+    ...(hasButton ? ['<button id="overlay-button"></button>'] : []),
+    "</div>",
+  ];
+};
 
-/** A game's page as HTML: its title and values, its buttons, the board and what may cover it. */
+/** Where the answers to what the buttons ask are shown; none for a page that asks nothing. */
+const getAnswerLines = ({ page }: HywayPagePlan): string[] =>
+  page.buttons.some(({ answer }) => answer !== null)
+    ? ['<span id="answer" class="answer" aria-live="polite"></span>']
+    : [];
+
+/**
+ * A game's page as HTML: its title and values, its buttons and their answers, the board, what may
+ * cover it and the line of help under it.
+ */
 export function getPageHtml(plan: HywayPagePlan, board: (typeof PAGE_BOARDS)[number]): string {
   const { page } = plan;
   return [
@@ -54,11 +69,13 @@ export function getPageHtml(plan: HywayPagePlan, board: (typeof PAGE_BOARDS)[num
     "</header>",
     '<p class="engine">',
     '<a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>',
+    ...getAnswerLines(plan),
     "</p>",
     '<div class="stage">',
     `<${board.tag} id="board" class="board"></${board.tag}>`,
-    ...(page.overlay === null ? [] : OVERLAY_LINES),
+    ...getOverlayLines(plan),
     "</div>",
+    ...(page.help === "" ? [] : [`<p class="help">${getEscaped(page.help)}</p>`]),
     "</main>",
     '<script type="module">',
     'const engine = new URLSearchParams(location.search).get("engine") === "rust" ? "rust" : "typescript";',

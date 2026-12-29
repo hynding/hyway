@@ -5,10 +5,14 @@ import type { GamePage } from "@/web/pages/GamePage";
 import { startGamePage } from "@/web/pages/startGamePage";
 import { type CountingGame, getPresent, type LibraryWorld } from "./world";
 
-const OVERLAYS = {
-  ready: { url: "icon-play.svg", text: "Press an arrow key" },
-  paused: { url: "icon-pause.svg", text: "Paused" },
-  playing: null,
+/** What covers the board of the game; `playOn` is what the paused game's button does. */
+const getOverlay = (
+  { status }: CountingGame,
+  playOn: () => void,
+): ReturnType<NonNullable<GamePage<CountingGame>["getOverlay"]>> => {
+  if (status === "playing") return null;
+  if (status === "ready") return { url: "icon-play.svg", text: "Press an arrow key" };
+  return { url: "icon-pause.svg", text: "Paused", button: { label: "Play on", press: playOn } };
 };
 
 /** The page of a game that counts its ticks. */
@@ -23,9 +27,13 @@ const getCountingPage = (game: CountingGame, delay: number): GamePage<CountingGa
     getPictures: ({ status }) => ({
       "pause-icon": status === "paused" ? "icon-play.svg" : "icon-pause.svg",
     }),
-    getOverlay: ({ status }) => OVERLAYS[status],
+    getOverlay: (snapshot) => getOverlay(snapshot, togglePause),
     buttons: { pause: togglePause },
-    keys: [{ code: "Space", press: togglePause }],
+    questions: { hint: () => `Look at ${String(game.count)}` },
+    keys: [
+      { code: "Space", press: togglePause },
+      { code: "KeyN", press: () => undefined },
+    ],
     onDirection: () => {
       game.status = "playing";
     },
@@ -117,6 +125,11 @@ Then("the page should show", (table: DataTable) => {
 
 Then("the overlay should be {word}", (expected: string) => {
   assert.strictEqual(getRequiredElement("overlay", HTMLElement).hidden, expected === "hidden");
+});
+
+Then("the overlay's button should be {word}", (expected: string) => {
+  const { hidden } = getRequiredElement("overlay-button", HTMLElement);
+  assert.strictEqual(hidden, expected === "hidden");
 });
 
 Then(

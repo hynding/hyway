@@ -10,11 +10,11 @@
     <main class="game">
       <header>
         <h1>2048</h1>
-        <div class="scores">
-          <div>Score <b id="score">0</b></div>
-          <div>Best <b id="best">0</b></div>
-        </div>
-        <button id="restart" aria-label="Restart"><img id="restart-icon" alt="" /></button>
+        <div class="score">Score <b id="score">0</b></div>
+        <div class="score">Best <b id="best">0</b></div>
+        <button id="restart" aria-label="Restart">
+          <img id="restart-icon" src="../svg/icon-restart.svg" alt="" />
+        </button>
       </header>
       <p class="engine">
         <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
@@ -24,7 +24,7 @@
         <div id="overlay" class="overlay" hidden>
           <img id="overlay-icon" alt="" />
           <p id="overlay-text"></p>
-          <button id="keep-playing" hidden>Keep playing</button>
+          <button id="overlay-button"></button>
         </div>
       </div>
     </main>

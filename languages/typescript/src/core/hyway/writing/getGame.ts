@@ -15,7 +15,9 @@ const OPTIONS = "*";
 export function getGame(sources: HywaySources, language: HywayLanguage): HywayGame {
   const file = getParsedHyway(sources.game);
   const topics = sources.topics.map(getParsedHyway);
-  const files = [file, ...topics, ...sources.wrappings.map(getParsedHyway)];
+  // What a page file defines is the page's own: the game knows nothing of it.
+  const own = topics.filter(({ page }) => page === null);
+  const files = [file, ...own, ...sources.wrappings.map(getParsedHyway)];
   const map = getHywayMap(sources.maps[language], language);
   return {
     language,

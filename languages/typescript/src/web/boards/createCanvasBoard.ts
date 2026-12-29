@@ -1,81 +1,54 @@
 import type { GridSize } from "../../core/index.js";
-import { getCanvasContext } from "../dom-helpers/getCanvasContext.js";
 import type { Board } from "./Board.js";
-import type { BoardScene } from "./BoardScene.js";
-import type { BoardSprite } from "./BoardSprite.js";
-
-/** A cell's pixels while the canvas has no width on the page to go by. */
-const DEFAULT_CELL_PIXELS = 32;
-const HALF_TURN_DEGREES = 180;
-
-/** Loads each image once; `onLoad` runs whenever one arrives. */
-const createImageLoader = (onLoad: () => void): ((url: string) => HTMLImageElement) => {
-  const images = new Map<string, HTMLImageElement>();
-  return (url) => {
-    const known = images.get(url);
-    if (known !== undefined) return known;
-    const image = document.createElement("img");
-    image.addEventListener("load", onLoad);
-    image.src = url;
-    images.set(url, image);
-    return image;
-  };
-};
-
-/** Whole pixels per cell, so that a cell is as sharp as the screen shows it. */
-const getCellPixels = (canvas: HTMLCanvasElement, { width }: GridSize): number =>
-  canvas.clientWidth === 0
-    ? DEFAULT_CELL_PIXELS
-    : Math.ceil((canvas.clientWidth * window.devicePixelRatio) / width);
-
-/** Sizes the canvas for a scene; setting a size erases it, so an unchanged one is left alone. */
-const fitCanvas = (canvas: HTMLCanvasElement, size: GridSize, cell: number): void => {
-  const [width, height] = [size.width * cell, size.height * cell];
-  if (canvas.width !== width) canvas.width = width;
-  if (canvas.height !== height) canvas.height = height;
-};
-
-const drawTurned = (
-  context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  { at, turn = 0, cell }: BoardSprite & { cell: number },
-): void => {
-  context.save();
-  context.translate((at.x + 1 / 2) * cell, (at.y + 1 / 2) * cell);
-  context.rotate((turn * Math.PI) / HALF_TURN_DEGREES);
-  context.drawImage(image, -cell / 2, -cell / 2, cell, cell);
-  context.restore();
-};
+import type { BoardPicture } from "./BoardPicture.js";
+import { BoardStage } from "./BoardStage.js";
+import { createScenePainter } from "./createScenePainter.js";
+import { getPictureFrame } from "./getPictureFrame.js";
 
 /**
  * A board drawn on `canvas`. A picture that is still loading is left out, and the scene is drawn
- * again once it arrives.
+ * again once it arrives. The canvas is drawn frame by frame only while a picture moves.
  */
 export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
-  const context = getCanvasContext(canvas);
-  let shown: BoardScene | null = null;
+  const stage = new BoardStage();
+  let size: GridSize = { width: 0, height: 0 };
+  let pictures: readonly BoardPicture[] = [];
+  /** When each picture that moves began to: the first frame after its scene, null until then. */
+  let starts = new Map<BoardPicture, number | null>();
+  let now = 0;
+  let isWaiting = false;
 
+  /** Draws every picture as it is now, and waits for the next frame while one moves. */
   const paint = (): void => {
-    if (shown === null) return;
-    const { size, sprites } = shown;
-    const cell = getCellPixels(canvas, size);
-    fitCanvas(canvas, size, cell);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    for (const sprite of sprites) {
-      const image = getImage(sprite.url);
-      if (!image.complete) continue;
-      if (sprite.turn === undefined) {
-        context.drawImage(image, sprite.at.x * cell, sprite.at.y * cell, cell, cell);
-      } else {
-        drawTurned(context, image, { ...sprite, cell });
-      }
-    }
+    const frames = pictures.map((picture) => {
+      const { url, turn = 0 } = picture.sprite;
+      return { ...getPictureFrame(picture, now - (starts.get(picture) ?? now)), url, turn };
+    });
+    paintScene(size, frames);
+    if (isWaiting || !frames.some(({ isMoving }) => isMoving)) return;
+    isWaiting = true;
+    requestAnimationFrame(step);
   };
-  const getImage = createImageLoader(paint);
+  const paintScene = createScenePainter(canvas, paint);
+
+  const step = (time: number): void => {
+    isWaiting = false;
+    now = time;
+    starts = new Map([...starts].map(([picture, start]) => [picture, start ?? time]));
+    paint();
+    const isGone = (picture: BoardPicture): boolean =>
+      picture.change.kind === "fading" &&
+      !getPictureFrame(picture, now - (starts.get(picture) ?? now)).isMoving;
+    for (const { number } of pictures.filter(isGone)) stage.drop(number);
+    pictures = pictures.filter((picture) => !isGone(picture));
+  };
 
   return {
     draw(scene) {
-      shown = scene;
+      ({ size } = scene);
+      pictures = stage.show(scene);
+      const moving = pictures.filter(({ change }) => change.kind !== "placed");
+      starts = new Map(moving.map((picture) => [picture, starts.get(picture) ?? null]));
       paint();
     },
   };

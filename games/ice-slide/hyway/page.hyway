@@ -1,0 +1,61 @@
+# Ice slide page
+
+What the player sees, and what each key and button does.
+
+## Page
+
+    title: Ice slide
+    shows:
+        Slides: moves
+        Par: par
+        Gems left: length of gems
+    buttons:
+        hint: hint, answered by hint answer
+        restart: restart
+        new level: new level
+    keys:
+        arrows: slide
+    moving: 45 ms a cell when moves > 0
+    help: Arrow keys, WASD or swipe. The piece slides until a rock or the edge stops it.
+    overlay:
+        | status | picture     | text     | button                |
+        | won    | icon trophy | {result} | Next level: new level |
+
+## hint answer (%)
+
+What the hint button says.
+
+    Where _direction_ is *direction or nothing*
+    Providing *text*
+    Then give "No solution from here: restart" when direction is nothing
+    give "Try {direction}"
+
+## slides taken (%)
+
+The slides so far, in words.
+
+    Providing *text*
+    Then give "1 slide" when moves is 1
+    give "{moves} slides"
+
+## result (%)
+
+How the solved level compares with its par.
+
+    Providing *text*
+    Then give "Solved in {slides taken}" when par is nothing
+    give "Solved in {slides taken}, right on par!" when moves <= par
+    give "Solved in {slides taken}. Par is {par}."
+
+## Board
+
+The piece is drawn last, so it slides over everything. A gem fades as the piece reaches it.
+
+    Then let _size_ be a grid size with width, height
+    each _cell_ in grid points of size
+        draw ice at cell
+    each _rock_ in rocks
+        draw rock at rock
+    each _gem_ in gems
+        draw gem at gem, fading out
+    draw piece at piece, sliding

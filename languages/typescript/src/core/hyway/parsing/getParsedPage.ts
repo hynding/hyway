@@ -1,13 +1,15 @@
 import type { HywayPage } from "../HywayPage.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
-import { getParsedRows } from "./getParsedRows.js";
+import { getParsedOverlay } from "./getParsedOverlay.js";
 
 /** `key: value`, or `key:` with what is said under it. */
 const ENTRY = /^([^:]+):(?: +(.+))?$/;
 const INNER = /^\s/;
 const TICKS = /^every (.+?)(?: while (.+))?$/;
+const MOVING = /^(\d+) ms( a cell)?(?: when (.+))?$/;
 const INSTEAD = /^(.+?), shown as (.+) when (.+)$/;
+const ANSWERED = /^(.+), answered by (.+)$/;
 const GUARDED = /^(.+?) (when|unless) (.+)$/;
 const KEYS: ReadonlySet<string> = new Set([
   "title",
@@ -15,11 +17,11 @@ const KEYS: ReadonlySet<string> = new Set([
   "buttons",
   "keys",
   "ticks",
+  "moving",
   "leaving",
+  "help",
   "overlay",
 ]);
-/** What the columns after the first of an overlay's table are called. */
-const OVERLAY_COLUMNS = "picture, text";
 
 interface Entry {
   readonly key: string;
@@ -51,9 +53,10 @@ const getEntries = (lines: readonly string[]): Entry[] => {
 };
 
 const getButton = ({ key, value }: Entry): HywayPage["buttons"][number] => {
-  const [action = value, picture = "", condition = ""] = getCaptures(INSTEAD, value) ?? [];
+  const [done = value, picture = "", condition = ""] = getCaptures(INSTEAD, value) ?? [];
   const instead = picture === "" ? null : { picture, condition: getParsedExpression(condition) };
-  return { name: key, action, instead };
+  const [action = done, answer = null] = getCaptures(ANSWERED, done) ?? [];
+  return { name: key, action, answer, instead };
 };
 
 const getClock = (text: string): HywayPage["clock"] => {
@@ -73,22 +76,23 @@ const getLeaving = (text: string): HywayPage["leaving"] => {
   return { action, guard: { word, condition: getParsedExpression(condition) } };
 };
 
-const getOverlay = (lines: readonly string[]): HywayPage["overlay"] => {
-  const [header, ...rows] = getParsedRows(lines);
-  if (header === undefined) return null;
-  const [field = "", ...columns] = header;
-  if (columns.join(", ") !== OVERLAY_COLUMNS) throw getRefusal(lines[0] ?? "");
+const getMoving = (text: string): HywayPage["moving"] => {
+  if (text === "") return null;
+  const [ms = "", perCell, condition = ""] = getCaptures(MOVING, text) ?? [];
+  if (ms === "") throw getRefusal(`moving: ${text}`);
   return {
-    field,
-    rows: rows.map(([word = "", picture = "", text = ""]) => ({ word, picture, text })),
+    ms,
+    isPerCell: perCell !== "",
+    condition: condition === "" ? null : getParsedExpression(condition),
   };
 };
 
 /**
  * Reads a page block: its `title`, what it `shows` (`Label: value`), its `buttons` and `keys`
- * (`name: what it does`), `ticks` (`every <ms> while <condition>`), `leaving` (what it does,
- * with a trailing `when` or `unless`) and its `overlay`, a table. Throws a RangeError for a line
- * that is none of these.
+ * (`name: what it does`), `ticks` (`every <ms> while <condition>`), `moving` (`<number> ms`, or
+ * `<number> ms a cell`, with a trailing `when`), `leaving` (what it does, with a trailing `when`
+ * or `unless`), a line of `help` and its `overlay`, a table. Throws a RangeError for a line that
+ * is none of these.
  */
 export function getParsedPage(text: string): HywayPage {
   const entries = getEntries(text.split("\n"));
@@ -108,6 +112,8 @@ export function getParsedPage(text: string): HywayPage {
       .map(({ key, value }) => ({ name: key, action: value })),
     clock: getClock(getValue("ticks")),
     leaving: getLeaving(getValue("leaving")),
-    overlay: getOverlay(getInner("overlay")),
+    moving: getMoving(getValue("moving")),
+    help: getValue("help"),
+    overlay: getParsedOverlay(getInner("overlay")),
   };
 }

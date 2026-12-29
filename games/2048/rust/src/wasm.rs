@@ -63,7 +63,13 @@ impl Game {
 
     /// Rows and columns.
     #[must_use]
-    pub fn size(&self) -> usize {
+    pub fn width(&self) -> usize {
+        self.options.size
+    }
+
+    /// Rows and columns.
+    #[must_use]
+    pub fn height(&self) -> usize {
         self.options.size
     }
 

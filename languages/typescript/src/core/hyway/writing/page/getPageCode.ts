@@ -1,5 +1,5 @@
-import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import { toHyphenated } from "../../../patterns/naming-conventions/toHyphenated.js";
+import type { HywayPage } from "../../HywayPage.js";
 import { getPictureUrl } from "../getPictureUrl.js";
 import { getTypeOf } from "../getTypeOf.js";
 import { getTypeScriptImportLines } from "../getTypeScriptImportLines.js";
@@ -9,6 +9,8 @@ import { typeNames } from "../typeNames.js";
 import { getActionCall } from "./getActionCall.js";
 import { getKeyCode } from "./getKeyCode.js";
 import { getOverlayLines } from "./getOverlayLines.js";
+import { getPageItemBlocks } from "./getPageItemBlocks.js";
+import { getQuestionLines } from "./getQuestionLines.js";
 import { getSceneLines } from "./getSceneLines.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 
@@ -19,22 +21,28 @@ const PAGE_TYPES = ["BoardScene", "BoardSprite", "GamePage", "PageOverlay"];
 const ARROWS = "arrows";
 const DIRECTION = "direction";
 const TICK = "tick";
+/** What a page shows for a number that is not there. */
+const NOTHING = "–";
+const SNAPSHOT = /\bsnapshot\b/;
 
 const getAction = (call: string): string => `() => { ${call}; }`;
 
 /** An object of `entries`, taken from the snapshot when one of them reads it. */
 const getSnapshotRead = (entries: readonly string[]): string => {
-  const isRead = entries.some((entry) => entry.includes("snapshot."));
+  const isRead = entries.some((entry) => SNAPSHOT.test(entry));
   return `(${isRead ? "snapshot" : ""}) => ({ ${entries.join(", ")} })`;
 };
 
+/** The numbers beside the board. One that may be nothing is a dash while it is. */
 const getTextLines = ({ page, scope, expressions }: HywayPagePlan): string[] => {
   const texts = page.shows.map(({ label, source }) => {
     const value = expressions.getValue(source, "");
-    if (!typeNames.isNumber(getTypeOf(scope, source))) {
+    const type = getTypeOf(scope, source);
+    if (!typeNames.isNumber(typeNames.getPresent(type))) {
       throw new RangeError(`hyway cannot show "${label}" on a page: it is no number`);
     }
-    return `"${toHyphenated(label)}": String(${value})`;
+    const missing = typeNames.isOptional(type) ? `${value} === null ? "${NOTHING}" : ` : "";
+    return `"${toHyphenated(label)}": ${missing}String(${value})`;
   });
   return [`getTexts: ${getSnapshotRead(texts)},`];
 };
@@ -57,11 +65,14 @@ const getControlLines = (plan: HywayPagePlan): string[] => {
     arrows === undefined ? null : getActionCall(plan, arrows.action, { [DIRECTION]: DIRECTION });
   return [
     "buttons: {",
-    ...buttons.map(
-      ({ name, action }) =>
-        `"${toHyphenated(name)}": ${getAction(getActionCall(plan, action, {}))},`,
-    ),
+    ...buttons
+      .filter(({ answer }) => answer === null)
+      .map(
+        ({ name, action }) =>
+          `"${toHyphenated(name)}": ${getAction(getActionCall(plan, action, {}))},`,
+      ),
     "},",
+    ...getQuestionLines(plan),
     "keys: [",
     ...keys
       .filter((key) => key !== arrows)
@@ -99,9 +110,14 @@ const getLeavingLines = (plan: HywayPagePlan): string[] => {
   return [`onLeave: (snapshot) => { if (${condition}) ${call}; },`];
 };
 
+/** The page's `getOverlay`: the function of that name, handed the engine where it takes one. */
+const getOverlayEntry = ({ overlay }: HywayPage): string[] => {
+  if (overlay === null) return [];
+  const hasButton = overlay.rows.some(({ button }) => button !== null);
+  return [hasButton ? "getOverlay: (snapshot) => getOverlay(snapshot, engine)," : "getOverlay,"];
+};
+
 const getPageLines = (plan: HywayPagePlan): string[] => {
-  const { page } = plan;
-  const field = page.overlay === null ? "" : `snapshot.${toCamelCase(page.overlay.field)}`;
   return [
     "/** The game's page over the engine of either language: what it shows, and what a player does. */",
     "export function getPage(engine: Engine): GamePage<Snapshot> {",
@@ -110,7 +126,7 @@ const getPageLines = (plan: HywayPagePlan): string[] => {
     "getScene,",
     ...getTextLines(plan),
     ...getPictureLines(plan),
-    ...(field === "" ? [] : [`getOverlay: (snapshot) => OVERLAYS[${field}] ?? null,`]),
+    ...getOverlayEntry(plan.page),
     ...getControlLines(plan),
     ...getClockLines(plan),
     ...getLeavingLines(plan),
@@ -120,15 +136,17 @@ const getPageLines = (plan: HywayPagePlan): string[] => {
 };
 
 /**
- * A game's page in TypeScript, for `startGamePage` of `hyway/web`: its overlay, the scene its
+ * A game's page in TypeScript, for `startGamePage` of `hyway/web`: its own items, its overlay, the scene its
  * board shows, and what its buttons, keys and clock do to the engine. Throws a RangeError for a
  * value or an action the engine does not have.
  */
 export function getPageCode(plan: HywayPagePlan): string {
   const { game, expressions } = plan;
-  const blocks = [getOverlayLines(plan), getSceneLines(plan), getPageLines(plan)]
+  const items = getPageItemBlocks(plan);
+  const written = [getOverlayLines(plan), getSceneLines(plan), getPageLines(plan)]
     .filter((lines) => lines.length > 0)
     .map((lines) => lines.join("\n"));
+  const blocks = [...items, ...written];
   const code = blocks.join("\n\n");
   const getTypeName = (phrase: string): string => expressions.getTypeName(phrase);
   const values = getUsedImports(game, code, getTypeName).filter((used) => !used.isType);

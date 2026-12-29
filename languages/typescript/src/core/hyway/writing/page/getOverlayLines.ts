@@ -1,34 +1,59 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
+import type { HywayPage } from "../../HywayPage.js";
 import { findReference } from "../findReference.js";
 import { getFound } from "../getFound.js";
 import { getPictureUrl } from "../getPictureUrl.js";
+import { getActionCall } from "./getActionCall.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+
+type Row = NonNullable<HywayPage["overlay"]>["rows"][number];
 
 const CHOICE = "|";
 
+/** What a row covers the board with, as an object. */
+const getCover = (plan: HywayPagePlan, { picture, text, button }: Row): string => {
+  const fields = [
+    `url: "${getPictureUrl(picture)}"`,
+    `text: ${plan.expressions.getValue(text, "")}`,
+    ...(button === null
+      ? []
+      : [
+          `button: { label: ${JSON.stringify(button.name)}, press: () => { ${getActionCall(plan, button.action, {})}; } }`,
+        ]),
+  ];
+  return `{ ${fields.join(", ")} }`;
+};
+
 /**
- * The constant that holds what covers the board, by the words of the choice its first column
- * names; none for a page with no overlay. Throws a RangeError when the engine shows no such
- * choice, and for a word that is not one of its own.
+ * The function that gives what covers the board, by the words of the choice its table's first
+ * column names; none for a page with no overlay. It takes the engine too where a row has a
+ * button. Throws a RangeError when the engine shows no such choice, for a word that is not one of
+ * its own, and for a button that does what the engine cannot.
  */
-export function getOverlayLines({ page, scope, expressions }: HywayPagePlan): string[] {
+export function getOverlayLines(plan: HywayPagePlan): string[] {
+  const { page, scope } = plan;
   if (page.overlay === null) return [];
   const { field, rows } = page.overlay;
   const type = findReference(scope, field)?.type ?? "";
   const item = scope.items.get(type);
   const choice = getFound(item?.kind === CHOICE ? item : null, `the choice "${field}" to cover by`);
-  const lines = rows.map(({ word, picture, text }) => {
+  const cases = rows.map((row) => {
     const found = getFound(
-      choice.fields.find(({ name }) => name === word),
-      `"${word}" among the words of "${type}"`,
+      choice.fields.find(({ name }) => name === row.word),
+      `"${row.word}" among the words of "${type}"`,
     );
-    const shown = `{ url: "${getPictureUrl(picture)}", text: ${JSON.stringify(text)} }`;
-    return `  ${toCamelCase(found.name)}: ${shown},`;
+    return `case "${toCamelCase(found.name)}": return ${getCover(plan, row)};`;
   });
+  const uncovered = choice.fields.filter(({ name }) => rows.every(({ word }) => word !== name));
+  const engine = rows.some(({ button }) => button !== null) ? ", engine: Engine" : "";
   return [
     `/** What covers the board, by the ${field}. */`,
-    `const OVERLAYS: Partial<Record<${expressions.getTypeName(type)}, PageOverlay>> = {`,
-    ...lines,
-    "};",
+    `function getOverlay(snapshot: Snapshot${engine}): PageOverlay | null {`,
+    `switch (snapshot.${toCamelCase(field)}) {`,
+    ...cases,
+    ...uncovered.map(({ name }) => `case "${toCamelCase(name)}":`),
+    ...(uncovered.length === 0 ? [] : ["return null;"]),
+    "}",
+    "}",
   ];
 }

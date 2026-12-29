@@ -7,4 +7,9 @@ export interface BoardScene {
   readonly size: GridSize;
   /** The pictures, back to front. */
   readonly sprites: readonly BoardSprite[];
+  /**
+   * The milliseconds a picture takes to slide a number of cells. Null, or left out, when nothing
+   * moves on the way to this scene: every picture is then where it belongs at once.
+   */
+  readonly getSlideMs?: ((cells: number) => number) | null;
 }
