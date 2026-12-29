@@ -1,21 +1,25 @@
-import type { GridSize } from "../../core/index.js";
+import type { GridPoint, GridSize } from "../../core/index.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import type { BoardScene } from "./BoardScene.js";
 import type { BoardSprite } from "./BoardSprite.js";
 import { findReachedShare } from "./findReachedShare.js";
 import { getCellDistance } from "./getCellDistance.js";
+import { getPictureBox } from "./getPictureBox.js";
+import { isSameSprite } from "./isSameSprite.js";
 
 type Pace = NonNullable<BoardScene["getSlideMs"]>;
 type Change = BoardPicture["change"];
+type Effects = Pick<BoardPicture, "isShaking" | "isGlowing">;
 
 const PLACED: Change = { kind: "placed" };
+const NO_EFFECTS: Effects = { isShaking: false, isGlowing: false };
 
 /** What a sprite is known by from scene to scene; null for one known by its place among the others. */
-const getKey = ({ id, isPoppingIn, isFadingOut, url, at }: BoardSprite): string | number | null => {
+const getKey = (sprite: BoardSprite): string | number | null => {
+  const { id, isPoppingIn, isDroppingIn, isFadingOut, url, at } = sprite;
   if (id !== undefined) return id;
-  return isPoppingIn === true || isFadingOut === true
-    ? `${url} ${String(at.x)},${String(at.y)}`
-    : null;
+  const isComingOrGoing = [isPoppingIn, isDroppingIn, isFadingOut].includes(true);
+  return isComingOrGoing ? `${url} ${String(at.x)},${String(at.y)}` : null;
 };
 
 /** Finds each sprite of a scene the picture it had before, every picture at most once. */
@@ -40,12 +44,6 @@ const createFinder = (
   };
 };
 
-const isSameSprite = (one: BoardSprite, other: BoardSprite): boolean =>
-  one.url === other.url &&
-  one.turn === other.turn &&
-  one.at.x === other.at.x &&
-  one.at.y === other.at.y;
-
 const isSameSize = (one: GridSize, other: GridSize): boolean =>
   one.width === other.width && one.height === other.height;
 
@@ -56,6 +54,17 @@ const getMove = (before: BoardSprite, sprite: BoardSprite, pace: Pace | null): C
   return { kind: "slid", from: before.at, ms: pace(cells) };
 };
 
+/** How a picture that is new to the board gets there. */
+const getArrival = ({ isPoppingIn, isDroppingIn }: BoardSprite, pace: Pace | null): Change => {
+  if (pace === null) return PLACED;
+  if (isDroppingIn === true) return { kind: "dropped" };
+  return isPoppingIn === true ? { kind: "popped" } : PLACED;
+};
+
+/** What a picture does once as its scene is shown; nothing where nothing moves. */
+const getEffects = ({ isShaking, isGlowing }: BoardSprite, pace: Pace | null): Effects =>
+  pace === null ? NO_EFFECTS : { isShaking: isShaking === true, isGlowing: isGlowing === true };
+
 /** The milliseconds until the first picture that slides over `sprite` reaches it; 0 when none does. */
 const getReachedMs = (shown: readonly BoardPicture[], { at }: BoardSprite): number => {
   const times = shown.flatMap(({ sprite, change }) => {
@@ -64,6 +73,11 @@ const getReachedMs = (shown: readonly BoardPicture[], { at }: BoardSprite): numb
     return share === null ? [] : [share * change.ms];
   });
   return times.length === 0 ? 0 : Math.min(...times);
+};
+
+const isCovering = ({ sprite }: BoardPicture, point: GridPoint): boolean => {
+  const { x, y, width, height } = getPictureBox(sprite, sprite.at);
+  return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
 };
 
 /** The pictures shown, with those that fade away still lying on what they lay on before. */
@@ -88,11 +102,13 @@ const getMerged = (
 };
 
 /**
- * Works out what each scene changes on a board: which pictures stay, slide, pop in, fade away or
- * are new. It knows nothing of how a board shows them, so every board moves alike.
+ * Works out what each scene changes on a board: which pictures stay, slide, pop or drop in, fade
+ * away or are new. It knows nothing of how a board shows them, so every board moves alike.
  */
 export class BoardStage {
   private pictures: readonly BoardPicture[] = [];
+  /** What a press does, by the number of the picture, as the latest scene has it. */
+  private presses: ReadonlyMap<number, BoardSprite["press"]> = new Map();
   private size: GridSize | null = null;
   private made = 0;
 
@@ -106,24 +122,39 @@ export class BoardStage {
     const find = createFinder(this.pictures);
     const shown = sprites.map((sprite): BoardPicture => {
       const before = find(sprite);
-      if (before === undefined) return this.getNew(sprite, pace);
-      if (!isResized && isSameSprite(before.sprite, sprite)) return before;
-      return { number: before.number, sprite, change: getMove(before.sprite, sprite, pace) };
+      const effects = getEffects(sprite, pace);
+      if (before === undefined) {
+        return { number: this.made++, sprite, change: getArrival(sprite, pace), ...effects };
+      }
+      const isStill = !isResized && !effects.isShaking && !effects.isGlowing;
+      if (isStill && isSameSprite(before.sprite, sprite)) return before;
+      const change = getMove(before.sprite, sprite, pace);
+      return { number: before.number, sprite, change, ...effects };
     });
+    // A picture that stays the same object may still have another press than before.
+    this.presses = new Map(shown.map(({ number }, index) => [number, sprites[index]?.press]));
     const fading = pace === null ? new Map<number, BoardPicture>() : this.getFading(shown);
     this.pictures = fading.size === 0 ? shown : getMerged(this.pictures, shown, fading);
     this.size = size;
     return this.pictures;
   }
 
+  /** What a press of a picture does, or undefined for one that lets a press through. */
+  getPress({ number }: BoardPicture): BoardSprite["press"] {
+    return this.presses.get(number);
+  }
+
+  /** What a press at a point of the board does: that of the topmost picture there that has one. */
+  findPressAt(point: GridPoint): BoardSprite["press"] {
+    return this.pictures
+      .filter((picture) => isCovering(picture, point))
+      .map((picture) => this.getPress(picture))
+      .findLast((press) => press !== undefined);
+  }
+
   /** Takes a picture that has faded away off the board. */
   drop(number: number): void {
     this.pictures = this.pictures.filter((picture) => picture.number !== number);
-  }
-
-  private getNew(sprite: BoardSprite, pace: Pace | null): BoardPicture {
-    const isPopping = pace !== null && sprite.isPoppingIn === true;
-    return { number: this.made++, sprite, change: isPopping ? { kind: "popped" } : PLACED };
   }
 
   /** The pictures no longer shown that are fading away, or begin to, by their numbers. */
@@ -136,7 +167,7 @@ export class BoardStage {
       if (change.kind === "fading") fading.set(number, picture);
       else if (sprite.isFadingOut === true) {
         const after = getReachedMs(shown, sprite);
-        fading.set(number, { number, sprite, change: { kind: "fading", after } });
+        fading.set(number, { number, sprite, change: { kind: "fading", after }, ...NO_EFFECTS });
       }
     }
     return fading;

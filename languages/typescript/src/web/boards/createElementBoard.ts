@@ -1,82 +1,38 @@
-import type { GridPoint, GridSize } from "../../core/index.js";
 import type { Board } from "./Board.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import { BoardStage } from "./BoardStage.js";
-import { PICTURE_MOTION } from "./PICTURE_MOTION.js";
+import { createPictureFiller } from "./createPictureFiller.js";
+import { PlacedImage } from "./PlacedImage.js";
 
-const PERCENT = 100;
-
-/** An image on the board, the picture it was last placed for and how it moves there. */
-interface PlacedImage {
-  readonly image: HTMLImageElement;
-  picture: BoardPicture | null;
-  motion: Animation | null;
-}
-
-const getLeft = ({ x }: GridPoint, { width }: GridSize): string =>
-  `${String((PERCENT * x) / width)}%`;
-
-const getTop = ({ y }: GridPoint, { height }: GridSize): string =>
-  `${String((PERCENT * y) / height)}%`;
-
-const placeImage = (
-  { image, picture }: PlacedImage,
-  { sprite }: BoardPicture,
-  size: GridSize,
-): void => {
-  if (picture?.sprite.url !== sprite.url) image.src = sprite.url;
-  image.style.width = `${PERCENT / size.width}%`;
-  image.style.height = `${PERCENT / size.height}%`;
-  image.style.left = getLeft(sprite.at, size);
-  image.style.top = getTop(sprite.at, size);
-  image.style.transform = sprite.turn === undefined ? "" : `rotate(${sprite.turn}deg)`;
-};
-
-/** Starts what moves an image to where its picture is, or null for one that is there at once. */
-const startMotion = (
-  image: HTMLImageElement,
-  { sprite, change }: BoardPicture,
-  size: GridSize,
-): Animation | null => {
-  const { popMs, popScale, fadeMs, fadeScale } = PICTURE_MOTION;
-  switch (change.kind) {
-    case "placed":
-      return null;
-    case "popped":
-      return image.animate({ scale: [String(popScale), "1"] }, { duration: popMs });
-    case "slid": {
-      const ends = [change.from, sprite.at];
-      const left = ends.map((end) => getLeft(end, size));
-      const top = ends.map((end) => getTop(end, size));
-      return image.animate({ left, top }, { duration: change.ms });
-    }
-    case "fading":
-      return image.animate(
-        { opacity: ["1", "0"], scale: ["1", String(fadeScale)] },
-        { duration: fadeMs, delay: change.after, fill: "forwards" },
-      );
-  }
-};
-
-const createPlacedImage = (): PlacedImage => {
-  const image = document.createElement("img");
-  image.alt = "";
-  image.style.position = "absolute";
-  return { image, picture: null, motion: null };
-};
-
-/** Puts images in the order they lie in; one already in its place is left alone. */
-const orderImages = (root: HTMLElement, images: readonly HTMLImageElement[]): void => {
+/** Puts the images in the order they lie in, one already in its place left alone, and no others. */
+const showImages = (root: HTMLElement, images: readonly PlacedImage[]): void => {
+  const kept = new Set<Element>(images.map(({ image }) => image));
+  for (const old of [...root.children]) if (!kept.has(old)) old.remove();
   let place = root.firstChild;
-  for (const image of images) {
+  for (const { image } of images) {
     if (image === place) place = place.nextSibling;
     else root.insertBefore(image, place);
   }
 };
 
+/** The image a picture has, or a new one where it has none or can be pressed only now. */
+const getPlaced = (
+  known: PlacedImage | undefined,
+  picture: BoardPicture,
+  stage: BoardStage,
+): PlacedImage => {
+  const isButton = stage.getPress(picture) !== undefined;
+  const isLeaving = picture.change.kind === "fading";
+  if (known !== undefined && (isLeaving || known.isButton === isButton)) return known;
+  return isButton
+    ? PlacedImage.createButton((pressed) => stage.getPress(pressed)?.())
+    : PlacedImage.createPicture();
+};
+
 /**
  * A board of `<img>` elements in `root`, which keeps the shape of the scene. The images stay from
- * one scene to the next, and only those whose sprite changed are touched.
+ * one scene to the next, and only those whose sprite changed are touched. A picture that can be
+ * pressed is a button, which keys reach too.
  */
 export const createElementBoard = (root: HTMLElement): Board => {
   const stage = new BoardStage();
@@ -84,39 +40,40 @@ export const createElementBoard = (root: HTMLElement): Board => {
   root.replaceChildren();
   root.style.position = "relative";
 
-  /** Shows a picture that changed, and takes one that fades away off the board in the end. */
-  const update = (placed: PlacedImage, picture: BoardPicture, size: GridSize): void => {
-    placed.motion?.cancel();
-    placeImage(placed, picture, size);
-    placed.picture = picture;
-    placed.motion = startMotion(placed.image, picture, size);
-    if (picture.change.kind !== "fading") return;
-    placed.motion?.addEventListener("finish", () => {
-      placed.image.remove();
-      images.delete(picture.number);
-      stage.drop(picture.number);
-    });
+  const getUrl = createPictureFiller(() => {
+    for (const placed of images.values()) {
+      if (placed.picture !== null) placed.load(getUrl(placed.picture.sprite));
+    }
+  });
+
+  /** Takes a picture that has faded away off the board. */
+  const drop = (number: number): void => {
+    images.get(number)?.image.remove();
+    images.delete(number);
+    stage.drop(number);
   };
 
   return {
     draw(scene) {
       const { size } = scene;
       root.style.aspectRatio = `${size.width} / ${size.height}`;
-      const pictures = stage.show(scene);
-      const before = images;
-      images = new Map(
-        pictures.map(({ number }) => [number, before.get(number) ?? createPlacedImage()]),
-      );
-      for (const [number, { image }] of before) if (!images.has(number)) image.remove();
-      const placed = [...images.values()];
-      orderImages(
-        root,
-        placed.map(({ image }) => image),
-      );
-      pictures.forEach((picture, index) => {
-        const shown = placed[index];
-        if (shown !== undefined && shown.picture !== picture) update(shown, picture, size);
-      });
+      const shape = { size, cellPixels: root.clientWidth / size.width };
+      const placed = stage
+        .show(scene)
+        .map(
+          (picture) => [picture, getPlaced(images.get(picture.number), picture, stage)] as const,
+        );
+      images = new Map(placed.map(([{ number }, image]) => [number, image]));
+      showImages(root, [...images.values()]);
+      for (const [picture, shown] of placed) {
+        if (shown.picture === picture) continue;
+        shown.load(getUrl(picture.sprite));
+        const motion = shown.place(picture, shape);
+        if (picture.change.kind !== "fading") continue;
+        motion?.addEventListener("finish", () => {
+          drop(picture.number);
+        });
+      }
     },
   };
 };

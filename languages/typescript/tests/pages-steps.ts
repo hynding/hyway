@@ -3,6 +3,7 @@ import { type DataTable, Given, Then, When } from "@cucumber/cucumber";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
 import type { GamePage } from "@/web/pages/GamePage";
 import { startGamePage } from "@/web/pages/startGamePage";
+import { keepTimers } from "./keepTimers";
 import { type CountingGame, getPresent, type LibraryWorld } from "./world";
 
 /** What covers the board of the game; `playOn` is what the paused game's button does. */
@@ -47,19 +48,6 @@ const getCountingPage = (game: CountingGame, delay: number): GamePage<CountingGa
       if (status === "playing") togglePause();
     },
   };
-};
-
-/** Has the scenario's window keep its timers for the scenario to run. */
-const keepTimers = (world: LibraryWorld): void => {
-  const { window } = getPresent(world.dom, "the HTML");
-  const { timers } = world;
-  Object.assign(window, {
-    setTimeout: (run: () => void, delay: number) => timers.push({ run, delay, isDue: true }),
-    clearTimeout: (id: number) => {
-      const timer = timers[id - 1];
-      if (timer !== undefined) timer.isDue = false;
-    },
-  });
 };
 
 const getDueTimers = (world: LibraryWorld) => world.timers.filter(({ isDue }) => isDue);
