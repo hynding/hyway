@@ -1,0 +1,6 @@
+/** What covers a game's board while it is not being played. */
+export interface PageOverlay {
+  /** Where the overlay's picture is loaded from. */
+  readonly url: string;
+  readonly text: string;
+}

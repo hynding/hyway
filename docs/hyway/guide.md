@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Only the renderers, the assets and the manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript only so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
+**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Snake's page (what the player sees and what each key does) is written from `games/snake/hyway/page.hyway` too. The other games' renderers, and every game's styles, pictures and manifests, are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript only so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
 
 ## The two sorts of file
 
@@ -185,6 +185,38 @@ The kinds that hold data need no label, because the heading has said what follow
 ## coin value = 5
 ```
 
+## A game's page
+
+`page.hyway` says what a player sees and what each key and button does. This is most of snake's:
+
+```text
+## Page
+
+    title: Snake
+    shows:
+        Score: score
+    buttons:
+        restart: restart
+    keys:
+        space: toggle pause
+        arrows: set direction
+    ticks: every interval ms while status is playing
+    leaving: toggle pause when status is playing
+    overlay:
+        | status | picture    | text      |
+        | paused | icon pause | Paused    |
+        | lost   | icon skull | Game over |
+
+## Board
+
+    Then draw food at food when food is not nothing
+    draw snake head at first of snake, turned to direction
+    each _part_ in snake without its first
+        draw snake body at part
+```
+
+A picture's name is its file in `ui/svg/` (`snake head` is `snake-head.svg`), and what is drawn later lies on top. The names are the ones the game's `## Engine` shows and does, so the same page runs over the TypeScript game and the Rust one, and it is written for both boards, HTML elements and a canvas (grammar, Page).
+
 ## Names are plain words
 
 A name is the canonical phrase itself, spaces included: `tick interval ms`, `input queue`, `food eaten`. Each language spells it its own way: `tickIntervalMs`, `tick_interval_ms`. How a language names functions, types and constants, what it calls `count`, `list of` and `nothing`, and how it writes `smaller of` is in its map, `languages/hyway/maps/<language>.yaml` (grammar, Maps). Leading `a`, `an` and `the` are ignored, so a line can read as a sentence.
@@ -196,6 +228,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 | A wrapping | `languages/hyway/<layer>/<area>/<canonical-phrase>.hyway`, mirroring the library's folders |
 | A language's map | `languages/hyway/maps/<language>.yaml` |
 | A game | `games/<game>/hyway/game.hyway` and `games/<game>/hyway/<topic>.hyway` |
+| A game's page | `games/<game>/hyway/page.hyway` |
 | This guide and the grammar | `docs/hyway/` |
 
 ## Writing one
@@ -205,9 +238,10 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
 4. Put the topic's scenarios at the end of its file and any new step sentence under `## Steps` in `game.hyway`.
 5. Say what a renderer reads from the game and does to it under `## Engine` in `game.hyway`; the adapters between the game and its renderers are written from it (grammar, Engine).
-6. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
-7. Run `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files.
+6. Say what the player sees and does in `page.hyway`, when the board is pictures on cells that change place without moving (grammar, Page). Other games' renderers are written by hand for now.
+7. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
+8. Run `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files.
 
 ## What comes next
 
-Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done, for every game. Still to come: a wrapping for every export, writing the renderers and assets, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done, for every game, and writing a game's page is done for snake. Still to come: the pages of the other six games (pictures that move come first, for 2048 and Ice slide), then styles and pictures, a wrapping for every export, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

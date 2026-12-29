@@ -10,6 +10,7 @@ import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptChange } from "./getTypeScriptChange.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
+import { getTypeScriptDrawing } from "./getTypeScriptDrawing.js";
 import { getTypeScriptRefusal } from "./getTypeScriptRefusal.js";
 import { getWithLocals } from "./getWithLocals.js";
 import type { HywayCreation } from "./HywayCreation.js";
@@ -71,7 +72,7 @@ export class TypeScriptWriter {
     const changed = this.creation?.rest ?? item.sentences;
     this.isChanging =
       this.isStepped && getAllSentences(changed).some(({ kind }) => CHANGING_KINDS.has(kind));
-    const isRenamed = this.isChanging || isCreating;
+    const isRenamed = this.isChanging || isCreating || itemKinds.isBoard(item.kind);
     this.stateName = isRenamed ? toCamelCase(state.phrase.replace(STATE_WORD, "")) : STATE;
     const optionsPath = isCreating ? OPTIONS : `${this.stateName}.${OPTIONS}`;
     this.expressions = new TypeScriptExpressions(scope, this.stateName, optionsPath);
@@ -96,6 +97,11 @@ export class TypeScriptWriter {
       ...(this.isStepped ? this.getSteppedLines() : this.getDirectLines()),
       "}",
     ].join("\n");
+  }
+
+  /** The lines of the item's sentences alone, for a function that something else opens and ends. */
+  writeSentences(): string[] {
+    return this.getBlockLines(this.scope.item.sentences, 1);
   }
 
   private getDocLines(): string[] {
@@ -278,10 +284,11 @@ export class TypeScriptWriter {
   ): string[] {
     switch (sentence.kind) {
       case "give":
-        if (this.isTransition) return [`return ${this.getResult()};`];
-        return [`return ${this.expressions.getValue(sentence.value, this.getProvidedType())};`];
+        return [`return ${this.getGivenValue(sentence)};`];
       case "let":
         return [this.expressions.getDeclaration(sentence.name, sentence.value)];
+      case "draw":
+        return [getTypeScriptDrawing(this.scope, this.expressions, sentence)];
       case "unknown":
         throw new RangeError(`hyway cannot read this sentence yet: "${sentence.text}"`);
       case "add":
@@ -291,6 +298,12 @@ export class TypeScriptWriter {
       case "emit":
         return this.getStateStatements(sentence);
     }
+  }
+
+  /** What a `give` hands back: the state of a transition, whose yes or no is not written. */
+  private getGivenValue({ value }: Sentence<"give">): string {
+    if (this.isTransition) return this.getResult();
+    return this.expressions.getValue(value, this.getProvidedType());
   }
 
   /** A sentence only a transition that changes step by step may hold. */

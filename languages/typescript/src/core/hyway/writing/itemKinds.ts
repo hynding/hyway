@@ -17,4 +17,8 @@ export const itemKinds = {
   isConstant: (kind: string): boolean => kind === CONSTANT,
   /** Whether the item is written as code of its own: it gives a state or a value. */
   isWritten: (kind: string): boolean => WRITTEN.has(kind),
+  /** Whether the item is a page file's `## Board`, which draws what an engine shows. */
+  isBoard: (kind: string): boolean => kind === itemKinds.board,
+  /** The kind of a `## Board`, whose heading has no symbol. */
+  board: "board",
 } as const;

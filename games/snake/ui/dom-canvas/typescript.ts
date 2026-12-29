@@ -1,12 +1,10 @@
+import { createCanvasBoard } from "hyway/web/boards/createCanvasBoard";
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
+import { startGamePage } from "hyway/web/pages/startGamePage";
 import { DEFAULT_OPTIONS } from "../../typescript/src/index.ts";
-import { startGame } from "../app.ts";
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../constants.ts";
 import { createTypeScriptEngine } from "../engine-typescript.ts";
-import { createCanvasRenderer } from "./render.ts";
+import { getPage } from "../page.ts";
 
-const options = { ...DEFAULT_OPTIONS, width: BOARD_WIDTH, height: BOARD_HEIGHT };
-startGame(
-  createTypeScriptEngine(options, Math.random),
-  createCanvasRenderer(getRequiredElement("board", HTMLCanvasElement)),
-);
+const engine = createTypeScriptEngine(DEFAULT_OPTIONS, Math.random);
+const board = createCanvasBoard(getRequiredElement("board", HTMLCanvasElement));
+startGamePage(getPage(engine), board);

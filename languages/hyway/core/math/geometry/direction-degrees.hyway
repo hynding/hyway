@@ -1,0 +1,28 @@
+# direction degrees (%)
+
+The degrees clockwise from right to `direction`: how far a picture that faces right is turned.
+
+    Where _direction_
+    Providing *count*
+
+    Wraps
+        In typescript, getDirectionDegrees from hyway/core
+        In rust, direction_degrees from hyway_core::math::geometry
+
+    Steps
+        Then the direction _direction_ should be _degrees_ degrees
+            expect direction degrees of direction is degrees
+
+    Scenario Outline: a direction's degrees turn clockwise from right
+        Then the direction "<direction>" should be <degrees> degrees
+
+        Examples:
+            | direction | degrees |
+            | right     | 0       |
+            | down      | 90      |
+            | left      | 180     |
+            | up        | 270     |
+
+## Notes
+
+A game's `## Board` calls it for `turned to <direction>`, so nobody writes it there.

@@ -25,6 +25,7 @@ const SENTENCE_START = [
   "refuse with",
   "fill",
   "add",
+  "draw",
 ].join("|");
 
 export const hywayGrammar = {
@@ -69,7 +70,7 @@ export const hywayGrammar = {
         {
           name: "keyword.control.gherkin.hyway",
           match:
-            "^ {4}(Where|And|Providing|Then|But refuses|Given|When|Wraps|In [a-z]+)(?= |$)|(?<=^ {4}Then )(?:let|set|do|give|stop|emit|each|when|refuse with)\\b",
+            "^ {4}(Where|And|Providing|Then|But refuses|Given|When|Wraps|In [a-z]+)(?= |$)|(?<=^ {4}Then )(?:let|set|do|give|stop|emit|each|when|refuse with|draw)\\b",
         },
         {
           match: "^\\s+(about|why):(.*)$",
@@ -83,7 +84,7 @@ export const hywayGrammar = {
         {
           name: "keyword.control.hyway",
           match:
-            "(?<= )(?:each|any|every|those|in|when|unless|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing)(?= |$|,)",
+            "(?<= )(?:each|any|every|those|in|when|unless|while|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing|turned to|shown as)(?= |$|,)",
         },
         // The bars of a constant's table of values.
         { name: "punctuation.separator.table.hyway", match: "\\|" },

@@ -7,6 +7,7 @@ import type { Coordinate } from "@/core/math/geometry/Coordinate";
 import type { Direction } from "@/core/math/geometry/Direction";
 import type { Circle } from "@/core/math/geometry/shapes/Circle";
 import type { Polygon } from "@/core/math/geometry/shapes/Polygon";
+import type { Board } from "@/web/boards/Board";
 import type { Canvas } from "@/web/dom-helpers/canvas/Canvas";
 import type { ElementFactoryType } from "@/web/dom-helpers/ElementFactoryType";
 import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
@@ -27,6 +28,12 @@ export interface ValueRow {
 export interface GraphNode {
   id: string;
   value: string;
+}
+
+/** The game the page scenarios play. */
+export interface CountingGame {
+  status: "ready" | "playing" | "paused";
+  count: number;
 }
 
 /** Scenario state for the library suite. Steps keep what they produce here and nothing else. */
@@ -66,6 +73,13 @@ export class LibraryWorld extends World {
   frames: FrameRequestCallback[] = [];
   /** The timestamps a renderer's step ran at. */
   stepTimes: number[] = [];
+  /** The timers the scenario's page set, in order; one that has run or was cleared is not due. */
+  timers: { run: () => void; delay: number; isDue: boolean }[] = [];
+  board: Board | undefined;
+  /** The images the scenario's page made, in order. */
+  pictures: HTMLImageElement[] = [];
+  /** The pictures that have not arrived yet, by URL. */
+  loadingPictures = new Set<string>();
   canvas: Canvas | undefined;
   renderer: Canvas2dRenderer | undefined;
   graphics: (Circle | Polygon)[] = [];

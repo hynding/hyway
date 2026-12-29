@@ -1,0 +1,37 @@
+# Snake page
+
+What the player sees, and what each key and button does.
+
+## Page
+
+    title: Snake
+    shows:
+        Score: score
+    buttons:
+        pause: toggle pause, shown as icon play when status is paused
+        restart: restart
+    keys:
+        space: toggle pause
+        arrows: set direction
+    ticks: every interval ms while status is playing
+    leaving: toggle pause when status is playing
+    overlay:
+        | status | picture     | text                        |
+        | ready  | icon play   | Press an arrow key to start |
+        | paused | icon pause  | Paused                      |
+        | won    | icon trophy | You win!                    |
+        | lost   | icon skull  | Game over                   |
+
+## Board
+
+What is drawn later lies on top. A picture's name is its file: `snake head` is `snake-head.svg`.
+
+    Then let _size_ be a grid size with width, height
+    each _cell_ in grid points of size
+        let _shade_ be x of cell + y of cell
+        draw cell light at cell when shade modulo 2 is 0
+        draw cell dark at cell when shade modulo 2 is 1
+    draw food at food when food is not nothing
+    draw snake head at first of snake, turned to direction
+    each _part_ in snake without its first
+        draw snake body at part

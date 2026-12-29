@@ -5,5 +5,6 @@ hyway: 1 # the format version every .hyway file here is written in
 # reads the code from its standard input and gives it back. {file} is the path it is written to.
 formatters:
   ts: node node_modules/prettier/bin/prettier.cjs --stdin-filepath {file}
+  html: node node_modules/prettier/bin/prettier.cjs --stdin-filepath {file}
   yaml: node node_modules/prettier/bin/prettier.cjs --stdin-filepath {file}
   rs: rustfmt --edition 2021 --emit stdout

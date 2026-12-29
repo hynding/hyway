@@ -307,6 +307,10 @@ export class RustWriter {
         return this.getDoStatement(sentence);
       case "emit":
         return this.getEmitStatement(sentence);
+      case "draw":
+        throw new RangeError(
+          `hyway cannot write "${sentence.text}" in "${this.scope.item.phrase}": only a board draws`,
+        );
       case "unknown":
         throw new RangeError(`hyway cannot read this sentence yet: "${sentence.text}"`);
     }

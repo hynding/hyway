@@ -3,6 +3,7 @@ import { getHywayEngineCode } from "./getHywayEngineCode.js";
 import { getHywayEngineTypesCode } from "./getHywayEngineTypesCode.js";
 import { getHywayFeatureText } from "./getHywayFeatureText.js";
 import { getHywayFileCode } from "./getHywayFileCode.js";
+import { getHywayPageFiles } from "./getHywayPageFiles.js";
 import { getHywayParsingCode } from "./getHywayParsingCode.js";
 import { getHywayRunnerCode } from "./getHywayRunnerCode.js";
 import { getHywayStepsCode } from "./getHywayStepsCode.js";
@@ -47,7 +48,7 @@ const getTests = (sources: HywaySources): HywayWrittenFile[] => [
 /**
  * Every file a game's hyway files write, in the order of their paths: its module in each
  * language, a feature file per topic that has scenarios, its adapters when it has an
- * `## Engine` and its tests when it has `## Steps`. `folder` is the game's own folder from
+ * `## Engine`, its page when a file has a `## Page`, and its tests when it has `## Steps`. `folder` is the game's own folder from
  * the project's root (`games/snake`). Code is not laid out: its language's formatter does
  * that. Throws a RangeError for whatever the function that writes a file throws one for.
  */
@@ -57,6 +58,7 @@ export function getHywayGameFiles(sources: HywaySources, folder: string): HywayW
     { path: "typescript/src/index.ts", text: getHywayFileCode(sources, "typescript") },
     { path: "rust/src/lib.rs", text: getHywayFileCode(sources, "rust") },
     ...(game.file.engine === null ? [] : getAdapters(sources)),
+    ...getHywayPageFiles(sources, folder.slice(folder.lastIndexOf("/") + 1)),
     ...(game.file.steps.length === 0 ? [] : getTests(sources)),
   ].map(({ path, text }) => ({ path: `${folder}/${path}`, text }));
   return [...getFeatures(sources, game), ...own].sort((a, b) => (a.path < b.path ? -1 : 1));
