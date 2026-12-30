@@ -66,6 +66,74 @@ Feature: Boards
                 | picture  | left | top | width | height | transform |
                 | food.svg | 50%  | 50% | 50%   | 50%    |           |
 
+        Scenario: A picture may lie between cells, be of another size and have its middle there
+            When I draw a 4 by 2 scene
+                | picture  | at      | size          |
+                | tube.svg | 0.5,0   | 1x2           |
+                | ring.svg | 2.5,1.5 | 0.5x1 centred |
+                | gem.svg  | 2,0     | 2             |
+            Then the board should show
+                | picture  | left   | top | width | height | transform |
+                | tube.svg | 12.5%  | 0%  | 25%   | 100%   |           |
+                | ring.svg | 56.25% | 50% | 12.5% | 50%    |           |
+                | gem.svg  | 50%    | 0%  | 50%   | 100%   |           |
+
+        Scenario: A picture with a name that can be pressed is a button, and any other an image
+            Given I draw a 4 by 2 scene
+                | picture  | at  | name    | pressed  |
+                | tube.svg | 0,0 | Tube 1  | tube one |
+                | item.svg | 0,0 |         | item     |
+                | dot.svg  | 0,0 |         |          |
+                | gem.svg  | 1,0 | One gem |          |
+            Then the board's pictures should be
+                | picture  | is     | name    |
+                | tube.svg | button | Tube 1  |
+                | item.svg | image  |         |
+                | dot.svg  | image  |         |
+                | gem.svg  | image  | One gem |
+            And a press should go through the pictures "dot.svg, gem.svg"
+            When I press the picture "tube.svg"
+            And I press the picture "item.svg"
+            Then the page should have heard "tube one, item"
+
+        Scenario: A press does what the latest scene says, though nothing else changed
+            Given I draw a 4 by 2 scene
+                | picture  | at  | pressed |
+                | tube.svg | 0,0 | pick    |
+            And I draw a 4 by 2 scene
+                | picture  | at  | pressed |
+                | tube.svg | 0,0 | pour    |
+            When I press the picture "tube.svg"
+            Then the page should have heard "pour"
+
+        Scenario: A picture that can no longer be pressed is an image again
+            Given I draw a 4 by 2 scene
+                | picture  | at  | name | pressed |
+                | tube.svg | 0,0 | Tube | pick    |
+            When I draw a 4 by 2 scene
+                | picture  | at  | name | pressed |
+                | tube.svg | 1,0 | Tube |         |
+            Then the board's pictures should be
+                | picture  | is    | name |
+                | tube.svg | image | Tube |
+
+        Scenario: A picture's blanks are filled, and its file is read once
+            Given the page reads the scenario's files
+            And the file "critter.svg" reads:
+                """
+                <svg fill="hsl({hue})">{mark}</svg>
+                """
+            When I draw a 4 by 2 scene
+                | picture     | at  | blanks          |
+                | critter.svg | 0,0 | hue=120 mark=<& |
+                | critter.svg | 1,0 | hue=7 mark=!    |
+            And the files have been read
+            Then the board should show
+                | picture                                 | left | top | width | height | transform |
+                | <svg fill="hsl(120)">&lt;&amp;</svg> | 0%   | 0%  | 25%   | 50%    |           |
+                | <svg fill="hsl(7)">!</svg>              | 25%  | 0%  | 25%   | 50%    |           |
+            And the page should have heard "read critter.svg"
+
     Rule: Pictures move on an element board when the scene says how long a slide takes
 
         Background:
@@ -164,10 +232,75 @@ Feature: Boards
             And the board should have made 2 images
             And nothing should move
 
+        Scenario: A picture drops into its place, and one shakes or glows whenever its scene says so
+            When I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture  | at  | size | motion   |
+                | item.svg | 0,0 | 1x2  | drops in |
+                | tube.svg | 1,0 | 2x2  | shakes   |
+                | pen.svg  | 3,0 |      | glows    |
+            Then the pictures should move
+                """
+                item.svg: translate 0 -62.5% to 0 0 in 320 ms
+                tube.svg: translate 0 to 6% to -6% to 6% to -6% to 6% to -6% to 0 in 320 ms
+                pen.svg: filter drop-shadow(0 0 0px #a6f4c5) to drop-shadow(0 0 0px #a6f4c5) in 600 ms
+                """
+            When I draw a 4 by 2 scene that slides at 100 ms a cell
+                | picture  | at  | size | motion   |
+                | item.svg | 0,0 | 1x2  | drops in |
+                | tube.svg | 1,0 | 2x2  | shakes   |
+                | pen.svg  | 3,0 |      |          |
+            Then the pictures should move
+                """
+                tube.svg: translate 0 to 6% to -6% to 6% to -6% to 6% to -6% to 0 in 320 ms
+                """
+
+        Scenario: A moment that is shown again neither shakes nor glows again
+            Given I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | shakes |
+            When I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | shakes |
+            Then nothing should move
+            When I draw a 4 by 2 scene of the moment "another pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | shakes |
+            Then the pictures should move
+                """
+                tube.svg: translate 0 to 12% to -12% to 12% to -12% to 12% to -12% to 0 in 320 ms
+                """
+
     Rule: Pictures move on a canvas board, frame by frame
 
         Background:
             Given a canvas board in "drawn"
+
+        Scenario: A picture drops, another shakes and a third glows
+            When I draw a 3 by 2 scene that slides at 100 ms a cell
+                | picture  | at  | motion   |
+                | item.svg | 0,1 | drops in |
+                | tube.svg | 1,0 | shakes   |
+                | pen.svg  | 2,0 | glows    |
+            Then the frame at 0 ms should draw
+                """
+                clearRect(0, 0, 96, 64)
+                drawImage(item.svg, 0, -8, 32, 32)
+                drawImage(tube.svg, 32, 0, 32, 32)
+                save()
+                translate(80, 16)
+                shadowColor = #a6f4c5
+                shadowBlur = 19.2
+                drawImage(pen.svg, -16, -16, 32, 32)
+                restore()
+                """
+            And the frame at 600 ms should draw
+                """
+                clearRect(0, 0, 96, 64)
+                drawImage(item.svg, 0, 32, 32, 32)
+                drawImage(tube.svg, 32, 0, 32, 32)
+                drawImage(pen.svg, 64, 0, 32, 32)
+                """
+            And no animation frame should be waiting
 
         Scenario: A picture slides, another fades and a third pops in
             Given I draw a 4 by 1 scene that slides at 100 ms a cell
@@ -256,6 +389,50 @@ Feature: Boards
                 restore()
                 """
             And the "#drawn" canvas should be 128 by 64
+
+        Scenario: A picture may lie between cells, be of another size and have its middle there
+            When I draw a 4 by 2 scene
+                | picture  | at    | size          |
+                | tube.svg | 0.5,0 | 1x2           |
+                | ring.svg | 2.5,1 | 0.5x1 centred |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 128, 64)
+                drawImage(tube.svg, 16, 0, 32, 64)
+                drawImage(ring.svg, 72, 16, 16, 32)
+                """
+
+        Scenario Outline: A click presses the topmost picture there that can be pressed
+            Given I draw a 4 by 2 scene
+                | picture  | at  | size | pressed |
+                | wide.svg | 0,0 | 4x1  | wide    |
+                | tube.svg | 1,0 |      | tube    |
+                | item.svg | 1,0 |      |         |
+            And the "drawn" canvas is shown 400 by 200
+            When I click the "drawn" canvas at <point>
+            Then the page should have heard "<heard>"
+
+            Examples:
+                | point   | heard |
+                | 150,50  | tube  |
+                | 250,50  | wide  |
+                | 150,150 |       |
+
+        Scenario: A picture keeps how it looked until its new look has arrived
+            Given I draw a 1 by 1 scene
+                | picture | at  |
+                | one.svg | 0,0 |
+            And the picture "two.svg" is still loading
+            When I draw a 1 by 1 scene
+                | picture | at  |
+                | two.svg | 0,0 |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 32, 32)
+                drawImage(one.svg, 0, 0, 32, 32)
+                clearRect(0, 0, 32, 32)
+                drawImage(one.svg, 0, 0, 32, 32)
+                """
 
         Scenario: Cells are as sharp as the canvas is shown
             Given the "drawn" canvas is 200 pixels wide on the page

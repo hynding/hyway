@@ -11,6 +11,9 @@ const TEXT = /^"([^"]*)"$/;
 const CHOOSE = /^(.+) when (.+), otherwise (.+)$/;
 const EACH = /^each _([^_]+)_ in (.+?) as (.+)$/;
 const CARRIED = /^((?:(?! of ).)+) of each ([^_]+?) in (.+)$/;
+const FIRST_EVENT = /^first (?!of )([^_,]+?) in (.+)$/;
+const PLACES = /^(.+) to (\d+) places?$/;
+const NEAREST = /^nearest whole of (.+)$/;
 const THOSE = /^those _([^_]+)_ in (.+?) where (.+)$/;
 const SEARCH = /^(any|every) _([^_]+)_ in (.+?) where (.+)$/;
 const SEARCH_START = /\b(?:any|every) _/;
@@ -105,6 +108,12 @@ const findCarried: Find = (text) => {
   return field === "" ? null : { kind: "carried", field, event, list: getParsedExpression(list) };
 };
 
+/** Reads `first event in list`; null when `text` is not one. */
+const findFirstEvent: Find = (text) => {
+  const [event = "", list = ""] = getCaptures(FIRST_EVENT, text) ?? [];
+  return event === "" ? null : { kind: "found", event, list: getParsedExpression(list) };
+};
+
 /** Reads `a type with pairs` and a call handed one; null when `text` is neither. */
 const findMadeValue: Find = (text) => {
   const [type = "", pairs = ""] = getCaptures(MAKE, text) ?? [];
@@ -196,23 +205,28 @@ const findPick: Find = (text) => {
   return { kind: "pick", end, left: getParsedExpression(left), right: getParsedExpression(right) };
 };
 
-/**
- * Reads the forms that run to the end of their text: `smaller of a and b`, and a call with
- * several inputs, whose commas are its own. Null when `text` is neither.
- */
-const findLongForm: Find = (text) => {
-  const pick = findPick(text);
-  if (pick !== null) return pick;
-  const [phrase = "", inputs = ""] = getSides(text, OF) ?? [];
-  if (!inputs.includes(SEPARATOR)) return null;
-  return LIST_PARTS.has(phrase)
-    ? { kind: "call", phrase, inputs: [getParsedExpression(inputs)], rules: [] }
-    : getCall(phrase, inputs);
+/** Reads `value to 2 places`, or `to 1 place`, and `nearest whole of value`; null when `text` is neither. */
+const findRounded: Find = (text) => {
+  const [value, places = ""] = getCaptures(PLACES, text) ?? [];
+  if (value !== undefined) return { kind: "places", value: getParsedExpression(value), places };
+  const [whole] = getCaptures(NEAREST, text) ?? [];
+  return whole === undefined ? null : { kind: "nearest", value: getParsedExpression(whole) };
 };
 
-/** Reads the last of `operators` in `text` with what stands on each side of it; null when it has none. */
-const findMath = (text: string, operators: readonly MathOperator[]): HywayExpression | null => {
-  const places = operators.map((operator) => ({ operator, at: text.lastIndexOf(` ${operator} `) }));
+/**
+ * Reads the last of `operators` in the first `length` characters of `text`, with what stands on
+ * each side of it; null when it has none there.
+ */
+const findMath = (
+  text: string,
+  operators: readonly MathOperator[],
+  length = text.length,
+): HywayExpression | null => {
+  const searched = text.slice(0, length);
+  const places = operators.map((operator) => ({
+    operator,
+    at: searched.lastIndexOf(` ${operator} `),
+  }));
   const last = places.reduce((latest, place) => (place.at > latest.at ? place : latest));
   if (last.at < 0) return null;
   return {
@@ -221,6 +235,25 @@ const findMath = (text: string, operators: readonly MathOperator[]): HywayExpres
     left: getParsedExpression(text.slice(0, last.at)),
     right: getParsedExpression(text.slice(last.at + last.operator.length + 2)),
   };
+};
+
+/**
+ * Reads the forms that run to the end of their text: `smaller of a and b`, and a call with
+ * several inputs, whose commas are its own. Such a call may end a sum or a product, whose operator
+ * then stands before its phrase. Null when `text` is neither.
+ */
+const findLongForm: Find = (text) => {
+  const pick = findPick(text);
+  if (pick !== null) return pick;
+  const [phrase = "", inputs = ""] = getSides(text, OF) ?? [];
+  if (!inputs.includes(SEPARATOR)) return null;
+  if (LIST_PARTS.has(phrase)) {
+    return { kind: "call", phrase, inputs: [getParsedExpression(inputs)], rules: [] };
+  }
+  const { length } = phrase;
+  return (
+    findMath(text, SUMS, length) ?? findMath(text, PRODUCTS, length) ?? getCall(phrase, inputs)
+  );
 };
 
 /** Reads `a up to b`, then sums, then products; null when `text` is none of them. */
@@ -253,6 +286,8 @@ const FORMS: readonly Find[] = [
   findCondition,
   findListForm,
   findCarried,
+  findFirstEvent,
+  findRounded,
   findLongForm,
   findNumberForm,
   findPlainValue,
@@ -261,8 +296,8 @@ const FORMS: readonly Find[] = [
 /**
  * Reads an expression. A text in quotes is one whatever it says. `when ..., otherwise` binds loosest, then `those ... where`,
  * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
- * comparisons, then `followed by` and `without its`, then `of each ... in`, then a call with
- * several inputs and `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
+ * comparisons, then `followed by` and `without its`, then `of each ... in` and `first ... in`, then
+ * `to ... places` and `nearest whole of`, then a call with several inputs and `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
  * field's `of`.
  */
 export function getParsedExpression(text: string): HywayExpression {

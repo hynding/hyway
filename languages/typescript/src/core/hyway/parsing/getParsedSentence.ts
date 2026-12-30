@@ -1,9 +1,10 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { findParsedDrawing } from "./findParsedDrawing.js";
 import { findParsedRefusal } from "./findParsedRefusal.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
-import { getTextParts } from "./getTextParts.js";
+import { getParsedPairs } from "./getParsedPairs.js";
 
 /** Each kind of sentence without its text and guard. */
 type Body<Sentence = HywaySentence> = Sentence extends unknown
@@ -22,9 +23,6 @@ const STOP = "stop";
 const LET = /^let _([^_]+)_ be (.+)$/;
 const DO = /^do (.+?)(?: with (.+))?$/;
 const EMIT = /^emit (.+?)(?: with (.+))?$/;
-const DRAW =
-  /^draw (.+?) at (.+?)(?:, turned to (.+?))?(?:, (sliding)(?: as (.+?))?)?(, popping in)?(, fading out)?$/;
-const PAIR = /^(.+?) -> (.+)$/;
 const SEPARATOR = ", ";
 
 const getExpressions = (pattern: RegExp, text: string): HywayExpression[] | null =>
@@ -45,12 +43,6 @@ const findChange = (text: string): Body | null => {
   return null;
 };
 
-/** One `name -> value` of an event, or a bare name that is its own value. */
-const getPair = (text: string): { name: string; value: HywayExpression } => {
-  const [name = text, value = text] = getCaptures(PAIR, text) ?? [];
-  return { name, value: getParsedExpression(value) };
-};
-
 /** The parts of a list written with commas; none when the text is empty. */
 const getParts = (text: string): string[] => (text === "" ? [] : text.split(SEPARATOR));
 
@@ -67,26 +59,12 @@ const findDo = (text: string): Body | null => {
 
 const findEmit = (text: string): Body | null => {
   const [event = "", pairs = ""] = getCaptures(EMIT, text) ?? [];
-  return event === "" ? null : { kind: "emit", event, pairs: getParts(pairs).map(getPair) };
+  return event === "" ? null : { kind: "emit", event, pairs: getParsedPairs(pairs) };
 };
 
-/** Reads `draw` with its endings. A picture that is `sliding` as nothing else goes by its own name. */
 const findDraw = (text: string): Body | null => {
-  const captures = getCaptures(DRAW, text);
-  if (captures === null) return null;
-  const [name = "", at = "", turn = "", sliding, id = "", popping, fading] = captures;
-  const picture = getTextParts(name, getParsedExpression);
-  const known: HywayExpression =
-    id === "" ? { kind: "text", parts: picture } : getParsedExpression(id);
-  return {
-    kind: "draw",
-    picture,
-    at: getParsedExpression(at),
-    turn: turn === "" ? null : getParsedExpression(turn),
-    id: sliding === "" ? null : known,
-    isPoppingIn: popping !== "",
-    isFadingOut: fading !== "",
-  };
+  const drawing = findParsedDrawing(text);
+  return drawing === null ? null : { kind: "draw", ...drawing };
 };
 
 /** Reads `stop`, `let`, `do`, `emit` and `draw` without their guard; null for any other sentence. */

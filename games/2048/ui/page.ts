@@ -63,6 +63,7 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
     getScene,
     getTexts: (snapshot) => ({ score: String(snapshot.score), best: String(snapshot.best) }),
     getPictures: () => ({}),
+    getStatus: (snapshot) => snapshot.status,
     getOverlay: (snapshot) => getOverlay(snapshot, engine),
     buttons: {
       restart: () => {

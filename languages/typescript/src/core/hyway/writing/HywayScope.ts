@@ -1,3 +1,4 @@
+import type { HywayAction } from "../HywayAction.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywayMap } from "../maps/HywayMap.js";
 
@@ -17,4 +18,6 @@ export interface HywayScope {
   /** The types the libraries keep values in: the map's, whatever the game's layout changes. */
   readonly libraryTypes: HywayMap["types"];
   readonly locals: Map<string, string>;
+  /** Writes what a press of a picture does; only a game's board has one. */
+  readonly getPress?: (action: HywayAction) => string;
 }

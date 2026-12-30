@@ -8,31 +8,33 @@
   </head>
   <body>
     <main class="game">
-      <header class="hud">
+      <header>
         <h1>Shepherd</h1>
-        <div class="stat">Round <b id="round">1/10</b></div>
-        <div class="stat">You <b id="player-score">0</b></div>
-        <div class="stat">Shepherd <b id="shepherd-score">0</b></div>
-        <button id="restart" aria-label="New game"><img id="restart-icon" alt="" /></button>
+        <div class="score">Round <b id="round">0</b></div>
+        <div class="score">You <b id="you">0</b></div>
+        <div class="score">Shepherd <b id="shepherd">0</b></div>
+        <button id="restart" aria-label="Restart">
+          <img id="restart-icon" src="../svg/icon-restart.svg" alt="" />
+        </button>
       </header>
       <p class="engine">
         <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
       </p>
-      <div class="stage">
-        <canvas id="field" class="field"></canvas>
+      <div id="stage" class="stage">
+        <canvas id="board" class="board"></canvas>
         <div id="overlay" class="overlay" hidden>
-          <p id="overlay-title"></p>
-          <small id="overlay-text"></small>
-          <button id="overlay-button" type="button">Play again</button>
+          <p id="overlay-text"></p>
+          <small id="overlay-detail"></small>
+          <button id="overlay-button"></button>
         </div>
       </div>
-      <div class="choices">
-        <button type="button" data-choice="left">← Left pen</button>
-        <button type="button" data-choice="stray">↓ Stray</button>
-        <button type="button" data-choice="right">Right pen →</button>
-      </div>
-      <p id="verdict" class="verdict" aria-live="polite"></p>
-      <p class="hint">
+      <p id="answer" class="message" role="status"></p>
+      <nav class="controls" aria-label="Controls">
+        <button id="left-pen" type="button">← Left pen</button>
+        <button id="stray" type="button">↓ Stray</button>
+        <button id="right-pen" type="button">Right pen →</button>
+      </nav>
+      <p class="help">
         Sort the critter in the middle into the pen of the herd it belongs to, or send it away as a
         stray. The shepherd answers too, using a random forest and an isolation forest.
       </p>

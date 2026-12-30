@@ -119,11 +119,8 @@ export class TypeScriptExpressions {
       name: (expression) => this.getNamed(expression.name),
       number: (expression) => expression.text,
       call: (expression) => this.getCall(expression),
-      choose: (expression) => {
-        const chosen = this.getValue(expression.chosen, type);
-        const otherwise = this.getValue(expression.otherwise, type);
-        return `${getCondition(expression.condition)} ? ${chosen} : ${otherwise}`;
-      },
+      choose: ({ condition, chosen, otherwise }) =>
+        `${getCondition(condition)} ? ${this.getValue(chosen, type)} : ${this.getValue(otherwise, type)}`,
       without: (expression) =>
         `${this.getValue(expression.list, "")}.slice(${SLICES[expression.end]})`,
       followed: (expression) => this.parts.getFollowed(expression),
@@ -136,15 +133,16 @@ export class TypeScriptExpressions {
       search: (expression) => this.getKept(expression, SEARCHES[expression.quantity]),
       math: (expression) => this.getMath(expression),
       negate: (expression) => `-${this.getValue(expression.value, "")}`,
-      pick: (expression) => {
-        const [a, b] = [this.getValue(expression.left, ""), this.getValue(expression.right, "")];
-        return getMappedOperation(this.scope.map, `${expression.end} of {a} and {b}`, { a, b });
-      },
+      pick: (expression) => this.getPicked(expression),
       range: () => {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
       },
       each: (expression) => this.getEach(expression),
       carried: (expression) => this.getCarried(expression),
+      found: ({ list, event }) =>
+        `${this.getValue(list, "")}.find((event) => event.type === "${toCamelCase(event)}") ?? null`,
+      nearest: ({ value }) => `Math.round(${this.getValue(value, "")})`,
+      places: (expression) => this.getRounded(expression),
       those: (expression) => this.getKept(expression, "filter"),
       make: (expression) => `{ ${this.getPairs(expression.type, expression.pairs)} }`,
       with: (expression) => this.getChanged(expression),
@@ -153,15 +151,34 @@ export class TypeScriptExpressions {
     };
   }
 
-  /** A text with its values in place; one that is another text and nothing else is that text. */
+  /** The lesser or greater of two numbers. */
+  private getPicked({ end, left, right }: Of<"pick">): string {
+    const [a, b] = [this.getValue(left, ""), this.getValue(right, "")];
+    return getMappedOperation(this.scope.map, `${end} of {a} and {b}`, { a, b });
+  }
+
+  /** A number written with so many decimals. */
+  private getRounded({ value, places }: Of<"places">): string {
+    const number = this.getValue(value, "");
+    const isOneTerm = value.kind === "name" || value.kind === "call";
+    return `${isOneTerm ? number : `(${number})`}.toFixed(${places})`;
+  }
+
+  /**
+   * A text with its values in place, those of a list with a space between them; one that is
+   * another text or a list and nothing else is that alone.
+   */
   private getText({ parts }: Of<"text">): string {
+    const getPart = (expression: HywayExpression, type: string): string => {
+      const value = this.getValue(expression, type);
+      return typeNames.isList(getTypeOf(this.scope, expression)) ? `${value}.join(" ")` : value;
+    };
     const [only] = parts;
-    const isAnother =
-      parts.length === 1 &&
-      typeof only === "object" &&
-      getTypeOf(this.scope, only) === typeNames.text;
-    if (isAnother) return this.getValue(only, "");
-    return getTypeScriptText(parts, (expression, type) => this.getValue(expression, type));
+    if (parts.length === 1 && typeof only === "object") {
+      const type = getTypeOf(this.scope, only);
+      if (type === typeNames.text || typeNames.isList(type)) return getPart(only, "");
+    }
+    return getTypeScriptText(parts, getPart);
   }
 
   /** What each event of one kind carried in a field, as a list. */

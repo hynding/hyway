@@ -76,6 +76,7 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
       "gems-left": String(snapshot.gems.length),
     }),
     getPictures: () => ({}),
+    getStatus: (snapshot) => snapshot.status,
     getOverlay: (snapshot) => getOverlay(snapshot, engine),
     buttons: {
       restart: () => {

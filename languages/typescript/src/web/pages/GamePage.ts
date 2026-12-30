@@ -1,6 +1,7 @@
 import type { Direction } from "../../core/index.js";
 import type { BoardScene } from "../boards/BoardScene.js";
 import type { PageOverlay } from "./PageOverlay.js";
+import type { PagePlay } from "./PagePlay.js";
 
 /**
  * A game's page: what it shows of a snapshot of the game, and what the player and the clock do to
@@ -8,11 +9,16 @@ import type { PageOverlay } from "./PageOverlay.js";
  */
 export interface GamePage<Snapshot> {
   getSnapshot(): Snapshot;
+  /** What the board shows. A picture's `press` is an action like that of a button. */
   getScene(snapshot: Snapshot): BoardScene;
   /** The text of elements, by their ids. */
   getTexts(snapshot: Snapshot): Readonly<Record<string, string>>;
   /** Where `<img>` elements load their pictures from, by their ids. */
   getPictures(snapshot: Snapshot): Readonly<Record<string, string>>;
+  /** What the element `stage` has in its `data-status`, for the page's styles to go by. */
+  getStatus?(snapshot: Snapshot): string;
+  /** What the element `answer` shows while it holds no answer; nothing when left out. */
+  getMessage?(snapshot: Snapshot): string;
   /** What covers the board, or null while nothing does; left out when nothing ever does. */
   getOverlay?(snapshot: Snapshot): PageOverlay | null;
   /** What a click does, by the button's id. */
@@ -22,6 +28,16 @@ export interface GamePage<Snapshot> {
    * until the game changes. Left out when nothing is ever asked.
    */
   readonly questions?: Readonly<Record<string, () => string>>;
+  /**
+   * What a click has the page do step by step, by the button's id. Whatever the player does next
+   * ends it, and so does looking away. Left out when nothing ever plays.
+   */
+  readonly plays?: Readonly<Record<string, () => PagePlay>>;
+  /**
+   * Starts a game with the settings the player has chosen: `getSetting` gives the number in the
+   * field of an id. The fields are in the form `settings`. Left out for a page that has none.
+   */
+  applySettings?(getSetting: (id: string) => number): void;
   /** What keys do, each by its `KeyboardEvent.code`. */
   readonly keys: readonly { readonly code: string; readonly press: () => void }[];
   /** What the arrow keys, WASD and swipes do. */

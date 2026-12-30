@@ -1,20 +1,26 @@
+import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayPage } from "../HywayPage.js";
 import { getCaptures } from "./getCaptures.js";
+import { getParsedAction } from "./getParsedAction.js";
 import { getParsedExpression } from "./getParsedExpression.js";
 import { getParsedOverlay } from "./getParsedOverlay.js";
+import { getParsedPageButton } from "./getParsedPageButton.js";
+import { getTextParts } from "./getTextParts.js";
 
 /** `key: value`, or `key:` with what is said under it. */
 const ENTRY = /^([^:]+):(?: +(.+))?$/;
 const INNER = /^\s/;
 const TICKS = /^every (.+?)(?: while (.+))?$/;
 const MOVING = /^(\d+) ms( a cell)?(?: when (.+))?$/;
-const INSTEAD = /^(.+?), shown as (.+) when (.+)$/;
-const ANSWERED = /^(.+), answered by (.+)$/;
+const SETTING = /^(.+), from (.+) to (.+)$/;
 const GUARDED = /^(.+?) (when|unless) (.+)$/;
 const KEYS: ReadonlySet<string> = new Set([
   "title",
   "shows",
+  "message",
   "buttons",
+  "controls",
+  "settings",
   "keys",
   "ticks",
   "moving",
@@ -52,11 +58,16 @@ const getEntries = (lines: readonly string[]): Entry[] => {
   return entries;
 };
 
-const getButton = ({ key, value }: Entry): HywayPage["buttons"][number] => {
-  const [done = value, picture = "", condition = ""] = getCaptures(INSTEAD, value) ?? [];
-  const instead = picture === "" ? null : { picture, condition: getParsedExpression(condition) };
-  const [action = done, answer = null] = getCaptures(ANSWERED, done) ?? [];
-  return { name: key, action, answer, instead };
+/** A value the page shows: a text where it has braces in it, and an expression otherwise. */
+const getShown = (text: string): HywayExpression =>
+  text.includes("{")
+    ? { kind: "text", parts: getTextParts(text, getParsedExpression) }
+    : getParsedExpression(text);
+
+const getSetting = ({ key, value }: Entry): HywayPage["settings"][number] => {
+  const [option = "", from = "", to = ""] = getCaptures(SETTING, value) ?? [];
+  if (option === "") throw getRefusal(`${key}: ${value}`);
+  return { label: key, option, from: getParsedExpression(from), to: getParsedExpression(to) };
 };
 
 const getClock = (text: string): HywayPage["clock"] => {
@@ -70,8 +81,9 @@ const getClock = (text: string): HywayPage["clock"] => {
 };
 
 const getLeaving = (text: string): HywayPage["leaving"] => {
-  const [action = text, word = "", condition = ""] = getCaptures(GUARDED, text) ?? [];
-  if (action === "") return null;
+  const [done = text, word = "", condition = ""] = getCaptures(GUARDED, text) ?? [];
+  if (done === "") return null;
+  const action = getParsedAction(done);
   if (word !== "when" && word !== "unless") return { action, guard: null };
   return { action, guard: { word, condition: getParsedExpression(condition) } };
 };
@@ -88,8 +100,9 @@ const getMoving = (text: string): HywayPage["moving"] => {
 };
 
 /**
- * Reads a page block: its `title`, what it `shows` (`Label: value`), its `buttons` and `keys`
- * (`name: what it does`), `ticks` (`every <ms> while <condition>`), `moving` (`<number> ms`, or
+ * Reads a page block: its `title`, what it `shows` (`Label: value`), its `message`, a value too,
+ * its `buttons`, `controls` and `keys` (`name: what it does`), its `settings`
+ * (`Label: <option>, from <number> to <number>`), `ticks` (`every <ms> while <condition>`), `moving` (`<number> ms`, or
  * `<number> ms a cell`, with a trailing `when`), `leaving` (what it does, with a trailing `when`
  * or `unless`), a line of `help` and its `overlay`, a table. Throws a RangeError for a line that
  * is none of these.
@@ -101,15 +114,23 @@ export function getParsedPage(text: string): HywayPage {
   const getValue = (key: string): string => entries.find((entry) => entry.key === key)?.value ?? "";
   const getInner = (key: string): readonly string[] =>
     entries.find((entry) => entry.key === key)?.inner ?? [];
+  const getButtons = (key: string): HywayPage["buttons"] =>
+    getInner(key)
+      .map(getEntry)
+      .map((entry) => getParsedPageButton(entry.key, entry.value));
+  const message = getValue("message");
   return {
     title: getValue("title"),
     shows: getInner("shows")
       .map(getEntry)
-      .map(({ key, value }) => ({ label: key, source: getParsedExpression(value) })),
-    buttons: getInner("buttons").map(getEntry).map(getButton),
+      .map(({ key, value }) => ({ label: key, source: getShown(value) })),
+    message: message === "" ? null : getShown(message),
+    buttons: getButtons("buttons"),
+    controls: getButtons("controls"),
+    settings: getInner("settings").map(getEntry).map(getSetting),
     keys: getInner("keys")
       .map(getEntry)
-      .map(({ key, value }) => ({ name: key, action: value })),
+      .map(({ key, value }) => ({ name: key, action: getParsedAction(value) })),
     clock: getClock(getValue("ticks")),
     leaving: getLeaving(getValue("leaving")),
     moving: getMoving(getValue("moving")),

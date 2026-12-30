@@ -8,6 +8,7 @@ import type { Direction } from "@/core/math/geometry/Direction";
 import type { Circle } from "@/core/math/geometry/shapes/Circle";
 import type { Polygon } from "@/core/math/geometry/shapes/Polygon";
 import type { Board } from "@/web/boards/Board";
+import type { BoardScene } from "@/web/boards/BoardScene";
 import type { Canvas } from "@/web/dom-helpers/canvas/Canvas";
 import type { ElementFactoryType } from "@/web/dom-helpers/ElementFactoryType";
 import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
@@ -76,6 +77,8 @@ export class LibraryWorld extends World {
   /** The timers the scenario's page set, in order; one that has run or was cleared is not due. */
   timers: { run: () => void; delay: number; isDue: boolean }[] = [];
   board: Board | undefined;
+  /** What the scenario's page last had its board show. */
+  scene: BoardScene | undefined;
   /** The animations the scenario's scenes started, in order; `isNew` for those of the latest one. */
   motions: { text: string; events: EventTarget; isCancelled: boolean; isNew: boolean }[] = [];
   /** The images the scenario's page made, in order. */

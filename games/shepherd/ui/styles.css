@@ -1,8 +1,6 @@
 :root {
-  --meadow: #5d8f3a;
   --bar: #3f6527;
-  --pen: #7a5a36;
-  --fence: #e8d3a8;
+  --button: #e8d3a8;
 }
 * {
   box-sizing: border-box;
@@ -18,7 +16,7 @@ body {
   margin: 0 auto;
   padding: 16px;
 }
-.hud {
+header {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -31,26 +29,24 @@ h1 {
   font-size: 26px;
   flex: 1;
 }
-.stat {
+.score {
   font-size: 13px;
   text-transform: uppercase;
 }
-.stat b {
+.score b {
   font-size: 20px;
   margin-left: 4px;
 }
-.hud button,
-.choices button,
-.overlay button {
+button {
   border: 0;
   border-radius: 6px;
   cursor: pointer;
 }
-.hud button {
+header button {
   background: rgba(0, 0, 0, 0.25);
   padding: 6px;
 }
-.hud button img {
+header button img {
   width: 22px;
   height: 22px;
   display: block;
@@ -64,52 +60,18 @@ h1 {
 .stage {
   position: relative;
 }
-.field {
-  position: relative;
+
+/* The board places its own pictures, whatever its size. */
+.board {
+  overflow: hidden;
+  touch-action: none;
+}
+canvas.board {
   display: block;
   width: 100%;
-  aspect-ratio: 2 / 1;
-  background: var(--meadow);
-  overflow: hidden;
+  height: auto;
 }
-.pen {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40%;
-  background: var(--pen);
-  border: 3px dashed var(--fence);
-}
-.pen-left {
-  left: 0;
-}
-.pen-right {
-  right: 0;
-}
-.pen span {
-  position: absolute;
-  bottom: 4px;
-  width: 100%;
-  text-align: center;
-  font-size: 12px;
-  opacity: 0.7;
-}
-.critters {
-  position: absolute;
-  inset: 0;
-}
-.critter {
-  position: absolute;
-  border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.35);
-}
-.critter-waiting {
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6);
-}
-.spot {
-  position: absolute;
-  border-radius: 50%;
-}
+
 .overlay {
   position: absolute;
   inset: 0;
@@ -132,22 +94,22 @@ h1 {
   padding: 8px 16px;
   font-size: 16px;
 }
-.choices {
+.message {
+  min-height: 1.2em;
+}
+.controls {
   display: flex;
   gap: 8px;
   margin-top: 12px;
 }
-.choices button {
+.controls button {
   flex: 1;
   padding: 12px;
   font-size: 16px;
-  background: var(--fence);
+  background: var(--button);
   color: #3b2a14;
 }
-.verdict {
-  min-height: 1.2em;
-}
-.hint {
+.help {
   font-size: 13px;
   opacity: 0.8;
 }

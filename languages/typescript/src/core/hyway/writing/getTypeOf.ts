@@ -119,6 +119,12 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   each: (expression) => getEachType(scope, expression),
   carried: (expression) =>
     typeNames.toList(getCarriedType(scope, getTypeOf(scope, expression.list), expression)),
+  found: (expression) =>
+    typeNames.toOptional(
+      typeNames.toEvent(typeNames.getItem(getTypeOf(scope, expression.list)), expression.event),
+    ),
+  nearest: () => typeNames.integer,
+  places: () => typeNames.text,
   those: (expression) => getTypeOf(scope, expression.list),
   make: (expression) => expression.type,
   with: (expression) => getTypeOf(scope, expression.value),

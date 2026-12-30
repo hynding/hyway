@@ -1,13 +1,30 @@
-import type { GridSize } from "../../core/index.js";
+import type { GridPoint, GridSize } from "../../core/index.js";
 import type { Board } from "./Board.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import { BoardStage } from "./BoardStage.js";
 import { createScenePainter } from "./createScenePainter.js";
 import { getPictureFrame } from "./getPictureFrame.js";
 
+const isMovable = ({ change, isShaking, isGlowing }: BoardPicture): boolean =>
+  change.kind !== "placed" || isShaking || isGlowing;
+
+/** Where on a board of `size` a click on its canvas is, in cells. */
+const getClickedPoint = (
+  canvas: HTMLCanvasElement,
+  size: GridSize,
+  event: MouseEvent,
+): GridPoint => {
+  const { left, top, width, height } = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - left) / width) * size.width,
+    y: ((event.clientY - top) / height) * size.height,
+  };
+};
+
 /**
  * A board drawn on `canvas`. A picture that is still loading is left out, and the scene is drawn
- * again once it arrives. The canvas is drawn frame by frame only while a picture moves.
+ * again once it arrives. The canvas is drawn frame by frame only while a picture moves. A click
+ * presses the topmost picture under it that can be pressed.
  */
 export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
   const stage = new BoardStage();
@@ -18,14 +35,14 @@ export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
   let now = 0;
   let isWaiting = false;
 
+  const getFrame = (picture: BoardPicture): ReturnType<typeof getPictureFrame> =>
+    getPictureFrame(picture, now - (starts.get(picture) ?? now));
+
   /** Draws every picture as it is now, and waits for the next frame while one moves. */
   const paint = (): void => {
-    const frames = pictures.map((picture) => {
-      const { url, turn = 0 } = picture.sprite;
-      return { ...getPictureFrame(picture, now - (starts.get(picture) ?? now)), url, turn };
-    });
+    const frames = pictures.map((picture) => [picture, getFrame(picture)] as const);
     paintScene(size, frames);
-    if (isWaiting || !frames.some(({ isMoving }) => isMoving)) return;
+    if (isWaiting || !frames.some(([, { isMoving }]) => isMoving)) return;
     isWaiting = true;
     requestAnimationFrame(step);
   };
@@ -36,18 +53,21 @@ export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
     now = time;
     starts = new Map([...starts].map(([picture, start]) => [picture, start ?? time]));
     paint();
-    const isGone = (picture: BoardPicture): boolean =>
-      picture.change.kind === "fading" &&
-      !getPictureFrame(picture, now - (starts.get(picture) ?? now)).isMoving;
-    for (const { number } of pictures.filter(isGone)) stage.drop(number);
-    pictures = pictures.filter((picture) => !isGone(picture));
+    const fading = pictures.filter(({ change }) => change.kind === "fading");
+    const gone = new Set(fading.filter((picture) => !getFrame(picture).isMoving));
+    for (const { number } of gone) stage.drop(number);
+    pictures = pictures.filter((picture) => !gone.has(picture));
   };
+
+  canvas.addEventListener("click", (event) => {
+    stage.findPressAt(getClickedPoint(canvas, size, event))?.();
+  });
 
   return {
     draw(scene) {
       ({ size } = scene);
       pictures = stage.show(scene);
-      const moving = pictures.filter(({ change }) => change.kind !== "placed");
+      const moving = pictures.filter(isMovable);
       starts = new Map(moving.map((picture) => [picture, starts.get(picture) ?? null]));
       paint();
     },

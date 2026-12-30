@@ -22,6 +22,8 @@ const LIBRARY_CORE_FILES = ["languages/typescript/src/core/**/*.ts"];
 const GAME_LOGIC_FILES = ["games/*/typescript/src/**/*.ts"];
 /** A game's whole module as `hyway build` writes it: read and changed by its topics, in games/<game>/hyway. */
 const WRITTEN_GAME_FILES = ["games/*/typescript/src/index.ts"];
+/** A game's page as `hyway build` writes it from its page.hyway, where the board's measures and drawings are read. */
+const WRITTEN_PAGE_FILES = ["games/*/ui/page.ts"];
 const TEST_FILES = ["**/tests/**/*.ts"];
 /** Constants modules and data tables (sprite sheets list frame numbers), where every number is named by its key. */
 const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts", "games/*/ui/sprites.ts"];
@@ -224,6 +226,10 @@ export default defineConfig(
   },
   { files: [...LIBRARY_CORE_FILES, ...GAME_LOGIC_FILES], rules: pureLogicImportRules },
   { files: WRITTEN_GAME_FILES, rules: { "max-lines": "off" } },
+  {
+    files: WRITTEN_PAGE_FILES,
+    rules: { "@typescript-eslint/no-magic-numbers": "off", "max-lines-per-function": "off" },
+  },
   { files: CONSTANT_FILES, rules: { "@typescript-eslint/no-magic-numbers": "off" } },
   {
     // A Rust engine adapter describes the wasm-bindgen class, whose methods keep Rust's snake_case names.

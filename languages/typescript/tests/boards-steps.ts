@@ -1,5 +1,5 @@
 import assert from "assert";
-import { type DataTable, Given, Then, When } from "@cucumber/cucumber";
+import { After, type DataTable, Given, Then, When } from "@cucumber/cucumber";
 import type { BoardScene } from "@/web/boards/BoardScene";
 import type { BoardSprite } from "@/web/boards/BoardSprite";
 import { createCanvasBoard } from "@/web/boards/createCanvasBoard";
@@ -15,21 +15,64 @@ const scenarioWindow = (world: LibraryWorld) => getPresent(world.dom, "the HTML"
 const canvasById = (world: LibraryWorld, id: string): HTMLCanvasElement =>
   getRequiredElement(id, scenarioWindow(world).HTMLCanvasElement);
 
+/** The board's pictures, those that are buttons included. */
 const boardImages = (): HTMLImageElement[] => [
-  ...document.querySelectorAll<HTMLImageElement>("#board > img"),
+  ...document.querySelectorAll<HTMLImageElement>("#board > *"),
 ];
 
-const parseSprite = (row: Record<string, string>): BoardSprite => {
-  const [at] = parsePoints(row.at ?? "");
-  const { picture = "", turn = "", id = "", motion = "" } = row;
-  return {
-    url: picture,
-    at: getPresent(at, "the point"),
-    ...(turn === "" ? {} : { turn: Number(turn) }),
-    ...(id === "" ? {} : { id }),
-    ...(motion.includes("pops in") ? { isPoppingIn: true } : {}),
-    ...(motion.includes("fades out") ? { isFadingOut: true } : {}),
-  };
+const FILLED_START = "data:image/svg+xml,";
+
+/** Where an image comes from; one with its blanks filled shows what it reads. */
+const getSource = (image: Element): string => {
+  const url = image.getAttribute("src") ?? "";
+  return url.startsWith(FILLED_START) ? decodeURIComponent(url.slice(FILLED_START.length)) : url;
+};
+
+/** What a picture does on the board, by the words of the `motion` column. */
+const MOTIONS: Readonly<Record<string, Partial<BoardSprite>>> = {
+  "pops in": { isPoppingIn: true },
+  "drops in": { isDroppingIn: true },
+  "fades out": { isFadingOut: true },
+  shakes: { isShaking: true },
+  glows: { isGlowing: true },
+};
+
+/** Reads `2x3` or `2x3 centred`, a picture's size in cells, or `2` for one that is as high as wide. */
+const parseSize = (text: string): Partial<BoardSprite> => {
+  const [width = 1, height] = text.replace(" centred", "").split("x").map(Number);
+  const size = height === undefined ? width : { width, height };
+  return { size, isCentred: text.endsWith("centred") };
+};
+
+/** Reads `hue=120 mark=!`, what fills a picture's blanks. */
+const parseBlanks = (text: string): Partial<BoardSprite> => {
+  const blanks = text.split(" ").map((blank): [string, string] => {
+    const [name = "", value = ""] = blank.split("=");
+    return [name, value];
+  });
+  return { blanks: Object.fromEntries(blanks) };
+};
+
+/** What a row's cells say of a sprite, by their columns; a cell left empty says nothing. */
+const COLUMNS: Readonly<
+  Record<string, (cell: string, world: LibraryWorld) => Partial<BoardSprite>>
+> = {
+  turn: (cell) => ({ turn: Number(cell) }),
+  id: (cell) => ({ id: cell }),
+  name: (cell) => ({ name: cell }),
+  pressed: (cell, world) => ({ press: () => world.heard.push(cell) }),
+  size: parseSize,
+  blanks: parseBlanks,
+  motion: (cell) => MOTIONS[cell] ?? {},
+};
+
+const parseSprite = (world: LibraryWorld, row: Record<string, string>): BoardSprite => {
+  const { at = "", picture = "", ...cells } = row;
+  const said = Object.entries(cells)
+    .filter(([, cell]) => cell !== "")
+    .map(([column, cell]) => COLUMNS[column]?.(cell, world));
+  const place = { url: picture, at: getPresent(parsePoints(at)[0], "the point") };
+  return Object.assign(place, ...said) as BoardSprite;
 };
 
 const drawScene = (
@@ -38,7 +81,7 @@ const drawScene = (
   table: DataTable,
 ): void => {
   const board = getPresent(world.board, "the board");
-  board.draw({ ...scene, sprites: table.hashes().map(parseSprite) });
+  board.draw({ ...scene, sprites: table.hashes().map((row) => parseSprite(world, row)) });
 };
 
 /** An animation's keyframes and timing, a line of its own: `tile.svg left 0% to 25%, 100 ms`. */
@@ -49,8 +92,29 @@ const formatMotion = (
 ): string => {
   const values = Object.entries(keyframes).map(([name, ends]) => `${name} ${ends.join(" to ")}`);
   const wait = delay === undefined ? "" : ` after ${String(delay)} ms`;
-  return `${image.getAttribute("src") ?? ""}: ${values.join(", ")} in ${String(duration)} ms${wait}`;
+  return `${getSource(image)}: ${values.join(", ")} in ${String(duration)} ms${wait}`;
 };
+
+/** Lets what waits on a file that was read at once go on. */
+const settle = async (): Promise<void> => {
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+};
+
+/** What `fetch` was before a scenario's own took its place. */
+const realFetch = globalThis.fetch;
+
+After(() => {
+  globalThis.fetch = realFetch;
+});
+
+Given("the page reads the scenario's files", function (this: LibraryWorld) {
+  globalThis.fetch = ((path: string) => {
+    this.heard.push(`read ${path}`);
+    return Promise.resolve(new Response(getPresent(this.files.get(path), path)));
+  }) as typeof fetch;
+});
 
 Given("pictures load at once", function (this: LibraryWorld) {
   const { loadingPictures } = this;
@@ -62,7 +126,7 @@ Given("pictures load at once", function (this: LibraryWorld) {
     },
     label: {
       get(this: HTMLImageElement) {
-        return this.getAttribute("src");
+        return getSource(this);
       },
     },
   });
@@ -77,7 +141,7 @@ Given("pictures load at once", function (this: LibraryWorld) {
 
 Given("motions are recorded", function (this: LibraryWorld) {
   const { motions } = this;
-  Object.assign(scenarioWindow(this).HTMLImageElement.prototype, {
+  Object.assign(scenarioWindow(this).HTMLElement.prototype, {
     animate(
       this: HTMLImageElement,
       keyframes: Record<string, string[]>,
@@ -134,6 +198,14 @@ When(
   },
 );
 
+When(
+  "I draw a 4 by 2 scene of the moment {string}",
+  function (this: LibraryWorld, moment: string, table: DataTable) {
+    for (const motion of this.motions) motion.isNew = false;
+    drawScene(this, { size: { width: 4, height: 2 }, getSlideMs: () => 1, moment }, table);
+  },
+);
+
 When("the motion of the picture {string} ends", function (this: LibraryWorld, url: string) {
   const motion = this.motions.find(({ text }) => text.startsWith(`${url}: `));
   getPresent(motion, `the motion of "${url}"`).events.dispatchEvent(new Event("finish"));
@@ -154,6 +226,29 @@ When(
   },
 );
 
+When("the files have been read", settle);
+
+When("I press the picture {string}", (url: string) => {
+  const image = boardImages().find((shown) => getSource(shown) === url);
+  getPresent(image, `the picture "${url}"`).click();
+});
+
+Given(
+  "the {string} canvas is shown {int} by {int}",
+  function (this: LibraryWorld, id: string, width: number, height: number) {
+    const box = { left: 0, top: 0, width, height };
+    Object.assign(canvasById(this, id), { getBoundingClientRect: () => box });
+  },
+);
+
+When(
+  "I click the {string} canvas at {int},{int}",
+  function (this: LibraryWorld, id: string, clientX: number, clientY: number) {
+    const window = scenarioWindow(this);
+    canvasById(this, id).dispatchEvent(new window.MouseEvent("click", { clientX, clientY }));
+  },
+);
+
 When("the picture {string} arrives", function (this: LibraryWorld, url: string) {
   this.loadingPictures.delete(url);
   const picture = this.pictures.find((image) => image.getAttribute("src") === url);
@@ -163,19 +258,32 @@ When("the picture {string} arrives", function (this: LibraryWorld, url: string) 
 
 Then("the board should show", (table: DataTable) => {
   const shown = boardImages().map((image) => ({
-    picture: image.getAttribute("src"),
+    picture: getSource(image),
     ...Object.fromEntries(STYLES.map((name) => [name, image.style[name]])),
   }));
   assert.deepStrictEqual(shown, table.hashes());
 });
 
 Then("the pictures should lie in the order {string}", (order: string) => {
-  assert.strictEqual(
-    boardImages()
-      .map((image) => image.getAttribute("src"))
-      .join(", "),
-    order,
-  );
+  assert.strictEqual(boardImages().map(getSource).join(", "), order);
+});
+
+Then("the board's pictures should be", (table: DataTable) => {
+  const shown = boardImages().map((image) => ({
+    picture: getSource(image),
+    is: image.localName === "input" ? "button" : "image",
+    name: image.alt,
+  }));
+  assert.deepStrictEqual(shown, table.hashes());
+});
+
+Then("a press should go through the pictures {string}", (pictures: string) => {
+  const passing = boardImages().filter(({ style }) => style.pointerEvents === "none");
+  assert.strictEqual(passing.map(getSource).join(", "), pictures);
+});
+
+Then("the page should have heard {string}", function (this: LibraryWorld, expected: string) {
+  assert.strictEqual(this.heard.join(", "), expected);
 });
 
 Then("nothing should move", function (this: LibraryWorld) {

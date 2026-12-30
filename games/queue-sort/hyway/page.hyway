@@ -1,0 +1,127 @@
+# Queue sort page
+
+What the player sees and presses. The queues stand in rows, each a tube with its items in it.
+
+## Page
+
+    title: Queue sort
+    shows:
+        Moves: moves
+    message: advice
+    controls:
+        Undo: undo
+        Restart: restart
+        Hint: solution, kept as _hint_, answered by hint answer
+        Solve: solution, played by pour every 450 ms, answered by hint answer
+    settings:
+        Queue size: queue size, from min queue size to max queue size
+        Kinds: kinds, from min kinds to max kinds
+        Empty queues: empty queues, from min empty queues to max empty queues
+    moving: 150 ms
+
+## advice (%)
+
+What the line under the board says.
+
+    Providing *text*
+    Then give "Sorted in {moves} moves!" when status is solved
+    give "No pours left: undo or restart." when status is stuck
+    give "Pick a queue, then the queue to pour it into."
+
+## hint answer (%)
+
+What it says once the solver has looked for a way.
+
+    Where _pours_ is list of *list move* or nothing
+    Providing *text*
+    Then give "The solver found no way to sort these queues." when pours is nothing
+    give advice
+
+## max queues per row = 8
+
+How many queues stand side by side before the board has another row.
+
+## rows (%)
+
+The rows the queues stand in.
+
+    Providing *count*
+    Then let _last place_ be length of queues - 1
+    let _earlier rows_ be last place divided down by max queues per row
+    give earlier rows + 1
+
+## columns (%)
+
+The queues in each row, as even as they can be.
+
+    Providing *count*
+    Then let _last place_ be length of queues - 1
+    let _earlier columns_ be last place divided down by rows
+    give earlier columns + 1
+
+## row height (%)
+
+The queue, the room above it for a lifted run, and the gap to the next row.
+
+    Providing *number*
+    Then give queue size + 1.95
+
+## width (%)
+
+The board's width in items.
+
+    Providing *number*
+    Then give columns * 1.8 + 0.55
+
+## height (%)
+
+The board's height in items.
+
+    Providing *number*
+    Then give rows * row height
+
+## line colour (%)
+
+The colour of a queue's outline: picked, one of the two queues the hint names, or neither.
+
+    Where _place_ is *count*
+    Providing *text*
+    Then give "#ffd166" when selected is place
+    let _pour_ be first of hint
+    give "#ffffff73" when pour is nothing
+    give "#7ee0ff" when from of pour is place or to of pour is place
+    give "#ffffff73"
+
+## contents (%)
+
+What a screen reader says a queue holds.
+
+    Where _queue_ is list of *count*
+    Providing *text*
+    Then give "empty" when queue is empty, otherwise "{queue}"
+
+## Board
+
+    Then each _place_ in 0 up to length of queues
+        let _queue_ be required item of queues, place
+        let _column_ be place modulo columns
+        let _row_ be place divided down by columns
+        let _left_ be column * 1.8 + 0.55
+        let _top_ be row * row height + 1.3
+        let _rejected_ be to of each reject in events has place
+        let _lifted_ be trailing run length of queue when selected is place, otherwise 0
+        draw tube at left across, top down, 1.25 wide, queue size + 0.3 high
+            with high -> queue size + 0.3, line -> line colour of place
+            pressed: select queue with place
+            named: Queue {place + 1}: {contents of queue}
+            shaking when rejected
+            glowing when queue of each fill in events has place
+        each _slot_ in 0 up to length of queue
+            let _rest_ be top + queue size - slot - 0.85
+            let _raised_ be slot >= length of queue - lifted
+            let _down_ be rest - 1.15 when raised, otherwise rest
+            draw item {required item of queue, slot} at left + 0.125 across, down down
+                sliding as place * queue size + slot
+                pressed: select queue with place
+                dropping in
+                shaking when rejected

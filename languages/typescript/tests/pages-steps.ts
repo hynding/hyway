@@ -3,6 +3,7 @@ import { type DataTable, Given, Then, When } from "@cucumber/cucumber";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
 import type { GamePage } from "@/web/pages/GamePage";
 import { startGamePage } from "@/web/pages/startGamePage";
+import { keepTimers } from "./keepTimers";
 import { type CountingGame, getPresent, type LibraryWorld } from "./world";
 
 /** What covers the board of the game; `playOn` is what the paused game's button does. */
@@ -49,19 +50,6 @@ const getCountingPage = (game: CountingGame, delay: number): GamePage<CountingGa
   };
 };
 
-/** Has the scenario's window keep its timers for the scenario to run. */
-const keepTimers = (world: LibraryWorld): void => {
-  const { window } = getPresent(world.dom, "the HTML");
-  const { timers } = world;
-  Object.assign(window, {
-    setTimeout: (run: () => void, delay: number) => timers.push({ run, delay, isDue: true }),
-    clearTimeout: (id: number) => {
-      const timer = timers[id - 1];
-      if (timer !== undefined) timer.isDue = false;
-    },
-  });
-};
-
 const getDueTimers = (world: LibraryWorld) => world.timers.filter(({ isDue }) => isDue);
 
 const sendKey = (world: LibraryWorld, name: string, more: { repeat?: boolean } = {}): void => {
@@ -89,6 +77,26 @@ When("I press the key {string}", function (this: LibraryWorld, name: string) {
 When("I hold the key {string} down", function (this: LibraryWorld, name: string) {
   sendKey(this, name);
   sendKey(this, name, { repeat: true });
+});
+
+/** Sends a touch at a height of the page, as it starts or ends. */
+const sendTouch = (world: LibraryWorld, type: "touchstart" | "touchend", clientY: number): void => {
+  const { window } = getPresent(world.dom, "the HTML");
+  const touch = Object.assign(new window.Event(type), {
+    changedTouches: [{ clientX: 0, clientY }],
+  });
+  window.dispatchEvent(touch);
+};
+
+When("I swipe {int} pixels down", function (this: LibraryWorld, far: number) {
+  sendTouch(this, "touchstart", 0);
+  sendTouch(this, "touchend", far);
+});
+
+When("I swipe {int} pixels down and the page scrolls", function (this: LibraryWorld, far: number) {
+  sendTouch(this, "touchstart", 0);
+  Object.assign(getPresent(this.dom, "the HTML").window, { scrollY: far });
+  sendTouch(this, "touchend", far);
 });
 
 When("I click the button {string}", (id: string) => {

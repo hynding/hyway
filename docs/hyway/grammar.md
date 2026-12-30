@@ -379,7 +379,7 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 | `add <expression> to <field>` | transition | A number field grows by the value; a list field gets the item at its end. The field's type says which |
 | `take <expression> from <field>` | transition | A number field shrinks by the value |
 | `remove <expression> from <field>` | transition | A list field loses every item equal to the value |
-| `draw <picture> at <grid point>`, or with `, turned to <direction>`, `, sliding`, `, popping in`, `, fading out` | board | Puts a picture on a cell (see Page) |
+| `draw <picture> at <grid point>`, or `at <number> across, <number> down, <number> wide, <number> high`, with endings such as `, turned to <direction>` and `, sliding`, or on lines under it | board | Puts a picture on the board (see Page) |
 | `emit <event>` or `emit <event> with <pairs>` | transition | Adds an event to the ones the transition provides |
 | `do <transition>` or `do <transition> with <expression>, ...` | transition | Runs another transition of the same game on the same state; its events are added in order |
 | `stop` | transition | Ends the transition here |
@@ -464,7 +464,7 @@ From loosest to tightest binding:
 | `<phrase> of <a>, <b>, ...` | A call to a wrapping or a function, inputs in order |
 | `( ... )` | Grouping |
 
-A call with several inputs runs to the end of its expression: the commas are its own, so each input is a whole expression (`unoccupied indices of width * height, occupied` takes the product and the list). `smaller of <a> and <b>` runs to the end the same way. A call with one input and a field's `of` bind tightest (`y of part * width` is the field times the width).
+A call with several inputs runs to the end of its expression: the commas are its own, so each input is a whole expression (`unoccupied indices of width * height, occupied` takes the product and the list). It may stand last in a sum or a product: `0.45 + 0.55 * required item of look, 0`. `smaller of <a> and <b>` runs to the end the same way. A call with one input and a field's `of` bind tightest (`y of part * width` is the field times the width).
 
 Values:
 
@@ -472,7 +472,9 @@ Values:
 | --- | --- |
 | `12`, `-3`, `0.5` | Numbers |
 | `playing` | A choice word (see Choice words) |
-| `"Game over"`, `"{moves} slides"` | A text. What stands in braces is an expression, whose value takes its place |
+| `"Game over"`, `"{moves} slides"` | A text. What stands in braces is an expression, whose value takes its place, a list's with spaces between its items |
+| `<number> to 2 places` | A text of the number with so many decimals, on a page only |
+| `nearest whole of <number>` | The number rounded to a whole one, on a page only |
 | `yes`, `no` | Booleans |
 | `nothing` | The missing value |
 | `a <type> with <pairs>` | A new value of a `type`. It may be the one input of a call: `shown cell of a grid point with x, y` |
@@ -498,6 +500,7 @@ Lists:
 | `any _name_ in <list> where <condition>`, `every _name_ in <list> where <condition>` | Whether some or all pass |
 | `<list> followed by <list>` | The items of both, one list after the other |
 | `<field> of each <event> in <events>` | What every event of that kind carried in that field, in order: `drops of each drop in events` |
+| `first <event> in <events>` | The first event of that kind, or nothing, on a page only |
 | `<a> up to <b>` | The whole numbers from `a` to just below `b` |
 
 `any` and `every` take the rest of the line as their condition, `and` and `or` included, so what is asked beside them comes first: `playing and any _spot_ in yard where spot is door or open`. They may stand inside one another, and go through whole numbers too: `any _earlier_ in 0 up to place where ...`.
@@ -679,16 +682,19 @@ A game's page is what the player sees around the board and what each key and but
 | Line | Meaning |
 | --- | --- |
 | `title: <text>` | The page's title |
-| `shows:` | One indented line per number under its label, `<Label>: <value>`. A label is written as the player reads it. A number that is nothing is shown as a dash |
+| `shows:` | One indented line per number under its label, `<Label>: <value>`. A label is written as the player reads it. A number that is nothing is shown as a dash. A text may stand there too: `Round: {round}/{rounds}` |
 | `buttons:` | One indented line per button, `<name>: <action>`. Its picture is `icon <name>`, and `, shown as <picture> when <condition>` gives it another for as long as the condition holds. `<question>, answered by <item>` asks the engine something instead of changing the game (see below) |
-| `keys:` | One indented line per key, `<key>: <action>`. A key is `space`, `enter`, `escape`, `backspace` or a letter. `arrows` is the arrow keys, W A S D and swipes together, for an action that takes a direction. A key that is held down acts once |
+| `controls:` | Buttons with words on them, under the board: `<Label>: <action>`, or a question as under `buttons` |
+| `keys:` | One indented line per key, `<key>: <action>`. A key is `space`, `enter`, `escape`, `backspace` or a letter. `arrows` is the arrow keys, W A S D and swipes together, for an action that takes a direction. `up`, `down`, `left` and `right` are one of them each: the arrow, its letter and the swipe that way. A page has either `arrows` or some of the four. A key that is held down acts once, and a touch that scrolls the page is no swipe |
+| `message: <value>` | A line under the board with a text that is worked out after every change. The answer to a question takes its place until the game changes |
+| `settings:` | One indented line per option the player may choose, `<Label>: <option>, from <number> to <number>`, each a number field that starts at the option's default. A "New game" button starts a game with them; an option without a line stays as it is by default. An end is a number or a constant of the game |
 | `ticks: every <milliseconds>` | Does the engine's `tick` each time that long has passed, and only `while <condition>` when that follows. The time is read again after each change, so it may shrink as the game goes on. A key pressed meanwhile does not put a tick off |
 | `leaving: <action>` | What happens when the player looks away: another tab of the page, or of the browser. It may end in `when` or `unless` |
 | `moving: <number> ms` | How long a picture takes to slide to another cell, however far, and `<number> ms a cell` how long over each cell. With `when <condition>`, every picture is where it belongs at once while the condition does not hold. A board with pictures that move needs this line |
 | `help: <text>` | A line of text under the board |
-| `overlay:` | A table of what covers the board: a choice the engine shows, then `picture` and `text`, with a row per word that covers it. A word without a row leaves the board clear. A fourth column, `button`, puts a button under the text of the rows that fill it in, `<Label>: <action>` |
+| `overlay:` | A table of what covers the board: a choice the engine shows, then a row per word that covers it. A word without a row leaves the board clear. The columns are `text` and, where the table has them, `picture` over it, `detail`, a smaller line under it, and `button`, `<Label>: <action>`, for the rows that fill it in |
 
-Only `title` is needed. An action is a line of the engine's `does` and a value or a condition reads a line of its `shows`, so a page can neither say nor do what the engine does not hand over; anything else fails by name. An action that takes a value fits only `arrows`.
+Only `title` is needed. An action is a line of the engine's `does` and a value or a condition reads a line of its `shows`, so a page can neither say nor do what the engine does not hand over; anything else fails by name. An action that takes values says them, `sort with left`, but for `arrows`, which has the direction to give. Two labels may not come to the same name on the page: `← Left pen` is `left pen`, without its symbols.
 
 **A page's own items** stand beside `## Page` and `## Board`: constants, functions and predicates that read what the engine shows. They are the page's alone, so the game cannot call them, nor they the game's. Ice slide's page words its result and its hint with them:
 
@@ -719,6 +725,18 @@ Only `title` is needed. An action is a line of the engine's `does` and a value o
 - A text of the overlay's table may hold values in braces, as any text does.
 - `answered by <item>` names a function of the page that takes what the engine gives back and provides a text. The question is a function under the engine's `does`. The text stays on the page until the game changes.
 
+**What a page keeps.** A page shows what the engine shows now. Three things last a little longer, and Queue sort's page uses each:
+
+```text
+    controls:
+        Hint: solution, kept as _hint_, answered by hint answer
+        Solve: solution, played by pour every 450 ms, answered by hint answer
+```
+
+- `, kept as _name_` lets the board and the page's own items read an answer by that name until the player does something else. Before that it is nothing, so `let _pour_ be first of hint` may be nothing too.
+- `, played by <action> every <number> ms` does the action once for each item of an answer that is a list. The action's inputs are the item's fields of the same names. Whatever the player does next ends it, and so does looking away.
+- `events` is what the last action reported, for an engine that says `reports: events`. An action that reports nothing leaves them as they were, and one that never reports, such as a restart, clears them. `first sorted in events` is the first of that kind, or nothing, and has its fields: `choice of report`.
+
 **`## Board`** draws one picture after another, and what is drawn later lies on top:
 
 ```text
@@ -739,9 +757,26 @@ Only `title` is needed. An action is a line of the engine's `does` and a value o
 - `, turned to <direction>` turns it from facing right to that way, and `, turned to <number>` by that many degrees, clockwise.
 - A trailing `when` or `unless` draws it only then. A place that may be nothing needs one that says it is not.
 - `let`, `each`, and `when` blocks are as in any logic. The board changes nothing: `set`, `do` and the like are refused, and `draw` is refused everywhere else.
-- The board is `width` by `height` cells, so the engine must show both.
+- The board is `width` by `height` cells. The engine shows them, or the page has constants or functions of those names.
 
-**Pictures that move.** A picture jumps from cell to cell unless its sentence ends otherwise. The endings stand in this order, after `turned to`, and 2048 uses two of them:
+**Pictures between the cells.** A place may be said in numbers, counted in cells from the top left corner, and a picture may be of any size. What a drawing does stands on lines of its own under it when it is more than a word or two:
+
+```text
+draw tube at left across, top down, 1.25 wide, queue size + 0.3 high
+    with high -> queue size + 0.3, line -> line colour of place
+    pressed: select queue with place
+    named: Queue {place + 1}: {contents of queue}
+    shaking when rejected
+    glowing when queue of each fill in events has place
+```
+
+- `at <number> across, <number> down` is the top left corner of the picture, and with `centred` its middle. `, <number> wide` makes it as high as it is wide, `, <number> high` says another height, and without either it is one cell.
+- `with <blank> -> <value>` fills a blank of the picture: each `{line}` in `tube.svg` becomes the colour. One picture then does for every colour and size.
+- `pressed: <action>` does it when the player presses the picture. A picture without it lets a press through to the one under it.
+- `named: <text>` is what a screen reader calls it. A picture that has a name and can be pressed is a button on the elements board, which keys reach too.
+- `shaking when <condition>` and `glowing when <condition>` play once, when an action made the condition hold. A scene that is shown again does not play them again.
+
+**Pictures that move.** A picture jumps from cell to cell unless its sentence ends otherwise. The endings below follow commas or stand on lines of their own, in any order, and 2048 uses two of them:
 
 ```text
 each _tile_ in tiles
@@ -753,10 +788,10 @@ each _tile_ in tiles
 ```
 
 - `, sliding` moves the picture to its new cell when it was drawn on another one before. That is enough for a picture drawn once (`draw piece at piece, sliding`); of several, `, sliding as <number>` says which one it is, by a number no other picture has.
-- `, popping in` grows the picture when it is new to the board.
+- `, popping in` grows the picture when it is new to the board, and `, dropping in` lets it fall into its place.
 - `, fading out` lets it fade once it is no longer drawn. One that a sliding picture runs over fades when that picture gets there.
 - `{<number>}` in a picture's name puts a value there: `tile {value of tile}` is `tile-8.svg` for a tile of 8.
-- How long a slide takes is the page's `moving` line. Growing and fading take the same short time in every game.
+- How long a slide takes is the page's `moving` line, which a page with any motion needs. Growing, dropping, fading, shaking and glowing take the same short time in every game.
 
 ## Game files
 
@@ -876,15 +911,15 @@ A choice word's `about` is not written yet.
 - **What the engines share** is `ui/engine.ts`, which `getHywayEngineTypesCode` writes: `Snapshot`, one value per line of `shows` in the game's own type under the field's `about`, and `Engine`, a `snapshot` method and one method per line of `does` under the item's description. A function under `does` is a method that gives its value (`hint(): Direction | null`).
 - **Imports** are the names the written code uses, as elsewhere. An engine reaches the game at `../typescript/src/index.ts` and what the engines share at `./engine.ts`; no hyway file says so yet.
 
-**A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` holds the scenarios.
+**A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` and `hyway-page-play.feature` hold the scenarios.
 
-- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }`) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, key, tick and leaving. Lines the page file leaves out are left out here. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
-- **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons` and the board; `typescript.ts` and `rust.ts` make the engine from the game's default options and hand it to `startGamePage`.
-- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers and keeps the clock. The boards compare each scene with the one before it, and move, grow and fade the pictures between them.
+- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }` and the like, a field per ending) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state, and taking the engine too when a picture is pressed; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, play, setting, key, tick and leaving. Lines the page file leaves out are left out here. A game whose engine shows a choice called `status` has it in the page's `data-status`, for the styles. A page that keeps something has `Kept`, what it keeps, `View`, a snapshot together with that, which stands in place of `Snapshot` everywhere, and `report`, which every action goes through. A page with settings takes `createEngine` in place of an engine, and makes one for each game. The file is exempt from the lint rules on numbers and function length, since the board's measures and drawings are read in `page.hyway`. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
+- **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons`, the board and, under it, the message, a button per line of `controls` and the form of `settings`; `typescript.ts` and `rust.ts` make the engine from the game's default options, or from those the page asks for, and hand it to `startGamePage`.
+- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers and keeps the clock. The boards compare each scene with the one before it, and move, grow, drop and fade the pictures between them.
 
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 
-**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `also importing`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names`, `types` and `features`, tables of values, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks, and in a board `draw`. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `any ... where`, `every ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `<field> of each <event> in`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `take` and `remove` are not read yet, and neither are `a when c, otherwise b` inside an `each ... as`, a run that does not start at 0 as the list of an `each ... as`, and a call inside another call's inputs that has a comma of its own: give the inner one a name with `let` first.
+**What is read.** Fields, choice words, events, constants, `Where`, `Providing` with its `In <language>, written as` lines, `But refuses`, `Wraps` (with `called as`, `also importing`, `providing`, `taking`, `written as` and `equal by`), the layout's `topics`, `names`, `types` and `features`, tables of values, and native blocks. Of the sentences: `give`, `add`, `set`, `stop`, `let`, `do`, `emit` and `refuse with`, a trailing `when` or `unless` on any of them but `let` and `emit`, and `when` / `otherwise when` / `otherwise` and `each` blocks, and in a board `draw`. Of the values: names, numbers, `is`, `is not`, `<`, `<=`, `>`, `>=`, `has`, `not`, `and`, `or`, a call with `of`, a field with `of`, `first of`, `last of` and `length of`, `those ... where`, `any ... where`, `every ... where`, `a when c, otherwise b`, `without its first` / `without its last`, `followed by`, `+`, `-`, `*`, `/`, `divided down by`, `modulo`, a negation, `smaller of` / `larger of`, `up to`, `each ... as`, `<field> of each <event> in`, `a <type> with <pairs>`, `<value> with <pairs>` and `no <plural>`, and for a page, which is TypeScript only, `first <event> in`, `to <number> places` and `nearest whole of`. A sentence the reader does not know is kept as unknown, so the rest of its file can be read, and fails by name when its item is written (`hyway cannot read this sentence yet`). Parentheses, `take` and `remove` are not read yet, and neither are `a when c, otherwise b` inside an `each ... as`, a run that does not start at 0 as the list of an `each ... as`, and a call inside another call's inputs that has a comma of its own: give the inner one a name with `let` first.
 
 **What is checked before either language is written.** A change (`add`, `set`) must be to a field of the state. `add` goes by the field's type: a list gains the item, a number grows, and anything else is refused. A value whose type is known must be the type the field takes; a field that may be nothing takes its type or nothing. These fail by name (`hyway cannot add to "mode": it is a mode, not a list or a number`).
 
