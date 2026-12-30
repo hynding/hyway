@@ -32,6 +32,7 @@ pub use number_type::number_type;
 pub use parsed_expression::parsed_expression;
 pub use parsed_heading::parsed_heading;
 pub use parsed_logic::parsed_logic;
+pub use parsed_rows::parsed_rows;
 pub use word_start::word_start;
 
 use and_terms::and_terms;
@@ -40,7 +41,6 @@ use parsed_fields::parsed_fields;
 use parsed_layout::parsed_layout;
 use parsed_pairs::parsed_pairs;
 use parsed_refusal::parsed_refusal;
-use parsed_rows::parsed_rows;
 use parsed_rule::parsed_rule;
 use parsed_sentence::parsed_sentence;
 use parsed_sentences::parsed_sentences;

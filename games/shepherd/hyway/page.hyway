@@ -22,10 +22,10 @@ What the player sees, and how a critter is sent into a pen.
     message: verdict
     help: Sort the critter in the middle into the pen of the herd it belongs to, or send it away as a stray. The shepherd answers too, using a random forest and an isolation forest.
     overlay:
-        | status | text                        | detail                                         | button              |
+        | status | text                         | detail                                         | button              |
         | won    | You out-herded the shepherd! | You {player score} · Shepherd {shepherd score} | Play again: restart |
-        | lost   | The shepherd wins this time | You {player score} · Shepherd {shepherd score} | Play again: restart |
-        | tied   | A tie with the shepherd     | You {player score} · Shepherd {shepherd score} | Play again: restart |
+        | lost   | The shepherd wins this time  | You {player score} · Shepherd {shepherd score} | Play again: restart |
+        | tied   | A tie with the shepherd      | You {player score} · Shepherd {shepherd score} | Play again: restart |
 
 ## mark (%)
 

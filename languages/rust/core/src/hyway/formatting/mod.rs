@@ -1,5 +1,6 @@
 //! Lays out hyway files one way, in today's words for the earlier ones that are still accepted.
 
+mod aligned_tables;
 mod bare_option_lines;
 mod chunk;
 mod formatted_chunk;
@@ -35,6 +36,7 @@ pub use section::{section_blocks, sections};
 pub use shortened_hyway::shortened_hyway;
 pub use vocabulary::vocabulary;
 
+use aligned_tables::aligned_tables;
 use bare_option_lines::bare_option_lines;
 use chunk::{Chunk, ChunkKind};
 use formatted_chunk::formatted_chunk;

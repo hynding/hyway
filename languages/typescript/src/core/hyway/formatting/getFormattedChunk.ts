@@ -1,4 +1,5 @@
 import type { HywayChunk } from "./HywayChunk.js";
+import { getAlignedTables } from "./getAlignedTables.js";
 import { getFormattedFields } from "./getFormattedFields.js";
 import { getFormattedLogic } from "./getFormattedLogic.js";
 import { getFormattedScenario } from "./getFormattedScenario.js";
@@ -39,7 +40,7 @@ export function getFormattedChunk({ kind, text }: HywayChunk, itemKind: string):
   const written = {
     fields: () => getFormattedFields(getUnlabelled(tree), itemKind),
     steps: () => getSteps(tree, itemKind),
-    settings: () => getUnlabelled(tree),
+    settings: () => getAlignedTables(getUnlabelled(tree)),
     wraps: () => tree,
   }[kind]();
   return getTreeLines(written).join("\n");
