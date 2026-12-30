@@ -1,8 +1,8 @@
 import type { HywayDrawing } from "../HywayDrawing.js";
 import type { HywayExpression } from "../HywayExpression.js";
 import { getFound } from "./getFound.js";
+import { getPictureUrl } from "./getPictureUrl.js";
 import { getTypeOf } from "./getTypeOf.js";
-import { getTypeScriptPicture } from "./getTypeScriptPicture.js";
 import type { HywayScope } from "./HywayScope.js";
 import { itemKinds } from "./itemKinds.js";
 import type { TypeScriptExpressions } from "./TypeScriptExpressions.js";
@@ -20,6 +20,8 @@ interface Context {
   readonly expressions: TypeScriptExpressions;
 }
 
+/** Stands for a number in a picture's name while the name is made a file's. */
+const HELD = "000";
 const POINT = "grid point";
 const DIRECTION = "direction";
 const DEGREES = "direction degrees";
@@ -34,6 +36,24 @@ const getTurn = (scope: HywayScope, turn: HywayExpression, text: string): HywayE
   throw new RangeError(`hyway cannot turn a picture to what is no direction: "${text}"`);
 };
 
+/** Where the picture is loaded from, with the numbers in its name in place: `tile-${tile.value}.svg`. */
+const getUrl = ({ scope, expressions }: Context, { picture, text }: Drawing): string => {
+  const names = picture.filter((part) => typeof part === "string");
+  if (names.length === picture.length) return `"${getPictureUrl(names.join(""))}"`;
+  const numbers = picture.filter((part) => typeof part !== "string");
+  if (numbers.some((number) => !typeNames.isNumber(getTypeOf(scope, number)))) {
+    throw new RangeError(`hyway cannot name a picture by what is no number: "${text}"`);
+  }
+  // Each number is a word of the name until the name is a file's.
+  const name = picture.map((part) => (typeof part === "string" ? part : HELD)).join("");
+  const values = numbers.map((number) => `\${${expressions.getValue(number, "")}}`);
+  const url = values.reduce(
+    (written, value) => written.replace(HELD, () => value),
+    getPictureUrl(name),
+  );
+  return `\`${url}\``;
+};
+
 /** What a sliding picture goes by from one scene to the next: a text, or a number of its own. */
 const getId = (scope: HywayScope, id: HywayExpression, text: string): HywayExpression => {
   const type = getTypeOf(scope, id);
@@ -43,7 +63,7 @@ const getId = (scope: HywayScope, id: HywayExpression, text: string): HywayExpre
 
 /** Where the picture is, how large it is and which way it faces. */
 const getPlaceFields = ({ scope, expressions }: Context, drawing: Drawing): string[] => {
-  const { at, wide, high, turn, scrolledBy, text, guard } = drawing;
+  const { at, wide, high, turn, text, guard } = drawing;
   const type = getTypeOf(scope, at);
   if ((guard === null ? type : typeNames.getPresent(type)) !== POINT) {
     throw new RangeError(`hyway cannot draw at what is no grid point: "${text}"`);
@@ -56,9 +76,7 @@ const getPlaceFields = ({ scope, expressions }: Context, drawing: Drawing): stri
     `at: ${expressions.getValue(at, POINT)}`,
     ...(typeof size === "string" ? [`size: ${size}`] : []),
     ...(drawing.isCentred ? ["isCentred: true"] : []),
-    ...(drawing.isStanding ? ["isStanding: true"] : []),
     ...(turn === null ? [] : [`turn: ${expressions.getValue(getTurn(scope, turn, text), "")}`]),
-    ...(scrolledBy === null ? [] : [`scrolledBy: ${expressions.getValue(scrolledBy, "")}`]),
   ];
 };
 
@@ -98,8 +116,8 @@ const getPressFields = ({ scope, expressions }: Context, { named, pressed }: Dra
 /**
  * A `draw` sentence as the statement that adds its picture to the `sprites` of a scene. Throws a
  * RangeError outside a game's board, for a place that is no grid point, or may be nothing where
- * nothing says it is not, for a turn that is neither a direction nor a number, for anything but a
- * number to tell the picture from others by, and for whatever `getTypeScriptPicture` throws one for.
+ * nothing says it is not, for a turn that is neither a direction nor a number, and for anything
+ * but a number in the picture's name or to tell it from others by.
  */
 export function getTypeScriptDrawing(
   scope: HywayScope,
@@ -113,7 +131,7 @@ export function getTypeScriptDrawing(
   }
   const context = { scope, expressions };
   const fields = [
-    ...getTypeScriptPicture(context, drawing),
+    `url: ${getUrl(context, drawing)}`,
     ...getPlaceFields(context, drawing),
     ...getBlankFields(context, drawing),
     ...getMotionFields(context, drawing),

@@ -3,7 +3,7 @@
        Frames: 0-3 running, 4 jumping, 5 falling, 6-7 sliding, 8-9 shooting, 10 shooting in the air,
        11-12 kicking (backward), 13 hit (generic). Deaths: 14-16 tripped by a hurdle, 17-19 knocked back
        by a beam, 20-22 zapped by a drone, 23-25 grabbed and thrown by a brute.
-       Replace with any sheet of the same layout, or change "Pictures" in hyway/page.hyway. -->
+       Replace with any sheet of the same layout, or change sprites.ts. -->
   <defs>
     <style>
       .limb { fill: none; stroke: #264653; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }

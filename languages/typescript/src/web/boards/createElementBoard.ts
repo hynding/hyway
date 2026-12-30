@@ -1,6 +1,5 @@
 import type { Board } from "./Board.js";
 import type { BoardPicture } from "./BoardPicture.js";
-import type { BoardScene } from "./BoardScene.js";
 import { BoardStage } from "./BoardStage.js";
 import { createPictureFiller } from "./createPictureFiller.js";
 import { PlacedImage } from "./PlacedImage.js";
@@ -14,12 +13,6 @@ const showImages = (root: HTMLElement, images: readonly PlacedImage[]): void => 
     if (image === place) place = place.nextSibling;
     else root.insertBefore(image, place);
   }
-};
-
-/** Gives the board the shape of a scene, and edges that cut off a repeated picture, which is wider. */
-const shapeBoard = ({ style }: HTMLElement, { size, sprites }: BoardScene): void => {
-  style.aspectRatio = `${size.width} / ${size.height}`;
-  if (sprites.some(({ scrolledBy }) => scrolledBy !== undefined)) style.overflow = "hidden";
 };
 
 /** The image a picture has, or a new one where it has none or one that is pressed otherwise. */
@@ -47,7 +40,7 @@ export const createElementBoard = (root: HTMLElement): Board => {
 
   const getUrl = createPictureFiller(() => {
     for (const placed of images.values()) {
-      if (placed.picture !== null) placed.load(placed.picture.sprite, getUrl);
+      if (placed.picture !== null) placed.load(getUrl(placed.picture.sprite));
     }
   });
 
@@ -60,8 +53,8 @@ export const createElementBoard = (root: HTMLElement): Board => {
 
   return {
     draw(scene) {
-      shapeBoard(root, scene);
       const { size } = scene;
+      root.style.aspectRatio = `${size.width} / ${size.height}`;
       const shape = { size, cellPixels: root.clientWidth / size.width };
       const placed = stage
         .show(scene)
@@ -72,7 +65,7 @@ export const createElementBoard = (root: HTMLElement): Board => {
       showImages(root, [...images.values()]);
       for (const [picture, shown] of placed) {
         if (shown.picture === picture) continue;
-        shown.load(picture.sprite, getUrl);
+        shown.load(getUrl(picture.sprite));
         const motion = shown.place(picture, shape);
         if (picture.change.kind !== "fading") continue;
         motion?.addEventListener("finish", () => {

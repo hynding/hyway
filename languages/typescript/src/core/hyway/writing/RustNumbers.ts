@@ -188,7 +188,6 @@ export class RustNumbers {
       make: none,
       with: none,
       text: none,
-      playing: none,
       none,
     };
   }

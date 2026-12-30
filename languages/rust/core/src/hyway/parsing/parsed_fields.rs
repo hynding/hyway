@@ -2,12 +2,12 @@ use crate::data_formats::json::{number_text, JsonValue};
 use crate::data_formats::yaml::{parsed_yaml, YamlError};
 use crate::hyway::HywayField;
 
-/// A field that is its name alone (`status`) stands for `status: status`.
+/// A field that is its name alone (`status`), at any depth, stands for `status: status`.
 fn full_line(line: &str) -> String {
-    let is_bare_name =
-        !line.is_empty() && !line.contains(':') && !line.starts_with(char::is_whitespace);
-    if is_bare_name {
-        format!("{line}: {line}")
+    let name = line.trim_start_matches(' ');
+    let is_bare_name = name.starts_with(|first: char| first.is_ascii_lowercase());
+    if is_bare_name && !name.contains(':') {
+        format!("{line}: {name}")
     } else {
         line.to_owned()
     }

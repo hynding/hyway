@@ -3,7 +3,6 @@ export const OVERLAY_IDS = {
   overlay: "overlay",
   icon: "overlay-icon",
   text: "overlay-text",
-  guide: "overlay-guide",
   detail: "overlay-detail",
   button: "overlay-button",
 } as const;

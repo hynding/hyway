@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Rules a hyway file hands to a library function
 
     Background:

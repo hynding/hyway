@@ -1,9 +1,10 @@
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use cucumber::World;
 use hyway_core::data_formats::json::JsonValue;
 use hyway_core::data_formats::markdown::MarkdownDocument;
 use hyway_core::data_structures::grids::GridPoint;
+use hyway_core::hyway::HywayLanguage;
 use hyway_core::machine_learning::decision_trees::DecisionTree;
 use hyway_core::machine_learning::isolation_forests::IsolationForest;
 use hyway_core::machine_learning::random_forests::RandomForest;
@@ -33,7 +34,12 @@ pub struct CoreWorld {
 #[derive(Debug, Default)]
 pub struct HywayState {
     pub game: String,
+    /// The topic a scenario gives or names; `topics` are the game's other topics.
     pub topic: String,
+    pub topics: Vec<String>,
+    pub wrappings: Vec<String>,
+    /// The maps a scenario changed; the project's own hold for the other languages.
+    pub changed_maps: BTreeMap<HywayLanguage, String>,
 }
 
 /// Scenario state for the sampling, statistics and machine learning steps.

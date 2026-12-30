@@ -1,0 +1,48 @@
+use super::scope::Scope;
+use super::sentences::{is_guarded_leaving, is_leaving_block};
+use crate::hyway::{
+    type_names, HywayExpression, HywayGuardWord, HywaySentence, HywaySentenceKind as Kind,
+};
+use HywayExpression as E;
+
+/// The name a condition says is nothing (`name is nothing`).
+fn missing_name(condition: &HywayExpression) -> Option<&str> {
+    let E::Is { left, right } = condition else {
+        return None;
+    };
+    match (&**left, &**right) {
+        (E::Name(name), E::Name(word)) if word == type_names::NOTHING => Some(name),
+        _ => None,
+    }
+}
+
+/// The condition under which the sentence always leaves the item; `None` when it has none.
+fn leaving_condition(sentence: &HywaySentence) -> Option<&HywayExpression> {
+    if let Kind::When(branches) = &sentence.kind {
+        let [branch] = branches.as_slice() else {
+            return None;
+        };
+        let condition = branch.condition.as_ref();
+        return condition.filter(|_| is_leaving_block(&branch.sentences));
+    }
+    let guard = sentence.guard.as_ref()?;
+    let is_left = is_guarded_leaving(sentence) && guard.word == HywayGuardWord::When;
+    is_left.then_some(&guard.condition)
+}
+
+/// The name a sentence proves is there from then on: the sentence leaves the item when the name is
+/// nothing, as the block `when name is nothing` that ends in a `stop` or `give`, or as
+/// `stop when name is nothing`, and the name is one a sentence introduced and may be nothing.
+pub fn narrowed_name<'s>(scope: &Scope, sentence: &'s HywaySentence) -> Option<&'s str> {
+    let name = leaving_condition(sentence).and_then(missing_name)?;
+    let type_name = scope.local(name)?;
+    type_names::is_optional(&type_name).then_some(name)
+}
+
+/// Takes the name a sentence proves is there as one that is, from here on.
+pub fn narrow_name(scope: &Scope, sentence: &HywaySentence) {
+    if let Some(name) = narrowed_name(scope, sentence) {
+        let type_name = scope.local(name).unwrap_or_default();
+        scope.set_local(name, type_names::present(&type_name));
+    }
+}

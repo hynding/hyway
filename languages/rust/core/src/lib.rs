@@ -10,3 +10,5 @@ pub mod hyway;
 pub mod machine_learning;
 /// Numbers, geometry and randomness.
 pub mod math;
+/// How names are written, by convention.
+pub mod patterns;

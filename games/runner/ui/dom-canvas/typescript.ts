@@ -1,15 +1,10 @@
-import { createCanvasBoard } from "hyway/web/boards/createCanvasBoard";
 import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";
-import { getAddressNumbers } from "hyway/web/pages/getAddressNumbers";
-import { startGamePage } from "hyway/web/pages/startGamePage";
 import { DEFAULT_OPTIONS } from "../../typescript/src/index.ts";
+import { startGame } from "../app.ts";
+import { capsFromQuery } from "../caps.ts";
 import { createTypeScriptEngine } from "../engine-typescript.ts";
-import { getPage } from "../page.ts";
+import { createCanvasRenderer } from "./render.ts";
 
-const options = {
-  ...DEFAULT_OPTIONS,
-  ...getAddressNumbers(location.search, ["maxSpeed", "maxWaveSize"]),
-};
+const options = { ...DEFAULT_OPTIONS, ...capsFromQuery(location.search) };
 const engine = createTypeScriptEngine(options, Math.random);
-const board = createCanvasBoard(getRequiredElement("board", HTMLCanvasElement));
-startGamePage(getPage(engine), board);
+startGame(engine, createCanvasRenderer(getRequiredElement("board", HTMLCanvasElement)));

@@ -1,11 +1,10 @@
 import type { GridSize } from "../../core/index.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import type { BoardSprite } from "./BoardSprite.js";
+import { getPictureBox } from "./getPictureBox.js";
 import { getPictureMotions } from "./getPictureMotions.js";
-import { getPictureStyles } from "./getPictureStyles.js";
 
-/** A picture with nothing on it, which shows the background of its image. */
-const EMPTY_PICTURE = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E";
+const PERCENT = 100;
 
 /** What an element board looks like on the page: its size in cells, and a cell's width in pixels. */
 interface BoardShape {
@@ -34,7 +33,6 @@ export class PlacedImage {
   readonly image: HTMLImageElement | HTMLInputElement;
   picture: BoardPicture | null = null;
   private motions: readonly Animation[] = [];
-  private background = "";
 
   /** An image that calls `onPress` with its picture, unless it is one to look at. */
   constructor(kind: ImageKind, onPress: (picture: BoardPicture) => void) {
@@ -55,20 +53,9 @@ export class PlacedImage {
     return name === undefined ? "pressed" : "button";
   }
 
-  /**
-   * Shows the picture of a sprite, which is where `getUrl` says; one that is there already, or not
-   * known yet, is left alone. One that does not show whole is the background of an empty image.
-   */
-  load(sprite: BoardSprite, getUrl: (sprite: BoardSprite) => string | null): void {
-    const { frame, scrolledBy } = sprite;
-    const url = getUrl(sprite);
-    if (url === null) return;
-    const isWhole = frame === undefined && scrolledBy === undefined;
-    const [source, background] = isWhole ? [url, ""] : [EMPTY_PICTURE, `url("${url}")`];
-    if (this.image.getAttribute("src") !== source) this.image.src = source;
-    if (this.background === background) return;
-    this.background = background;
-    this.image.style.backgroundImage = background;
+  /** Shows what is at `url`; an image that is there already, or not known yet, is left alone. */
+  load(url: string | null): void {
+    if (url !== null && this.image.getAttribute("src") !== url) this.image.src = url;
   }
 
   /** Puts the image where `picture` is and starts what moves it there; the first motion is given. */
@@ -77,8 +64,13 @@ export class PlacedImage {
     const { sprite } = picture;
     const { size, cellPixels } = shape;
     for (const motion of this.motions) motion.cancel();
+    const { x, y, width, height } = getPictureBox(sprite, sprite.at);
     image.alt = sprite.name ?? "";
-    Object.assign(image.style, getPictureStyles(sprite, size));
+    image.style.width = `${(PERCENT * width) / size.width}%`;
+    image.style.height = `${(PERCENT * height) / size.height}%`;
+    image.style.left = `${(PERCENT * x) / size.width}%`;
+    image.style.top = `${(PERCENT * y) / size.height}%`;
+    image.style.transform = sprite.turn === undefined ? "" : `rotate(${sprite.turn}deg)`;
     this.picture = picture;
     this.motions = getPictureMotions(picture, size, cellPixels).map(([keyframes, timing]) =>
       image.animate(keyframes, timing),

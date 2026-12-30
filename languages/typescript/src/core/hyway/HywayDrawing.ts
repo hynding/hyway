@@ -11,8 +11,6 @@ type Named = readonly (string | HywayExpression)[];
  * turned to face, and the `id` of a picture that slides tells it from the others. `blanks` fill
  * what the picture's file leaves open, `pressed` is what a press does, and `named` is what a screen
  * reader calls it. The picture shakes or glows once when the condition of that name holds.
- * `posed` is the pose it has been in for so many `ticks`, and `scrolledBy` how far to the left one
- * that is repeated across the board has moved.
  */
 export interface HywayDrawing {
   readonly picture: Named;
@@ -26,10 +24,7 @@ export interface HywayDrawing {
   readonly named: Named | null;
   readonly shaking: HywayExpression | null;
   readonly glowing: HywayExpression | null;
-  readonly posed: { readonly pose: HywayExpression; readonly ticks: HywayExpression } | null;
-  readonly scrolledBy: HywayExpression | null;
   readonly isCentred: boolean;
-  readonly isStanding: boolean;
   readonly isPoppingIn: boolean;
   readonly isDroppingIn: boolean;
   readonly isFadingOut: boolean;

@@ -6,11 +6,14 @@ Whether `value` is one word in camelCase: a lowercase letter, then letters and d
 
     Wraps
         In typescript, isCamelCased from hyway/core
+        In rust, is_camel_cased from hyway_core::patterns::naming_conventions
+            called as is_camel_cased(&_value_)
+            taking _value_ as &str
+            because it borrows the text
 
     Steps
         native
 
 ## Notes
 
-- `features/library/naming-conventions.feature` holds the scenarios of every naming convention.
-- Rust has no export for it yet, so a game cannot call it.
+`features/library/naming-conventions.feature` holds the scenarios of every naming convention.

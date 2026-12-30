@@ -2,7 +2,6 @@ import { getParsedMarkdown } from "../../data-formats/markdown/getParsedMarkdown
 import type { MarkdownBlock } from "../../data-formats/markdown/MarkdownBlock.js";
 import type { HywayFile } from "../HywayFile.js";
 import type { HywayItem } from "../HywayItem.js";
-import type { HywayPicture } from "../HywayPicture.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import type { HywayStep } from "../HywayStep.js";
 import { getCaptures } from "./getCaptures.js";
@@ -12,7 +11,6 @@ import { getParsedHeading } from "./getParsedHeading.js";
 import { getParsedLayout } from "./getParsedLayout.js";
 import { getParsedLogic } from "./getParsedLogic.js";
 import { getParsedPage } from "./getParsedPage.js";
-import { getParsedPictures } from "./getParsedPictures.js";
 import { getParsedRows } from "./getParsedRows.js";
 import { getParsedSteps } from "./getParsedSteps.js";
 import { getParsedWraps } from "./getParsedWraps.js";
@@ -30,9 +28,8 @@ const LAYOUT = "Layout";
 const ENGINE = "Engine";
 const PAGE = "Page";
 const BOARD = "Board";
-const PICTURES = "Pictures";
 const STEPS = "Steps";
-const SECTIONS: ReadonlySet<string> = new Set([LAYOUT, ENGINE, PAGE, BOARD, PICTURES, STEPS]);
+const SECTIONS: ReadonlySet<string> = new Set([LAYOUT, ENGINE, PAGE, BOARD, STEPS]);
 const WRAPS = "Wraps";
 /** The kind of an item whose block is a table: the rows of a constant list. */
 const CONSTANT = "=";
@@ -53,7 +50,6 @@ export class HywayReader {
   private engine: HywayFile["engine"] = null;
   private page: HywayFile["page"] = null;
   private readonly board: HywaySentence[] = [];
-  private readonly pictures: HywayPicture[] = [];
   private readonly description: string[] = [];
   private readonly items: ItemDraft[] = [];
   private readonly scenarios: string[] = [];
@@ -65,10 +61,8 @@ export class HywayReader {
 
   readFile(): HywayFile {
     for (const block of getParsedMarkdown(this.text).blocks) this.readBlock(block);
-    const { title, description, items, scenarios, steps, layout } = this;
-    const { engine, page, board, pictures } = this;
-    const sections = { ...layout, engine, page, board, pictures };
-    return { title, description, items, scenarios, steps, ...sections };
+    const { title, description, items, scenarios, steps, layout, engine, page, board } = this;
+    return { title, description, items, scenarios, steps, ...layout, engine, page, board };
   }
 
   private readBlock(block: MarkdownBlock): void {
@@ -164,8 +158,6 @@ export class HywayReader {
       this.page = getParsedPage(chunk);
     } else if (this.section === BOARD) {
       this.board.push(...getParsedLogic(chunk.split("\n")).sentences);
-    } else if (this.section === PICTURES) {
-      this.pictures.push(...getParsedPictures(chunk));
     } else {
       this.steps.push(...getParsedSteps(chunk));
     }

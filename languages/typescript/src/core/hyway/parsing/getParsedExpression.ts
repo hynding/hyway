@@ -23,7 +23,6 @@ const HANDED = /^((?:(?! of | with ).)+) of (an? .+? with .+)$/;
 const WITH = /^(.+?) with (.+)$/;
 const PAIR = /^(.+?) -> (.+)$/;
 const WITHOUT = /^(.+) without its (first|last)$/;
-const PLAYING = /^length of (.+) in ([^_"]+)$/;
 const PICK = /^(smaller|larger) of (.+) and (.+)$/;
 const NUMBER = /^-?\d+(\.\d+)?$/;
 const NEGATION = /^-(\S.*)$/;
@@ -275,12 +274,6 @@ const findPlainValue: Find = (text) => {
   return plural === "" ? null : { kind: "none", plural };
 };
 
-/** Reads `length of pose in picture`; null when `text` is not one. */
-const findPlaying: Find = (text) => {
-  const [pose = "", picture = ""] = getCaptures(PLAYING, text) ?? [];
-  return pose === "" ? null : { kind: "playing", pose: getParsedExpression(pose), picture };
-};
-
 /** The forms an expression may take, loosest first: the first that reads a text is its reading. */
 const FORMS: readonly Find[] = [
   findText,
@@ -298,15 +291,14 @@ const FORMS: readonly Find[] = [
   findLongForm,
   findNumberForm,
   findPlainValue,
-  findPlaying,
 ];
 
 /**
  * Reads an expression. A text in quotes is one whatever it says. `when ..., otherwise` binds loosest, then `those ... where`,
  * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
  * comparisons, then `followed by` and `without its`, then `of each ... in` and `first ... in`, then
- * `to ... places` and `nearest whole of`, then a call with several inputs and `smaller of`, then `up to`, sums, products and a negation, then
- * `length of ... in`, and tightest a call's or a field's `of`.
+ * `to ... places` and `nearest whole of`, then a call with several inputs and `smaller of`, then `up to`, sums, products and a negation, and tightest a call's or a
+ * field's `of`.
  */
 export function getParsedExpression(text: string): HywayExpression {
   const form = FORMS.reduce<HywayExpression | null>((found, find) => found ?? find(text), null);

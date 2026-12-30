@@ -25,12 +25,13 @@ mod ruled_sentences;
 mod text_parts;
 mod word_start;
 
+pub use captures::{captured_parts, Part};
 pub use hyway_reader::HywayReader;
+pub use number_type::number_type;
+pub use parsed_expression::parsed_expression;
 
 use and_terms::and_terms;
-use number_type::number_type;
 use parsed_engine::parsed_engine;
-use parsed_expression::parsed_expression;
 use parsed_fields::parsed_fields;
 use parsed_heading::parsed_heading;
 use parsed_layout::parsed_layout;

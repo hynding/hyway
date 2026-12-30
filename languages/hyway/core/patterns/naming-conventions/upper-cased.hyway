@@ -6,11 +6,14 @@ Whether `value` is in UPPER_CASE: capitals, digits and underscores, from a capit
 
     Wraps
         In typescript, isUpperCased from hyway/core
+        In rust, is_upper_cased from hyway_core::patterns::naming_conventions
+            called as is_upper_cased(&_value_)
+            taking _value_ as &str
+            because it borrows the text
 
     Steps
         native
 
 ## Notes
 
-- `features/library/naming-conventions.feature` holds the scenarios of every naming convention.
-- Rust has no export for it yet, so a game cannot call it.
+`features/library/naming-conventions.feature` holds the scenarios of every naming convention.

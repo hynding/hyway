@@ -1,6 +1,7 @@
 mod data_formats;
 mod depth_first_steps;
 mod direction;
+mod docstring;
 mod equal_runs;
 mod grid_boxes;
 mod grid_item;
@@ -14,6 +15,7 @@ mod lists;
 mod machine_learning;
 mod matching_points;
 mod merged_line;
+mod naming_conventions;
 mod open_path;
 mod ramped_number;
 pub mod random_boolean;

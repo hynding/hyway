@@ -83,16 +83,19 @@ fn is_fitting<'t>(pattern: &[Part], text: &'t str, captured: &mut Vec<&'t str>) 
     })
 }
 
-/// What the parts of `pattern` capture when they fit all of `text`; `None` when they do not. The
-/// caller names as many captures as the pattern has parts other than `Is`.
+/// What the parts of `pattern` capture when they fit all of `text`; `None` when they do not.
+pub fn captured_parts<'t>(pattern: &[Part], text: &'t str) -> Option<Vec<&'t str>> {
+    let mut captured = Vec::new();
+    is_fitting(pattern, text, &mut captured).then_some(captured)
+}
+
+/// `captured_parts` for a caller that names each of them: as many as the pattern has parts other
+/// than `Is`.
 pub fn captures<'t, const COUNT: usize>(
     pattern: &[Part],
     text: &'t str,
 ) -> Option<[&'t str; COUNT]> {
-    let mut captured = Vec::with_capacity(COUNT);
-    if !is_fitting(pattern, text, &mut captured) {
-        return None;
-    }
+    let captured = captured_parts(pattern, text)?;
     Some(
         captured
             .try_into()

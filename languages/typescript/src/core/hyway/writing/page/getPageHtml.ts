@@ -1,7 +1,6 @@
 import { getPictureUrl } from "../getPictureUrl.js";
 import { getControlId } from "./getControlId.js";
 import { getEscapedHtml } from "./getEscapedHtml.js";
-import { getGuideHtml } from "./getGuideHtml.js";
 import { getSettingsHtml } from "./getSettingsHtml.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 import type { PAGE_BOARDS } from "./PAGE_BOARDS.js";
@@ -22,15 +21,13 @@ const getHeaderLines = ({ page }: HywayPagePlan): string[] => [
 ];
 
 /** What may cover the board, with the parts any row of its table has. */
-const getOverlayLines = (plan: HywayPagePlan): string[] => {
-  const { overlay } = plan.page;
+const getOverlayLines = ({ page: { overlay } }: HywayPagePlan): string[] => {
   if (overlay === null) return [];
   const { rows } = overlay;
   return [
     '<div id="overlay" class="overlay" hidden>',
     ...(rows.some(({ picture }) => picture !== "") ? ['<img id="overlay-icon" alt="" />'] : []),
     '<p id="overlay-text"></p>',
-    ...getGuideHtml(plan),
     ...(rows.some(({ detail }) => detail !== null) ? ['<small id="overlay-detail"></small>'] : []),
     ...(rows.some(({ button }) => button !== null)
       ? ['<button id="overlay-button"></button>']

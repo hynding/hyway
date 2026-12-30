@@ -61,7 +61,7 @@ const getEventItems = (game: HywayGame, eventType: string): HywayItem[] =>
  */
 const getPageScope = (
   game: HywayGame,
-  { board: sentences, items, pictures }: HywayFile,
+  { board: sentences, items }: HywayFile,
   { engine, kept }: Pick<HywayPagePlan, "engine" | "kept">,
 ): HywayScope => {
   const fields = getFields(engine, kept);
@@ -76,7 +76,6 @@ const getPageScope = (
     item: getItem(itemKinds.board, itemKinds.board, { sentences }),
     state: getItem(SNAPSHOT, game.state.kind, { fields }),
     options: getItem(game.options.phrase, game.options.kind, {}),
-    pictures: new Map(pictures.map((picture) => [picture.name, picture])),
     items: new Map([
       ...[...game.items].filter(([, item]) => isUsable(item)),
       ...getEventItems(game, kept?.eventType ?? "").map((item) => [item.phrase, item] as const),

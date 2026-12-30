@@ -1,14 +1,20 @@
 import type { HywayExpression } from "../../HywayExpression.js";
 import { getFound } from "../getFound.js";
+import { itemKinds } from "../itemKinds.js";
 import { getControlId } from "./getControlId.js";
-import { getDigits } from "./getDigits.js";
 import { getEscapedHtml } from "./getEscapedHtml.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 
-/** The number an end of a setting stands for, which HTML has as digits. */
-const getEnd = ({ game }: HywayPagePlan, label: string, end: HywayExpression): string => {
-  const digits = getDigits(game, end);
-  if (digits !== null) return digits;
+/**
+ * The number an end of a setting stands for, which HTML has as digits: the number itself or that
+ * of one of the game's constants. Throws a RangeError for anything else.
+ */
+const getDigits = ({ game }: HywayPagePlan, label: string, end: HywayExpression): string => {
+  if (end.kind === "number") return end.text;
+  const item = end.kind === "name" ? game.items.get(end.name) : undefined;
+  if (item !== undefined && itemKinds.isConstant(item.kind) && item.value !== null) {
+    return item.value;
+  }
   throw new RangeError(`hyway cannot say how far "${label}" goes: that is no number of the game's`);
 };
 
@@ -27,8 +33,8 @@ export function getSettingsHtml(plan: HywayPagePlan): string[] {
     const attributes = [
       `id="${getControlId(label)}"`,
       'type="number"',
-      `min="${getEnd(plan, label, from)}"`,
-      `max="${getEnd(plan, label, to)}"`,
+      `min="${getDigits(plan, label, from)}"`,
+      `max="${getDigits(plan, label, to)}"`,
       `value="${keys.default ?? ""}"`,
       "required",
     ];

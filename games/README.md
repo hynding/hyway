@@ -36,10 +36,8 @@ Each level (3000 world units) raises the speed, shortens the gap between waves a
 
 Art is data-driven, so real sprite sheets drop in without code changes:
 
-- `## Pictures` in `hyway/page.hyway` – how large each figure is drawn, how many frames its strip in `ui/svg/` holds, and which of them make each pose. `player pose` beside it says which pose the player is in.
-- `## Board` there – the background layers, back to front, each a seamless tile with how fast it scrolls, then the figures.
-
-`npm run hyway -- build runner` then writes the page.
+- `ui/sprites.ts` – one horizontal strip per entity, with named animations. The player asks for the most specific pose first (`jumping-shooting`, then `shooting`, then `jumping`), so a sheet only needs the poses it has.
+- `ui/parallax.ts` – background layers, back to front, each a seamless tile with a scroll factor.
 
 ## Match tile group
 

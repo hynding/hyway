@@ -7,74 +7,22 @@
     <link rel="stylesheet" href="../styles.css" />
   </head>
   <body>
-    <main class="game">
-      <header>
-        <h1>Runner</h1>
-        <div class="score">Score <b id="score">0</b></div>
-        <div class="score">Level <b id="level">0</b></div>
-        <button id="pause" aria-label="Pause">
-          <img id="pause-icon" src="../svg/icon-pause.svg" alt="" />
-        </button>
-        <button id="restart" aria-label="Restart">
-          <img id="restart-icon" src="../svg/icon-restart.svg" alt="" />
-        </button>
+    <main class="stage">
+      <canvas id="board" class="board"></canvas>
+      <header class="hud">
+        <div class="stat">Score <b id="score">0</b></div>
+        <div class="stat">Level <b id="level">1</b></div>
+        <span class="spacer"></span>
+        <a href="?engine=typescript">TypeScript</a>
+        <a href="?engine=rust">Rust</a>
+        <button id="pause" aria-label="Pause"><img id="pause-icon" alt="" /></button>
+        <button id="restart" aria-label="Restart"><img id="restart-icon" alt="" /></button>
       </header>
-      <p class="engine">
-        <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
-      </p>
-      <div id="stage" class="stage">
-        <canvas id="board" class="board"></canvas>
-        <div id="overlay" class="overlay" hidden>
-          <img id="overlay-icon" alt="" />
-          <p id="overlay-text"></p>
-          <ul id="overlay-guide" class="guide" hidden>
-            <li>
-              <div
-                class="guide-picture"
-                style="
-                  aspect-ratio: 60 / 80;
-                  background: url(../svg/hurdle.svg) 0 100% / 100% 100% no-repeat;
-                "
-              ></div>
-              <kbd>↑</kbd>
-              <span>Jump the hurdle</span>
-            </li>
-            <li>
-              <div
-                class="guide-picture"
-                style="
-                  aspect-ratio: 140 / 420;
-                  background: url(../svg/beam.svg) 0 100% / 100% 211.9% no-repeat;
-                "
-              ></div>
-              <kbd>↓</kbd>
-              <span>Slide under the beam</span>
-            </li>
-            <li>
-              <div
-                class="guide-picture"
-                style="
-                  aspect-ratio: 90 / 200;
-                  background: url(../svg/drone.svg) 0 100% / 300% 100% no-repeat;
-                "
-              ></div>
-              <kbd>→</kbd>
-              <span>Shoot the drone</span>
-            </li>
-            <li>
-              <div
-                class="guide-picture"
-                style="
-                  aspect-ratio: 100 / 260;
-                  background: url(../svg/brute.svg) 0 100% / 300% 100% no-repeat;
-                "
-              ></div>
-              <kbd>←</kbd>
-              <span>Kick the brute behind you</span>
-            </li>
-          </ul>
-          <small id="overlay-detail"></small>
-        </div>
+      <div id="overlay" class="overlay" hidden>
+        <img id="overlay-icon" alt="" />
+        <p id="overlay-text"></p>
+        <ul id="overlay-guide" class="guide" hidden></ul>
+        <small id="overlay-hint"></small>
       </div>
     </main>
     <script type="module">

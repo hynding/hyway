@@ -36,7 +36,6 @@ const INNER: ExpressionHandlers<Inner> = {
   search: (expression) => [expression.list, expression.condition],
   make: (expression) => expression.pairs.map((pair) => pair.value),
   with: (expression) => [expression.value, ...expression.pairs.map((pair) => pair.value)],
-  playing: (expression) => [expression.pose],
   text: (expression) => expression.parts.filter((part) => typeof part !== "string"),
 };
 

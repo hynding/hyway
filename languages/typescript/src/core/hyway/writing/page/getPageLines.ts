@@ -1,8 +1,6 @@
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 import { getActionStatement } from "./getActionStatement.js";
-import { getClockLines } from "./getClockLines.js";
 import { getControlId } from "./getControlId.js";
-import { getGuardedStatement } from "./getGuardedStatement.js";
 import { getKeepingLines } from "./getKeepingLines.js";
 import { getKeyLines } from "./getKeyLines.js";
 import { getPageHands } from "./getPageHands.js";
@@ -11,6 +9,8 @@ import { getQuestionLines } from "./getQuestionLines.js";
 import { getSettingLines } from "./getSettingLines.js";
 import { getShownLines } from "./getShownLines.js";
 import { hasPressedPicture } from "./hasPressedPicture.js";
+
+const TICK = { phrase: "tick", inputs: [] };
 
 const getButtonLines = (plan: HywayPagePlan): string[] => {
   const { buttons, controls } = plan.page;
@@ -27,11 +27,30 @@ const getButtonLines = (plan: HywayPagePlan): string[] => {
   ];
 };
 
+const getClockLines = (plan: HywayPagePlan): string[] => {
+  const { page, expressions } = plan;
+  if (page.clock === null) return [];
+  const { delay, condition } = page.clock;
+  const value = expressions.getValue(delay, "");
+  const held =
+    condition === null ? value : `${expressions.getCondition(condition, "when")} ? ${value} : null`;
+  return [
+    "clock: {",
+    `getDelay: (snapshot) => ${held},`,
+    `tick: () => { ${getActionStatement(plan, TICK)} },`,
+    "},",
+  ];
+};
+
 const getLeavingLines = (plan: HywayPagePlan): string[] => {
-  const { leaving } = plan.page;
-  if (leaving === null) return [];
-  const taken = leaving.guard === null ? "" : "snapshot";
-  return [`onLeave: (${taken}) => { ${getGuardedStatement(plan, leaving)} },`];
+  const { page, expressions, kept } = plan;
+  if (page.leaving === null) return [];
+  const { action, guard } = page.leaving;
+  const statement = getActionStatement(plan, action);
+  if (guard === null) return [`onLeave: () => { ${statement} },`];
+  const condition = expressions.getCondition(guard.condition, guard.word);
+  const done = kept === null ? statement : `{ ${statement} }`;
+  return [`onLeave: (snapshot) => { if (${condition}) ${done} },`];
 };
 
 /** The page's `name` as the function of that name, handed the engine to do something to it. */

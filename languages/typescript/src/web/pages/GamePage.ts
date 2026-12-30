@@ -1,6 +1,5 @@
 import type { Direction } from "../../core/index.js";
 import type { BoardScene } from "../boards/BoardScene.js";
-import type { PageClock } from "./PageClock.js";
 import type { PageOverlay } from "./PageOverlay.js";
 import type { PagePlay } from "./PagePlay.js";
 
@@ -39,20 +38,16 @@ export interface GamePage<Snapshot> {
    * field of an id. The fields are in the form `settings`. Left out for a page that has none.
    */
   applySettings?(getSetting: (id: string) => number): void;
-  /**
-   * What keys do, each by its `KeyboardEvent.code`. One with `canPress` does nothing while that
-   * is not so, and the browser then has the key for itself. The first of two on the same key that
-   * can be pressed is.
-   */
-  readonly keys: readonly {
-    readonly code: string;
-    readonly canPress?: (snapshot: Snapshot) => boolean;
-    readonly press: () => void;
-  }[];
+  /** What keys do, each by its `KeyboardEvent.code`. */
+  readonly keys: readonly { readonly code: string; readonly press: () => void }[];
   /** What the arrow keys, WASD and swipes do. */
-  onDirection?(direction: Direction, snapshot: Snapshot): void;
+  onDirection?(direction: Direction): void;
   /** The game's clock, for a game that has one. */
-  readonly clock?: PageClock<Snapshot>;
+  readonly clock?: {
+    /** The milliseconds until the next tick, or null while the clock stands still. */
+    getDelay(snapshot: Snapshot): number | null;
+    tick(): void;
+  };
   /** What happens when the player looks away from the page. */
   onLeave?(snapshot: Snapshot): void;
 }

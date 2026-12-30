@@ -21,8 +21,6 @@ export const showOverlay = (overlay: PageOverlay | null): void => {
   if (overlay === null) return;
   showText(OVERLAY_IDS.text, overlay.text);
   showPart(OVERLAY_IDS.icon, overlay.url, showPicture);
-  const guide = document.getElementById(OVERLAY_IDS.guide);
-  if (guide !== null) guide.hidden = overlay.hasGuide !== true;
   showPart(OVERLAY_IDS.detail, overlay.detail, showText);
   showPart(OVERLAY_IDS.button, overlay.button?.label, showText);
 };

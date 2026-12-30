@@ -25,8 +25,8 @@ const WRITTEN_GAME_FILES = ["games/*/typescript/src/index.ts"];
 /** A game's page as `hyway build` writes it from its page.hyway, where the board's measures and drawings are read. */
 const WRITTEN_PAGE_FILES = ["games/*/ui/page.ts"];
 const TEST_FILES = ["**/tests/**/*.ts"];
-/** Constants modules, where every number is named by its key. */
-const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts"];
+/** Constants modules and data tables (sprite sheets list frame numbers), where every number is named by its key. */
+const CONSTANT_FILES = ["**/constants.ts", "**/constants/**/*.ts", "games/*/ui/sprites.ts"];
 const INDEX_FILES = ["**/index.ts"];
 const RUST_UI_FILES = ["games/*/ui/*/rust.ts", "games/*/ui/rust-engine.ts"];
 const RUST_ENGINE_FILES = ["games/*/ui/engine-rust.ts"];

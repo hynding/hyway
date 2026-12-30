@@ -10,7 +10,6 @@ const OWN_IDS = [
   "overlay",
   "overlay-icon",
   "overlay-text",
-  "overlay-guide",
   "overlay-detail",
   "overlay-button",
 ];

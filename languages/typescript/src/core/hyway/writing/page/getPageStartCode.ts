@@ -1,7 +1,6 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayLanguage } from "../../HywayLanguage.js";
 import { getGameClassName } from "../engine/getGameClassName.js";
-import { getFound } from "../getFound.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 import type { PAGE_BOARDS } from "./PAGE_BOARDS.js";
 
@@ -54,28 +53,9 @@ const getRustStart = (
   };
 };
 
-/** What takes the options a page's address sets: its imports and statement; none for a page without. */
-const getAddressStart = ({ page, engine }: HywayPagePlan): Omit<EngineStart, "engine"> => {
-  if (page.address.length === 0) return { imports: [], lines: [] };
-  if (page.settings.length > 0) {
-    throw new RangeError("hyway cannot take options from the address of a page with settings yet");
-  }
-  const names = page.address.map((name) => {
-    const option = engine.options.find((taken) => taken.name === name);
-    return `"${toCamelCase(getFound(option, `"${name}" among the options of the engine`).name)}"`;
-  });
-  const numbers = `getAddressNumbers(location.search, [${names.join(", ")}])`;
-  return {
-    imports: ['import { getAddressNumbers } from "hyway/web/pages/getAddressNumbers";'],
-    lines: [`const ${OPTIONS} = { ...${DEFAULTS}, ...${numbers} };`],
-  };
-};
-
 /**
  * The file a page loads to play the game of one language on one board: with the options it has by
- * default, changed by the page's address where the page says so, or, for a page with settings, with
- * those the page asks each game for. Throws a RangeError for an address that sets what is no option
- * of the engine, or does on a page with settings.
+ * default, or, for a page with settings, with those the page asks each game for.
  */
 export function getPageStartCode(
   plan: HywayPagePlan,
@@ -83,25 +63,21 @@ export function getPageStartCode(
   { board, module }: PageStart,
 ): string {
   const isSet = plan.page.settings.length > 0;
-  const address = getAddressStart(plan);
-  const given = isSet || address.lines.length > 0 ? OPTIONS : DEFAULTS;
+  const given = isSet ? OPTIONS : DEFAULTS;
   const start =
     language === "rust" ? getRustStart(plan, given, module) : getTypeScriptStart(plan, given);
   const engine = isSet
     ? `(${start.engine.includes(OPTIONS) ? OPTIONS : ""}) => ${start.engine}`
     : start.engine;
-  const isDefault = [...address.lines, start.engine].some((line) => line.includes(DEFAULTS));
   return [
     `import { ${board.create} } from "hyway/web/boards/${board.create}";`,
     'import { getRequiredElement } from "hyway/web/dom-helpers/getRequiredElement";',
-    ...address.imports,
     'import { startGamePage } from "hyway/web/pages/startGamePage";',
-    ...(isDefault ? [DEFAULTS_IMPORT] : []),
+    ...(start.engine.includes(DEFAULTS) ? [DEFAULTS_IMPORT] : []),
     ...start.imports,
     'import { getPage } from "../page.ts";',
     "",
     ...start.lines,
-    ...address.lines,
     ...(isSet ? [] : [`const engine = ${engine};`]),
     `const board = ${board.create}(getRequiredElement("board", ${board.element}));`,
     `startGamePage(getPage(${isSet ? engine : "engine"}), board);`,

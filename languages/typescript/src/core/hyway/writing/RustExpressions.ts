@@ -37,7 +37,6 @@ const PAGE_ONLY = {
   found: getRefusing('"first ... in" in rust yet'),
   nearest: getRefusing('"nearest whole of" in rust yet'),
   places: getRefusing('"to ... places" in rust yet'),
-  playing: getRefusing("how long a pose plays in rust"),
 };
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");

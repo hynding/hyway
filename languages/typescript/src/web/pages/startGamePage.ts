@@ -3,7 +3,7 @@ import type { BoardScene } from "../boards/BoardScene.js";
 import { getRequiredElement } from "../dom-helpers/getRequiredElement.js";
 import { bindPageControls } from "./bindPageControls.js";
 import { createAnswerLine } from "./createAnswerLine.js";
-import { createPageClock } from "./createPageClock.js";
+import { createClock } from "./createClock.js";
 import { createPlayer } from "./createPlayer.js";
 import type { GamePage } from "./GamePage.js";
 import { showOverlay } from "./showOverlay.js";
@@ -52,14 +52,16 @@ export const startGamePage = <Snapshot>(page: GamePage<Snapshot>, board: Board):
     answers.show(snapshot);
     board.draw(getPressedThrough(page.getScene(snapshot), act));
     showSnapshot(page, snapshot);
-    followGame(snapshot);
+    clock.schedule(page.clock?.getDelay(snapshot) ?? null);
   };
   const run: Act = (action) => {
     action();
     update();
   };
   const player = createPlayer(run);
-  const followGame = createPageClock(page.clock, run);
+  const clock = createClock(() => {
+    run(() => page.clock?.tick());
+  });
   const act: Act = (action) => {
     player.stop();
     run(action);

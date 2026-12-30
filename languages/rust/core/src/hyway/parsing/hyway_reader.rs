@@ -10,8 +10,10 @@ const LOGIC_STARTS: [&str; 4] = ["Where", "Providing", "But", "Then"];
 const LAYOUT: &str = "Layout";
 const ENGINE: &str = "Engine";
 const STEPS: &str = "Steps";
-/// The sections that say what a page looks like and does, which this reader passes over.
-const PAGE_SECTIONS: [&str; 2] = ["Page", "Board"];
+/// The section that says what a page shows and does, of which only its presence is read yet.
+const PAGE: &str = "Page";
+/// The section that draws a page's board, which is not read yet.
+const BOARD: &str = "Board";
 const WRAPS: &str = "Wraps";
 /// The kind of an item whose block is a table: the rows of a constant list.
 const CONSTANT: &str = "=";
@@ -194,7 +196,8 @@ impl HywayReader {
             }
             ENGINE => self.file.engine = Some(parsed_engine(chunk)?),
             STEPS => self.file.steps.extend(parsed_steps(chunk)),
-            section => return Ok(PAGE_SECTIONS.contains(&section)),
+            PAGE => self.file.is_page = true,
+            section => return Ok(section == BOARD),
         }
         Ok(true)
     }

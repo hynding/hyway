@@ -29,14 +29,13 @@ const bindButtons = <Bound>(
   }
 };
 
-const bindKeys = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands): void => {
+const bindKeys = (keys: GamePage<never>["keys"], { act }: PageHands): void => {
+  const presses = new Map(keys.map(({ code, press }) => [code, press]));
   window.addEventListener("keydown", (event) => {
-    const pressed = page.keys.find(
-      ({ code, canPress }) => code === event.code && canPress?.(page.getSnapshot()) !== false,
-    );
-    if (pressed === undefined) return;
+    const press = presses.get(event.code);
+    if (press === undefined) return;
     event.preventDefault();
-    if (!event.repeat) act(pressed.press);
+    if (!event.repeat) act(press);
   });
 };
 
@@ -61,10 +60,10 @@ export const bindPageControls = <Snapshot>(page: GamePage<Snapshot>, hands: Page
   bindButtons(page.questions ?? {}, hands.ask);
   bindButtons(page.plays ?? {}, hands.play);
   bindSettings(page, hands);
-  bindKeys(page, hands);
+  bindKeys(page.keys, hands);
   if (page.onDirection !== undefined) {
     bindDirectionInput(window, (direction) => {
-      act(() => page.onDirection?.(direction, page.getSnapshot()));
+      act(() => page.onDirection?.(direction));
     });
   }
   bindPageLeave(window, () => {

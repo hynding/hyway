@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Conditions in a hyway file
 
     Background:
