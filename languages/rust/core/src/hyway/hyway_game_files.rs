@@ -1,8 +1,8 @@
 use super::writing::{feature_path, Game};
 use super::{
     hyway_bindings_code, hyway_engine_code, hyway_engine_types_code, hyway_feature_text,
-    hyway_file_code, hyway_parsing_code, hyway_runner_code, hyway_steps_code, hyway_world_code,
-    HywayError, HywayLanguage, HywaySources, HywayWrittenFile,
+    hyway_file_code, hyway_page_files, hyway_parsing_code, hyway_picture_files, hyway_runner_code,
+    hyway_steps_code, hyway_world_code, HywayError, HywayLanguage, HywaySources, HywayWrittenFile,
 };
 use HywayLanguage::{Rust, TypeScript};
 
@@ -51,6 +51,17 @@ fn adapters(sources: &HywaySources, folder: &str) -> Written {
     )
 }
 
+/// The game's page and what starts it, for a game that has one, and the pictures it draws.
+fn page(sources: &HywaySources, folder: &str) -> Written {
+    let name = folder.rsplit('/').next().unwrap_or(folder);
+    let mut written = hyway_page_files(sources, name)?;
+    written.extend(hyway_picture_files(sources)?);
+    for file in &mut written {
+        file.path = format!("{folder}/{}", file.path);
+    }
+    Ok(written)
+}
+
 /// What runs the game's scenarios in both languages.
 fn tests(sources: &HywaySources, folder: &str) -> Written {
     let mut written = files(
@@ -75,20 +86,14 @@ fn tests(sources: &HywaySources, folder: &str) -> Written {
 }
 
 /// Every file a game's hyway files write, in the order of their paths: its module in each language, a
-/// feature file per topic that has scenarios, its adapters when it has an `## Engine`, and its tests
-/// when it has `## Steps`. `folder` is the game's own folder from the project's root
-/// (`games/snake`). Code is not laid out: its language's formatter does that.
+/// feature file per topic that has scenarios, its adapters when it has an `## Engine`, its page when a
+/// file has a `## Page`, the pictures a file draws, and its tests when it has `## Steps`. `folder` is the game's own folder from
+/// the project's root (`games/snake`). Code is not laid out: its language's formatter does that.
 ///
 /// # Errors
-/// A `HywayError` for whatever the function that writes a file gives one for, and for a game with a
-/// `## Page`, which only the TypeScript toolchain writes so far.
+/// A `HywayError` for whatever the function that writes a file gives one for.
 pub fn hyway_game_files(sources: &HywaySources, folder: &str) -> Written {
     let game = Game::new(sources, TypeScript)?;
-    if game.topics.iter().any(|topic| topic.is_page) {
-        return Err(HywayError::new(
-            "hyway's Rust toolchain cannot write a page yet: build it with npm run hyway",
-        ));
-    }
     let mut written = features(sources, &game)?;
     written.extend(files(
         folder,
@@ -103,6 +108,7 @@ pub fn hyway_game_files(sources: &HywaySources, folder: &str) -> Written {
     if game.file.engine.is_some() {
         written.extend(adapters(sources, folder)?);
     }
+    written.extend(page(sources, folder)?);
     if !game.file.steps.is_empty() {
         written.extend(tests(sources, folder)?);
     }

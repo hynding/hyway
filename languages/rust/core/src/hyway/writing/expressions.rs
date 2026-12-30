@@ -2,12 +2,14 @@
 
 use std::collections::BTreeSet;
 
+use super::drawn_expressions::drawn_expressions;
 use crate::hyway::{
     HywayExpression, HywayPair, HywaySentence, HywaySentenceKind as Kind, HywayTextPart,
 };
 use HywayExpression as E;
 
-fn pair_values(pairs: &[HywayPair]) -> impl Iterator<Item = &HywayExpression> {
+/// The value each pair gives its name.
+pub fn pair_values(pairs: &[HywayPair]) -> impl Iterator<Item = &HywayExpression> {
     pairs.iter().map(|pair| &pair.value)
 }
 
@@ -60,6 +62,7 @@ pub fn inner_expressions(expression: &HywayExpression) -> Vec<&HywayExpression> 
             .chain(pair_values(pairs))
             .collect(),
         E::Text(parts) => held_parts(parts),
+        E::Playing { pose, .. } => vec![pose],
     }
 }
 
@@ -102,6 +105,7 @@ pub fn own_expressions(sentence: &HywaySentence) -> Vec<&HywayExpression> {
             .filter_map(|b| b.condition.as_ref())
             .collect(),
         Kind::Each { list, .. } => vec![list],
+        Kind::Draw(drawing) => drawn_expressions(drawing),
         Kind::Stop | Kind::Unknown => Vec::new(),
     };
     held.extend(sentence.guard.as_ref().map(|guard| &guard.condition));

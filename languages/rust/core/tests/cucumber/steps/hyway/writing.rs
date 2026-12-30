@@ -2,14 +2,17 @@ use cucumber::gherkin::Step;
 use cucumber::{then, when};
 use hyway_core::hyway::{
     hyway_bindings_code, hyway_engine_code, hyway_engine_types_code, hyway_feature_text,
-    hyway_file_code, hyway_item_code, hyway_parsing_code, hyway_runner_code, hyway_steps_code,
-    hyway_world_code, HywayError,
+    hyway_file_code, hyway_item_code, hyway_page_files, hyway_parsing_code, hyway_picture_files,
+    hyway_runner_code, hyway_steps_code, hyway_world_code, HywayError, HywayWrittenFile,
 };
 
 use super::parsing::{file_text, parse_language, parse_sources};
 use super::unlaid_text::unlaid_text;
 use crate::steps::docstring::docstring;
 use crate::world::CoreWorld;
+
+/// How far the lines a scenario looks for may stand in from the edge of the written text.
+const MOST_INDENT: usize = 8;
 
 fn item_code(world: &CoreWorld, phrase: &str, language: &str) -> Result<String, HywayError> {
     let sources = parse_sources(&world.hyway);
@@ -47,6 +50,10 @@ fn expect_failure(written: Result<String, HywayError>, message: &str) {
     );
 }
 
+fn page_files(world: &CoreWorld, game: &str) -> Result<Vec<HywayWrittenFile>, HywayError> {
+    hyway_page_files(&parse_sources(&world.hyway), game)
+}
+
 /// The text without the indentation all its lines share, which the parser of the scenarios takes
 /// out of a doc string too.
 fn outdented_text(text: &str) -> String {
@@ -81,6 +88,45 @@ fn write_part(world: &mut CoreWorld, part: String, language: String) {
     world.text = test_part(world, &part, &language).expect("the part can be written");
 }
 
+#[when(expr = "I write the page file {string} of the game {string}")]
+fn write_page(world: &mut CoreWorld, path: String, game: String) {
+    let files = page_files(world, &game).expect("the page can be written");
+    let file = files.into_iter().find(|file| file.path == path);
+    world.text = file.expect("the page has the file").text;
+}
+
+#[then(expr = "writing the page of the game {string} should fail with:")]
+fn page_fails(world: &mut CoreWorld, step: &Step, game: String) {
+    let message = docstring(step).to_owned();
+    assert_eq!(page_files(world, &game), Err(HywayError { message }));
+}
+
+#[when(expr = "I write the picture {string}")]
+fn write_picture(world: &mut CoreWorld, name: String) {
+    let files = hyway_picture_files(&parse_sources(&world.hyway));
+    let mut files = files.expect("the pictures can be written").into_iter();
+    let path = format!("ui/svg/{name}.svg");
+    let file = files.find(|file| file.path == path);
+    world.text = file.expect("the game has the picture").text;
+}
+
+#[then(expr = "the pictures written should be {string}")]
+fn pictures_are(world: &mut CoreWorld, names: String) {
+    let files = hyway_picture_files(&parse_sources(&world.hyway));
+    let files = files.expect("the pictures can be written");
+    let written: Vec<_> = files.into_iter().map(|file| file.path).collect();
+    let names = names.split(',').filter(|name| !name.is_empty());
+    let expected: Vec<_> = names.map(|name| format!("ui/svg/{name}.svg")).collect();
+    assert_eq!(written, expected);
+}
+
+#[then("writing the pictures should fail with:")]
+fn pictures_fail(world: &mut CoreWorld, step: &Step) {
+    let message = docstring(step).to_owned();
+    let written = hyway_picture_files(&parse_sources(&world.hyway));
+    assert_eq!(written, Err(HywayError { message }));
+}
+
 #[then(expr = "writing the game's {word} in {word} should fail with {string}")]
 fn part_fails(world: &mut CoreWorld, part: String, language: String, message: String) {
     expect_failure(test_part(world, &part, &language), &message);
@@ -109,8 +155,13 @@ fn text_is(world: &mut CoreWorld, step: &Step) {
 #[then("the written text should hold:")]
 fn text_holds(world: &mut CoreWorld, step: &Step) {
     let (text, held) = (&world.text, docstring(step));
+    // The parser of the scenarios takes the indent all of a doc string's lines share out of it.
+    let is_held = (0..=MOST_INDENT).any(|depth| {
+        let indent = format!("\n{}", " ".repeat(depth));
+        text.contains(&held.replace('\n', &indent))
+    });
     assert!(
-        text.contains(held),
+        is_held,
         "the written text does not hold:\n{held}\nIt is:\n{text}"
     );
 }

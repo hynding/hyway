@@ -1,8 +1,10 @@
 use super::{
-    parsed_engine, parsed_fields, parsed_heading, parsed_layout, parsed_logic, parsed_rows,
-    parsed_steps, parsed_wraps,
+    parsed_engine, parsed_fields, parsed_heading, parsed_icons, parsed_inks, parsed_layout,
+    parsed_logic, parsed_look, parsed_page, parsed_pictures, parsed_rows, parsed_steps,
+    parsed_wraps,
 };
 use crate::data_formats::markdown::{parsed_markdown, MarkdownBlock};
+use crate::hyway::page::{HywayArtwork, HywayArtworkPicture};
 use crate::hyway::{HywayError, HywayFile, HywayItem};
 
 const SCENARIO_STARTS: [&str; 4] = ["Scenario", "Background", "Rule", "@"];
@@ -10,12 +12,19 @@ const LOGIC_STARTS: [&str; 4] = ["Where", "Providing", "But", "Then"];
 const LAYOUT: &str = "Layout";
 const ENGINE: &str = "Engine";
 const STEPS: &str = "Steps";
-/// The section that says what a page shows and does, of which only its presence is read yet.
+/// The section that says what a page shows and does.
 const PAGE: &str = "Page";
+/// The section that draws a page's board.
+const BOARD: &str = "Board";
+/// The section that lists the frames of a page's pictures.
 const PICTURES: &str = "Pictures";
-/// The sections that say what a page draws and how it looks, which are not read yet.
-const UNREAD: [&str; 5] = ["Board", PICTURES, "Look", "Inks", "Icons"];
-/// The kind of an item that draws a picture, which is not read yet.
+/// The section that says how a page's parts look.
+const LOOK: &str = "Look";
+/// The section that names what the shapes of pictures are often said to be.
+const INKS: &str = "Inks";
+/// The section that asks for icons of hyway's own.
+const ICONS: &str = "Icons";
+/// The kind of an item that draws a picture, and the section its lines are read as.
 const PICTURE: &str = "&";
 const WRAPS: &str = "Wraps";
 /// The kind of an item whose block is a table: the rows of a constant list.
@@ -109,11 +118,18 @@ impl HywayReader {
         let is_picture = item.as_ref().is_some_and(|item| item.kind == PICTURE);
         self.place.is_in_item = item.is_some() && !is_picture;
         if is_picture {
-            PICTURES.clone_into(&mut self.section);
-            self.file.is_page = true;
+            let name = std::mem::replace(&mut self.section, PICTURE.to_owned());
+            let lines = Vec::new();
+            let picture = HywayArtworkPicture { name, lines };
+            self.artwork().pictures.push(picture);
         } else {
             self.file.items.extend(item);
         }
+    }
+
+    /// What the file says of the game's pictures, from now on if nothing has yet.
+    fn artwork(&mut self) -> &mut HywayArtwork {
+        self.file.artwork.get_or_insert_with(HywayArtwork::default)
     }
 
     /// Prose under a heading. After an item's first block it is documentation only.
@@ -205,8 +221,21 @@ impl HywayReader {
             }
             ENGINE => self.file.engine = Some(parsed_engine(chunk)?),
             STEPS => self.file.steps.extend(parsed_steps(chunk)),
-            PAGE => self.file.is_page = true,
-            section => return Ok(UNREAD.contains(&section)),
+            PAGE => self.file.page = Some(parsed_page(chunk)?),
+            BOARD => {
+                let lines: Vec<&str> = chunk.split('\n').collect();
+                self.file.board.extend(parsed_logic(&lines).sentences);
+            }
+            PICTURES => self.file.pictures.extend(parsed_pictures(chunk)?),
+            LOOK => self.file.look = Some(parsed_look(chunk)?),
+            INKS => self.artwork().inks.extend(parsed_inks(chunk)?),
+            ICONS => self.artwork().icons.extend(parsed_icons(chunk)?),
+            PICTURE => {
+                if let Some(picture) = self.artwork().pictures.last_mut() {
+                    picture.lines.extend(chunk.split('\n').map(str::to_owned));
+                }
+            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

@@ -4,12 +4,13 @@ use super::item_kinds::{OPTIONS, STATE};
 use super::items::Items;
 use super::{found, Written};
 use crate::hyway::maps::{hyway_map, HywayMap};
+use crate::hyway::page::HywayPicture;
 use crate::hyway::{parsed_hyway, HywayFile, HywayItem, HywayLanguage, HywaySources};
 
 type Texts = BTreeMap<String, String>;
 
 /// A game as one language writes it.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Game {
     pub language: HywayLanguage,
     /// The language's map, with the types the game's layout keeps its numbers in.
@@ -26,6 +27,9 @@ pub struct Game {
     pub names: Texts,
     /// What the map keeps hyway's own types in, which the wrapped exports go by.
     pub library_types: Texts,
+    /// What a page's `## Pictures` says of each, for the game as its page reads it; `None` for the
+    /// game itself.
+    pub pictures: Option<Vec<HywayPicture>>,
 }
 
 /// The texts of `first`, with those of `second` in place of the ones they share a key with.
@@ -67,7 +71,7 @@ impl Game {
         let types = merged(&map.types, file.types.get(language.name()));
         let library_types = std::mem::replace(&mut map.types, types);
         // What a page file defines is the page's own: the game knows nothing of it.
-        let own = topics.iter().filter(|topic| !topic.is_page);
+        let own = topics.iter().filter(|topic| topic.page.is_none());
         let own: Vec<_> = items_of(std::iter::once(&file).chain(own)).collect();
         let phrases: BTreeSet<&str> = own.iter().map(|item| item.phrase.as_str()).collect();
         // A phrase the game defines means its own item, not a wrapping's.
@@ -80,9 +84,16 @@ impl Game {
             names: merged(&map.reserved, file.names.get(language.name())),
             map,
             library_types,
+            pictures: None,
             topics,
             file,
         })
+    }
+
+    /// Whether this is a game as its page reads it. No function may change a list it is handed or
+    /// gives there, since a page shows the game's own.
+    pub fn is_shown(&self) -> bool {
+        self.pictures.is_some()
     }
 
     /// The item of the game file that lists its events.

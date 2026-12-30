@@ -1,8 +1,11 @@
+use super::page::PagePlan;
 use super::{block, change_entry, doc_lines, ExpressionWriter};
 use super::{DEFAULT_RESULT, INDENT, RESULT, STATE};
 use crate::hyway::writing::change::change;
 use crate::hyway::writing::creation::{creation, Creation, Start};
-use crate::hyway::writing::item_kinds::{is_stateful, is_written_kind, provided_type, EVENTS};
+use crate::hyway::writing::item_kinds::{
+    is_board, is_stateful, is_written_kind, provided_type, EVENTS,
+};
 use crate::hyway::writing::narrowed_name::{narrow_name, present_names};
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::sentences::{
@@ -46,12 +49,25 @@ pub(super) struct ItemWriter<'s, 'g> {
     /// The variable the state is read through.
     pub(super) state_name: String,
     pub(super) expressions: ExpressionWriter<'s, 'g>,
+    /// The page whose board is written, which says what a press of a picture does.
+    pub(super) page: Option<&'s PagePlan<'g>>,
 }
 
 /// The code of the game's item called `phrase`.
 pub fn item_code(game: &Game, phrase: &str) -> Written {
-    let scope = Scope::of_item(game, phrase)?;
-    ItemWriter::new(&scope)?.item()
+    scoped_item_code(&Scope::of_item(game, phrase)?)
+}
+
+/// The code of the scope's item.
+pub fn scoped_item_code(scope: &Scope) -> Written {
+    ItemWriter::new(scope)?.item()
+}
+
+/// The lines of the sentences of a page's board alone, for the function that opens and ends them.
+pub fn board_lines<'g>(page: &PagePlan<'g>, scope: &Scope<'g>) -> Written<Vec<String>> {
+    let mut writer = ItemWriter::new(scope)?;
+    writer.page = Some(page);
+    writer.block_lines(&scope.item.sentences, 1)
 }
 
 /// The indentation of a line `depth` blocks deep.
@@ -78,7 +94,7 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
         // The last word of a state's phrase (`game state`) is dropped to name it as it changes.
         let phrase = &game.state.phrase;
         let own_name = camel_case(phrase.strip_suffix(" state").unwrap_or(phrase));
-        let is_renamed = steps == Steps::Changing || creation.is_some();
+        let is_renamed = steps == Steps::Changing || creation.is_some() || is_board(item);
         let state_name = if is_renamed {
             own_name
         } else {
@@ -96,6 +112,7 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
             steps,
             creation,
             state_name,
+            page: None,
         })
     }
 
@@ -109,7 +126,7 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
         let export = if item.is_private { "" } else { "export " };
         let name = self.expressions.item_name(item);
         let parameters = self.parameters().join(", ");
-        let provided = self.expressions.type_name(&self.provided_type());
+        let provided = self.expressions.handed_type(&self.provided_type());
         lines.push(format!(
             "{export}function {name}({parameters}): {provided} {{"
         ));
@@ -125,7 +142,7 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
     fn parameters(&self) -> Vec<String> {
         let Scope { item, game, .. } = self.scope;
         let parameter = |name: &str, type_name: &str| {
-            format!("{name}: {}", self.expressions.type_name(type_name))
+            format!("{name}: {}", self.expressions.handed_type(type_name))
         };
         let is_taking = self.creation.is_none() && !is_stateless(game, item);
         let state = is_taking.then(|| parameter(STATE, &game.state.phrase));
@@ -425,7 +442,7 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
     /// A refusal of a sentence that the item may not hold.
     pub(super) fn stray(&self, sentence: &HywaySentence) -> crate::hyway::HywayError {
         let (text, phrase) = (&sentence.text, &self.scope.item.phrase);
-        debug_assert!(is_written_kind(self.scope.item));
+        debug_assert!(is_written_kind(self.scope.item) || is_board(self.scope.item));
         refusal(format!("hyway cannot write \"{text}\" in \"{phrase}\""))
     }
 }

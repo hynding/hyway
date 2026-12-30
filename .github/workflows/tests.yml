@@ -150,6 +150,7 @@ jobs:
         run: |
           cargo run --manifest-path languages/rust/core/Cargo.toml --bin hyway -- check
           cargo run --manifest-path languages/rust/core/Cargo.toml --bin hyway -- format --check
+          cargo run --manifest-path languages/rust/core/Cargo.toml --bin hyway -- build --check
 
       - name: Written-out files are as the hyway files say
         run: npm run hyway -- build --check

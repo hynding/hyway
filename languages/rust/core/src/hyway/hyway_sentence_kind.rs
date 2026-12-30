@@ -1,3 +1,4 @@
+use super::page::HywayDrawing;
 use super::{HywayBranch, HywayExpression, HywayPair, HywaySentence, HywayTextPart};
 
 /// What one sentence of an item's logic says.
@@ -55,6 +56,8 @@ pub enum HywaySentenceKind {
         /// The sentences under it.
         sentences: Vec<HywaySentence>,
     },
+    /// `draw <picture> at <place>`, which only a page's board says.
+    Draw(Box<HywayDrawing>),
     /// A sentence the reader does not know yet, kept so the rest of its file can be read.
     Unknown,
 }

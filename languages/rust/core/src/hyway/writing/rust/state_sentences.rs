@@ -2,6 +2,7 @@ use super::expression_writer::field_entry;
 use super::item_writer::ItemWriter;
 use super::{snake_name, LANGUAGE};
 use crate::hyway::writing::change::change;
+use crate::hyway::writing::drawn_expressions::stray_drawing;
 use crate::hyway::writing::item_kinds::{is_creation, provided_type};
 use crate::hyway::writing::sentences::is_eventful;
 use crate::hyway::writing::{found, refusal, Written};
@@ -29,6 +30,7 @@ impl ItemWriter<'_, '_> {
                     sentence.text
                 )))
             }
+            Kind::Draw(_) => return Err(stray_drawing(self.scope, sentence)),
             _ if !self.is_transition() => return Err(self.stray(sentence)),
             Kind::Stop => match self.result() {
                 result if result.is_empty() => "return;".to_owned(),

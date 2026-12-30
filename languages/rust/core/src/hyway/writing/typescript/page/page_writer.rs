@@ -1,0 +1,63 @@
+use super::{PagePlan, SNAPSHOT};
+use crate::hyway::writing::scope::Scope;
+use crate::hyway::writing::typescript::ExpressionWriter;
+
+/// Writes the parts of a game's page, whose values read a snapshot of the game.
+pub struct PageWriter<'p> {
+    pub(super) plan: &'p PagePlan<'p>,
+    pub(super) scope: &'p Scope<'p>,
+    pub(super) expressions: ExpressionWriter<'p, 'p>,
+}
+
+impl<'p> PageWriter<'p> {
+    /// The writer of a page's code in a `scope` of the game as the page reads it.
+    pub fn new(plan: &'p PagePlan<'p>, scope: &'p Scope<'p>) -> Self {
+        Self {
+            plan,
+            scope,
+            expressions: ExpressionWriter::new(scope, SNAPSHOT, SNAPSHOT),
+        }
+    }
+
+    /// What the written code calls a snapshot: a `View` where the page has more beside its game's.
+    pub(super) fn snapshot_type(&self) -> &'static str {
+        if self.plan.kept.is_none() && self.plan.view.is_none() {
+            "Snapshot"
+        } else {
+            "View"
+        }
+    }
+
+    /// The parameters after the snapshot of a function whose code does something to the game.
+    pub(super) fn taken_hands(&self) -> &'static str {
+        if self.plan.view.is_some() {
+            "change: Change"
+        } else if self.plan.kept.is_some() {
+            "engine: Engine, report: Report"
+        } else {
+            "engine: Engine"
+        }
+    }
+
+    /// What such a function is handed for them.
+    pub(super) fn given_hands(&self) -> &'static str {
+        if self.plan.view.is_some() {
+            "change"
+        } else if self.plan.kept.is_some() {
+            "engine, report"
+        } else {
+            "engine"
+        }
+    }
+
+    /// Whether a swipe from a picture on the board does something.
+    pub(super) fn has_swiped_picture(&self) -> bool {
+        self.plan.has_picture(|drawing| drawing.swiped.is_some())
+    }
+
+    /// Whether a press of a picture on the board or a swipe from it does something.
+    pub(super) fn has_doing_picture(&self) -> bool {
+        self.plan
+            .has_picture(|drawing| drawing.pressed.is_some() || drawing.swiped.is_some())
+    }
+}

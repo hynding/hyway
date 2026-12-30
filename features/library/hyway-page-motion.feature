@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's pages of worlds that move past
 
     Figures have poses, the land scrolls by and a steady clock ticks. A key may do something only

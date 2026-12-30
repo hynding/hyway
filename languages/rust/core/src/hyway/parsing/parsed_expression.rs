@@ -4,10 +4,10 @@ use super::list_expression::{carried_form, first_event_form, list_part_form, nam
 use super::number_expression::{long_form, number_form, plain_value, rounded_form};
 use super::{and_terms, parsed_pairs, text_parts, word_start};
 use crate::hyway::{HywayCall, HywayExpression};
-use Part::{Before, Is, Longest, OneOf, Quoted, Shortest};
+use Part::{Before, Is, Longest, LongestWithout, OneOf, Quoted, Shortest};
 
 /// The forms an expression may take, loosest first: the first that reads a text is its reading.
-const FORMS: [fn(&str) -> Option<HywayExpression>; 13] = [
+const FORMS: [fn(&str) -> Option<HywayExpression>; 14] = [
     quoted_text,
     choice,
     named_item_form,
@@ -21,6 +21,7 @@ const FORMS: [fn(&str) -> Option<HywayExpression>; 13] = [
     long_form,
     number_form,
     plain_value,
+    playing,
 ];
 
 /// Reads `text` as the part of an expression that holds others.
@@ -132,6 +133,16 @@ fn condition(text: &str) -> Option<HywayExpression> {
         return Some(HywayExpression::Not(boxed(refused)));
     }
     comparison(text)
+}
+
+/// Reads `length of pose in picture`.
+fn playing(text: &str) -> Option<HywayExpression> {
+    let picture = LongestWithout("_\"");
+    let [pose, picture] = captures(&[Is("length of "), Longest, Is(" in "), picture], text)?;
+    Some(HywayExpression::Playing {
+        pose: boxed(pose),
+        picture: picture.to_owned(),
+    })
 }
 
 /// Reads an expression. A text in quotes is one whatever it says. `when ..., otherwise` binds

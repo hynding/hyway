@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's pages that play an outcome back
 
     A game may work an action out at once while its page plays the events back one by one. Such a page

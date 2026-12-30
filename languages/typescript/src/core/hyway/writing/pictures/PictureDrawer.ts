@@ -27,6 +27,8 @@ export class PictureDrawer {
   private readonly names: Parameters<typeof getPictureShape>[1];
   private readonly parts: ReadonlyMap<string, readonly string[]>;
   private readonly paints: PicturePaints;
+  /** The parts being drawn, each in the one before it. */
+  private readonly openParts = new Set<string>();
 
   constructor(artwork: HywayArtwork, paints: PicturePaints) {
     this.parts = new Map(artwork.pictures.map(({ name, lines }) => [name, lines]));
@@ -72,13 +74,21 @@ export class PictureDrawer {
   }
 
   /** What a shape holds others for: those under it, or a part's own; null for one that does not. */
-  private getHeld({ kind, subject, line }: PictureShape, inner: readonly PictureLine[]) {
-    if (kind === "together") return this.getElements(inner);
-    if (inner.length > 0) throw getPictureRefusal(line);
-    if (kind !== "part") return null;
-    const lines = this.parts.get(subject) ?? [];
+  private getHeld(shape: PictureShape, inner: readonly PictureLine[]): string[] | null {
+    if (shape.kind === "together") return this.getElements(inner);
+    if (inner.length > 0) throw getPictureRefusal(shape.line);
+    return shape.kind === "part" ? this.getPart(shape) : null;
+  }
+
+  /** The elements of another picture of the file. Throws a RangeError for one drawn in itself. */
+  private getPart({ subject: name, line }: PictureShape): string[] {
+    if (this.openParts.has(name)) throw getPictureRefusal(line);
+    const lines = this.parts.get(name) ?? [];
     // A picture drawn in another one leaves its size behind.
     const own = lines.filter((text, index) => index > 0 || !PICTURE_SIZE.test(text));
-    return this.getElements(getPictureLines(own, {}));
+    this.openParts.add(name);
+    const elements = this.getElements(getPictureLines(own, {}));
+    this.openParts.delete(name);
+    return elements;
   }
 }
