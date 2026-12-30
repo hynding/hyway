@@ -22,6 +22,16 @@ What the player sees, and what each key and button does.
         | won    | icon trophy | You win!                    |
         | lost   | icon skull  | Game over                   |
 
+## Look
+
+    page: white on #4a752c, at most 560 wide
+    header: on #578a34, 8 by 12 inside, 8 round at the top
+    title: 28 tall
+    numbers: 14 tall, capitals
+    values: 22 tall
+    buttons: on black at 0.25
+    overlay: on black at 0.45
+
 ## Board
 
 What is drawn later lies on top. A picture's name is its file: `snake head` is `snake-head.svg`.

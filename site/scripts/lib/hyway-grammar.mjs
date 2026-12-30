@@ -87,6 +87,13 @@ export const hywayGrammar = {
           match:
             "(?<= )(?:each|any|every|those|in|when|unless|while|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing|turned to|faded to|sliding as|sliding to|sliding|nudging to|falling from|bursting|blowing up|freezing|floating up|rippling|breathing|fading in|after|ms|each event|shown when|popping in|dropping in|fading out|shaking when|glowing when|shown as|answered by|kept as|played by|across|down|wide|high|centred|nearest whole of|to \\d+ places?|a cell|standing|scrolling by|each second|over and over|frames|ticks)(?= |$|,)",
         },
+        // What a page's look says of its parts, and its colours.
+        {
+          name: "keyword.control.hyway",
+          match:
+            "(?<= )(?:at most|tall|round at the top|round|inside|apart|bold|capitals|spaced|lined|ringed|shaded|stretched|under their labels|hovered)(?= |$|,|:)",
+        },
+        { name: "constant.other.color.hyway", match: "#(?:[0-9a-f]{6}|[0-9a-f]{3})\\b" },
         // The bars of a constant's table of values.
         { name: "punctuation.separator.table.hyway", match: "\\|" },
         // `yes or no` is a type, so its `or` is not the word that joins two conditions.

@@ -47,6 +47,27 @@ How the solved level compares with its par.
     give "Solved in {slides taken}, right on par!" when moves <= par
     give "Solved in {slides taken}. Par is {par}."
 
+## Look
+
+    colours:
+        night: #0f1d2b
+        panel: #18324a
+        frost: #dff1fb
+        ice: #5fd0e6
+    layout: numbers under the title
+    page: #cfe6f5 on from #1c3a55 to night, in Trebuchet MS, at most 480 wide
+    title: frost, 40 tall
+    numbers: on panel, 12 tall, capitals, spaced, 8 round, 6 by 10 inside
+    values: frost, 22 tall, under their labels
+    buttons: on panel, lined #2c5577, 8 round, 8 inside
+    buttons when hovered: lined ice
+    links: ice
+    answer: frost
+    board: 10 round, shaded
+    overlay: on night at 0.82
+    overlay text: frost
+    overlay button: night on ice, bold, 8 round
+
 ## Board
 
 The piece is drawn last, so it slides over everything. A gem fades as the piece reaches it.

@@ -100,6 +100,26 @@ What a screen reader says a queue holds.
     Providing *text*
     Then give "empty" when queue is empty, otherwise "{queue}"
 
+## Look
+
+    colours:
+        muted: #9aa5c4
+        button: #34406a
+        lit button: #44528a
+    page: #e8ecf7 on from #26304d to #141a2b, in system-ui, at most 720 wide
+    title: 28 tall
+    values: 22 tall
+    links: #7ee0ff
+    board: on #1f2740, 16 round, 12 inside
+    board when status is solved: ringed #a6f4c5
+    board when status is stuck: ringed #ff6b6b
+    message: muted, 14 tall
+    controls: #e8ecf7 on button, 8 round
+    controls when hovered: on lit button
+    settings: muted
+    settings button: #e8ecf7 on button, 8 round
+    settings button when hovered: on lit button
+
 ## Board
 
     Then each _place_ in 0 up to length of queues

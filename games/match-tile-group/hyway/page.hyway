@@ -376,6 +376,26 @@ How long the tiles a ring away from a box wait to blow up.
     Then give "+{points}" when chain is 1
     give "+{points} ×{chain}"
 
+## Look
+
+    colours:
+        night: #10152a
+        amber: #ffb224
+    layout: settings beside the board
+    page: #e8ecf8 on from #26304d to #0f1424
+    title: 19 tall
+    numbers: 14 tall, capitals, spaced
+    values: white, 20 tall
+    buttons: on white at 0.08
+    links: #c9d2ee
+    help: #9aa6c8
+    overlay: on #0a0e1a at 0.55
+    overlay text: 32 tall
+    overlay button: night on amber, bold
+    settings: on white at 0.05, 10 round
+    settings button: night on amber, bold
+    fields: #e8ecf8 on night, lined #44506f, 4 round
+
 ## Board
 
 The board, what is changing on it and what the player has picked, back to front.

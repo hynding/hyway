@@ -1,6 +1,7 @@
 import type { HywaySources } from "./HywaySources.js";
 import type { HywayWrittenFile } from "./HywayWrittenFile.js";
 import { getGame } from "./writing/getGame.js";
+import { getPageStyles } from "./writing/look/getPageStyles.js";
 import { getPageCode } from "./writing/page/getPageCode.js";
 import { getPageHtml } from "./writing/page/getPageHtml.js";
 import { getPagePlan } from "./writing/page/getPagePlan.js";
@@ -10,7 +11,7 @@ import { PAGE_BOARDS } from "./writing/page/PAGE_BOARDS.js";
 /**
  * The files of a game's page, from the file with its `## Page` and `## Board`: `ui/page.ts`, and
  * for each board (`ui/dom-elements`, `ui/dom-canvas`) its HTML and a file that starts the game of
- * each language. None for a game with no such file. `name` is the game's folder (`ice-slide`),
+ * each language, and `ui/styles.css` when it has a `## Look`. None for a game with no such file. `name` is the game's folder (`ice-slide`),
  * and the paths are from there. Throws a RangeError when the page shows or does what the game's
  * `## Engine` does not, and for whatever `getHywayEngineCode` throws one for.
  */
@@ -25,5 +26,7 @@ export function getHywayPageFiles(sources: HywaySources, name: string): HywayWri
       text: getPageStartCode(plan, language, { board, module }),
     })),
   ]);
-  return [{ path: "ui/page.ts", text: getPageCode(plan) }, ...boards];
+  const { look } = plan.file;
+  const styles = look === null ? [] : [{ path: "ui/styles.css", text: getPageStyles(plan, look) }];
+  return [{ path: "ui/page.ts", text: getPageCode(plan) }, ...styles, ...boards];
 }

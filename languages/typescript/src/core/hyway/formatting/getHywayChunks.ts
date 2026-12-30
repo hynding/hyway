@@ -26,6 +26,7 @@ const SECTIONS: Readonly<Record<string, ChunkKind>> = {
   Engine: "settings",
   Page: "settings",
   Pictures: "settings",
+  Look: "settings",
   Board: "logic",
 };
 

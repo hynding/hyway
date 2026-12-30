@@ -24,6 +24,8 @@ Feature: The hyway language's pages
                 | queue-sort | ui/dom-canvas/rust.ts        |
                 | runner    | ui/dom-elements/typescript.ts |
                 | runner    | ui/dom-canvas/rust.ts         |
+                | runner    | ui/styles.css                 |
+                | match-tile-group | ui/styles.css          |
 
         Scenario Outline: Snake's page has <what>
             Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"

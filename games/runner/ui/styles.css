@@ -1,16 +1,125 @@
-/*
- * The view is a wide 2.4:1 stage (close to the 2.39:1 cinema ratio). It spans the page width with no
- * bars around it; the site's frame for this game has the same ratio, so it fits exactly. The values,
- * links and buttons lie over its top edge.
- */
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  color: #fff;
+  min-height: 100vh;
   font-family: Helvetica, Arial, sans-serif;
 }
+.game {
+  margin: 0 auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h1 {
+  flex: 1;
+  margin: 0;
+}
+.score b {
+  margin-left: 4px;
+}
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.engine {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.engine a {
+  color: inherit;
+}
+.stage {
+  position: relative;
+}
+/* The board places its own pictures, whatever its size. */
+.board {
+  border-radius: inherit;
+  overflow: hidden;
+}
+canvas.board {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+header button {
+  padding: 6px;
+}
+header button img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: inherit;
+  text-align: center;
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay img {
+  width: 64px;
+  height: 64px;
+}
+.overlay p {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+.overlay button {
+  padding: 10px 18px;
+  font-size: 16px;
+}
+.guide {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.guide[hidden] {
+  display: none;
+}
+.guide li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 120px;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.guide-picture {
+  height: 90px;
+}
+.guide kbd {
+  min-width: 2.2em;
+  padding: 0.1em 0.4em;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font:
+    700 20px Helvetica,
+    Arial,
+    sans-serif;
+}
+/* The board is as wide as the window, and everything else lies over it, as large as the window lets it. */
 .game {
   position: relative;
   display: grid;
@@ -20,18 +129,16 @@ body {
   column-gap: 1.2vmin;
   padding: 0 1.6vmin;
 }
-/* The header's parts and the links share one row, the links between the values and the buttons. */
-header {
-  display: contents;
-}
-/* The browser tab and screen readers have the title; the view needs the room. */
+/* The browser tab and screen readers have the title; the board needs the room. */
 h1 {
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
+}
+header {
+  display: contents;
 }
 .score,
 .engine,
@@ -40,19 +147,6 @@ header button {
   z-index: 2;
   margin: 1.2vmin 0;
 }
-/* Nothing is put in a cell the stage covers but by name. */
-.score {
-  grid-column: 1;
-}
-.score + .score {
-  grid-column: 2;
-}
-header button {
-  grid-column: 4;
-}
-header button + button {
-  grid-column: 5;
-}
 .score,
 .engine {
   font-size: max(12px, 2.2vmin);
@@ -60,111 +154,90 @@ header button + button {
   text-shadow: 0 1px 2px #000;
 }
 .score b {
-  font-size: 1.4em;
   margin-left: 0.3em;
+  font-size: 1.4em;
 }
 .engine {
-  grid-column: 3;
   text-align: right;
   pointer-events: none;
 }
 .engine a {
-  color: #fff;
   font-size: 0.75em;
   opacity: 0.8;
   pointer-events: auto;
 }
 header button {
-  background: rgba(0, 0, 0, 0.35);
-  border: 0;
-  border-radius: 6px;
   padding: 0.5vmin;
-  cursor: pointer;
 }
 header button img {
   width: max(16px, 3vmin);
   height: max(16px, 3vmin);
-  display: block;
 }
-
 .stage {
-  position: relative;
   grid-area: 1 / 1 / 3 / -1;
   align-self: start;
   margin: 0 -1.6vmin;
-  aspect-ratio: 12 / 5;
   overflow: hidden;
   touch-action: none;
   user-select: none;
 }
-canvas.board {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .overlay {
-  position: absolute;
-  inset: 0;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 1vmin;
-  background: rgba(0, 0, 0, 0.45);
-}
-.overlay[hidden] {
-  display: none;
+  padding: 0;
 }
 .overlay img {
   width: 8vmin;
   height: 8vmin;
 }
 .overlay p {
-  margin: 0;
   font-size: max(18px, 4vmin);
-  font-weight: 700;
-  text-align: center;
+}
+.overlay small {
+  font-size: max(12px, 2.2vmin);
+  opacity: 0.85;
 }
 .guide {
-  list-style: none;
-  margin: 1vmin 0;
-  padding: 0;
-  display: flex;
   gap: 2vmin;
-  align-items: stretch;
-}
-.guide[hidden] {
-  display: none;
+  margin: 1vmin 0;
 }
 .guide li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 0.8vmin;
   width: 15vmin;
   padding: 1.2vmin;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.45);
-  text-align: center;
   font-size: max(11px, 1.8vmin);
 }
 .guide-picture {
   height: 11vmin;
 }
 .guide kbd {
-  font:
-    700 max(14px, 2.6vmin) Helvetica,
-    Arial,
-    sans-serif;
-  min-width: 2.2em;
-  padding: 0.1em 0.4em;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.12);
+  font-size: max(14px, 2.6vmin);
 }
-.overlay small {
-  font-size: max(12px, 2.2vmin);
-  opacity: 0.85;
+/* Nothing is put in a cell the board covers but by name. */
+.score:nth-of-type(1) {
+  grid-column: 1;
+}
+.score:nth-of-type(2) {
+  grid-column: 2;
+}
+.engine {
+  grid-column: 3;
+}
+header button:nth-of-type(1) {
+  grid-column: 4;
+}
+header button:nth-of-type(2) {
+  grid-column: 5;
+}
+body {
+  color: #fff;
+}
+header button {
+  background: rgba(0, 0, 0, 0.35);
+}
+.overlay {
+  background: rgba(0, 0, 0, 0.45);
+}
+.guide li {
+  background: rgba(0, 0, 0, 0.45);
 }
