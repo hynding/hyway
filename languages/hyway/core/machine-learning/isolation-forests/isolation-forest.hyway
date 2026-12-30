@@ -1,0 +1,14 @@
+# isolation forest (@)
+
+Isolation trees grown on random subsets of the samples, which score how unusual a sample is.
+
+    trees: { type: list of isolation tree, about: The trees, in the order they were grown. }
+    sample size: { type: count, about: How many samples each tree was grown on. }
+
+    Wraps
+        In typescript, IsolationForest from hyway/core
+        In rust, IsolationForest from hyway_core::machine_learning::isolation_forests
+
+## Notes
+
+`grown isolation forest` makes one.

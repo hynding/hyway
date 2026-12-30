@@ -1,0 +1,20 @@
+# random matching index (%)
+
+A uniformly random place of an item equal to `value`, or nothing when there is none.
+
+    Where _items_ is list of <item>
+    And _value_ is <item>
+    And _random_
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getRandomIndexOf from hyway/core
+            because its name ends in a word that no hyway name may end in
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/arrays.feature` holds the scenarios.
+- Rust has no export for it yet, so a game cannot call it. `random item` of the places a game picks out itself does the same in both languages.

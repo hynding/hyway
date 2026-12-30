@@ -1,0 +1,13 @@
+# fixed step clock (@)
+
+The time a loop of fixed steps has to spend in one frame.
+
+    carried ms: { type: number, about: What the last frame left over. }
+    elapsed ms: { type: number, about: The time since the last frame. }
+    step ms: { type: number, about: How long one step is. }
+    max steps:
+        type: count
+        about: The most steps in one frame, so that a long pause runs no burst of them.
+
+    Wraps
+        In typescript, FixedStepClock from hyway/core

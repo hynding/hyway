@@ -1,0 +1,18 @@
+# column matrix (%)
+
+The columns of a grid whose cells are listed row by row, `column count` to a row.
+
+    Where _matrix_ is list of <item>
+    And _column count_ is *count*
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getColumnMatrix from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/matrices.feature` holds the scenarios.
+- Rust has no export for it yet, so a game cannot call it.

@@ -182,6 +182,29 @@ Feature: Checking wrappings against the libraries
             When I check the hyway wrapping
             Then the wrapping should have no problems
 
+        Scenario Outline: A typescript function <case>
+            Given the hyway wrapping:
+                """
+                # frequent index (%)
+
+                    Where _items_ is list of *count*
+                    Providing *count* or nothing
+
+                    Wraps
+                        In typescript, getFrequentIndex from hyway/core
+                """
+            And the typescript export "getFrequentIndex" is:
+                """
+                <declaration>
+                """
+            When I check the hyway wrapping
+            Then the wrapping should have no problems
+
+            Examples:
+                | case                                       | declaration                                                                                                                                                                        |
+                | that starts a variable of its own at null  | export const getFrequentIndex = (items: number[]): number \| null => { let best: number \| null = null; return best; };                                                             |
+                | that can be called in more ways than one   | export function getFrequentIndex(items: number[]): number \| null; export function getFrequentIndex(items: number[], start: number): number; export function getFrequentIndex() {} |
+
         Scenario: An export with a name of its own for any type, called on what another export makes
             Given the hyway wrapping:
                 """

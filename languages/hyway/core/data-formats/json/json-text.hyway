@@ -1,0 +1,22 @@
+# json text (%)
+
+The JSON text of `value`, with `indent` spaces to a level; an indent of 0 writes one line.
+
+    Where _value_ is *json value*
+    And _indent_ is *count*
+    Providing *text*
+
+    Wraps
+        In typescript, called as JSON.stringify(_value_, null, _indent_)
+            because it is built into JavaScript
+        In rust, json_text from hyway_core::data_formats::json
+            called as json_text(&_value_, &JsonOptions { indent: _indent_ })
+            also importing JsonOptions from hyway_core::data_formats::json
+            because it borrows the value and takes its settings as one struct
+
+    Steps
+        native
+
+## Notes
+
+Keep the indent to 10 at most: JavaScript writes a larger one as 10, and Rust refuses it with "indent must be between 0 and 10".

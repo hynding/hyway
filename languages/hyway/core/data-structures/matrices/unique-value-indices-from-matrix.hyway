@@ -1,0 +1,17 @@
+# unique value indices from matrix (%)
+
+The row and column of every value that appears exactly once in `matrix`, in the order they are first seen.
+
+    Where _matrix_ is list of list of <item>
+    Providing list of list of *count*
+
+    Wraps
+        In typescript, getUniqueValueIndicesFromMatrix from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/matrices.feature` holds the scenario.
+- Rust has no export for it yet, so a game cannot call it.

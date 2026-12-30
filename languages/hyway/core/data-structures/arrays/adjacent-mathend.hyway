@@ -1,0 +1,22 @@
+# adjacent mathend (%)
+
+The values slid toward the start of the list, skipping those that are `empty value`, with each run of `match count` equal neighbours doubled into one, and filled up with `empty value` to the length they had.
+
+    Where _array_ is list of *number*
+    And _empty value_ is *number*
+    And _match count_ is *count*
+    Providing list of *number*
+
+    Wraps
+        In typescript, getAdjacentMathendArray from hyway/core
+            called as getAdjacentMathendArray(_array_, { emptyValue: _empty value_, matchCount: _match count_ })
+            because it takes its settings as one object, and its name is older than the naming rules
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/arrays.feature` holds the scenarios.
+- The export can also slide toward the end and merge with a sum of the caller's own; a wrapping has no input that may be left out for either.
+- Rust has no export for it yet, so a game cannot call it. `joined pairs` is in both languages.

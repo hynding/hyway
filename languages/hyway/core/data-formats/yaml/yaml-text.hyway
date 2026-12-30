@@ -1,0 +1,25 @@
+# yaml text (%)
+
+A YAML document for `value`, with `indent` spaces to a level.
+
+    Where _value_ is *json value*
+    And _indent_ is *count*
+    Providing *text*
+    But refuses when indent < 1 with "indent must be at least 1"
+
+    Wraps
+        In typescript, getYamlText from hyway/core
+            called as getYamlText(_value_, { indent: _indent_ })
+            because it takes its settings as one object
+        In rust, yaml_text from hyway_core::data_formats::yaml
+            called as yaml_text(&_value_, &YamlOptions { indent: _indent_, ..YamlOptions::default() })
+            also importing YamlOptions from hyway_core::data_formats::yaml
+            because it borrows the value and takes its settings as one struct
+
+    Steps
+        native
+
+## Notes
+
+- Keys keep their order and long texts fold at 80 characters, as the exports do unless told otherwise.
+- `features/library/data-formats.feature` holds the scenarios.

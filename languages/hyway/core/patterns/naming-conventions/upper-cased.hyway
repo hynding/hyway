@@ -1,0 +1,16 @@
+# upper cased (?)
+
+Whether `value` is in UPPER_CASE: capitals, digits and underscores, from a capital to a capital or a digit.
+
+    Where _value_ is *text*
+
+    Wraps
+        In typescript, isUpperCased from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/naming-conventions.feature` holds the scenarios of every naming convention.
+- Rust has no export for it yet, so a game cannot call it.
