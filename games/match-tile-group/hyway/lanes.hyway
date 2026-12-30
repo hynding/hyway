@@ -63,7 +63,7 @@ The side of each cell in a row.
 The side whose new tiles reach each cell, in rows from the top.
 
     Providing list of list of *side*
-    Then give each _row_ in 0 up to height of options as row sides of row, options
+    Then give each _row_ in 0 up to height as row sides of row, options
 
 ## point along (~%)
 

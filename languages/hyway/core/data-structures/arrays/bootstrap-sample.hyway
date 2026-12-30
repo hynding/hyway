@@ -3,7 +3,7 @@
 `count` items picked uniformly at random with replacement, so an item may appear more than once.
 
     Where _items_ is list of <item>
-    And _count_ is *count*
+    And _count_
     And _random_
     Providing list of <item>
     But refuses when count > 0 and items is empty with "items must not be empty"
