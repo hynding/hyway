@@ -46,6 +46,7 @@ pub mod typescript;
 mod used_imports;
 
 pub use game::Game;
+pub use steps::feature_path;
 
 use super::HywayError;
 

@@ -347,21 +347,21 @@ Feature: Boards
             Then the frame at 0 ms should draw
                 """
                 clearRect(0, 0, 96, 64)
-                drawImage(item.svg, 0, -8, 32, 32)
-                drawImage(tube.svg, 32, 0, 32, 32)
+                drawImage(copy of item.svg, 0, -8)
+                drawImage(copy of tube.svg, 32, 0)
                 save()
                 translate(80, 16)
                 shadowColor = #a6f4c5
                 shadowBlur = 19.2
-                drawImage(pen.svg, -16, -16, 32, 32)
+                drawImage(copy of pen.svg, -16, -16)
                 restore()
                 """
             And the frame at 600 ms should draw
                 """
                 clearRect(0, 0, 96, 64)
-                drawImage(item.svg, 0, 32, 32, 32)
-                drawImage(tube.svg, 32, 0, 32, 32)
-                drawImage(pen.svg, 64, 0, 32, 32)
+                drawImage(copy of item.svg, 0, 32)
+                drawImage(copy of tube.svg, 32, 0)
+                drawImage(copy of pen.svg, 64, 0)
                 """
             And no animation frame should be waiting
 
@@ -378,11 +378,12 @@ Feature: Boards
             Then the frame at 1000 ms should draw
                 """
                 clearRect(0, 0, 128, 32)
-                drawImage(gem.svg, 32, 0, 32, 32)
-                drawImage(piece.svg, 0, 0, 32, 32)
+                drawImage(copy of gem.svg, 32, 0)
+                drawImage(copy of piece.svg, 0, 0)
                 save()
                 translate(112, 16)
-                drawImage(new.svg, -6.4, -6.4, 12.8, 12.8)
+                scale(0.4, 0.4)
+                drawImage(copy of new.svg, -16, -16)
                 restore()
                 """
             And the frame at 1175 ms should draw
@@ -390,20 +391,22 @@ Feature: Boards
                 clearRect(0, 0, 128, 32)
                 save()
                 translate(48, 16)
+                scale(1.3, 1.3)
                 globalAlpha = 0.5
-                drawImage(gem.svg, -20.8, -20.8, 41.6, 41.6)
+                drawImage(copy of gem.svg, -16, -16)
                 restore()
-                drawImage(piece.svg, 56, 0, 32, 32)
+                drawImage(copy of piece.svg, 56, 0)
                 save()
                 translate(112, 16)
-                drawImage(new.svg, -15.733333333333333, -15.733333333333333, 31.466666666666665, 31.466666666666665)
+                scale(0.9833333333333333, 0.9833333333333333)
+                drawImage(copy of new.svg, -16, -16)
                 restore()
                 """
             And the frame at 1400 ms should draw
                 """
                 clearRect(0, 0, 128, 32)
-                drawImage(piece.svg, 64, 0, 32, 32)
-                drawImage(new.svg, 96, 0, 32, 32)
+                drawImage(copy of piece.svg, 64, 0)
+                drawImage(copy of new.svg, 96, 0)
                 """
             And no animation frame should be waiting
 
@@ -421,8 +424,8 @@ Feature: Boards
             Then the frame at 500 ms should draw
                 """
                 clearRect(0, 0, 64, 32)
-                drawImage(late.svg, 0, 0, 32, 32)
-                drawImage(piece.svg, 0, 0, 32, 32)
+                drawImage(copy of late.svg, 0, 0)
+                drawImage(copy of piece.svg, 0, 0)
                 """
             And an animation frame should be waiting
 
@@ -516,6 +519,69 @@ Feature: Boards
                 """
                 clearRect(0, 0, 32, 32)
                 drawImage(one.svg, 0, 0, 32, 32)
+                clearRect(0, 0, 32, 32)
+                drawImage(copy of one.svg, 0, 0)
+                """
+
+        Scenario: A picture that is drawn alike again is copied, and not read from its file each time
+            When I draw a 4 by 2 scene
+                | picture  | at  | size | turn | frame  |
+                | cell.svg | 0,0 |      |      |        |
+                | cell.svg | 1,0 |      |      |        |
+                | cell.svg | 2,0 |      |      |        |
+                | cell.svg | 0,0 | 2    |      |        |
+                | cell.svg | 3,0 |      | 90   |        |
+                | walk.svg | 0,1 |      |      | 0 of 3 |
+                | walk.svg | 1,1 |      |      | 1 of 3 |
+                | walk.svg | 2,1 |      |      | 1 of 3 |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 128, 64)
+                drawImage(cell.svg, 0, 0, 32, 32)
+                drawImage(copy of cell.svg, 32, 0)
+                drawImage(copy of cell.svg, 64, 0)
+                drawImage(cell.svg, 0, 0, 64, 64)
+                save()
+                translate(112, 16)
+                rotate(1.5707963267948966)
+                drawImage(cell.svg, -16, -16, 32, 32)
+                restore()
+                drawImage(walk.svg, 0, 0, 40, 40, 0, 32, 32, 32)
+                drawImage(walk.svg, 40, 0, 40, 40, 32, 32, 32, 32)
+                drawImage(copy of walk.svg, 64, 32)
+                """
+
+        Scenario: A still picture between pixels is as sharp from its copy as from its file
+            Given I draw a 2 by 1 scene
+                | picture  | at        |
+                | gem.svg  | 0.515625,0 |
+            When I draw a 2 by 1 scene
+                | picture  | at        |
+                | gem.svg  | 0.515625,0 |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 64, 32)
+                drawImage(gem.svg, 16.5, 0, 32, 32)
+                clearRect(0, 0, 64, 32)
+                drawImage(copy of gem.svg from 0.5,0, 16, 0)
+                """
+
+        Scenario: A copy is let go of once a scene goes without it
+            Given I draw a 1 by 1 scene
+                | picture | at  |
+                | one.svg | 0,0 |
+            And I draw a 1 by 1 scene
+                | picture | at  |
+                | two.svg | 0,0 |
+            When I draw a 1 by 1 scene
+                | picture | at  |
+                | one.svg | 0,0 |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 32, 32)
+                drawImage(one.svg, 0, 0, 32, 32)
+                clearRect(0, 0, 32, 32)
+                drawImage(two.svg, 0, 0, 32, 32)
                 clearRect(0, 0, 32, 32)
                 drawImage(one.svg, 0, 0, 32, 32)
                 """

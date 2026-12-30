@@ -23,7 +23,7 @@ For each package in `packages.json`:
 
 ### Holding a package on one major version
 
-Give a package `"maxMajor": <n>` in `packages.json` to keep it on major `n` (npm `hyway` has `"maxMajor": 1`):
+Give a package `"maxMajor": <n>` in `packages.json` to keep it on major `n` (npm `hyway` and the crate `hyway-core` have `"maxMajor": 1`):
 
 - A major bump that would pass `n` becomes a minor bump (`1.4.0` + `feat!:` releases `1.5.0`). A major bump below the cap still happens (`0.3.0` → `1.0.0`).
 - Tags above the cap are ignored when finding the latest tag, so stray tags from before the cap (`hyway@v2.0.0`) don't steer the next release.

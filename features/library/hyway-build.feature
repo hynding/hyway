@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Building games from their hyway files
 
     The hyway command writes a game's code, scenarios and tests to the files they belong in.

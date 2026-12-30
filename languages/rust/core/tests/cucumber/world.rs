@@ -1,4 +1,7 @@
 use std::collections::{BTreeMap, VecDeque};
+use std::fs;
+use std::path::PathBuf;
+use std::process::Output;
 
 use cucumber::World;
 use hyway_core::data_formats::json::JsonValue;
@@ -40,6 +43,26 @@ pub struct HywayState {
     pub wrappings: Vec<String>,
     /// The maps a scenario changed; the project's own hold for the other languages.
     pub changed_maps: BTreeMap<HywayLanguage, String>,
+    /// The library files a scenario gives, by their language and the export they declare.
+    pub exports: BTreeMap<(HywayLanguage, String), String>,
+    /// What a check of the first wrapping found.
+    pub problems: Vec<String>,
+    /// The project a scenario runs the hyway command in, and what the last run gave.
+    pub project: Option<HywayProject>,
+    pub command: Option<Output>,
+}
+
+/// A scenario's own project folder, which goes when the scenario does.
+#[derive(Debug)]
+pub struct HywayProject {
+    pub folder: PathBuf,
+}
+
+impl Drop for HywayProject {
+    fn drop(&mut self) {
+        // A scenario that never wrote a file has no folder to remove.
+        let _ = fs::remove_dir_all(&self.folder);
+    }
 }
 
 /// Scenario state for the sampling, statistics and machine learning steps.
