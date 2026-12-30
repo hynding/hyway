@@ -43,17 +43,20 @@ const readColours = (page) =>
 
 /** Puts the caret at the end of the line that says `said`, going down the file until it is there. */
 async function goToEndOf(page, said) {
+  const isSaying = (line) => line.trim().replace(/^Then /, "") === said;
   const scroller = page.locator("#writing .cm-scroller");
   await scroller.evaluate((area) => area.scrollTo(0, 0));
   for (let count = 0; count < MAX_SCREENS; count += 1) {
-    const lines = await readLines(page);
-    const index = lines.findIndex((line) => line.trim().replace(/^Then /, "") === said);
-    if (index >= 0) {
+    const index = (await readLines(page)).findIndex(isSaying);
+    if (index < 0) {
+      await scroller.evaluate((area) => area.scrollBy(0, area.clientHeight / 2));
+    } else {
       await page.locator("#writing .cm-line").nth(index).click();
       await page.keyboard.press("End");
-      return;
+      // The lines on screen may have moved on between reading them and the click.
+      const reached = await page.locator("#writing .cm-activeLine").textContent();
+      if (isSaying(reached)) return;
     }
-    await scroller.evaluate((area) => area.scrollBy(0, area.clientHeight / 2));
     // The lines that came into view are drawn in the next frame.
     await page.waitForTimeout(FRAME_MS);
   }

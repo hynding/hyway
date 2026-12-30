@@ -80,7 +80,8 @@ Then("the problems should be:", async function (table) {
 });
 
 Then("there should be no problems", async function () {
-  await expectSoon(() => this.page.locator("#problems").isVisible(), false);
+  await expectSoon(() => readMarked(this.page, "#problems-list"), []);
+  assert.ok(await this.page.locator("#problems").isHidden());
 });
 
 Then("line {int} should be marked", async function (line) {
