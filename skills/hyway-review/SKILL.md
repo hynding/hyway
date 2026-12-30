@@ -56,7 +56,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Match the comment level chosen for the project (None, Minimal, Standard, Verbose).
 
 ### hyway files (`.hyway`)
-- Follows `docs/hyway/grammar.md`: no front matter that repeats the file's place or the project's version, title as the canonical phrase and kind (or the topic's name), each field in the layout its length calls for, blocks indented four spaces and in order, no code fences, no headings below level 2, no invented syntax.
+- Follows `docs/hyway/grammar.md`: no front matter that repeats the file's place or the project's version, title as the canonical phrase and kind (or the topic's name), each field in the layout its length calls for, blocks indented four spaces and in order, no code fences, no headings below level 2, no invented syntax. `npm run hyway -- format --check` passes, which covers all of this but the names, the syntax and the blocks of a page.
 - A wrapping matches the export it wraps in every language listed under `Wraps` (`npm run hyway -- check` passes; refusals and `called as` lines that do more than hand the inputs over are read by eye); every idiom has a `because`.
 - A line in `languages/hyway/unwrapped.yaml` gives a reason that holds: a hyway file could not use the export. "Not needed yet" is no reason; it gets a wrapping.
 - The logic after `Then` calls only phrases that have a wrapping or are items of the same game; every name resolves and is underscored where it is introduced; every function path ends in `give`.

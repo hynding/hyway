@@ -76,6 +76,44 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | a constant's use         | typescript | return MAX_TREES - TREES_PER_ROW * 2;    |
                 | a constant's use         | rust       | MAX_TREES - TREES_PER_ROW * 2            |
 
+    Rule: A field that shares its type's name is said once at any depth
+
+        Scenario Outline: An event carries <text> in <language>
+            Given the hyway game:
+                """
+                # Orchard
+
+                ## options (*)
+
+                    rows: { type: count, default: 3 }
+
+                ## plan (@)
+
+                    width: count
+
+                ## event (!)
+
+                    replant:
+                        plan
+                        count
+
+                ## orchard state ($)
+
+                    plan
+                """
+            When I write the hyway file in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text          |
+                | typescript | plan: Plan    |
+                | typescript | count: number |
+                | rust       | plan: Plan    |
+                | rust       | count: usize  |
+
     Rule: A creation refuses what it cannot start with, and may start with another creation
 
         Background:

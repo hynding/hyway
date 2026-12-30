@@ -24,13 +24,22 @@ The solver keeps one bit per gem, so its work can double with each.
 
 How a level is generated.
 
-    width: { type: count, default: 8, about: "Columns, 4 to 16." }
-    height: { type: count, default: 8, about: "Rows, 4 to 16." }
+    width:
+        type: count
+        default: 8
+        about: "Columns, 4 to 16."
+    height:
+        type: count
+        default: 8
+        about: "Rows, 4 to 16."
     rocks:
         type: count
         default: 10
         about: Rocks on the board, at most half of its cells.
-    gems: { type: count, default: 5, about: "Gems to collect, 1 to 12." }
+    gems:
+        type: count
+        default: 5
+        about: "Gems to collect, 1 to 12."
 
 ## cell (|)
 

@@ -30,12 +30,18 @@ The most queues that start empty.
 
 ## options (*)
 
-    queue size: { type: count, default: 4, about: "Items one queue holds, 2 to 8." }
+    queue size:
+        type: count
+        default: 4
+        about: "Items one queue holds, 2 to 8."
     kinds:
         type: count
         default: 6
         about: "Kinds of item, 2 to 12; each fills one queue."
-    empty queues: { type: count, default: 2, about: "Queues that start empty, 1 to 4." }
+    empty queues:
+        type: count
+        default: 2
+        about: "Queues that start empty, 1 to 4."
 
 ## status (|)
 
@@ -60,20 +66,22 @@ What a move reports, for the renderer to animate. Queues are numbered from 0.
 
     select:
         queue: count
-        count: { type: count, about: The length of the top run that would pour. }
+        count:
+            type: count
+            about: The length of the top run that would pour.
     deselect:
         queue: count
     pour:
         from: count
         to: count
-        count: count
+        count
     reject:
         from: count
         to: count
     undo:
         from: { type: count, about: The queue the items go back to. }
         to: count
-        count: count
+        count
     fill:
         queue: { type: count, about: The queue that is full of one kind. }
     solve: {}
@@ -82,7 +90,9 @@ What a move reports, for the renderer to animate. Queues are numbered from 0.
 ## game state ($)
 
     board
-    start: { type: board, about: "The queues as dealt, for restart." }
+    start:
+        type: board
+        about: "The queues as dealt, for restart."
     history:
         type: list of list move
         about: "Every pour since the start, oldest first, for undo."

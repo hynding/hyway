@@ -2,7 +2,7 @@
 
 `.hyway` files that present the hand-written libraries to the hyway language. Start with `docs/hyway/guide.md`; the reference is `docs/hyway/grammar.md`.
 
-**Status.** `hyway build` reads the wrappings to write the games that have hyway files (see "Building" in `docs/hyway/grammar.md`). `npm run hyway -- check`, at the repository's root, compares each wrapping with the library exports it names ("Wraps" in the grammar), so change the two together. Both read the maps ("Maps" in the grammar): after a change to one, run `npm run hyway -- build` and commit what it writes.
+**Status.** `hyway build` reads the wrappings to write the games that have hyway files (see "Building" in `docs/hyway/grammar.md`). `npm run hyway -- check`, at the repository's root, compares each wrapping with the library exports it names ("Wraps" in the grammar), so change the two together. `npm run hyway -- format` lays the files out ("Formatting" there); a pull request fails when one differs. Both read the maps ("Maps" in the grammar): after a change to one, run `npm run hyway -- build` and commit what it writes.
 
 ## Layout
 

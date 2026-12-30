@@ -1,3 +1,4 @@
+export * from "./getFormattedHyway.js";
 export * from "./getHywayBindingsCode.js";
 export * from "./getHywayEngineCode.js";
 export * from "./getHywayEngineTypesCode.js";
