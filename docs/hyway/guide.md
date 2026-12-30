@@ -248,7 +248,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 ## Writing one
 
 1. Find or choose the canonical phrase (`docs/naming.md`). It is the title and the file name. A file starts at its title, with no front matter.
-2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature. `npm run hyway -- check` says where it and the export part ways.
+2. For a library export, write a wrapping: `Where`, `Providing`, `Wraps`, then `Steps` and the scenarios taken from the export's existing feature. `npm run hyway -- check` says where it and the export part ways, and which exports have neither a wrapping nor a reason in `languages/hyway/unwrapped.yaml`.
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
 4. Put the topic's scenarios at the end of its file and any new step sentence under `## Steps` in `game.hyway`.
 5. Say what a renderer reads from the game and does to it under `## Engine` in `game.hyway`; the adapters between the game and its renderers are written from it (grammar, Engine).
@@ -258,4 +258,4 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## What comes next
 
-Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done, for every game, and writing a game's page is done for snake, 2048, Ice slide, Queue sort and Shepherd. Still to come: the pages of Runner and Match tile group, then styles and pictures, a wrapping for every export, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done, for every game, and writing a game's page is done for snake, 2048, Ice slide, Queue sort and Shepherd. Still to come: the pages of Runner and Match tile group, then styles and pictures, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

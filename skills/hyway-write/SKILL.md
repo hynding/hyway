@@ -55,6 +55,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 5. The `Steps` block (labelled, since a wrapping has no `## Steps` heading) and the scenarios come from the export's existing scenarios in `features/library/`, with the same step text. Tag a scenario that only one language binds today (`@rust`).
 6. A type that is one of several shapes, or holds itself, lists no fields (`json value`); say so under `## Notes`. An export that only one language has gets that language's line alone, and a note that a game cannot call it in the other.
 7. Run `npm run hyway -- check` and mend whichever side is wrong. When you change a library export that has a wrapping, change the wrapping in the same commit. A `called as` line that does more than hand the inputs over, and a `But refuses`, are not checked: read those yourself.
+8. A new library export needs a wrapping in the same pull request. Only when a hyway file could not use it (a class changed in place, a type only one language needs), give it a line with the reason in `languages/hyway/unwrapped.yaml`. The check fails for an export with neither, and for a line whose export has since been wrapped or removed.
 
 ## A game
 

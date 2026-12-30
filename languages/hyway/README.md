@@ -8,6 +8,7 @@
 
 ```
 core/<area>/<canonical-phrase>.hyway   a wrapping: one export of hyway/core and hyway-core under its canonical phrase
+unwrapped.yaml                         the exports that have no wrapping, each with its reason
 maps/<language>.yaml                   how that language spells names, types, values and simple operations in written-out code
 ```
 
@@ -15,7 +16,7 @@ Folders mirror the libraries (`languages/typescript/src/core/<area>`, `languages
 
 ## What is wrapped
 
-The files under `core/` are the list: a file's name is the phrase, and its folder is the export's. They cover what `hyway/core` and `hyway-core` export and a hyway file can use. What two of them do differently from most:
+The files under `core/` are the list: a file's name is the phrase, and its folder is the export's. They cover what `hyway/core` and `hyway-core` export and a hyway file can use. `unwrapped.yaml` lists every other export, or the folder it is in, with the reason it has no wrapping, and `npm run hyway -- check` fails for an export that is in neither. What two of them do differently from most:
 
 - An export that only TypeScript has is wrapped for TypeScript alone, and its notes say so. A page may call it; a game that calls it cannot be written in Rust, and `hyway build` says which phrase is missing.
 - A type that is one of several shapes, or holds itself (`json value`, `markdown block`, `isolation tree`), lists no fields. A hyway file hands it from one phrase to another and cannot look inside.

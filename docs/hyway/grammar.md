@@ -297,9 +297,19 @@ Wraps
 - a borrow that the `called as` line leaves out, or one too many (`&_items_`);
 - another result than `Providing`, or than the `providing` line where there is one;
 - other fields or words than the wrapping lists, or in another order;
-- a line for a language that hyway cannot read.
+- a line for a language that hyway cannot read;
+- an export that no wrapping names and `languages/hyway/unwrapped.yaml` gives no reason for (see Exports without a wrapping).
 
 `readonly`, an `Iterable` or `ArrayLike` in place of a list, a default, a slice or deque in place of a `Vec`, `FnMut` in place of `Fn` and lifetimes make no difference to a wrapping, so none of them is reported. Any type parameter of the export stands for a placeholder of the wrapping (`<item>`, `<key>`), whatever it is called and however many there are. The check reads declarations and compiles nothing: a `called as` line that does more than hand the inputs over (`_items_[_index_]`) is not judged, and neither is a refusal.
+
+**Exports without a wrapping.** Some exports have nothing to offer a hyway file: a class that is changed in place, a type only TypeScript needs, a whole layer that draws or reads files. `languages/hyway/unwrapped.yaml` lists them, each with its reason:
+
+```yaml
+web: It works on the page, and hyway's logic does not.
+core/math/geometry/Coordinate: It is a class whose fields change in place. `grid point` is the point games use.
+```
+
+A key is the layer, the folder and the export's name as its library spells it, with the folder in kebab-case for Rust too; a folder on its own leaves out all that is in it. An entry with no reason fails the check, and so does one that leaves out nothing, because its export has been wrapped or removed since.
 
 ## Maps
 
