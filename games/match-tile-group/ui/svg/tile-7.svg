@@ -1,13 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Kind 7: teal cross -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9af0e0"/>
-      <stop offset="0.5" stop-color="#12a594"/>
-      <stop offset="1" stop-color="#075c52"/>
-    </linearGradient>
+    <linearGradient id="paint-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9af0e0"/><stop offset="0.5" stop-color="#12a594"/><stop offset="1" stop-color="#075c52"/></linearGradient>
   </defs>
-  <path d="M36 8 H64 Q68 8 68 12 V32 H88 Q92 32 92 36 V64 Q92 68 88 68 H68 V88 Q68 92 64 92 H36 Q32 92 32 88 V68 H12 Q8 68 8 64 V36 Q8 32 12 32 H32 V12 Q32 8 36 8 Z" fill="url(#g)" stroke="#043d36" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="38" y="38" width="24" height="24" rx="4" fill="#26c4b0" stroke="#d6fbf5" stroke-opacity="0.5" stroke-width="3"/>
-  <ellipse cx="44" cy="18" rx="8" ry="4" fill="#fff" fill-opacity="0.65"/>
+  <path d="M36 8H64Q68 8 68 12V32H88Q92 32 92 36V64Q92 68 88 68H68V88Q68 92 64 92H36Q32 92 32 88V68H12Q8 68 8 64V36Q8 32 12 32H32V12Q32 8 36 8Z" stroke-width="4" fill="url(#paint-1)" stroke="#043d36"/>
+  <rect x="38" y="38" width="24" height="24" rx="4" stroke-width="3" fill="#26c4b0" stroke="rgba(214, 251, 245, 0.5)"/>
+  <ellipse cx="44" cy="18" rx="8" ry="4" fill="rgba(255, 255, 255, 0.65)"/>
 </svg>

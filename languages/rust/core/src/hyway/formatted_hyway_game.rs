@@ -3,7 +3,7 @@ use super::{formatted_hyway, HywayError, HywayWrittenFile};
 
 /// The hyway files of one game as `hyway format` writes them, in their order: each as
 /// `formatted_hyway` does, and its logic and steps in the short forms that only the whole game and the
-/// `wrappings` it may call can tell are safe. A page is not shortened.
+/// `wrappings` it may call can tell are safe. A page and a game's pictures are not shortened.
 ///
 /// # Errors
 /// A `HywayError` when a file cannot be read.
@@ -11,7 +11,12 @@ pub fn formatted_hyway_game(
     files: &[HywayWrittenFile],
     wrappings: &[String],
 ) -> Result<Vec<HywayWrittenFile>, HywayError> {
-    let is_shortened = |file: &HywayWrittenFile| hyway_place(&file.path) != HywayPlace::Page;
+    let is_shortened = |file: &HywayWrittenFile| {
+        !matches!(
+            hyway_place(&file.path),
+            HywayPlace::Page | HywayPlace::Pictures
+        )
+    };
     let mut formatted: Vec<_> = files
         .iter()
         .map(|HywayWrittenFile { path, text }| HywayWrittenFile {

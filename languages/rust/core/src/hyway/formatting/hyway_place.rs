@@ -7,6 +7,7 @@ pub enum HywayPlace {
     Area,
     Game,
     Page,
+    Pictures,
     Topic,
 }
 
@@ -18,6 +19,7 @@ impl HywayPlace {
             Self::Area => "area",
             Self::Game => "game",
             Self::Page => "page",
+            Self::Pictures => "pictures",
             Self::Topic => "topic",
         }
     }
@@ -32,6 +34,7 @@ pub fn hyway_place(path: &str) -> HywayPlace {
         _ if is_wrapping => HywayPlace::Wrapping,
         "game.hyway" => HywayPlace::Game,
         "page.hyway" => HywayPlace::Page,
+        "pictures.hyway" => HywayPlace::Pictures,
         _ => HywayPlace::Topic,
     }
 }

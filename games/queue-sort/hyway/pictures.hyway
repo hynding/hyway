@@ -1,0 +1,87 @@
+# Queue sort pictures
+
+The tubes and what stands in them. Every kind has a colour and a mark of its own, so that nobody has
+to tell two colours apart.
+
+## Inks
+
+    chalk: filled white at 0.85
+
+## tube (&)
+
+An open tube, drawn up from its foot. The page fills in how many items high it is and the colour of
+its line.
+
+    1.25 wide, {high} high
+    path M.025-{high}V-.425a.4.4 0 0 0 .4.4h.4a.4.4 0 0 0 .4-.4V-{high}, 0 across, {high} down, filled white at 0.08, lined {line}, 0.05 thick
+
+## item {kind} (&)
+
+    | kind | light   | tone    | dark    | edge    | mark         |
+    | 1    | #ff9a9e | #e5484d | #8c1d22 | #5c1014 | dot          |
+    | 2    | #ffc09a | #f76b15 | #9a3a05 | #5e2403 | square       |
+    | 3    | #fff1b8 | #ffc53d | #a87400 | #6b4a00 | triangle     |
+    | 4    | #b4e8bd | #46a758 | #1f5c2a | #123a19 | diamond      |
+    | 5    | #a6eee3 | #12a594 | #065a50 | #033a33 | plus         |
+    | 6    | #a8d8ff | #0090ff | #004f8f | #00325c | ring         |
+    | 7    | #b9c6f5 | #3e63dd | #1c2f7a | #111d4d | star         |
+    | 8    | #dcc2f2 | #8e4ec6 | #4a2470 | #2e1547 | cross        |
+    | 9    | #f7bde0 | #d6409f | #7d1c5b | #4f0f39 | hexagon      |
+    | 10   | #e3cfc4 | #a18072 | #5a4138 | #3a2a24 | two bars     |
+    | 11   | #e2e3e8 | #8b8d98 | #4a4c55 | #2c2d33 | chevron      |
+    | 12   | #7a7d87 | #2b2d31 | #0b0b0d | #000    | three dots   |
+
+    100 wide, 100 high
+    circle at 50 across, 50 down, 44 round, filled glossy from {light} through {tone} to {dark}, lined {edge}, 4 thick
+    {mark}
+    oval at 34 across, 28 down, 24 wide, 14 high, turned -30, filled white at 0.6
+
+## dot (&)
+
+    circle at 50 across, 54 down, 12 round, chalk
+
+## square (&)
+
+    box at 38 across, 42 down, 24 wide, 24 high, 3 round, chalk
+
+## triangle (&)
+
+    path M50 38L64 64L36 64Z, filled #5c3f00 at 0.8
+
+## diamond (&)
+
+    path M50 38L63 53L50 68L37 53Z, chalk
+
+## plus (&)
+
+    path M45 40h10v10h10v10H55v10H45V60H35V50h10z, chalk
+
+## ring (&)
+
+    circle at 50 across, 54 down, 12 round, lined white at 0.85, 6 thick
+
+## star (&)
+
+    path M50 37L54 49L66 49L56 56L60 68L50 61L40 68L44 56L34 49L46 49Z, chalk
+
+## cross (&)
+
+    path M40 50l6-6 4 4 4-4 6 6-4 4 4 4-6 6-4-4-4 4-6-6 4-4z, chalk
+
+## hexagon (&)
+
+    path M50 40L62 47L62 61L50 68L38 61L38 47Z, chalk
+
+## two bars (&)
+
+    each _left_ in 38, 54
+        box at {left} across, 40 down, 8 wide, 26 high, 2 round, chalk
+
+## chevron (&)
+
+    line from 37 62 to 50 46 to 63 62, lined white at 0.9, 7 thick
+
+## three dots (&)
+
+    each _middle_ in 36, 50, 64
+        circle at {middle} across, 56 down, 6 round, chalk

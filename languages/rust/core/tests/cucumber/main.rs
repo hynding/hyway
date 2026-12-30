@@ -21,7 +21,7 @@ async fn main() {
     CoreWorld::cucumber()
         .with_default_cli()
         .fail_on_skipped()
-        .filter_run(FEATURES, |feature, rule, scenario| {
+        .filter_run_and_exit(FEATURES, |feature, rule, scenario| {
             let rule_tags = rule.into_iter().flat_map(|r| r.tags.iter());
             feature
                 .tags
