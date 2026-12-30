@@ -881,7 +881,15 @@ A topic file's title and first paragraph are the feature's name and description.
 | Front matter that repeats the project's version or the file's place (`hyway: 1`, `kind: function`) | Nothing; a wrapping's kind moves to its title |
 | A field in braces that is too long, or a short one on indented lines | The layout its length calls for |
 
-Three more take knowing what is in scope, which `hyway format` does not look at yet, so change them by hand: a quoted choice word that clashes with no name (the bare word), `<field> of <thing>` where nothing else in scope has that field (the bare field), and `take <item> from <list>` (`remove <item> from <list>`).
+Three more are written in a game's logic only where the whole game says that nothing changes its meaning:
+
+| Accepted | Written by `hyway format` | Kept |
+| --- | --- | --- |
+| A quoted choice word (`"won"`) | The bare word, in steps too | when a name is the same, or anything in the game is a text |
+| `<field> of options` | The bare field | when something else in scope has that name or field, and where the options are an input: a bare name reads the state's |
+| `take <item> from <list>` | `remove <item> from <list>`, in steps too | when the name is not a list of the state |
+
+The field of anything but the options is yours to shorten.
 
 ## Formatting
 
