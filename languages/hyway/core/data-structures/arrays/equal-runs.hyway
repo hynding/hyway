@@ -1,0 +1,30 @@
+# equal runs (%)
+
+The runs of equal neighbouring items that are at least `min length` long, in order.
+
+    Where _items_ is list of <item>
+    And _min length_ is *count*
+    Providing list of *equal run*
+    But refuses when min length < 1 with "min length must be at least 1"
+
+    Wraps
+        In typescript, getEqualRuns from hyway/core
+        In rust, equal_runs from hyway_core::data_structures::arrays
+            called as equal_runs(&_items_, _min length_)
+            because it borrows the slice
+
+    Steps
+        When I find the equal runs of at least _min_ in _items_
+            native
+        Then the equal runs should be _runs_
+            native
+        Then finding equal runs of at least _min_ should fail with _message_
+            native
+
+    Scenario: equal runs need a min length of at least 1
+        Then finding equal runs of at least 0 should fail with "min length must be at least 1"
+
+## Notes
+
+- `features/library/game-primitives.feature` holds the scenarios of the runs themselves.
+- TypeScript compares items with `===`, so two shapes with equal fields are not equal there, and in Rust they are. Hand it numbers, words or texts.

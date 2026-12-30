@@ -41,6 +41,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | matching points | `getMatchingPoints` | `matching_points` | matches (`isMatch` / `is_match` is a function the caller gives) |
 | retried result | `getRetriedResult` | `retried_result` | matches (`getAttempt` / `attempt` is a function the caller gives) |
 | directions | `DIRECTIONS` | `Direction::ALL` | idiom |
+| direction delta | `DIRECTION_DELTAS[direction]` | `Direction::delta` (a pair) | idiom |
 | step graph, shortest steps | `StepGraph`, `getShortestSteps` | `StepGraph`, `shortest_steps` | matches |
 | depth first steps, depth first rules | `getDepthFirstSteps`, `DepthFirstRules` | `depth_first_steps`, `DepthFirstRules` | matches (the caller gives the rules as one object or struct) |
 | wrapped point | `getWrappedPoint` | `wrapped_point` | matches |
@@ -84,7 +85,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | markdown document, markdown block | `MarkdownDocument`, `MarkdownBlock` (a union told apart by `kind`) | `MarkdownDocument`, `MarkdownBlock` (enum) | matches |
 | parsed markdown, markdown text | `getParsedMarkdown`, `getMarkdownText` | `parsed_markdown`, `markdown_text` | matches (any text is a document, so neither fails) |
 | hyway file, hyway item, hyway field, hyway sentence, hyway expression, hyway export, hyway sources, hyway language | `HywayFile`, `HywayItem`, `HywayField`, `HywaySentence`, `HywayExpression`, `HywayExport`, `HywaySources`, `HywayLanguage` | none yet | TypeScript only so far (the first slice of the hyway toolchain) |
-| parsed hyway, hyway feature text, hyway item code | `getParsedHyway`, `getHywayFeatureText`, `getHywayItemCode` | none yet | TypeScript only so far |
+| parsed hyway, formatted hyway, hyway feature text, hyway item code | `getParsedHyway`, `getFormattedHyway`, `getHywayFeatureText`, `getHywayItemCode` | none yet | TypeScript only so far |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |
@@ -96,8 +97,17 @@ A shared function has one **canonical name**: a short English phrase naming what
 | isolation forest, isolation tree, path length | `IsolationForest`, `IsolationForestOptions`, `IsolationTree`, `getIsolationForest`, `getPathLength(tree, sample)` | `IsolationForest::new`, `IsolationTree` (enum), `tree.path_length(sample)` | idiom (constructor and method) |
 | average path length, anomaly score | `getAveragePathLength`, `getAnomalyScore(forest, sample)` | `average_path_length`, `forest.anomaly_score(sample)` | idiom (method for the score) |
 | forest label | `getRandomForestPrediction` on a forest it grows | `forest.prediction` on a forest it grows | hyway only: one call in a `.hyway` file, as its `anomaly score` is |
+| tree label, forest votes | `getDecisionTreePrediction`, `getRandomForestVotes` on what they grow | `tree.prediction`, `forest.votes` on what they grow | hyway only: one call in a `.hyway` file |
+| grown isolation forest | `getIsolationForest` | `IsolationForest::new` | hyway only: `isolation forest` is the type there |
+| random index | `getRandomIndex` | `random_unoccupied_index` with nothing occupied | idiom |
+| random matching index | `getRandomIndexOf` | none yet | TypeScript only |
+| row matrix | `getRowMatrix` | `chunked_items` | idiom |
+| column matrix, box matrix, pentomino matrix, unique value indices from matrix | `getColumnMatrix`, `getBoxMatrix`, `getPentominoMatrix`, `getUniqueValueIndicesFromMatrix` | none yet | TypeScript only |
+| adjacent mathend, group consolidated collection | `getAdjacentMathendArray`, `getGroupConsolidatedCollectionArray` | none yet | TypeScript only (named before these rules) |
+| camel cased, pascal cased, hyphenated, upper cased | `isCamelCased`, `isPascalCased`, `isHyphenated`, `isUpperCased` | none yet | TypeScript only |
+| camel case, pascal case, hyphenated case, upper case | `toCamelCase`, `toPascalCase`, `toHyphenated`, `toUpperCase` | none yet | TypeScript only (`to` for one text turned into another) |
 | animation, animation frame | `Animation`, `getAnimationFrame` | none yet | TypeScript only (UI) |
-| fixed step clock, fixed steps | `FixedStepClock`, `getFixedSteps` | none yet | TypeScript only (UI) |
+| fixed step clock, fixed steps, carried time | `FixedStepClock`, `getFixedSteps` (gives both numbers) | none yet | TypeScript only (UI) |
 
 ### Deprecated TypeScript names
 

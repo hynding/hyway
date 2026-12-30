@@ -1,0 +1,20 @@
+# row matrix (%)
+
+The rows of a grid whose cells are listed row by row, `column count` to a row.
+
+    Where _matrix_ is list of <item>
+    And _column count_ is *count*
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getRowMatrix from hyway/core
+        In rust, called as chunked_items(&_matrix_, _column count_)
+            also importing chunked_items from hyway_core::data_structures::arrays
+            because Rust has no export of its own for it, and the rows are chunks of one size
+
+    Steps
+        native
+
+## Notes
+
+`features/library/matrices.feature` holds the scenarios, which TypeScript alone binds.

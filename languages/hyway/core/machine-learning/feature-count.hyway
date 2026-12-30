@@ -1,0 +1,22 @@
+# feature count (%)
+
+How many features every sample has.
+
+    Where _samples_ is list of list of *number*
+    Providing *count*
+    But refuses when samples is empty with "samples must not be empty"
+    And when first of samples is empty with "samples must have at least one feature"
+
+    Wraps
+        In typescript, getFeatureCount from hyway/core
+        In rust, feature_count from hyway_core::machine_learning
+            called as feature_count(&_samples_)
+            because it borrows the samples
+
+    Steps
+        native
+
+## Notes
+
+- Samples of different lengths are refused too, with "every sample must have the same number of features".
+- `features/library/decision-trees.feature` holds the scenarios, which grow a tree on samples it refuses.

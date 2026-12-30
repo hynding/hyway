@@ -3,7 +3,7 @@
 `count` different items of `items` picked uniformly at random, in the order picked.
 
     Where _items_ is list of <item>
-    And _count_ is *count*
+    And _count_
     And _random_
     Providing list of <item>
 

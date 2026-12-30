@@ -164,7 +164,7 @@ The kinds and their symbols:
 | `!` | events | `+` | creation |
 | `~` | private, before another symbol | | |
 
-The word works too (`## tick (transition)`); `hyway format` will write the symbol.
+The word works too (`## tick (transition)`); `npm run hyway -- format` writes the symbol.
 
 A yes or no answer is `Providing yes or no`, the same words `give yes` and `give no` use.
 
@@ -254,8 +254,8 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 5. Say what a renderer reads from the game and does to it under `## Engine` in `game.hyway`; the adapters between the game and its renderers are written from it (grammar, Engine).
 6. Say what the player sees and does in `page.hyway`, when the board is pictures, on cells or between them (grammar, Page). Other games' renderers are written by hand for now.
 7. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
-8. Run `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files.
+8. Run `npm run hyway -- format` to lay the hyway files out one way (grammar, Formatting), then `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files.
 
 ## What comes next
 
-Reading these files and the language maps, checking wrappings against the real exports and writing whole games is done, for every game, and writing a game's page is done for snake, 2048, Ice slide, Queue sort and Shepherd. Still to come: the pages of Runner and Match tile group, then styles and pictures, a wrapping for every export, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, formatting them, checking wrappings against the real exports and writing whole games is done, for every game, and writing a game's page is done for snake, 2048, Ice slide, Queue sort and Shepherd. Still to come: the pages of Runner and Match tile group, then styles and pictures, a wrapping for every export, the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

@@ -1,0 +1,23 @@
+# direction delta (%)
+
+How far one step in `direction` goes across and down; y grows downward.
+
+    Where _direction_
+    Providing *grid point*
+
+    Wraps
+        In typescript, called as DIRECTION_DELTAS[_direction_]
+            also importing DIRECTION_DELTAS from hyway/core
+            because it is a table of the four directions
+        In rust, called as stepped_point(GridPoint { x: 0, y: 0 }, _direction_)
+            also importing stepped_point from hyway_core::data_structures::grids
+            also importing GridPoint from hyway_core::data_structures::grids
+            because the direction's own `delta` gives a pair, and a step from 0,0 ends at the same numbers
+
+    Steps
+        native
+
+## Notes
+
+- To take the step from a point, call `stepped point`.
+- `features/library/rust-core.feature` holds the scenario of Rust's `delta`.

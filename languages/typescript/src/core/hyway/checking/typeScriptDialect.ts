@@ -11,6 +11,8 @@ const READONLY = /\breadonly /g;
 const LIST_LIKE = /\b(?:ArrayLike|Iterable)<([^<>]+)>/g;
 /** Brackets around a type that is one word or a list of one, which a list of it does not need. */
 const NEEDLESS_BRACKETS = /\((\w+(?:\[\])*)\)\[\]/g;
+/** A type that may be the name of another. */
+const ONE_WORD = /^\w+$/;
 const WORD = /"([^"]+)"/g;
 /** What stands for any type where the function gives nothing of it back. */
 const UNKNOWN = /\bunknown\b/g;
@@ -26,7 +28,8 @@ const getPlainType = (type: string): string =>
 
 /** The type that `type` stands for: the one an alias of the same file gives it, without brackets around it all. */
 const getMeantType = (type: string, code: string): string => {
-  const [, meant = type] = new RegExp(String.raw`\btype ${type} = ([^;]+);`).exec(code) ?? [];
+  const alias = ONE_WORD.test(type) ? new RegExp(String.raw`\btype ${type} = ([^;]+);`) : null;
+  const [, meant = type] = alias?.exec(code) ?? [];
   const bracketed = getBracketed(meant);
   const bare = bracketed?.rest === "" && meant.startsWith("(") ? bracketed.inside : meant;
   const [taken = "", ...provides] = getTopLevelParts(bare, "=>");
@@ -60,7 +63,9 @@ const findSignature = (code: string, name: string): HywaySignature | null => {
   const signature = generic === null ? rest : getWithAnyType(generic.rest, generic.inside);
   const taken = getBracketed(signature);
   if (taken?.rest.startsWith(":") !== true) return null;
-  const [provides = ""] = getTopLevelParts(taken.rest.slice(1), end);
+  // The first of several ways to call a function has no body: its declaration ends in `;`.
+  const [first = ""] = getTopLevelParts(taken.rest.slice(1), ";");
+  const [provides = ""] = getTopLevelParts(first, end);
   const inputs = getTopLevelParts(taken.inside, ",").filter((input) => input !== "");
   return {
     inputs: inputs.map((input) => getInput(input, code)),

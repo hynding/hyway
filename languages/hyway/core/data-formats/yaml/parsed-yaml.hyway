@@ -1,0 +1,33 @@
+# parsed yaml (%)
+
+The value of the one YAML document that `text` holds, read as YAML 1.2.
+
+    Where _text_ is *text*
+    Providing *json value*
+
+    Wraps
+        In typescript, getParsedYaml from hyway/core
+        In rust, parsed_yaml from hyway_core::data_formats::yaml
+            called as parsed_yaml(&_text_).expect("the text must be YAML")
+            taking _text_ as &str
+            providing Result<JsonValue, YamlError>
+            because it borrows the text, and hyway has nothing that may fail
+
+    Steps
+        When I parse the yaml _yaml_
+            native
+        Then the parsed value should be the json _json_
+            native
+
+    Scenario: the whole document may be indented
+        When I parse the yaml:
+            """
+              a: 1
+              b: 2
+            """
+        Then the parsed value should be the json {"a":1,"b":2}
+
+## Notes
+
+- Text that is not YAML stops the program in both languages, each in its own words. Hand it text that is known to be YAML.
+- `features/library/data-formats.feature` holds the other scenarios.

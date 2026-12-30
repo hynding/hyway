@@ -1,0 +1,10 @@
+# equal run (@)
+
+A stretch of equal neighbouring items in a line.
+
+    start: { type: count, about: The place of the first item. }
+    length: { type: count, about: How many items it holds. }
+
+    Wraps
+        In typescript, EqualRun from hyway/core
+        In rust, EqualRun from hyway_core::data_structures::arrays

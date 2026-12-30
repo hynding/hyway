@@ -825,7 +825,7 @@ A topic file's title and first paragraph are the feature's name and description.
 
 ## Earlier words
 
-These are read as the words that replaced them, and `hyway format` rewrites them.
+`hyway format` writes the words that replaced these. Format a file that uses them before building it: the build reads only today's words.
 
 | Accepted | Written by `hyway format` |
 | --- | --- |
@@ -841,23 +841,26 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 | A label under a heading that already says it (`Shape:` under `(*)`, `Steps` under `## Steps`) | Nothing |
 | `## coin value (=)` with a `Value: 5` block | `## coin value = 5` |
 | `Where _direction_ is *direction*`, `status: status` | `Where _direction_`, `status` |
-| A quoted choice word that clashes with no name | The bare word |
-| `<field> of <thing>` where the field's name is the only one in scope | The bare field |
-| `take <item> from <list>` | `remove <item> from <list>` |
 | `boolean` | `yes or no` |
 | Front matter that repeats the project's version or the file's place (`hyway: 1`, `kind: function`) | Nothing; a wrapping's kind moves to its title |
 | A field in braces that is too long, or a short one on indented lines | The layout its length calls for |
 
+Three more take knowing what is in scope, which `hyway format` does not look at yet, so change them by hand: a quoted choice word that clashes with no name (the bare word), `<field> of <thing>` where nothing else in scope has that field (the bare field), and `take <item> from <list>` (`remove <item> from <list>`).
+
 ## Formatting
 
-`hyway format` will enforce these; write them by hand until it exists.
+`npm run hyway -- format` writes every hyway file of the project, wrappings and games, this way, and `npm run hyway -- format snake` those of one game. With `--check` it writes nothing, lists the files that differ and fails when there are any; the checks on a pull request run it. `features/library/hyway-format.feature` holds the scenarios.
 
 - The title first, then the description. Front matter, where a file needs it, goes before the title.
-- An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, fields or choice words, `Wraps`, native code. Then the file's layout, steps, scenarios and notes.
+- An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, fields or choice words, `Wraps`, steps, scenarios. Native code follows, since it runs to the end of its block. Blocks with prose between them keep their order.
+- A file's items, then `## Layout`, `## Engine`, `## Steps`, `## Scenarios` and `## Notes`. A file with any other section that is not an item, such as a page, keeps the order it has.
 - `Where` through `Then` are one block with no blank lines inside it.
+- Every type after `Where` and `Providing` has its stars (`list of *grid point* or nothing`).
 - Blocks are indented four spaces, and each level inside a block four more.
 - One blank line around headings and blocks.
 - A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
+
+What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. The blocks under `## Page` and `## Board` are kept too for now, while what a page may say is still growing. A file whose front matter names another version of the format is not touched.
 
 ## What is written out so far
 
@@ -879,11 +882,11 @@ Ice slide is the second game, and the first whose code came from its hyway files
 
 - **The game's description**, from the prose under `game.hyway`'s title: a `/** */` block in TypeScript, `//!` lines in Rust. It is written as it stands, so an item it names keeps its hyway spelling (`tick interval ms`).
 - **Rust's feature modules**, from the layout's `features` (`#[cfg(feature = "wasm")] pub mod wasm;`).
-- **What the code names of the wrappings.** Nothing lists the imports: an export is brought in when the written code names it, and so is the export a type's `equal by` line names (taken from the type's own module). TypeScript writes one `import { ... }` per module, names in order, and one `import type { ... }` for the wrapped types. Rust writes `use std::collections::VecDeque;` when a field is kept in one, then one `use` per module (`{a, b}` for several), then one `pub use` per wrapped type.
+- **What the code names of the wrappings.** Nothing lists the imports: an export is brought in when the written code names it, and so is the export a type's `equal by` line names (taken from the type's own module). An export that several wrappings name is brought in once, and a phrase the game defines itself never brings in the wrapping of that phrase. TypeScript writes one `import { ... }` per module, names in order, and one `import type { ... }` for the wrapped types. Rust writes `use std::collections::VecDeque;` when a field is kept in one, then one `use` per module (`{a, b}` for several), then one `pub use` per wrapped type.
 - **Wrapped types under the game's own names.** A wrapped type the game's layout renames is brought in under that name and handed on: `import type { Direction, GridPoint as Point } from "hyway/core";` with `export type { Direction, Point };`, and `pub use hyway_core::data_structures::grids::GridPoint as Point;`. A type a language writes in its own words is declared (`export type Rng = () => number;` from `In typescript, written as () => number`); where the words are only how it is used (`&mut impl Rng`), the type keeps its own name (`pub use hyway_core::math::random::Rng;`).
 - **The constants**, the game file's and then each topic's, under their descriptions: `export const MAX_GEMS = 12;` / `pub const MAX_GEMS: usize = 12;`, and without `export` / `pub` for a topic's. A whole number of at least 0 is a count, one below 0 an integer and one with a point a number.
 - **The types of the game file, in its order.** A shape (`@`) is written as the state is. The options are an `interface` / a `struct` with public fields, each field's `about` its doc comment and its `rust:` key its Rust type; their defaults follow as `export const DEFAULT_OPTIONS: Options = { ... };` (under a fixed doc comment) and `impl Default for Options`. A choice is a union of its words (`"ready" | "playing"`) / an `enum`. The events are a union of objects told apart by `type` (`| { type: "eat"; at: Point; score: number }`) / an `enum` whose variants carry their fields (`Eat { at: Point, score: u32 }`). The state is an `interface` / a `struct`. In TypeScript, what a transition with events returns follows the state (`export interface TickResult { state: GameState; events: GameEvent[]; }`, named by the layout's `result`) when the game reports any. An item's description is its doc comment. An option with no `default` fails by name.
-- **Rust's derives** are worked out: `Clone`, `Debug` and `PartialEq` always, `Copy` when the type holds no list and no text, `Eq` when it holds no `number` (an `f64`), looking through the game's own shapes it holds. A wrapped type is taken to be both.
+- **Rust's derives** are worked out: `Clone`, `Debug` and `PartialEq` always, `Copy` when the type holds no list and no text, `Eq` when it holds no `number` (an `f64`), looking through the shapes it holds, wrapped ones by the fields their wrappings list. A `type` wrapping that lists no fields (`json value`, `isolation tree`) says nothing of what it holds, so Rust neither copies it nor derives `Copy` or `Eq` for what holds it.
 - **Every creation, transition, function and predicate**, in the order the layout's `topics` gives (for snake `movement`, `steering`, `eating`, `collisions`) and in each topic's own order. TypeScript writes them as functions; Rust writes them as the methods of one `impl` of the state.
 
 A choice word's `about` is not written yet.
@@ -994,6 +997,6 @@ Writing snake by hand showed what version 1 did not settle. Each was answered on
 7. **Step files.** Decided: every step is in `game.hyway`, so each language has one step file named after it (`game-steps.ts`, `steps/game.rs`). A topic's own `## Steps` would give that topic a step file; nothing reads one yet.
 8. **Steps that only one test needs.** Parked. For snake, `the food should not be on the snake` and the event steps are written from `expect` lines like any other. What an `expect` cannot say yet (parentheses) still needs `native`, which no writer writes around: a game with a `native` step cannot have its step file written.
 9. **Scenarios shared by two exports.** Parked. `features/library/game-primitives.feature` checks `wrapped point` and `ramped number` in one scenario. Each wrapping holds its own half under a new scenario name, so the written-out feature will differ from today's until the feature is split the same way.
-10. **The order of a whole file.** Decided: the layout's `topics` line gives it, and file names where it does not. What it leaves as it is: the derives Rust needs are worked out from the fields and take a wrapped type to be `Copy` and `Eq`; a wrapping could say otherwise. A description names items in hyway's words (`tick interval ms`) in both languages, where hand-written code would use each language's spelling.
+10. **The order of a whole file.** Decided: the layout's `topics` line gives it, and file names where it does not. The derives Rust needs are worked out from the fields, a wrapped type's as well. What it leaves as it is: a description names items in hyway's words (`tick interval ms`) in both languages, where hand-written code would use each language's spelling.
 11. **What the steps take for granted.** Parked. A scenario writes nothing as `"none"`, parts choice words with a comma and patterned values with a space, and writes an event as its kind; none of that can be said otherwise in a file. Where a game's tests find its code (`../src/index.ts`, the crate `game_<title>`) is a convention, not a layout key. A value that must be there (`expect food is not nothing`) is copied out in Rust, which only a type that is `Copy` allows, and a kept number is stored in Rust as its hyway type's default (`usize` for a count), whatever type its value came in. A written-out assertion carries no message of its own.
 12. **What the engine takes for granted.** Decided for events: `reports: events` hands them to the renderer (see Engine). Parked for the rest. Where an engine finds the game and the types the engines share, where a game's features are (`features/games/<title>`), the name of the bound class (`<Title>Game`), the `wasm` feature and the seed's type (`u32`) are conventions. A text cannot be shown, and a transition can take one choice from the host beside its numbers and shapes of numbers, and no list. The engine over Rust takes a word as the choice's type unchecked (`as Direction`).

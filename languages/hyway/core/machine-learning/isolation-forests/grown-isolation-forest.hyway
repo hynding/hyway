@@ -1,0 +1,26 @@
+# grown isolation forest (%)
+
+An isolation forest of `tree count` trees, each grown on a random subset of `samples`.
+
+    Where _samples_ is list of list of *number*
+    And _tree count_ is *count*
+    And _random_
+    Providing *isolation forest*
+    But refuses when length of samples < 2 with "samples must have at least 2 items"
+
+    Wraps
+        In typescript, getIsolationForest from hyway/core
+            called as getIsolationForest(_samples_, { treeCount: _tree count_ }, _random_)
+            because it takes its settings as one object, and the forest it gives already has the plain phrase
+        In rust, called as IsolationForest::new(&_samples_, IsolationForestOptions { tree_count: _tree count_, ..IsolationForestOptions::default() }, _random_)
+            also importing IsolationForest from hyway_core::machine_learning::isolation_forests
+            also importing IsolationForestOptions from hyway_core::machine_learning::isolation_forests
+            because it is a struct, built with its constructor
+
+    Steps
+        native
+
+## Notes
+
+- `anomaly score` grows a forest for one sample. To score several by one forest, grow it here and compare the `path length` of each in its trees.
+- `features/library/isolation-forests.feature` holds the scenarios.

@@ -18,6 +18,8 @@ export interface HywayState {
   exports: Map<string, string>;
   /** What a check of the first wrapping found. */
   problems: string[];
+  /** The file a scenario formatted: its path, its text and what came of it. */
+  formatting: { path: string; written: string; formatted: string };
 }
 
 // The suite runs from languages/typescript.
@@ -32,6 +34,7 @@ export const getHywayState = (): HywayState => ({
   maps: { ...MAPS },
   exports: new Map(),
   problems: [],
+  formatting: { path: "", written: "", formatted: "" },
 });
 
 /** The state as the sources a writer takes: the scenario's own topic, if it has one, comes first. */

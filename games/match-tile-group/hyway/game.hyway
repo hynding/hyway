@@ -34,13 +34,22 @@ Points for each cleared tile, times the chain.
 
 ## options (*)
 
-    width: { type: count, default: 8, about: "Columns, 3 to 16." }
-    height: { type: count, default: 8, about: "Rows, 3 to 16." }
+    width:
+        type: count
+        default: 8
+        about: "Columns, 3 to 16."
+    height:
+        type: count
+        default: 8
+        about: "Rows, 3 to 16."
     match size:
         type: count
         default: 3
         about: "Tiles of one kind in a line that clear, 3 to 6."
-    tile kinds: { type: count, default: 6, about: "Kinds of tile, 3 to 8." }
+    tile kinds:
+        type: count
+        default: 6
+        about: "Kinds of tile, 3 to 8."
     sides:
         type: list of side
         default: top
@@ -92,7 +101,9 @@ The cells of one column or row that a side refills.
         type: grid point
         about: The cell just outside the board where the next tile waits.
     step: { type: grid point, about: One step inward from the side. }
-    cells: { type: list of grid point, about: "The cells it refills, from the side inward." }
+    cells:
+        type: list of grid point
+        about: "The cells it refills, from the side inward."
 
 ## explosion (@)
 
@@ -105,7 +116,9 @@ A tile blown up by an exploding box.
 
 A tile sliding to a new cell.
 
-    from: { type: grid point, about: "Where it starts, outside the board for a new tile." }
+    from:
+        type: grid point
+        about: "Where it starts, outside the board for a new tile."
     to: grid point
     tile: count
     is new: yes or no
@@ -176,11 +189,17 @@ What a swap reports, for the renderer to animate.
     tiles:
         type: list of list of count
         about: "The kind of each tile, from 0 up, in rows from the top; full between moves."
-    lanes: { type: list of lane, about: "The lanes that new tiles enter along, side by side." }
-    incoming: { type: list of count, about: "The next tile of each lane, in the order of `lanes`." }
+    lanes:
+        type: list of lane
+        about: "The lanes that new tiles enter along, side by side."
+    incoming:
+        type: list of count
+        about: "The next tile of each lane, in the order of `lanes`."
     score: count
     moves: count
-    moves left: { type: count or nothing, about: "What is left of the move limit, if any." }
+    moves left:
+        type: count or nothing
+        about: "What is left of the move limit, if any."
     status
     over reason: over reason or nothing
 

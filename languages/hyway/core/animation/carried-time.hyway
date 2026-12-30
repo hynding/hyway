@@ -1,0 +1,20 @@
+# carried time (%)
+
+The milliseconds that `clock` has left over after its fixed steps, for the next frame to carry; 0 when there were more steps than it takes in one frame.
+
+    Where _clock_ is *fixed step clock*
+    Providing *number*
+    But refuses unless step ms of clock > 0 with "step ms must be positive"
+
+    Wraps
+        In typescript, called as getFixedSteps(_clock_).carriedMs
+            also importing getFixedSteps from hyway/core
+            because it gives the steps and what is left over together, which hyway has no shape for
+
+    Steps
+        native
+
+## Notes
+
+- `fixed steps` is the other half of what the export gives.
+- `features/library/animation.feature` holds the scenarios.

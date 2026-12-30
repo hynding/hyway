@@ -60,8 +60,8 @@ const toHash = (collection: readonly (readonly unknown[])[]): string =>
  * Narrows groups of candidate values: when a set of N values is shared by N groups, no other group
  * can hold them. Repeats until nothing changes.
  */
-export const getGroupConsolidatedCollectionArray = <T>(collectionArray: T[][]): T[][] => {
-  const collection = collectionArray.map((array) => [...array]);
+export const getGroupConsolidatedCollectionArray = <T>(groups: T[][]): T[][] => {
+  const collection = groups.map((array) => [...array]);
   const lengths = collection.map((array) => array.length);
   const maxLength = Math.max(...lengths);
   for (let length = Math.min(...lengths); length <= maxLength; length++) {
@@ -70,7 +70,7 @@ export const getGroupConsolidatedCollectionArray = <T>(collectionArray: T[][]): 
       consolidateArray(pass, current, position);
     });
   }
-  if (toHash(collectionArray) === toHash(collection)) return collection;
+  if (toHash(groups) === toHash(collection)) return collection;
   try {
     return getGroupConsolidatedCollectionArray(collection);
   } catch {

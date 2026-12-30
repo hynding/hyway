@@ -1,0 +1,20 @@
+# animation frame (%)
+
+The frame of the sprite sheet to show `ticks` ticks into an animation.
+
+    Where _animation_
+    And _ticks_ is *number*
+    Providing *count*
+    But refuses when frames of animation is empty with "animation needs at least one frame"
+    And when ticks per frame of animation < 1 with "ticks per frame must be at least 1"
+
+    Wraps
+        In typescript, getAnimationFrame from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/animation.feature` holds the scenarios.
+- Only TypeScript has it, for a page to call.
