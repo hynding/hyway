@@ -3,6 +3,7 @@
 import { cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { collectDocs, docPage, docsIndexPage } from "./lib/docs.mjs";
+import { editorPage, publishEditor } from "./lib/editor.mjs";
 import { collectFeatures, featureStats, featuresPage } from "./lib/features.mjs";
 import { collectGames, gamePage, gamesIndexPage, publishGames } from "./lib/games.mjs";
 import { badge, page } from "./lib/layout.mjs";
@@ -46,6 +47,8 @@ emit("languages/rust/index.html", rustPage({ modules: rustModules, cargo: readCa
 emit("games/index.html", gamesIndexPage(games));
 for (const game of games) emit(`games/${game.id}/index.html`, gamePage(game));
 publishGames(games);
+emit("editor/index.html", editorPage());
+publishEditor();
 emit("docs/index.html", docsIndexPage(docs));
 for (const doc of docs) emit(`docs/${doc.id}/index.html`, docPage(doc));
 
@@ -69,6 +72,12 @@ const sections = [
     "Games",
     "2048 and Snake: one logic layer per language, many renderers.",
     badge(`${games.length} games`),
+  ],
+  [
+    "editor/",
+    "Editor",
+    "Change a game’s hyway files in the browser and see the code they write.",
+    badge("hyway", "accent"),
   ],
   ["docs/", "Docs", "The repository's Markdown, rendered.", badge(`${docs.length} documents`)],
 ];

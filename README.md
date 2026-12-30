@@ -1,4 +1,4 @@
 # hyway
 This is an intentionally dependency-free monorepo of common functionality I've written and used across projects.
 
-It is also the home of the hyway language: `.hyway` files that describe a rule once, in Markdown, YAML and Gherkin, to be written out in every supported language. All seven games are written from it, with `npm run hyway -- build`; see `docs/hyway/guide.md`.
+It is also the home of the hyway language: `.hyway` files that describe a rule once, in Markdown, YAML and Gherkin, to be written out in every supported language. All seven games are written from it, with `npm run hyway -- build`; see `docs/hyway/guide.md`. The [editor](https://hynding.github.io/hyway/editor/) changes them in the browser, shows the code they write, and plays the result.

@@ -1,0 +1,318 @@
+/* The editor's page, over the design tokens and controls of site/assets/site.css. */
+.editor {
+  display: grid;
+  grid-template:
+    "bar bar bar" auto
+    "changes changes changes" auto
+    "files writing results" minmax(0, 1fr)
+    / 13rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  height: calc(100vh - 6rem);
+  min-height: 34rem;
+  padding: var(--space-4);
+}
+.editor h1,
+.editor h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+.editor h2 {
+  font-size: var(--font-size-sm);
+}
+.editor ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.editor-bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.editor-status {
+  margin: 0 0 0 auto;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.editor select,
+.editor input {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.editor-game,
+.editor-note,
+.editor form label {
+  font-size: var(--font-size-sm);
+}
+.editor-note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.editor-changes {
+  grid-area: changes;
+  max-height: 16rem;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+.editor-changes p {
+  margin: 0 0 var(--space-3);
+  max-width: 48rem;
+}
+.editor-changes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.editor-files {
+  grid-area: files;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: auto;
+}
+.editor-files form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.editor-files form label {
+  flex-basis: 100%;
+}
+.editor-files input {
+  flex: 1;
+  min-width: 0;
+}
+.editor-item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.editor-item:hover {
+  background: var(--color-surface-sunken);
+}
+.editor-item[aria-current] {
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}
+.editor-mark {
+  flex: none;
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.editor-writing,
+.editor-results,
+.editor-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.editor-writing {
+  grid-area: writing;
+}
+.editor-writing h2 {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+#writing {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+#writing:focus-within {
+  border-color: var(--color-focus);
+}
+.editor .cm-editor {
+  height: 100%;
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+.editor .cm-editor.cm-focused {
+  outline: none;
+}
+.editor .cm-scroller {
+  font-family: var(--font-mono);
+  line-height: 1.55;
+}
+.editor .cm-gutters {
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+}
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+.editor .cm-cursor {
+  border-left-color: var(--color-text);
+}
+.editor .cm-tooltip,
+.editor .cm-panels {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+.editor .cm-tooltip-autocomplete ul li {
+  padding: 2px var(--space-2);
+}
+.editor .cm-tooltip-autocomplete ul li[aria-selected] {
+  color: var(--color-text);
+  background: var(--color-accent-soft);
+}
+.editor .cm-completionDetail {
+  color: var(--color-text-muted);
+}
+.editor .cm-completionIcon {
+  display: none;
+}
+
+.editor-problems {
+  max-height: 11rem;
+  overflow: auto;
+  padding: var(--space-2);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-md);
+}
+.editor-problems h2 {
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--color-danger);
+  padding: 0 var(--space-2) var(--space-1);
+}
+
+.editor-results {
+  grid-area: results;
+}
+.editor-results__bar {
+  display: flex;
+  gap: var(--space-1);
+}
+.editor-results__bar button {
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.editor-results__bar button:hover {
+  background: var(--color-surface-sunken);
+}
+.editor-results__bar button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}
+.editor-result {
+  flex: 1;
+}
+.editor-result[hidden] {
+  display: none;
+}
+.editor-play__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+#play-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+#scenarios-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.editor-choice select {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+#written-code {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+#written-picture {
+  align-self: center;
+  max-height: 14rem;
+  min-height: 7rem;
+}
+.editor-line {
+  display: block;
+  white-space: pre-wrap;
+}
+.editor-line--changed {
+  background: var(--color-success-soft);
+  box-shadow: -3px 0 0 var(--color-success);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 70rem) {
+  .editor {
+    grid-template:
+      "bar" auto
+      "changes" auto
+      "files" auto
+      "writing" 32rem
+      "results" 40rem
+      / minmax(0, 1fr);
+    height: auto;
+  }
+  .editor-files {
+    max-height: 16rem;
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "hyway-editor",
+  "private": true,
+  "description": "The page that edits a game's hyway files, with the hyway toolchain running beside them.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "cucumber-js"
+  },
+  "dependencies": {
+    "hyway": "file:../../languages/typescript"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.0",
+    "@codemirror/commands": "^6.10.0",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/lint": "^6.9.0",
+    "@codemirror/search": "^6.5.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.39.0",
+    "@cucumber/cucumber": "^13.3.0",
+    "@cucumber/cucumber-expressions": "^20.3.0",
+    "@cucumber/gherkin": "^42.0.1",
+    "@cucumber/messages": "^34.2.1",
+    "esbuild": "^0.25.0",
+    "playwright": "1.63.0",
+    "prettier": "^3.8.0",
+    "shiki": "^3.23.0",
+    "sucrase": "^3.35.1",
+    "typescript": "^7.0.2"
+  }
+}

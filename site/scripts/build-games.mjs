@@ -1,4 +1,4 @@
-// Builds the hyway library and every game UI so the site's game pages are playable.
+// Builds the hyway library, the editor and every game UI so the site's game pages are playable.
 // Usage: npm run build:games. Builds the Rust (wasm) engines only when the toolchain matches what
 // games/Cargo.lock needs (wasm32 target, wasm-bindgen CLI of the locked version); otherwise it says
 // what to install and builds the TypeScript engines only (games/scripts/build-ui.mjs --skip-wasm).
@@ -15,6 +15,7 @@ const WASM_TARGET = "wasm32-unknown-unknown";
 
 const library = join(repoRoot, "languages/typescript");
 const games = join(repoRoot, "games");
+const editor = join(repoRoot, "tools/editor");
 
 const run = (cmd, args, cwd) =>
   execFileSync(cmd, args, { cwd, stdio: "inherit", shell: IS_WINDOWS });
@@ -50,6 +51,8 @@ run(NPM, ["install"], library);
 // --force because the tracked tsbuildinfo can skip emitting dist.
 run(NPX, ["tsc", "-b", "tsconfig.esm.json", "--force"], library);
 run(NPM, ["install"], games);
+run(NPM, ["install"], editor);
+run(NPM, ["run", "build"], editor);
 
 const blocker = wasmBlocker();
 if (blocker)

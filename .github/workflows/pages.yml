@@ -55,6 +55,12 @@ jobs:
           npm run build:ui:queue-sort
           npm run build:ui:shepherd
 
+      - name: Build the editor
+        working-directory: ./tools/editor
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
       - name: Build site
         working-directory: ./site
         run: |

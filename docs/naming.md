@@ -93,6 +93,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | hyway game files, hyway wrapping problems, hyway unwrapped problems | `getHywayGameFiles`, `getHywayWrappingProblems`, `getHywayUnwrappedProblems` | `hyway_game_files`, `hyway_wrapping_problems`, `hyway_unwrapped_problems` | matches (errors as above) |
 | formatted hyway, formatted hyway game | `getFormattedHyway`, `getFormattedHywayGame` | `formatted_hyway`, `formatted_hyway_game` | matches (errors as above) |
 | hyway settings | `HywaySettings`, `getHywaySettings` | `HywaySettings`, `parsed_hyway_settings` | the Rust function says it parses, since a module cannot hold both a type and a function of one name in one-item files |
+| hyway game report, hyway outline, hyway glossary, hyway suggestions; hyway problem, hyway heading, hyway suggestion | `getHywayGameReport`, `getHywayOutline`, `getHywayGlossary`, `getHywaySuggestions`; `HywayProblem`, `HywayHeading`, `HywaySuggestion` | none | TypeScript only: what an editor in a page is told |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |
