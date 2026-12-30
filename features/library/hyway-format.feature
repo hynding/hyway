@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Formatting hyway files
 
     There is one way to write a hyway file. `hyway format` writes today's words for the earlier

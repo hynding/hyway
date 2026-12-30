@@ -1,10 +1,7 @@
 use super::own_type::ANY_TYPE;
-use super::{
-    bracketed, replaced_matches, replaced_word, top_level_parts, with_any_type, DeclaredInput,
-    Dialect, Signature,
-};
+use super::{bracketed, top_level_parts, with_any_type, DeclaredInput, Dialect, Signature};
 use crate::hyway::named_words::{is_word, named_rests};
-use crate::hyway::{type_names, HywayField};
+use crate::hyway::{replaced_matches, replaced_word, type_names, HywayField};
 use crate::patterns::naming_conventions::camel_case;
 
 const READONLY: &str = "readonly ";

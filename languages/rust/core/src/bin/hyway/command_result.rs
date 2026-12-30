@@ -4,6 +4,7 @@ use hyway_core::hyway::{parsed_hyway_settings, HywayError};
 
 use super::build_result::build_result;
 use super::check_result::check_result;
+use super::format_result::format_result;
 use super::project::{game_names, project_root, read_text, GAMES, SETTINGS, WRAPPINGS};
 
 const USAGE: &str = "usage: hyway build [--check] [game...]
@@ -11,7 +12,8 @@ const USAGE: &str = "usage: hyway build [--check] [game...]
        hyway check";
 const CHECK: &str = "--check";
 /// The commands that write files, or with `--check` say which ones differ.
-const WRITING: [&str; 2] = ["build", "format"];
+const WRITING: [&str; 2] = ["build", FORMAT];
+const FORMAT: &str = "format";
 
 /// What a run of the command says, a line at a time, and whether it failed.
 #[derive(Debug, Default)]
@@ -39,39 +41,58 @@ fn result_of(subject: &str, result: Result<CommandResult, HywayError>) -> Comman
     result.unwrap_or_else(|error| failed(format!("{subject}: {error}")))
 }
 
-/// The games named, or every one of the project, one after another, so that no more formatters run at
-/// once than one game has files.
-fn builds_result(root: &Path, names: Vec<String>, mode: Mode) -> CommandResult {
-    let settings = read_text(&root.join(SETTINGS)).and_then(|text| parsed_hyway_settings(&text));
-    let settings = match settings {
-        Ok(settings) => settings,
-        Err(error) => return failed(format!("{SETTINGS}: {error}")),
-    };
-    let names = if names.is_empty() {
-        game_names(root)
-    } else {
-        Ok(names)
-    };
-    let names = match names {
-        Ok(names) => names,
-        Err(error) => return failed(error.to_string()),
-    };
+/// What a run in each of the folders says, one after the other; it fails when any of them did.
+fn joined_result(
+    folders: &[String],
+    run: impl Fn(&str) -> Result<CommandResult, HywayError>,
+) -> CommandResult {
     let mut joined = CommandResult::default();
-    for name in names {
-        let folder = format!("{GAMES}/{name}");
-        let result = build_result((root, &folder), &settings, mode);
-        let CommandResult { lines, is_failed } = result_of(&folder, result);
+    for folder in folders {
+        let CommandResult { lines, is_failed } = result_of(folder, run(folder));
         joined.lines.extend(lines);
         joined.is_failed |= is_failed;
     }
     joined
 }
 
+/// The folders `command` writes in: those of the games named, or of every one of the project. With no
+/// game named, `format` lays out the wrappings too.
+fn written_folders(
+    root: &Path,
+    command: &str,
+    names: Vec<String>,
+) -> Result<Vec<String>, HywayError> {
+    let is_format = command == FORMAT;
+    let has_wrappings = is_format && names.is_empty() && root.join(WRAPPINGS).exists();
+    let names = if names.is_empty() {
+        game_names(root)?
+    } else {
+        names
+    };
+    let ending = if is_format { "/hyway" } else { "" };
+    let games = names.iter().map(|name| format!("{GAMES}/{name}{ending}"));
+    let wrappings = has_wrappings.then(|| WRAPPINGS.to_owned());
+    Ok(wrappings.into_iter().chain(games).collect())
+}
+
+/// Builds the game in each of the folders, one after another, so that no more formatters run at once
+/// than one game has files.
+fn builds_result(root: &Path, folders: &[String], mode: Mode) -> CommandResult {
+    let settings = read_text(&root.join(SETTINGS)).and_then(|text| parsed_hyway_settings(&text));
+    match settings {
+        Ok(settings) => joined_result(folders, |folder| {
+            build_result((root, folder), &settings, mode)
+        }),
+        Err(error) => failed(format!("{SETTINGS}: {error}")),
+    }
+}
+
 /// Runs the hyway command in `folder` with the words that follow its name: `build [--check]
 /// [game...]` writes the files that each game's hyway files say, or with `--check` lists the ones
 /// that differ and fails, for the games named or for every game of the project that has hyway files;
-/// `check` lists where the wrappings part ways with the library exports they name. The project is the
-/// nearest folder with a `hyway.yaml`. `format` is the TypeScript toolchain's alone so far.
+/// `format [--check] [game...]` lays out the hyway files themselves in the same way, the wrappings
+/// too when no game is named; `check` lists where the wrappings part ways with the library exports
+/// they name. The project is the nearest folder with a `hyway.yaml`.
 pub fn command_result(words: &[String], folder: &Path) -> CommandResult {
     let Some((command, rest)) = words.split_first() else {
         return failed(USAGE);
@@ -90,13 +111,16 @@ pub fn command_result(words: &[String], folder: &Path) -> CommandResult {
     if is_check {
         return result_of(WRAPPINGS, check_result(root));
     }
-    if command == "format" {
-        return failed("hyway's Rust toolchain cannot format yet: use npm run hyway -- format");
-    }
     let mode = if names.len() < rest.len() {
         Mode::Check
     } else {
         Mode::Write
     };
-    builds_result(root, names, mode)
+    match written_folders(root, command, names) {
+        Ok(folders) if command == FORMAT => {
+            joined_result(&folders, |folder| format_result(root, folder, mode))
+        }
+        Ok(folders) => builds_result(root, &folders, mode),
+        Err(error) => failed(error.to_string()),
+    }
 }

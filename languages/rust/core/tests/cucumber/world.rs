@@ -47,9 +47,18 @@ pub struct HywayState {
     pub exports: BTreeMap<(HywayLanguage, String), String>,
     /// What a check of the first wrapping found.
     pub problems: Vec<String>,
+    pub formatting: HywayFormatting,
     /// The project a scenario runs the hyway command in, and what the last run gave.
     pub project: Option<HywayProject>,
     pub command: Option<Output>,
+}
+
+/// The file a scenario formats: where it is, and its text before and after.
+#[derive(Debug, Default)]
+pub struct HywayFormatting {
+    pub path: String,
+    pub written: String,
+    pub formatted: String,
 }
 
 /// A scenario's own project folder, which goes when the scenario does.

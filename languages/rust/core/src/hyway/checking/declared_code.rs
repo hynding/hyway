@@ -1,4 +1,4 @@
-use super::replaced_matches;
+use crate::hyway::replaced_matches;
 
 const SPACE: &str = " ";
 const CLOSINGS: [&str; 4] = [")", "]", "}", ">"];
