@@ -1007,7 +1007,7 @@ The field of anything but the options is yours to shorten.
 - One blank line around headings and blocks.
 - A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
 
-What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. The blocks under `## Page` and `## Board` are kept too for now, while what a page may say is still growing. A file whose front matter names another version of the format is not touched.
+What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. Under `## Page` and `## Pictures` it sets the levels and keeps the words, and `## Board` is laid out as logic is. Whether what a drawing does follows a comma or stands on lines of its own is the writer's choice. A file whose front matter names another version of the format is not touched.
 
 ## What is written out so far
 

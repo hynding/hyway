@@ -33,7 +33,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 ## What is checked
 
-- `npm run hyway -- format --check` fails when a `.hyway` file is not as `npm run hyway -- format` writes it. It leaves `## Page` and `## Board` blocks, and whatever it does not know, as they are: lay those out by hand.
+- `npm run hyway -- format --check` fails when a `.hyway` file is not as `npm run hyway -- format` writes it. It leaves whatever it does not know as it is, and in a page it does not choose between a drawing's endings after commas and on lines of their own: lay those out by hand.
 - `npm run hyway -- build --check` fails when any committed file of a game is not, byte for byte, what its hyway files write. A pull request runs it for every game with a `hyway/` folder.
 - `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (the feature files and the whole `index.ts` and `lib.rs` of snake and Ice slide are written out and compared with the code in `games/`). The other games are held to theirs by `build --check` alone.
 - Change a file in `games/<game>/hyway`, a wrapping it calls, or anything in that game's `index.ts` or `lib.rs`, and you change the others in the same commit. Those two files hold nothing the hyway files do not say: a type, a default, an import or a function added by hand fails the suite. An adapter module Rust builds with a feature goes under the layout's `features`. `npm run hyway -- build <game>` does it for you.
