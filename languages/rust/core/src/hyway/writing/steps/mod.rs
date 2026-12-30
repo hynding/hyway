@@ -19,7 +19,7 @@ mod written_form;
 mod written_step;
 
 pub use comparison::{comparison, Comparison};
-pub use folders::{features_folder, joined_words, world_name};
+pub use folders::{feature_path, features_folder, joined_words, world_name};
 pub use game_steps::{GameSteps, StepPlan};
 pub use game_type_names::game_type_names;
 pub use kept_names::KeptName;

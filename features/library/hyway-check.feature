@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Checking wrappings against the libraries
 
     A wrapping says what a library export is called, what it takes and what it gives. The

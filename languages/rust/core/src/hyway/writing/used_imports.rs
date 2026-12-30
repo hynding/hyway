@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use super::item_kinds::{CHOICE, SHAPE};
 use super::Game;
+use crate::hyway::named_words::{is_named_in, named_rests};
 use crate::hyway::HywayItem;
 
 /// One wrapped export a written file uses.
@@ -15,27 +16,6 @@ pub struct UsedImport {
     pub is_type: bool,
     /// The language's own words for a type, when that is how it is written.
     pub written_as: Option<String>,
-}
-
-/// Whether the character may stand in a name.
-pub fn is_word(character: char) -> bool {
-    character.is_ascii_alphanumeric() || character == '_'
-}
-
-/// What comes after each place the code names `name` as a word of its own.
-pub fn named_rests<'c>(code: &'c str, name: &'c str) -> impl Iterator<Item = &'c str> {
-    let places = code
-        .match_indices(name)
-        .filter(move |_| !name.is_empty())
-        .filter(|(start, _)| !code[..*start].ends_with(is_word));
-    places
-        .map(move |(start, _)| &code[start + name.len()..])
-        .filter(|rest| !rest.starts_with(is_word))
-}
-
-/// Whether the code names `name` as a word of its own.
-pub fn is_named_in(code: &str, name: &str) -> bool {
-    named_rests(code, name).next().is_some()
 }
 
 /// Whether the code names `name` as the type of something, and not only to call what is in it

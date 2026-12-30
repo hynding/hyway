@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Language maps
 
     A language's map, `languages/hyway/maps/<language>.yaml`, says how written-out code names
@@ -59,7 +59,6 @@ Feature: Language maps
                 Then set last spark to nothing
             """
 
-    @rust
     Rule: Written-out code says what the map says
 
         Scenario Outline: <case> in <language>
@@ -163,7 +162,6 @@ Feature: Language maps
                 """
             And the hyway command should have failed
 
-    @rust
     Rule: A map says everything hyway reads and nothing else
 
         Scenario Outline: A map with <case>

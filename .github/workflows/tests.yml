@@ -143,6 +143,9 @@ jobs:
       - name: Wrappings match the library exports they name
         run: npm run hyway -- check
 
+      - name: The Rust toolchain finds the same
+        run: cargo run --manifest-path languages/rust/core/Cargo.toml --bin hyway -- check
+
       - name: Hyway files are laid out as hyway format writes them
         run: npm run hyway -- format --check
 

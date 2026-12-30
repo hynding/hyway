@@ -1,4 +1,4 @@
-use crate::hyway::writing::used_imports::is_word;
+use crate::hyway::named_words::is_word;
 
 /// Whether written `code` reads the variable or function called `name`: the name as a whole word
 /// that is not a member of something (`world.name`, `Event::Name`) nor a key (`name: value`). A
