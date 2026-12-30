@@ -10,6 +10,18 @@ export interface BoardSprite {
   readonly size?: GridSize | number;
   /** Whether the middle of the picture is `at`, and not its top left corner. */
   readonly isCentred?: boolean;
+  /** Whether the middle of the picture's bottom edge is `at`, and not its top left corner. */
+  readonly isStanding?: boolean;
+  /**
+   * The part of the picture that shows, the first being 0, for a file that holds `count` parts of
+   * the same width side by side. The whole picture shows when it is left out.
+   */
+  readonly frame?: { readonly index: number; readonly count: number };
+  /**
+   * How many cells to the left the picture has moved, for one that is repeated across the whole
+   * board, such as the ground under a runner. It shows whole and is not turned.
+   */
+  readonly scrolledBy?: number;
   /** Degrees clockwise the picture is turned by; none when left out. */
   readonly turn?: number;
   /**
