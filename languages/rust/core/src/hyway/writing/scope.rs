@@ -38,7 +38,8 @@ impl<'g> Scope<'g> {
         Ok(Self::new(game, item))
     }
 
-    fn new(game: &'g Game, item: &'g HywayItem) -> Self {
+    /// The scope for writing `item`, whether or not the game has it.
+    pub fn new(game: &'g Game, item: &'g HywayItem) -> Self {
         Self {
             item,
             game,

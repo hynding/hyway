@@ -19,6 +19,7 @@ mod panics_section;
 mod rules;
 mod snake_name;
 mod state_sentences;
+pub mod steps;
 mod taken_iterator;
 mod type_blocks;
 mod worked_numbers;
