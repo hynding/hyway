@@ -11,5 +11,5 @@
     "skipLibCheck": true
   },
   "include": ["./**/*.ts", "../typescript/src/index.ts"],
-  "exclude": ["./dist", "./wasm", "./**/rust.ts", "./rust-engine.ts"]
+  "exclude": ["./dist", "./wasm", "./**/rust.ts"]
 }

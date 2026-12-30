@@ -16,6 +16,10 @@ const getRead = (page: HywayPage, { board, items }: HywayFile): HywayExpression[
   ...getHeldExpressions([...board, ...items.flatMap(({ sentences }) => sentences)]),
   ...page.shows.map(({ source }) => source),
   ...(page.message === null ? [] : [page.message]),
+  ...[...page.keys, page.overlay, page.guide].flatMap((guarded) => {
+    const condition = guarded?.guard?.condition;
+    return condition === undefined ? [] : [condition];
+  }),
   ...(page.overlay?.rows ?? []).flatMap(({ text, detail }) =>
     detail === null ? [text] : [text, detail],
   ),

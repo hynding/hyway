@@ -78,6 +78,69 @@ Feature: Boards
                 | ring.svg | 56.25% | 50% | 12.5% | 50%    |           |
                 | gem.svg  | 50%    | 0%  | 50%   | 100%   |           |
 
+        Scenario: A picture may stand on a place, its middle over it
+            When I draw a 4 by 2 scene
+                | picture  | at    | size           |
+                | tree.svg | 1.5,2 | 0.5x1 standing |
+            Then the board should show
+                | picture  | left   | top | width | height | transform |
+                | tree.svg | 31.25% | 50% | 12.5% | 50%    |           |
+
+        Scenario: One frame of a picture shows, and only that changes with the next
+            Given I draw a 4 by 2 scene
+                | picture  | at  | frame  |
+                | walk.svg | 0,0 | 1 of 3 |
+                | sign.svg | 1,0 | 0 of 1 |
+                | food.svg | 3,1 |        |
+            Then the board's backgrounds should be
+                | picture  | size      | place   |
+                | walk.svg | 300% 100% | 50% 0px |
+                | sign.svg | 100% 100% | 0% 0px  |
+                | food.svg |           |         |
+            When I draw a 4 by 2 scene
+                | picture  | at  | frame  |
+                | walk.svg | 0,0 | 2 of 3 |
+                | sign.svg | 1,0 | 0 of 1 |
+                | food.svg | 3,1 | 1 of 2 |
+            Then the board's backgrounds should be
+                | picture  | size      | place    |
+                | walk.svg | 300% 100% | 100% 0px |
+                | sign.svg | 100% 100% | 0% 0px   |
+                | food.svg | 200% 100% | 100% 0px |
+            And the board should have made 3 images
+
+        Scenario: A picture that shows whole again is no background
+            Given I draw a 1 by 1 scene
+                | picture  | at  | frame  |
+                | walk.svg | 0,0 | 1 of 3 |
+            When I draw a 1 by 1 scene
+                | picture  | at  |
+                | food.svg | 0,0 |
+            Then the board's backgrounds should be
+                | picture  | size | place |
+                | food.svg |      |       |
+
+        Scenario Outline: A picture that scrolls <by> cells is repeated across the board
+            When I draw a 4 by 2 scene
+                | picture   | at     | size  | scrolled |
+                | hills.svg | <at>,1 | 1x0.5 | <by>     |
+            Then the board should show
+                | picture   | left | top | width | height | transform             |
+                | hills.svg | 0%   | 50% | 125%  | 25%    | translateX(<shifted>) |
+            And the board's backgrounds should be
+                | picture   | size     | place  |
+                | hills.svg | 20% 100% | 0% 0px |
+            And what reaches over the board's edges should be cut off
+
+            Examples:
+                | at   | by    | shifted |
+                | 0    | 0     | 0%      |
+                | 0    | 0.25  | -5%     |
+                | 0    | 3     | 0%      |
+                | 0    | 10.75 | -15%    |
+                | 0    | -0.25 | -15%    |
+                | 0.25 | 0     | -15%    |
+
         Scenario: A picture with a name that can be pressed is a button, and any other an image
             Given I draw a 4 by 2 scene
                 | picture  | at  | name    | pressed  |
@@ -402,6 +465,34 @@ Feature: Boards
                 drawImage(ring.svg, 72, 16, 16, 32)
                 """
 
+        Scenario: One frame of a picture is drawn, turned like a whole one
+            When I draw a 4 by 2 scene
+                | picture  | at  | size         | frame  | turn |
+                | walk.svg | 1,2 | 1x2 standing | 1 of 3 |      |
+                | walk.svg | 2,0 |              | 2 of 3 | 180  |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 128, 64)
+                drawImage(walk.svg, 40, 0, 40, 40, 16, 0, 32, 64)
+                save()
+                translate(80, 16)
+                rotate(3.141592653589793)
+                drawImage(walk.svg, 80, 0, 40, 40, -16, -16, 32, 32)
+                restore()
+                """
+
+        Scenario: A picture that scrolls is repeated across the canvas, each copy over the seam
+            When I draw a 4 by 2 scene
+                | picture   | at  | size | scrolled |
+                | hills.svg | 0,1 | 2x1  | 5        |
+            Then the canvas should have drawn
+                """
+                clearRect(0, 0, 128, 64)
+                drawImage(hills.svg, -32, 32, 65, 32)
+                drawImage(hills.svg, 32, 32, 65, 32)
+                drawImage(hills.svg, 96, 32, 65, 32)
+                """
+
         Scenario Outline: A click presses the topmost picture there that can be pressed
             Given I draw a 4 by 2 scene
                 | picture  | at  | size | pressed |
@@ -440,6 +531,19 @@ Feature: Boards
                 | picture  | at  | turn |
                 | food.svg | 3,1 |      |
             Then the "#drawn" canvas should be 200 by 100
+
+        Scenario: A canvas whose cells are but a measure has the pixels it is shown with
+            Given the "drawn" canvas is 600 pixels wide on the page
+            When I draw a 2400 by 1000 scene
+                | picture | at  | size      |
+                | sky.svg | 0,0 | 2400x1000 |
+            Then the "#drawn" canvas should be 600 by 250
+
+        Scenario: A canvas that is not shown yet does not grow with its cells
+            When I draw a 4096 by 1000 scene
+                | picture | at  | size      |
+                | sky.svg | 0,0 | 4096x1000 |
+            Then the "#drawn" canvas should be 2048 by 500
 
         Scenario: A picture that arrives late is drawn then
             Given the picture "food.svg" is still loading
