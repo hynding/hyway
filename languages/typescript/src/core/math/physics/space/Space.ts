@@ -1,6 +1,6 @@
 //https://en.wikipedia.org/wiki/Spacetime
 import type { PhysicalObject } from "../PhysicalObject.js";
-import { Coordinate } from "@/core/math/geometry/Coordinate.js";
+import { Coordinate } from "../../geometry/Coordinate.js";
 
 export class Space {
   public origin: Coordinate = new Coordinate({ x: 0, y: 0, z: 0 });

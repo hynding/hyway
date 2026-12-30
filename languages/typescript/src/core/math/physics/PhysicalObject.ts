@@ -1,6 +1,6 @@
-import { Coordinate } from "@/core/math/geometry/Coordinate";
-import type { Material } from "./Material";
-import { BoundingBox } from "@/core/math/geometry/BoundingBox";
+import { Coordinate } from "../geometry/Coordinate.js";
+import type { Material } from "./Material.js";
+import { BoundingBox } from "../geometry/BoundingBox.js";
 
 const DEFAULT_FRICTION = 0.1;
 const DEFAULT_RESTITUTION = 0.5;

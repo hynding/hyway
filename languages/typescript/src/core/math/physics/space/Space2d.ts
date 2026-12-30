@@ -1,3 +1,3 @@
-import { Space } from "./Space";
+import { Space } from "./Space.js";
 
 export class Space2d extends Space {}
