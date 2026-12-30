@@ -3,11 +3,13 @@ use super::{found, Game, Written};
 use crate::hyway::HywayFile;
 
 /// The game's topics in the order its layout lists them, then the ones it does not list, in the
-/// order given. The file with the game's `## Page` is none of them. A topic is listed by its title
-/// without the game's: `movement` for `Snake movement`. Fails for a listed topic the game does not
-/// have.
+/// order given. The files with the game's `## Page` and its pictures are none of them. A topic is
+/// listed by its title without the game's: `movement` for `Snake movement`. Fails for a listed
+/// topic the game does not have.
 pub fn ordered_topics(game: &Game) -> Written<Vec<&HywayFile>> {
-    let topics: Vec<_> = game.topics.iter().filter(|topic| !topic.is_page).collect();
+    let is_topic = |file: &&HywayFile| file.page.is_none() && file.artwork.is_none();
+    let topics = game.topics.iter().filter(is_topic);
+    let topics: Vec<_> = topics.collect();
     let mut ordered: Vec<&HywayFile> = Vec::with_capacity(topics.len());
     for name in &game.file.topics {
         let title = format!("{} {name}", game.file.title);

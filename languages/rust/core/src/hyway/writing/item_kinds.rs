@@ -12,6 +12,13 @@ pub const OPTIONS: &str = "*";
 pub const EVENTS: &str = "!";
 pub const CHOICE: &str = "|";
 pub const SHAPE: &str = "@";
+/// The kind of a page file's `## Board`, whose heading has no symbol.
+pub const BOARD: &str = "board";
+
+/// Whether the item is a page file's `## Board`, which draws what an engine shows.
+pub fn is_board(item: &HywayItem) -> bool {
+    item.kind == BOARD
+}
 
 /// Whether the item gives a state where there was none.
 pub fn is_creation(item: &HywayItem) -> bool {

@@ -144,7 +144,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             E::Is { .. } | E::Compare { .. } | E::Not(_) | E::Or(_) | E::And(_) | E::Has { .. } => {
                 self.condition(expression, HywayGuardWord::When)
             }
-            E::Text(_) | E::Found { .. } | E::Nearest(_) | E::Places { .. } => {
+            E::Text(_) | E::Found { .. } | E::Nearest(_) | E::Places { .. } | E::Playing { .. } => {
                 Self::page_only(expression)
             }
             _ => self.list_form(expression),
@@ -157,6 +157,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             E::Found { .. } => "\"first ... in\" in rust yet",
             E::Nearest(_) => "\"nearest whole of\" in rust yet",
             E::Places { .. } => "\"to ... places\" in rust yet",
+            E::Playing { .. } => "how long a pose plays in rust",
             _ => "a text in rust yet, but as the message of a refusal",
         };
         Err(refusal(format!("hyway cannot write {what}")))

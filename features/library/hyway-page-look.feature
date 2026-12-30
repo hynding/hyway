@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's looks of pages
 
     A page file's `## Look` says what the parts of the page look like, in a few words each. What
@@ -237,7 +237,6 @@ Feature: The hyway language's looks of pages
                 hyway cannot read the colour "night: dark"
                 """
 
-    @rust
     Rule: What a page draws and how it looks is no scenario of the game
 
         Scenario: a page's sections are left out of the feature

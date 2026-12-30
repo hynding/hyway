@@ -44,22 +44,33 @@ fn table_values(item: &HywayItem) -> Written<Vec<HywayExpression>> {
     rows.iter().map(value).collect()
 }
 
+/// The constants among a file's own `items`, which it keeps to itself.
+pub fn own_constants<'g>(
+    game: &Game,
+    items: impl IntoIterator<Item = &'g HywayItem>,
+) -> Written<Vec<Constant<'g>>> {
+    let constants = items.into_iter().filter(|item| is_constant(item));
+    let constants = constants.map(|item| {
+        Ok(Constant {
+            name: game.map.naming.constant.name(&item.phrase),
+            value: item.value.as_deref().unwrap_or(""),
+            rows: table_values(item)?,
+            type_name: item.provides.as_deref().unwrap_or(""),
+            description: &item.description,
+            is_public: false,
+        })
+    });
+    constants.collect()
+}
+
 /// The game's constants: those of its game file, then those of its topics in the layout's order.
 pub fn constants(game: &Game) -> Written<Vec<Constant<'_>>> {
     let topics = ordered_topics(game)?;
-    let own = topics.iter().flat_map(|topic| &topic.items);
-    let all = game.file.items.iter().map(|item| (item, true));
-    all.chain(own.map(|item| (item, false)))
-        .filter(|(item, _)| is_constant(item))
-        .map(|(item, is_public)| {
-            Ok(Constant {
-                name: game.map.naming.constant.name(&item.phrase),
-                value: item.value.as_deref().unwrap_or(""),
-                rows: table_values(item)?,
-                type_name: item.provides.as_deref().unwrap_or(""),
-                description: &item.description,
-                is_public,
-            })
-        })
-        .collect()
+    let mut constants = own_constants(game, &game.file.items)?;
+    for constant in &mut constants {
+        constant.is_public = true;
+    }
+    let own = topics.into_iter().flat_map(|topic| &topic.items);
+    constants.extend(own_constants(game, own)?);
+    Ok(constants)
 }

@@ -163,4 +163,11 @@ pub enum HywayExpression {
     None(String),
     /// A text with the values in its braces in their places: `"{moves} slides"`.
     Text(Vec<HywayTextPart>),
+    /// How many ticks a pose of a picture plays for: `length of pose in player`.
+    Playing {
+        /// The pose.
+        pose: Box<HywayExpression>,
+        /// The picture.
+        picture: String,
+    },
 }
