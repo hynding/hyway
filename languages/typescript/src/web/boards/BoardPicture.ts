@@ -1,11 +1,13 @@
 import type { GridPoint } from "../../core/index.js";
 import type { BoardSprite } from "./BoardSprite.js";
+import type { SpriteMotion } from "./SpriteMotion.js";
 
 /**
  * A picture on a board, the same object for as long as nothing about it changes. `number` is
  * its own from the scene that brings it to the one it is gone from. `change` is how it came to be
  * as it is: put there, grown there, fallen there, slid there in `ms` milliseconds, or fading away,
- * which begins `after` milliseconds. Beside that it may shake or glow once.
+ * which begins `after` milliseconds. Beside that it may shake or glow once, and `motion` is what it
+ * does by itself, null for nothing.
  */
 export interface BoardPicture {
   readonly number: number;
@@ -18,4 +20,5 @@ export interface BoardPicture {
     | { readonly kind: "fading"; readonly after: number };
   readonly isShaking: boolean;
   readonly isGlowing: boolean;
+  readonly motion: SpriteMotion | null;
 }

@@ -6,4 +6,6 @@ export interface DirectionInputOptions {
   swipeThreshold?: number;
   /** Extra keys by `KeyboardEvent.key`, e.g. `{ i: 'up' }`. */
   keys?: Record<string, Direction>;
+  /** Whether a key or the start of a touch was meant for something else; never when left out. */
+  isIgnored?: (event: Event) => boolean;
 }

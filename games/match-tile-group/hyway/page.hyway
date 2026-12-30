@@ -1,0 +1,458 @@
+# Match tile group page
+
+What the player sees and does. The game works a swap out at once, and the page plays it back one event at a time.
+
+## Page
+
+    title: Match tile group
+    shows:
+        Score: score seen
+        Moves: moves shown
+    buttons:
+        restart: restart
+    keys:
+        arrows: steer
+        space: press
+        enter: press
+        escape: cancel
+    steps: see each event
+    margin: 1
+    address: settings
+    help: Swap neighbouring tiles to line up a group: drag a tile, tap two tiles, or use the arrow keys and Space.
+    overlay:
+        | over reason | text            | detail              | button              |
+        | moves spent | Out of moves    | Final score {score} | Play again: restart |
+        | stuck       | No matches left | Final score {score} | Play again: restart |
+    settings:
+        Board:
+            Columns: width, from min board length to max board length
+            Rows: height, from min board length to max board length
+            Tiles to match: match size, from min match size to max match size
+            Tile kinds: tile kinds, from min tile kinds to max tile kinds
+        Boxes:
+            Match {box name of match size} boxes: box matches
+            Exploding boxes: exploding boxes, shown when box matches
+            Blast radius: blast radius, from 1 to max blast radius of width, height, shown when exploding boxes
+        New tiles come from: sides
+        Moves:
+            Move limit: move limit, from 1 to 999, or No limit
+        Display:
+            Show the next tiles outside the board: show next tiles
+
+## options (*)
+
+What the player may choose that the game knows nothing of.
+
+    show next tiles: { type: yes or no, default: yes }
+
+## view ($)
+
+What the player has seen and picked. The game is ahead of it while a swap plays out.
+
+    tiles seen: list of list of count
+    next seen: { type: list of count, about: The next tile of each lane. }
+    score seen: count
+    frozen:
+        type: yes or no
+        about: Whether the game is over for the player too.
+    selected: grid point or nothing
+    cursor: grid point or nothing
+
+## new view (+)
+
+A game that has just started, with its tiles still to fall in.
+
+    Then set tiles seen to tiles
+    set next seen to each _waiting_ in incoming as tile of waiting
+    set score seen to score
+    set frozen to no
+    set selected to nothing
+    set cursor to nothing
+
+## see (#)
+
+Takes in an event once it has played out.
+
+    Then each _pair_ in pair of each swap in events
+        set tiles seen to swapped grid items of tiles seen, one of pair, other of pair
+    each _points_ in points of each clear in events
+        add points to score seen
+    let _landed_ be falls
+    when landed is not empty
+        let _spots_ be each _fall_ in landed as to of fall
+        let _fallen_ be each _fall_ in landed as tile of fall
+        set tiles seen to replaced grid items of tiles seen, spots, fallen
+        set next seen to next shown
+    let _reasons_ be reason of each over in events
+    set frozen to yes when reasons is not empty
+
+## tap (#)
+
+Picks a tile, lets go of it, or swaps it with its neighbour.
+
+    Where _spot_ is *grid point*
+    Then set cursor to nothing
+    do pick with spot
+
+## pick (#)
+
+    Where _spot_ is *grid point*
+    Then let _picked_ be selected
+    set selected to nothing
+    when picked is not nothing
+        stop when picked is spot
+        when grid neighbour of picked, spot
+            let _pair_ be a tile pair with one -> picked, other -> spot
+            do swap with pair
+            stop
+    set selected to spot
+
+## pull (#)
+
+Swaps a tile with the one that way.
+
+    Where _spot_ is *grid point*
+    And _direction_
+    Then set selected to nothing
+    let _beside_ be stepped point of spot, direction
+    let _pair_ be a tile pair with one -> spot, other -> beside
+    do swap with pair when on board of beside
+
+## steer (#)
+
+Moves the cursor, or the tile that is picked.
+
+    Where _direction_
+    Then let _picked_ be selected
+    let _start_ be cursor
+    when picked is not nothing
+        do pull with picked, direction
+    otherwise when start is nothing
+        set cursor to corner
+    otherwise
+        let _beside_ be stepped point of start, direction
+        set cursor to beside when on board of beside
+
+## press (#)
+
+    Then let _spot_ be cursor
+    when frozen
+        do restart
+    otherwise when spot is nothing
+        set cursor to corner
+    otherwise
+        do pick with spot
+
+## cancel (#)
+
+    Then set selected to nothing
+
+## moves shown (%)
+
+    Providing *text*
+    Then give "{moves left}" when moves left is not nothing
+    give "∞"
+
+## box name (%)
+
+How a box is called, such as 2×3.
+
+    Where _match size_ is *count*
+    Providing *text*
+    Then let _box_ be box size of match size
+    give "{width of box}×{height of box}"
+
+## corner (%)
+
+    Providing *grid point*
+    Then give a grid point with x -> 0, y -> 0
+
+## on board (?)
+
+    Where _spot_ is *grid point*
+    Then give point in grid of spot, width, height
+
+## board spots (%)
+
+    Providing list of *grid point*
+    Then let _size_ be a grid size with width, height
+    give grid points of size
+
+## side at (%)
+
+The side whose new tiles reach a cell.
+
+    Where _spot_ is *grid point*
+    Providing *side*
+    Then give grid item of cell sides, spot
+
+## mixed (?)
+
+Whether tiles come in from more than one side.
+
+    Then give any _spot_ in board spots where side at of spot is not side at of corner
+
+## bordered (?)
+
+Whether a cell and the one a step away are refilled from different sides.
+
+    Where _spot_ is *grid point*
+    And _direction_
+    Then let _beside_ be stepped point of spot, direction
+    give no unless on board of beside
+    give side at of beside is not side at of spot
+
+## side colour (%)
+
+    Where _side_
+    Providing *text*
+    Then give "#ffb224" when side is top
+    give "#3dd6f5" when side is bottom
+    give "#ff5fae" when side is left
+    give "#a6e34d"
+
+## side turn (%)
+
+How far the picture of the top edge is turned to stand on a side.
+
+    Where _side_
+    Providing *count*
+    Then give 0 when side is top
+    give 180 when side is bottom
+    give 270 when side is left
+    give 90
+
+## depth (%)
+
+Steps from a cell to its side.
+
+    Where _spot_ is *grid point*
+    Providing *integer*
+    Then let _side_ be side at of spot
+    give y of spot when side is top
+    give height - 1 - y of spot when side is bottom
+    give x of spot when side is left
+    give width - 1 - x of spot
+
+## line (%)
+
+The column or row a cell is refilled along.
+
+    Where _spot_ is *grid point*
+    Providing *integer*
+    Then let _side_ be side at of spot
+    give x of spot when side is top or side is bottom
+    give y of spot
+
+## deal start (%)
+
+Where a dealt tile falls from, two cells beyond its side.
+
+    Where _spot_ is *grid point*
+    Providing *grid point*
+    Then let _side_ be side at of spot
+    give spot with y -> -2 when side is top
+    give spot with y -> height + 1 when side is bottom
+    give spot with x -> -2 when side is left
+    give spot with x -> width + 1
+
+## deal wait (%)
+
+How long a dealt tile waits: the far end of each lane lands first, and the lanes ripple in.
+
+    Where _spot_ is *grid point*
+    Providing *integer*
+    Then let _side_ be side at of spot
+    let _line_ be line of spot
+    let _lane_ be those _cell_ in board spots where side at of cell is side and line of cell is line
+    let _behind_ be length of lane - 1 - depth of spot
+    give behind * 70 + line * 35
+
+## coordinates (%)
+
+    Where _spot_ is *grid point*
+    Providing list of *number*
+    Then let _down_ be y of spot followed by no numbers
+    give x of spot followed by down
+
+## middle distance (%)
+
+How far a cell is from the middle of the board.
+
+    Where _spot_ is *grid point*
+    Providing *number*
+    Then let _middle_ be a grid point with x -> width / 2 - 0.5, y -> height / 2 - 0.5
+    give euclidean distance of coordinates of spot, coordinates of middle
+
+## freeze wait (%)
+
+How long a tile waits to freeze once the game is over: from the middle outward.
+
+    Where _spot_ is *grid point*
+    Providing *number*
+    Then give 900 * middle distance of spot / middle distance of corner
+
+## falls (%)
+
+The tiles that fall now.
+
+    Providing list of *drop*
+    Then let _all_ be drops of each drop in events
+    give flattened list of all
+
+## blasts (%)
+
+The tiles that blow up now.
+
+    Providing list of *explosion*
+    Then let _all_ be exploded of each clear in events
+    give flattened list of all
+
+## cleared (%)
+
+The cells whose tiles clear now.
+
+    Providing list of *grid point*
+    Then let _all_ be cells of each clear in events
+    give flattened list of all
+
+## next shown (%)
+
+The next tile of each lane, once those that fall now have left.
+
+    Providing list of *count*
+    Then let _all_ be incoming of each drop in events
+    give next seen when all is empty
+    give first of all
+
+## partner (%)
+
+The cell a tile changes places with, or nothing for one that does not.
+
+    Where _pairs_ is list of *tile pair*
+    And _spot_ is *grid point*
+    Providing *grid point* or nothing
+    Then give nothing when pairs is empty
+    let _pair_ be first of pairs
+    give other of pair when one of pair is spot
+    give one of pair when other of pair is spot
+    give nothing
+
+## fall to (%)
+
+The tile that falls to a cell, or nothing.
+
+    Where _falling_ is list of *drop*
+    And _spot_ is *grid point*
+    Providing *drop* or nothing
+    Then let _landing_ be those _fall_ in falling where to of fall is spot
+    give nothing when landing is empty
+    give first of landing
+
+## blast at (%)
+
+The tile that blows up at a cell, or nothing.
+
+    Where _blown_ is list of *explosion*
+    And _spot_ is *grid point*
+    Providing *explosion* or nothing
+    Then let _there_ be those _blast_ in blown where cell of blast is spot
+    give nothing when there is empty
+    give first of there
+
+## blast wait (%)
+
+How long the tiles a ring away from a box wait to blow up.
+
+    Where _ring_ is *count*
+    Providing *count*
+    Then give ring * 45 + 75
+
+## points text (%)
+
+    Where _points_ is *count*
+    And _chain_ is *count*
+    Providing *text*
+    Then give "+{points}" when chain is 1
+    give "+{points} ×{chain}"
+
+## Board
+
+The board, what is changing on it and what the player has picked, back to front.
+
+    Then let _falling_ be falls
+    let _blown_ be blasts
+    let _bursting_ be cleared
+    let _freezing_ be reason of each over in events
+    let _swapped_ be pair of each swap in events
+    let _refused_ be pair of each reject in events
+    let _several_ be mixed
+    let _spots_ be board spots
+    let _next_ be next shown
+    draw panel at -0.12 across, -0.12 down, width + 0.24 wide, height + 0.24 high
+        with wide -> width + 0.24, high -> height + 0.24
+    each _spot_ in spots
+        draw cell at spot
+            pressed: tap with spot
+            swiped: pull with spot
+    when several
+        each _spot_ in spots
+            when depth of spot is 0
+                let _side_ be side at of spot
+                draw edge at spot, 1.36 wide
+                    centred
+                    turned to side turn of side
+                    with colour -> side colour of side
+    when show next tiles
+        each _place_ in 0 up to length of incoming
+            let _waiting_ be required item of incoming, place
+            let _mouth_ be cell of waiting
+            let _is taken_ be any _fall_ in falling where from of fall is mouth
+            draw tile {required item of next, place} at mouth, 0.72 wide
+                centred
+                faded to 0.6
+                fading in when dealing or is taken
+                freezing after 900 ms when freezing is not empty
+                freezing when frozen
+    each _spot_ in spots
+        let _fall_ be fall to of falling, spot
+        when fall is not nothing
+            draw tile {tile of fall} at spot, 0.86 wide
+                centred
+                falling from from of fall
+        otherwise
+            let _blast_ be blast at of blown, spot
+            let _other_ be partner of swapped, spot
+            let _refusal_ be partner of refused, spot
+            draw tile {grid item of tiles seen, spot} at spot, 0.86 wide
+                centred
+                falling from deal start of spot after deal wait of spot ms when dealing
+                sliding to other when other is not nothing
+                nudging to refusal when refusal is not nothing
+                blowing up after blast wait of ring of blast ms when blast is not nothing
+                bursting when bursting has spot
+                freezing after freeze wait of spot ms when freezing is not empty
+                freezing when frozen
+                breathing
+    each _blast_ in blown
+        draw shock at cell of blast, 1.5 wide
+            centred
+            rippling after blast wait of ring of blast ms
+    when several
+        each _spot_ in spots
+            draw border at x of spot + 1 across, y of spot + 0.5 down, 1.2 wide when bordered of spot, right
+                centred
+            draw border at x of spot + 0.5 across, y of spot + 1 down, 1.2 wide when bordered of spot, down
+                centred
+                turned to 90
+    draw cursor at cursor when cursor is not nothing
+    draw selected at selected when selected is not nothing
+    let _clearing_ be first clear in events
+    when clearing is not nothing
+        let _across_ be each _cell_ in bursting as x of cell
+        let _down_ be each _cell_ in bursting as y of cell
+        let _text_ be points text of points of clearing, chain of clearing
+        draw points at mean of across + 0.5 across, mean of down + 0.5 down, 4 wide, 1 high
+            centred
+            with text
+            floating up

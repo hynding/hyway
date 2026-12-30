@@ -11,11 +11,12 @@ import { getParsedGuide } from "./getParsedGuide.js";
 import { getParsedOverlay } from "./getParsedOverlay.js";
 import { getParsedPageButton } from "./getParsedPageButton.js";
 import { getParsedPageClock } from "./getParsedPageClock.js";
+import { getParsedSettings } from "./getParsedSettings.js";
 import { getTextParts } from "./getTextParts.js";
 import type { PageEntry } from "./PageEntry.js";
 
 const MOVING = /^(\d+) ms( a cell)?(?: when (.+))?$/;
-const SETTING = /^(.+), from (.+) to (.+)$/;
+const STEP = /^(.+) each event$/;
 const SEPARATOR = ", ";
 const KEYS: ReadonlySet<string> = new Set([
   "title",
@@ -27,7 +28,9 @@ const KEYS: ReadonlySet<string> = new Set([
   "address",
   "keys",
   "ticks",
+  "steps",
   "moving",
+  "margin",
   "leaving",
   "help",
   "overlay",
@@ -57,10 +60,12 @@ const getShown = (text: string): HywayExpression =>
     ? { kind: "text", parts: getTextParts(text, getParsedExpression) }
     : getParsedExpression(text);
 
-const getSetting = ({ key, value }: PageEntry): HywayPage["settings"][number] => {
-  const [option = "", from = "", to = ""] = getCaptures(SETTING, value) ?? [];
-  if (option === "") throw getPageRefusal(`${key}: ${value}`);
-  return { label: key, option, from: getParsedExpression(from), to: getParsedExpression(to) };
+/** The transition of the page that takes in each event once it has played out, "" for none. */
+const getStep = (text: string): string => {
+  if (text === "") return "";
+  const [phrase = ""] = getCaptures(STEP, text) ?? [];
+  if (phrase === "") throw getPageRefusal(`steps: ${text}`);
+  return phrase;
 };
 
 /** What is done and the trailing `when` or `unless` it is done under. */
@@ -83,9 +88,9 @@ const getMoving = (text: string): HywayPage["moving"] => {
 /**
  * Reads a page block: its `title`, what it `shows` (`Label: value`), its `message`, a value too,
  * its `buttons`, `controls` and `keys` (`name: what it does`, a key's with a trailing `when` or
- * `unless`), its `settings` (`Label: <option>, from <number> to <number>`), the options its
- * `address` may set, what it `ticks`, `moving` (`<number> ms`, or `<number> ms a cell`, with a
- * trailing `when`), `leaving` (what it does, with a trailing `when` or `unless`), a line of `help`
+ * `unless`), its `settings`, the options its `address` may set, what it `ticks`, what its `steps` do
+ * (`<transition> each event`), `moving` (`<number> ms`, or `<number> ms a cell`, with a trailing
+ * `when`), the cells its `margin` is wide, `leaving` (what it does, with a trailing `when` or `unless`), a line of `help`
  * and two tables, its `overlay` and its `guide`, whose keys may end in a `when` or an `unless`.
  * Throws a RangeError for a line that is none of these.
  */
@@ -107,10 +112,12 @@ export function getParsedPage(text: string): HywayPage {
     message: message === "" ? null : getShown(message),
     buttons: getButtons("buttons"),
     controls: getButtons("controls"),
-    settings: getInner("settings").map(getSetting),
+    settings: getParsedSettings(getSaid("settings").inner),
     address: address === "" ? [] : address.split(SEPARATOR),
     keys: getInner("keys").map(({ key, value }) => ({ name: key, ...getGuardedAction(value) })),
     clock: getParsedPageClock(getSaid("ticks").value),
+    step: getStep(getSaid("steps").value),
+    margin: getSaid("margin").value,
     leaving: leaving === "" ? null : getGuardedAction(leaving),
     moving: getMoving(getSaid("moving").value),
     help: getSaid("help").value,

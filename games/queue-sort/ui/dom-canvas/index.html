@@ -27,12 +27,17 @@
       </nav>
       <form id="settings" class="settings" aria-label="New game">
         <label
-          >Queue size <input id="queue-size" type="number" min="2" max="8" value="4" required
+          ><span>Queue size</span>
+          <input type="number" name="queueSize" min="2" max="8" value="4" required
         /></label>
-        <label>Kinds <input id="kinds" type="number" min="2" max="12" value="6" required /></label>
         <label
-          >Empty queues <input id="empty-queues" type="number" min="1" max="4" value="2" required
+          ><span>Kinds</span> <input type="number" name="kinds" min="2" max="12" value="6" required
         /></label>
+        <label
+          ><span>Empty queues</span>
+          <input type="number" name="emptyQueues" min="1" max="4" value="2" required
+        /></label>
+        <p id="settings-problem" class="problem" role="alert"></p>
         <button type="submit">New game</button>
       </form>
     </main>

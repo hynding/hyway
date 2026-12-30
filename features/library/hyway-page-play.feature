@@ -193,7 +193,6 @@ Feature: The hyway language's pages that are pressed and talk back
                 | an answer that is played              | steps: (asked ?? []).map((step) => () => { report(engine.light(step.place, step.side)); }),                                                   |
                 | how fast it is played                 | ms: 200,                                                                                                                                      |
                 | an engine for each game               | let engine = createEngine(DEFAULT_OPTIONS);                                                                                                   |
-                | settings beside the other options     | engine = createEngine({ ...DEFAULT_OPTIONS, lanterns: getSetting("lanterns") });                                                              |
                 | a key that hands values over          | { code: "Space", press: () => { report(engine.light(1, "right")); } },                                                                        |
                 | one direction that does something     | case "up": engine.blow(); report(); break;                                                                                                    |
                 | what leaving does and reports         | onLeave: (snapshot) => { if (snapshot.status === "playing") { engine.blow(); report(); } },                                                   |
@@ -230,23 +229,49 @@ Feature: The hyway language's pages that are pressed and talk back
                 <button id="solve" type="button">Solve</button>
                 </nav>
                 <form id="settings" class="settings" aria-label="New game">
-                <label>Lanterns <input id="lanterns" type="number" min="1" max="9" value="3" required /></label>
+                <label><span>Lanterns</span> <input type="number" name="lanterns" min="1" max="9" value="3" required /></label>
+                <p id="settings-problem" class="problem" role="alert"></p>
                 <button type="submit">New game</button>
                 </form>
                 </main>
                 """
 
-        Scenario Outline: the page starts in <language> with whatever options it is asked for
-            When I write the page file "ui/dom-canvas/<language>.ts" of the game "lantern"
+        Scenario: settings start a game with what they ask for, and the other options
+            When I write the page file "ui/page.ts" of the game "lantern"
             Then the written text should hold:
                 """
-                startGamePage(getPage((options) => <engine>), board);
+                const readSettings = (form: SettingsForm): Options => ({
+                ...DEFAULT_OPTIONS,
+                lanterns: form.getNumber("lanterns"),
+                });
+                """
+            And the written text should hold:
+                """
+                settings: {
+                apply: (form) => {
+                engine = createEngine(readSettings(form));
+                report();
+                },
+                },
                 """
 
-            Examples:
-                | language   | engine                                                                        |
-                | typescript | createTypeScriptEngine(options)                                               |
-                | rust       | createRustEngine(new LanternGame(options.lanterns, options.brightness))       |
+        Scenario: the page starts in typescript with whatever options it is asked for
+            When I write the page file "ui/dom-canvas/typescript.ts" of the game "lantern"
+            Then the written text should hold:
+                """
+                startGamePage(getPage((options) => createTypeScriptEngine(options)), board);
+                """
+
+        Scenario: the page starts in rust once the typescript game has nothing against the options
+            When I write the page file "ui/dom-canvas/rust.ts" of the game "lantern"
+            Then the written text should hold:
+                """
+                startGamePage(getPage((options) => {
+                // The TypeScript game says what is wrong with options that stop the Rust one for good.
+                createTypeScriptEngine(options);
+                return createRustEngine(new LanternGame(options.lanterns, options.brightness));
+                }), board);
+                """
 
     Rule: A page may keep only what it was reported, or only an answer
 
@@ -294,7 +319,10 @@ Feature: The hyway language's pages that are pressed and talk back
                 """
             And the written text should hold:
                 """
-                engine = createEngine({ lanterns: getSetting("lanterns"), brightness: getSetting("how-bright") });
+                const readSettings = (form: SettingsForm): Options => ({
+                lanterns: form.getNumber("lanterns"),
+                brightness: form.getNumber("brightness"),
+                });
                 """
             And the written text should hold:
                 """
@@ -340,8 +368,10 @@ Feature: The hyway language's pages that are pressed and talk back
                 };
                 },
                 },
-                applySettings: (getSetting) => {
-                engine = createEngine({ ...DEFAULT_OPTIONS, lanterns: getSetting("lanterns") });
+                settings: {
+                apply: (form) => {
+                engine = createEngine(readSettings(form));
+                },
                 },
                 """
 
@@ -522,8 +552,11 @@ Feature: The hyway language's pages that are pressed and talk back
                 | controls | a label with the page's own id     | Board: blow                                                       | hyway cannot call "Board" "board" on a page: that is taken                               |
                 | controls | a label of symbols alone           | ←: blow                                                           | hyway cannot call "←" "" on a page: that is taken                                        |
                 | settings | what is no option                  | Turns: turns, from 1 to 9                                         | hyway cannot find "turns" among the options                                              |
-                | settings | an end that is no number           | Lanterns: lanterns, from 1 to status                              | hyway cannot say how far "Lanterns" goes: that is no number of the game's                |
-                | settings | a line without its ends            | Lanterns: lanterns                                                | hyway cannot read "Lanterns: lanterns" in a page                                         |
+                | settings | an end that is no number           | Lanterns: lanterns, from 1 to status                              | hyway cannot say how far "lanterns" goes: that is no number                              |
+                | settings | a line without its ends            | Lanterns: lanterns                                                | hyway cannot ask for "lanterns" on a page: it does not say from what number to what      |
+                | settings | a line that is no setting          | Lanterns: 3 lanterns!                                             | hyway cannot read "Lanterns: 3 lanterns!" in a page                                      |
+                | settings | a start that is no number          | Lanterns: lanterns, from status to 9                              | hyway cannot say where "lanterns" starts: that is no number of the game's                |
+                | settings | no number of what always is        | Lanterns: lanterns, from 1 to 9, or No lanterns                   | hyway cannot ask for "lanterns" on a page: it is never nothing                           |
 
         Scenario Outline: <what> is refused
             Given the hyway topic:

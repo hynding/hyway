@@ -38,7 +38,7 @@ Feature: Engine parity
         | snake            | dom-canvas   | 60    | 15    |
         | runner           | dom-elements | 60    | 15    |
         | runner           | dom-canvas   | 60    | 15    |
-        | match-tile-group | dom-elements | 40    | 15    |
+        | match-tile-group | dom-elements | 40    | 10    |
         | match-tile-group | dom-canvas   | 40    | 15    |
         | ice-slide        | dom-elements | 40    | 10    |
         | ice-slide        | dom-canvas   | 40    | 10    |

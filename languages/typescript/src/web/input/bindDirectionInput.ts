@@ -28,10 +28,11 @@ const getScroll = (): string => `${window.scrollX},${window.scrollY}`;
 
 /** A keydown listener that reports mapped keys pressed without a modifier. */
 const createKeyHandler =
-  (keys: Partial<Record<string, Direction>>, onDirection: (direction: Direction) => void) =>
+  ({ keys, isIgnored }: DirectionInputOptions, onDirection: (direction: Direction) => void) =>
   (event: Event): void => {
     const keyboardEvent = event as KeyboardEvent;
-    const direction = keys[keyboardEvent.key];
+    const mapped: Partial<Record<string, Direction>> = { ...DEFAULT_KEYS, ...keys };
+    const direction = isIgnored?.(event) === true ? undefined : mapped[keyboardEvent.key];
     if (
       direction === undefined ||
       keyboardEvent.metaKey ||
@@ -54,13 +55,13 @@ export const bindDirectionInput = (
   onDirection: (direction: Direction) => void,
   options: DirectionInputOptions = {},
 ): (() => void) => {
-  const onKeyDown = createKeyHandler({ ...DEFAULT_KEYS, ...options.keys }, onDirection);
+  const onKeyDown = createKeyHandler(options, onDirection);
   const threshold = options.swipeThreshold ?? DEFAULT_SWIPE_THRESHOLD;
   let start: { x: number; y: number; scroll: string } | null = null;
 
   const onTouchStart = (event: Event) => {
     const t = (event as TouchEvent).changedTouches[0];
-    if (!t) {
+    if (!t || options.isIgnored?.(event) === true) {
       return;
     }
     start = { x: t.clientX, y: t.clientY, scroll: getScroll() };

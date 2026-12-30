@@ -3,7 +3,7 @@ use super::{DEFAULT_RESULT, INDENT, RESULT, STATE};
 use crate::hyway::writing::change::change;
 use crate::hyway::writing::creation::{creation, Creation, Start};
 use crate::hyway::writing::item_kinds::{is_stateful, is_written_kind, provided_type, EVENTS};
-use crate::hyway::writing::narrowed_name::narrow_name;
+use crate::hyway::writing::narrowed_name::{narrow_name, present_names};
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::sentences::{
     all_sentences, change_runs, is_changing, is_direct, is_eventful, is_leaving_block, Run,
@@ -376,7 +376,15 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
                 None => String::new(),
             };
             lines.push(format!("{indent}{start}{condition}{{"));
-            lines.extend(self.block_lines(&branch.sentences, depth + 1)?);
+            // What the condition says is there is no longer maybe nothing inside the branch.
+            let present = branch
+                .condition
+                .as_ref()
+                .map_or_else(Vec::new, |condition| present_names(self.scope, condition));
+            lines.extend(
+                self.scope
+                    .with_locals(&present, || self.block_lines(&branch.sentences, depth + 1))?,
+            );
         }
         lines.push(format!("{indent}}}"));
         Ok(lines)

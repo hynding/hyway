@@ -16,6 +16,26 @@ fn missing_name(condition: &HywayExpression) -> Option<&str> {
     }
 }
 
+/// The names a sentence introduced that may be nothing and are not while `condition` holds
+/// (`name is not nothing`, alone or beside others), with the types they then have.
+pub fn present_names(scope: &Scope, condition: &HywayExpression) -> Vec<(String, String)> {
+    let terms = match condition {
+        E::And(terms) => terms.as_slice(),
+        _ => std::slice::from_ref(condition),
+    };
+    let names = terms.iter().filter_map(|term| match term {
+        E::Not(value) => missing_name(value),
+        _ => None,
+    });
+    names
+        .filter_map(|name| {
+            let type_name = scope.local(name)?;
+            type_names::is_optional(&type_name)
+                .then(|| (name.to_owned(), type_names::present(&type_name).to_owned()))
+        })
+        .collect()
+}
+
 /// The condition under which the sentence always leaves the item; `None` when it has none.
 fn leaving_condition(sentence: &HywaySentence) -> Option<&HywayExpression> {
     if let Kind::When(branches) = &sentence.kind {

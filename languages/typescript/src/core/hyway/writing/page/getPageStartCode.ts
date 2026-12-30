@@ -2,7 +2,9 @@ import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js
 import type { HywayLanguage } from "../../HywayLanguage.js";
 import { getGameClassName } from "../engine/getGameClassName.js";
 import { getFound } from "../getFound.js";
+import { typeNames } from "../typeNames.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+import { isSettingsAddress } from "./isSettingsAddress.js";
 import type { PAGE_BOARDS } from "./PAGE_BOARDS.js";
 
 /** A board to start a page on, and the name of the game's Rust module (`game_snake`). */
@@ -42,7 +44,11 @@ const getRustStart = (
   const name = getGameClassName(game.file.title);
   const values = [
     ...(engine.seeded === null ? [] : ["Date.now() >>> 0"]),
-    ...engine.options.map((option) => `${given}.${toCamelCase(option.name)}`),
+    ...engine.options.map(({ name: option, type }) => {
+      const value = `${given}.${toCamelCase(option)}`;
+      // The bindings of a Rust game take no null.
+      return typeNames.isOptional(type) ? `${value} ?? undefined` : value;
+    }),
   ];
   return {
     imports: [
@@ -54,11 +60,29 @@ const getRustStart = (
   };
 };
 
+/**
+ * What the page makes each game's engine with, for a page with settings. The Rust game stops for
+ * good at options it refuses, so the TypeScript one looks at them first and says what is wrong.
+ */
+const getEngineMaker = (plan: HywayPagePlan, language: HywayLanguage, engine: string): string => {
+  if (!engine.includes(OPTIONS)) return `() => ${engine}`;
+  if (language === "typescript") return `(${OPTIONS}) => ${engine}`;
+  return [
+    `(${OPTIONS}) => {`,
+    "// The TypeScript game says what is wrong with options that stop the Rust one for good.",
+    `${getTypeScriptStart(plan, OPTIONS).engine};`,
+    `return ${engine};`,
+    "}",
+  ].join("\n");
+};
+
 /** What takes the options a page's address sets: its imports and statement; none for a page without. */
 const getAddressStart = ({ page, engine }: HywayPagePlan): Omit<EngineStart, "engine"> => {
-  if (page.address.length === 0) return { imports: [], lines: [] };
+  if (page.address.length === 0 || isSettingsAddress(page)) return { imports: [], lines: [] };
   if (page.settings.length > 0) {
-    throw new RangeError("hyway cannot take options from the address of a page with settings yet");
+    throw new RangeError(
+      'hyway cannot take some options from the address of a page with settings: say "address: settings"',
+    );
   }
   const names = page.address.map((name) => {
     const option = engine.options.find((taken) => taken.name === name);
@@ -87,9 +111,8 @@ export function getPageStartCode(
   const given = isSet || address.lines.length > 0 ? OPTIONS : DEFAULTS;
   const start =
     language === "rust" ? getRustStart(plan, given, module) : getTypeScriptStart(plan, given);
-  const engine = isSet
-    ? `(${start.engine.includes(OPTIONS) ? OPTIONS : ""}) => ${start.engine}`
-    : start.engine;
+  const engine = isSet ? getEngineMaker(plan, language, start.engine) : start.engine;
+  const checks = isSet && language === "rust" ? getTypeScriptStart(plan, given).imports : [];
   const isDefault = [...address.lines, start.engine].some((line) => line.includes(DEFAULTS));
   return [
     `import { ${board.create} } from "hyway/web/boards/${board.create}";`,
@@ -98,6 +121,7 @@ export function getPageStartCode(
     'import { startGamePage } from "hyway/web/pages/startGamePage";',
     ...(isDefault ? [DEFAULTS_IMPORT] : []),
     ...start.imports,
+    ...checks,
     'import { getPage } from "../page.ts";',
     "",
     ...start.lines,

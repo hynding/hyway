@@ -1,11 +1,11 @@
 import { getRequiredElement } from "../dom-helpers/getRequiredElement.js";
 import { bindDirectionInput } from "../input/bindDirectionInput.js";
 import { bindPageLeave } from "../input/bindPageLeave.js";
+import { bindPageSettings } from "./bindPageSettings.js";
 import type { GamePage } from "./GamePage.js";
+import { isTypedIn } from "./isTypedIn.js";
 import { OVERLAY_IDS } from "./OVERLAY_IDS.js";
 import type { PagePlay } from "./PagePlay.js";
-
-const SETTINGS = "settings";
 
 /** What a page does with what the player does. */
 interface PageHands {
@@ -31,6 +31,7 @@ const bindButtons = <Bound>(
 
 const bindKeys = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands): void => {
   window.addEventListener("keydown", (event) => {
+    if (isTypedIn(event)) return;
     const pressed = page.keys.find(
       ({ code, canPress }) => code === event.code && canPress?.(page.getSnapshot()) !== false,
     );
@@ -40,15 +41,18 @@ const bindKeys = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands): void 
   });
 };
 
-const getSetting = (id: string): number =>
-  getRequiredElement(id, window.HTMLInputElement).valueAsNumber;
-
-const bindSettings = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands): void => {
-  if (page.applySettings === undefined) return;
-  getRequiredElement(SETTINGS, window.HTMLFormElement).addEventListener("submit", (event) => {
-    event.preventDefault();
-    act(() => page.applySettings?.(getSetting));
-  });
+const bindDirections = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands): void => {
+  if (page.onDirection === undefined) return;
+  bindDirectionInput(
+    window,
+    (direction) => {
+      act(() => page.onDirection?.(direction, page.getSnapshot()));
+    },
+    {
+      isIgnored: (event) =>
+        event.type === "keydown" ? isTypedIn(event) : page.isBoardSwiped === true,
+    },
+  );
 };
 
 /** Listens for everything the player may do on the page beside pressing the board. */
@@ -60,13 +64,9 @@ export const bindPageControls = <Snapshot>(page: GamePage<Snapshot>, hands: Page
   bindButtons(page.buttons, act);
   bindButtons(page.questions ?? {}, hands.ask);
   bindButtons(page.plays ?? {}, hands.play);
-  bindSettings(page, hands);
+  if (page.settings !== undefined) bindPageSettings(page.settings, act);
   bindKeys(page, hands);
-  if (page.onDirection !== undefined) {
-    bindDirectionInput(window, (direction) => {
-      act(() => page.onDirection?.(direction, page.getSnapshot()));
-    });
-  }
+  bindDirections(page, hands);
   bindPageLeave(window, () => {
     act(() => page.onLeave?.(page.getSnapshot()));
   });

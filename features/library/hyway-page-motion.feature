@@ -385,7 +385,7 @@ Feature: The hyway language's pages of worlds that move past
 
             Examples:
                 | label    | what                         | first                         | second                   | message                                                                             |
-                | settings | what the address sets too    | Lives: lives, from 1 to 9     | Top: top speed, from 1 to 9 | hyway cannot take options from the address of a page with settings yet           |
+                | settings | what the address sets too    | Lives: lives, from 1 to 9     | Top: top speed, from 1 to 9 | hyway cannot take some options from the address of a page with settings: say "address: settings" |
                 | guide    | a guide with no overlay      | \| picture \| key \| text \|  | \| cone \| ↑ \| Jump \|  | hyway cannot show a guide on a page with no overlay to show it in                   |
                 | guide    | a guide with other columns   | \| key \| text \|             | \| ↑ \| Jump \|          | hyway cannot read "\| key \| text \|" in a page                                     |
 

@@ -7,12 +7,14 @@ import { getAllSentences } from "./getAllSentences.js";
 import { getChangeRuns } from "./getChangeRuns.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
+import { getPresentNames } from "./getPresentNames.js";
 import { getSiftedLists } from "./getSiftedLists.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptBlock } from "./getTypeScriptBlock.js";
 import { getTypeScriptChange } from "./getTypeScriptChange.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
 import { getTypeScriptDrawing } from "./getTypeScriptDrawing.js";
+import { getTypeScriptHandedType } from "./getTypeScriptHandedType.js";
 import { getTypeScriptRefusal } from "./getTypeScriptRefusal.js";
 import { getWithLocals } from "./getWithLocals.js";
 import type { HywayCreation } from "./HywayCreation.js";
@@ -83,19 +85,18 @@ export class TypeScriptWriter {
 
   writeItem(): string {
     const { item, state } = this.scope;
-    if (item.native.typescript !== undefined) {
-      return [...this.getDocLines(), ...item.native.typescript].join("\n");
-    }
-    const inputs = item.inputs.map(
-      (input) => `${toCamelCase(input.name)}: ${this.expressions.getTypeName(input.type)}`,
-    );
+    const doc = getTypeScriptDocLines(item.description, "");
+    if (item.native.typescript !== undefined) return [...doc, ...item.native.typescript].join("\n");
+    const getType = (type: string): string =>
+      getTypeScriptHandedType(this.scope, this.expressions, type);
+    const inputs = item.inputs.map(({ name, type }) => `${toCamelCase(name)}: ${getType(type)}`);
     const taken = `${STATE}: ${this.expressions.getTypeName(state.phrase)}`;
     const isTaking = this.creation === null && !isStateless(this.scope, item);
     const parameters = isTaking ? [taken, ...inputs] : inputs;
     const name = this.expressions.getItemName(item);
-    const provided = this.expressions.getTypeName(this.getProvidedType());
+    const provided = getType(this.getProvidedType());
     return [
-      ...this.getDocLines(),
+      ...doc,
       `${item.isPrivate ? "" : "export "}function ${name}(${parameters.join(", ")}): ${provided} {`,
       ...(this.isStepped ? this.getSteppedLines() : this.getDirectLines()),
       "}",
@@ -105,10 +106,6 @@ export class TypeScriptWriter {
   /** The lines of the item's sentences alone, for a function that something else opens and ends. */
   writeSentences(): string[] {
     return this.getBlockLines(this.scope.item.sentences, 1);
-  }
-
-  private getDocLines(): string[] {
-    return getTypeScriptDocLines(this.scope.item.description, "");
   }
 
   private getProvidedType(): string {
@@ -249,13 +246,16 @@ export class TypeScriptWriter {
 
   private getWhenLines(sentence: Sentence<"when">, depth: number): string[] {
     const indent = INDENT.repeat(depth);
-    const lines = sentence.branches.flatMap((branch, index) => {
-      const condition =
-        branch.condition === null
-          ? ""
-          : `if (${this.expressions.getCondition(branch.condition, "when")}) `;
-      const head = `${index === 0 ? "" : "} else "}${condition}{`;
-      return [`${indent}${head}`, ...this.getBlockLines(branch.sentences, depth + 1)];
+    const { scope, expressions } = this;
+    const lines = sentence.branches.flatMap(({ condition, sentences }, index) => {
+      const asked =
+        condition === null ? "" : `if (${expressions.getCondition(condition, "when")}) `;
+      const head = `${index === 0 ? "" : "} else "}${asked}{`;
+      // What the condition says is there is no longer maybe nothing inside the branch.
+      const block = getWithLocals(scope, getPresentNames(scope, condition), () =>
+        this.getBlockLines(sentences, depth + 1),
+      );
+      return [`${indent}${head}`, ...block];
     });
     return [...lines, `${indent}}`];
   }

@@ -7,30 +7,98 @@
     <link rel="stylesheet" href="../styles.css" />
   </head>
   <body>
-    <main class="page">
-      <section class="game" aria-label="Game">
-        <header class="hud">
-          <div class="stat">Score <b id="score">0</b></div>
-          <div class="stat">Moves <b id="moves">0</b></div>
-          <span class="spacer"></span>
-          <a href="?engine=typescript">TypeScript</a>
-          <a href="?engine=rust">Rust</a>
-          <button id="restart" aria-label="New game"><img id="restart-icon" alt="" /></button>
-        </header>
-        <div id="stage" class="stage">
-          <div id="board" class="board"></div>
-          <div id="overlay" class="overlay" hidden>
-            <p id="overlay-title"></p>
-            <small id="overlay-text"></small>
-            <button id="overlay-button" type="button">Play again</button>
-          </div>
+    <main class="game">
+      <header>
+        <h1>Match tile group</h1>
+        <div class="score">Score <b id="score">0</b></div>
+        <div class="score">Moves <b id="moves">0</b></div>
+        <button id="restart" aria-label="Restart">
+          <img id="restart-icon" src="../svg/icon-restart.svg" alt="" />
+        </button>
+      </header>
+      <p class="engine">
+        <a href="?engine=typescript">TypeScript</a> · <a href="?engine=rust">Rust (WebAssembly)</a>
+      </p>
+      <div id="stage" class="stage">
+        <div id="board" class="board"></div>
+        <div id="overlay" class="overlay" hidden>
+          <p id="overlay-text"></p>
+          <small id="overlay-detail"></small>
+          <button id="overlay-button"></button>
         </div>
-        <p class="hint">
-          Swap neighbouring tiles to line up a group: drag a tile, tap two tiles, or use the arrow
-          keys and Space.
-        </p>
-      </section>
-      <form id="settings" class="settings" aria-label="Settings"></form>
+      </div>
+      <form id="settings" class="settings" aria-label="New game">
+        <fieldset>
+          <legend>Board</legend>
+          <label
+            ><span>Columns</span>
+            <input type="number" name="width" min="3" max="16" value="8" required
+          /></label>
+          <label
+            ><span>Rows</span>
+            <input type="number" name="height" min="3" max="16" value="8" required
+          /></label>
+          <label
+            ><span>Tiles to match</span>
+            <input type="number" name="matchSize" min="3" max="6" value="3" required
+          /></label>
+          <label
+            ><span>Tile kinds</span>
+            <input type="number" name="tileKinds" min="3" max="8" value="6" required
+          /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Boxes</legend>
+          <label class="check"
+            ><input type="checkbox" name="boxMatches" /> <span>Match boxes</span></label
+          >
+          <label class="check"
+            ><input type="checkbox" name="explodingBoxes" /> <span>Exploding boxes</span></label
+          >
+          <label
+            ><span>Blast radius</span>
+            <input type="number" name="blastRadius" min="1" value="1" required
+          /></label>
+        </fieldset>
+        <fieldset>
+          <legend>New tiles come from</legend>
+          <label class="check"
+            ><input type="checkbox" name="sides" value="top" checked /> <span>Top</span></label
+          >
+          <label class="check"
+            ><input type="checkbox" name="sides" value="bottom" /> <span>Bottom</span></label
+          >
+          <label class="check"
+            ><input type="checkbox" name="sides" value="left" /> <span>Left</span></label
+          >
+          <label class="check"
+            ><input type="checkbox" name="sides" value="right" /> <span>Right</span></label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>Moves</legend>
+          <label
+            ><span>Move limit</span>
+            <input type="number" name="moveLimit" min="1" max="999" value="30" required
+          /></label>
+          <label class="check"
+            ><input type="checkbox" name="moveLimit" value="none" /> <span>No limit</span></label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>Display</legend>
+          <label class="check"
+            ><input type="checkbox" name="showNextTiles" checked />
+            <span>Show the next tiles outside the board</span></label
+          >
+        </fieldset>
+        <p id="settings-problem" class="problem" role="alert"></p>
+        <button type="submit">New game</button>
+      </form>
+      <p class="help">
+        Swap neighbouring tiles to line up a group: drag a tile, tap two tiles, or use the arrow
+        keys and Space.
+      </p>
     </main>
     <script type="module">
       const engine =

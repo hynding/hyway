@@ -1,15 +1,15 @@
-import type { GridSize } from "../../core/index.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import type { BoardSprite } from "./BoardSprite.js";
+import type { BoardView } from "./BoardView.js";
 import { getPictureMotions } from "./getPictureMotions.js";
 import { getPictureStyles } from "./getPictureStyles.js";
 
 /** A picture with nothing on it, which shows the background of its image. */
 const EMPTY_PICTURE = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E";
 
-/** What an element board looks like on the page: its size in cells, and a cell's width in pixels. */
+/** What an element board looks like on the page: the cells it shows, and a cell's width in pixels. */
 interface BoardShape {
-  readonly size: GridSize;
+  readonly view: BoardView;
   readonly cellPixels: number;
 }
 
@@ -41,6 +41,8 @@ export class PlacedImage {
     this.kind = kind;
     this.image = kind === "button" ? createImageButton() : createImage();
     this.image.style.position = "absolute";
+    // A drag that starts on a picture is the player's, not one of its file.
+    this.image.draggable = false;
     if (kind === "picture") this.image.style.pointerEvents = "none";
     else {
       this.image.addEventListener("click", () => {
@@ -75,14 +77,17 @@ export class PlacedImage {
   place(picture: BoardPicture, shape: BoardShape): Animation | undefined {
     const { image } = this;
     const { sprite } = picture;
-    const { size, cellPixels } = shape;
+    const { view, cellPixels } = shape;
     for (const motion of this.motions) motion.cancel();
     image.alt = sprite.name ?? "";
-    Object.assign(image.style, getPictureStyles(sprite, size));
+    Object.assign(image.style, getPictureStyles(sprite, view));
     this.picture = picture;
-    this.motions = getPictureMotions(picture, size, cellPixels).map(([keyframes, timing]) =>
-      image.animate(keyframes, timing),
-    );
+    this.motions = getPictureMotions(picture, view, cellPixels).map(([keyframes, timing]) => {
+      const motion = image.animate(keyframes, timing);
+      // What never ends goes by the time of the page, and does not start again with a scene.
+      if (timing.iterations === Infinity) motion.startTime = 0;
+      return motion;
+    });
     return this.motions[0];
   }
 }

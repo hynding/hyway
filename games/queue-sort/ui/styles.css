@@ -107,3 +107,12 @@ button:hover {
   width: 3.5em;
   font: inherit;
 }
+.settings .problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: #ff9a9e;
+  text-align: center;
+}
+.settings .problem:empty {
+  display: none;
+}
