@@ -11,19 +11,12 @@ import type { HywayShown } from "./HywayShown.js";
 
 type Found = Pick<HywayShown, "source" | "type" | "about">;
 
-type FlatKind = "shape" | "shapes";
-
 const FUNCTION = "%";
 const CHOICE = "|";
-const TYPE = "@";
-/** The language whose number types the flat API is made of. */
-const LANGUAGE = "rust";
-/** How each kind crosses when the value may be nothing; a list that may be is `flat`. */
+/** How each kind crosses when the value may be nothing; anything else is `flat`. */
 const OPTIONAL_KINDS = {
   plain: "optionalPlain",
   choice: "optionalChoice",
-  shape: "optionalShape",
-  shapes: null,
 } as const;
 
 /** The field the expression reads: of the state or the options, or of a value one holds. */
@@ -53,22 +46,10 @@ const findSource = (game: HywayGame, text: string): Found | null => {
   return { source, type, about: item?.description ?? getAbout(findField(game, source)) };
 };
 
-/** Whether the type is a shape one typed array can carry: its fields are all numbers of one kind. */
-const isFlat = (game: HywayGame, type: string): boolean => {
-  const item = game.items.get(type);
-  const [first] = item?.fields ?? [];
-  if (item?.kind !== TYPE || first === undefined || !typeNames.isNumber(first.type)) return false;
-  return item.fields.every(
-    (field) => field.type === first.type && field.keys[LANGUAGE] === first.keys[LANGUAGE],
-  );
-};
-
-/** How a value of `type`, one that is always there, crosses; null when it cannot. */
-const findPresentKind = (game: HywayGame, type: string): "plain" | "choice" | FlatKind | null => {
+/** How a value of `type`, one that is always there, crosses alone; null when it takes an array. */
+const findPresentKind = (game: HywayGame, type: string): "plain" | "choice" | null => {
   if (typeNames.isNumber(type) || type === typeNames.yesOrNo) return "plain";
-  if (game.items.get(type)?.kind === CHOICE) return "choice";
-  if (!isFlat(game, typeNames.getItem(type))) return null;
-  return typeNames.isList(type) ? "shapes" : "shape";
+  return game.items.get(type)?.kind === CHOICE ? "choice" : null;
 };
 
 const findKind = (game: HywayGame, type: string): HywayShown["kind"] | null => {
@@ -91,7 +72,5 @@ export function getShown(game: HywayGame, shown: HywayEngine["shows"][number]): 
   if (kind === null) {
     throw new RangeError(`hyway cannot show "${name}", a ${found.type}, through an engine yet`);
   }
-  const isShape = kind === "shape" || kind === "shapes" || kind === "optionalShape";
-  const shape = isShape ? typeNames.getItem(typeNames.getPresent(found.type)) : "";
-  return { name, kind, shape, ...found };
+  return { name, kind, ...found };
 }

@@ -3,7 +3,7 @@ import type { Critter, GameEvent, GameStatus, Kind } from "../typescript/src/ind
 /** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
   /** Every critter known to be in a pen, in the order they arrived. */
-  pens: Critter[];
+  pens: readonly Critter[];
   /** The critter waiting to be sorted. */
   critter: Critter;
   /** The round being played, from 1 up to the rounds option. */

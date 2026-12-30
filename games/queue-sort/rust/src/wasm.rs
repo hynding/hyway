@@ -22,6 +22,14 @@ fn push_each<T: Copy>(flat: &mut Vec<f64>, items: &[T], push: fn(&mut Vec<f64>, 
     }
 }
 
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Playing => 0.0,
+        Status::Solved => 1.0,
+        Status::Stuck => 2.0,
+    }
+}
+
 fn push_list_move(flat: &mut Vec<f64>, each: ListMove) {
     flat.push(flat_usize(each.from));
     flat.push(flat_usize(each.to));
@@ -86,48 +94,30 @@ impl Game {
         Game { state }
     }
 
-    /// Items one queue holds.
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `queue size`, `queues`, `selected`, `moves`, `status`.
     #[must_use]
-    pub fn queue_size(&self) -> usize {
-        self.state.board.queue_size
-    }
-
-    /// As one flat array, each list after its length. The items in each queue, bottom first. An item is its kind, from 1 up.
-    #[must_use]
-    pub fn queues(&self) -> Vec<f64> {
-        let shown = &self.state.board.queues;
+    pub fn snapshot(&self) -> Vec<f64> {
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(flat_usize(shown.len()));
-        for each in shown {
+        flat.push(flat_usize(self.state.board.queue_size));
+        flat.push(flat_usize(self.state.board.queues.len()));
+        for each in &self.state.board.queues {
             flat.push(flat_usize(each.len()));
             for each in each {
                 flat.push(flat_usize(*each));
             }
         }
-        numbers
-    }
-
-    /// `undefined` when there is none. The queue whose top run is picked up, if any.
-    #[must_use]
-    pub fn selected(&self) -> Option<usize> {
-        self.state.selected
-    }
-
-    #[must_use]
-    pub fn moves(&self) -> usize {
-        self.state.history.len()
-    }
-
-    /// `"playing"`, `"solved"` or `"stuck"`.
-    #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Playing => "playing",
-            Status::Solved => "solved",
-            Status::Stuck => "stuck",
+        if let Some(each) = self.state.selected {
+            flat.push(1.0);
+            flat.push(flat_usize(each));
+        } else {
+            flat.push(0.0);
         }
-        .to_string()
+        flat.push(flat_usize(self.state.history.len()));
+        flat.push(status_place(self.state.status));
+        numbers
     }
 
     /// With nothing selected, selects a queue that can pour (not empty or complete). Selecting it

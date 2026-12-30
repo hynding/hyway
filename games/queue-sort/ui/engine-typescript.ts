@@ -8,7 +8,7 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
   return {
     snapshot: (): Snapshot => ({
       queueSize: state.board.queueSize,
-      queues: [...state.board.queues],
+      queues: state.board.queues,
       selected: state.selected,
       moves: state.history.length,
       status: state.status,

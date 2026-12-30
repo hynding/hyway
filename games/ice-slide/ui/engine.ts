@@ -4,9 +4,9 @@ import type { Direction, GameStatus, GridPoint } from "../typescript/src/index.t
 export interface Snapshot {
   width: number;
   height: number;
-  rocks: GridPoint[];
+  rocks: readonly GridPoint[];
   /** The gems not collected yet, in the level's order. */
-  gems: GridPoint[];
+  gems: readonly GridPoint[];
   piece: GridPoint;
   moves: number;
   /** The fewest slides that solve the level from its start, if it can be solved. */

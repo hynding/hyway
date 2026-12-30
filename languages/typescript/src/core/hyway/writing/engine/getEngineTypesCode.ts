@@ -28,7 +28,7 @@ const getDoneLines = (done: HywayDone, events: string, getTypeName: GetTypeName)
 
 /**
  * What a game's renderers and engines share, from its `## Engine`: the snapshot a renderer
- * reads, with each value in the game's own type, and the engine it drives.
+ * reads, whose lists are the game's own and not to be changed, with each value in the game's own type, and the engine it drives.
  */
 export function getEngineTypesCode(game: HywayGame): string {
   const plan = getEnginePlan(game);
@@ -40,7 +40,7 @@ export function getEngineTypesCode(game: HywayGame): string {
     "export interface Snapshot {",
     ...plan.shows.flatMap((shown) => [
       ...getTypeScriptDocLines(shown.about, ""),
-      `${toCamelCase(shown.name)}: ${getTypeName(shown.type)};`,
+      `${toCamelCase(shown.name)}: ${typeNames.isList(shown.type) ? "readonly " : ""}${getTypeName(shown.type)};`,
     ]),
     "}",
   ];

@@ -28,8 +28,8 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
       movementTicks: state.movementTicks,
       attack: state.attack,
       attackTicks: state.attackTicks,
-      obstacles: [...state.obstacles],
-      projectiles: [...state.projectiles],
+      obstacles: state.obstacles,
+      projectiles: state.projectiles,
     }),
     act(action) {
       state = act(state, action).state;

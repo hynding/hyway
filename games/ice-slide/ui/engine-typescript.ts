@@ -9,8 +9,8 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
     snapshot: (): Snapshot => ({
       width: state.level.width,
       height: state.level.height,
-      rocks: [...state.level.rocks],
-      gems: [...state.gems],
+      rocks: state.level.rocks,
+      gems: state.gems,
       piece: state.piece,
       moves: state.moves,
       par: state.par,

@@ -1,7 +1,7 @@
 import type { HywayEnginePlan } from "./HywayEnginePlan.js";
 import type { HywayShown } from "./HywayShown.js";
 
-/** The values an engine shows, or works out when asked, that cross as a flat array of numbers. */
+/** The values that cross in a flat array of numbers: all a snapshot shows, and some an engine works out when asked. */
 export function getFlatShown({ shows, asked }: HywayEnginePlan): HywayShown[] {
-  return [...shows, ...asked].filter((shown) => shown.kind === "flat");
+  return [...shows, ...asked.filter((shown) => shown.kind === "flat")];
 }

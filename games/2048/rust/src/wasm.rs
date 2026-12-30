@@ -39,6 +39,14 @@ fn push_tile(flat: &mut Vec<f64>, each: Tile) {
     push_grid_point(flat, each.at);
 }
 
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Playing => 0.0,
+        Status::Won => 1.0,
+        Status::Lost => 2.0,
+    }
+}
+
 #[wasm_bindgen(js_name = Game2048)]
 pub struct Game {
     state: GameState,
@@ -61,48 +69,20 @@ impl Game {
         }
     }
 
-    /// Rows and columns.
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `width`, `height`, `tiles`, `score`, `best`, `status`.
     #[must_use]
-    pub fn width(&self) -> usize {
-        self.options.size
-    }
-
-    /// Rows and columns.
-    #[must_use]
-    pub fn height(&self) -> usize {
-        self.options.size
-    }
-
-    /// As one flat array, each list after its length.
-    #[must_use]
-    pub fn tiles(&self) -> Vec<f64> {
-        let shown = &self.state.tiles;
+    pub fn snapshot(&self) -> Vec<f64> {
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        push_each(flat, shown, push_tile);
+        flat.push(flat_usize(self.options.size));
+        flat.push(flat_usize(self.options.size));
+        push_each(flat, &self.state.tiles, push_tile);
+        flat.push(flat_usize(self.state.score));
+        flat.push(flat_usize(self.state.best));
+        flat.push(status_place(self.state.status));
         numbers
-    }
-
-    #[must_use]
-    pub fn score(&self) -> usize {
-        self.state.score
-    }
-
-    /// The highest score of the games played in a row.
-    #[must_use]
-    pub fn best(&self) -> usize {
-        self.state.best
-    }
-
-    /// `"playing"`, `"won"` or `"lost"`.
-    #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Playing => "playing",
-            Status::Won => "won",
-            Status::Lost => "lost",
-        }
-        .to_string()
     }
 
     /// A whole turn. Changes nothing when the slide changes nothing, and once the game is won or lost.

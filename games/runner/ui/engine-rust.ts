@@ -1,4 +1,4 @@
-import { getRequiredItem, getRequiredItems } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type {
   Attack,
   GameStatus,
@@ -10,22 +10,18 @@ import type {
 } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
-/** Numbers a rect takes. */
-const RECT_SIZE = 4;
-
-/** The rects a flat `[x, y, width, height, ...]` array holds. */
-const getRectList = (flat: Int32Array): Rect[] =>
-  Array.from({ length: flat.length / RECT_SIZE }, (_, index) => {
-    const [x, y, width, height] = getRequiredItems(flat, index * RECT_SIZE, RECT_SIZE);
-    return { x, y, width, height };
-  });
-
 /** Gives a flat array's numbers one after another. */
 type Next = () => number;
+
+const STATUS_WORDS: readonly GameStatus[] = ["ready", "playing", "paused", "lost"];
 
 const OBSTACLE_KIND_WORDS: readonly ObstacleKind[] = ["hurdle", "beam", "drone", "brute"];
 
 const getRect = (next: Next): Rect => ({ x: next(), y: next(), width: next(), height: next() });
+
+const MOVEMENT_WORDS: readonly Movement[] = ["running", "jumping", "falling", "sliding"];
+
+const ATTACK_WORDS: readonly Attack[] = ["none", "shooting", "kicking"];
 
 const getObstacle = (next: Next): Obstacle => ({
   id: next(),
@@ -48,20 +44,7 @@ const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): V
 
 /** Shape of the wasm-bindgen `RunnerGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  status(): string;
-  death_cause(): string | undefined;
-  death_ticks(): number;
-  distance(): number;
-  speed(): number;
-  level(): number;
-  score(): number;
-  player_body(): Int32Array;
-  movement(): string;
-  movement_ticks(): number;
-  attack(): string;
-  attack_ticks(): number;
-  obstacles(): Float64Array;
-  projectiles(): Float64Array;
+  snapshot(): Float64Array;
   act(action: string): void;
   toggle_pause(): void;
   tick(): void;
@@ -71,26 +54,23 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      status: game.status() as GameStatus,
-      deathCause: (game.death_cause() as ObstacleKind | undefined) ?? null,
-      deathTicks: game.death_ticks(),
-      distance: game.distance(),
-      speed: game.speed(),
-      level: game.level(),
-      score: game.score(),
-      playerBody: getRequiredItem(getRectList(game.player_body()), 0),
-      movement: game.movement() as Movement,
-      movementTicks: game.movement_ticks(),
-      attack: game.attack() as Attack,
-      attackTicks: game.attack_ticks(),
-      obstacles: getFlatValue(game.obstacles(), (next) =>
-        Array.from({ length: next() }, () => getObstacle(next)),
-      ),
-      projectiles: getFlatValue(game.projectiles(), (next) =>
-        Array.from({ length: next() }, () => getProjectile(next)),
-      ),
-    }),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        status: getRequiredItem(STATUS_WORDS, next()),
+        deathCause: next() === 0 ? null : getRequiredItem(OBSTACLE_KIND_WORDS, next()),
+        deathTicks: next(),
+        distance: next(),
+        speed: next(),
+        level: next(),
+        score: next(),
+        playerBody: getRect(next),
+        movement: getRequiredItem(MOVEMENT_WORDS, next()),
+        movementTicks: next(),
+        attack: getRequiredItem(ATTACK_WORDS, next()),
+        attackTicks: next(),
+        obstacles: getCountedItems(next(), () => getObstacle(next)),
+        projectiles: getCountedItems(next(), () => getProjectile(next)),
+      })),
     act: (action) => {
       game.act(action);
     },

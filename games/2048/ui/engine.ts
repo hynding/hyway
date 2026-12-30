@@ -6,7 +6,7 @@ export interface Snapshot {
   width: number;
   /** Rows and columns. */
   height: number;
-  tiles: Tile[];
+  tiles: readonly Tile[];
   score: number;
   /** The highest score of the games played in a row. */
   best: number;

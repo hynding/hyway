@@ -1,4 +1,4 @@
-import { getRequiredItem } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type {
   Drop,
   Explosion,
@@ -41,6 +41,8 @@ const getWaitingTile = (next: Next): WaitingTile => ({
   tile: next(),
 });
 
+const STATUS_WORDS: readonly GameStatus[] = ["playing", "over"];
+
 /** The value `read` makes of a flat array's numbers. */
 const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
   let index = 0;
@@ -56,15 +58,15 @@ const EVENT_READERS: readonly ((next: Next) => GameEvent)[] = [
   (next) => ({ type: "reject", pair: getTilePair(next) }),
   (next) => ({
     type: "clear",
-    cells: Array.from({ length: next() }, () => getGridPoint(next)),
-    exploded: Array.from({ length: next() }, () => getExplosion(next)),
+    cells: getCountedItems(next(), () => getGridPoint(next)),
+    exploded: getCountedItems(next(), () => getExplosion(next)),
     chain: next(),
     points: next(),
   }),
   (next) => ({
     type: "drop",
-    drops: Array.from({ length: next() }, () => getDrop(next)),
-    incoming: Array.from({ length: next() }, () => next()),
+    drops: getCountedItems(next(), () => getDrop(next)),
+    incoming: getCountedItems(next(), () => next()),
   }),
   (next) => ({ type: "over", reason: getRequiredItem(OVER_REASON_WORDS, next()) }),
 ];
@@ -83,16 +85,7 @@ const getGameEventList = (flat: Float64Array): GameEvent[] => {
 
 /** Shape of the wasm-bindgen `MatchTileGroupGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  width(): number;
-  height(): number;
-  tile_kinds(): number;
-  tiles(): Float64Array;
-  cell_sides(): Float64Array;
-  incoming(): Float64Array;
-  score(): number;
-  moves_left(): number | undefined;
-  status(): string;
-  over_reason(): string | undefined;
+  snapshot(): Float64Array;
   swap(pairOneX: number, pairOneY: number, pairOtherX: number, pairOtherY: number): Float64Array;
   restart(): void;
 }
@@ -100,26 +93,21 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      width: game.width(),
-      height: game.height(),
-      tileKinds: game.tile_kinds(),
-      tiles: getFlatValue(game.tiles(), (next) =>
-        Array.from({ length: next() }, () => Array.from({ length: next() }, () => next())),
-      ),
-      cellSides: getFlatValue(game.cell_sides(), (next) =>
-        Array.from({ length: next() }, () =>
-          Array.from({ length: next() }, () => getRequiredItem(SIDE_WORDS, next())),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        width: next(),
+        height: next(),
+        tileKinds: next(),
+        tiles: getCountedItems(next(), () => getCountedItems(next(), () => next())),
+        cellSides: getCountedItems(next(), () =>
+          getCountedItems(next(), () => getRequiredItem(SIDE_WORDS, next())),
         ),
-      ),
-      incoming: getFlatValue(game.incoming(), (next) =>
-        Array.from({ length: next() }, () => getWaitingTile(next)),
-      ),
-      score: game.score(),
-      movesLeft: game.moves_left() ?? null,
-      status: game.status() as GameStatus,
-      overReason: (game.over_reason() as OverReason | undefined) ?? null,
-    }),
+        incoming: getCountedItems(next(), () => getWaitingTile(next)),
+        score: next(),
+        movesLeft: next() === 0 ? null : next(),
+        status: getRequiredItem(STATUS_WORDS, next()),
+        overReason: next() === 0 ? null : getRequiredItem(OVER_REASON_WORDS, next()),
+      })),
     swap: (pair) => getGameEventList(game.swap(pair.one.x, pair.one.y, pair.other.x, pair.other.y)),
     restart: () => {
       game.restart();
