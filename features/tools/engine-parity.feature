@@ -39,10 +39,22 @@ Feature: Engine parity
         | runner           | dom-elements | 60    | 15    |
         | runner           | dom-canvas   | 60    | 15    |
         | match-tile-group | dom-elements | 40    | 10    |
-        | match-tile-group | dom-canvas   | 40    | 15    |
+        | match-tile-group | dom-canvas   | 40    | 20    |
         | ice-slide        | dom-elements | 40    | 10    |
         | ice-slide        | dom-canvas   | 40    | 10    |
         | queue-sort       | dom-elements | 40    | 10    |
         | queue-sort       | dom-canvas   | 40    | 10    |
         | shepherd         | dom-elements | 40    | 15    |
         | shepherd         | dom-canvas   | 40    | 15    |
+
+    Scenario Outline: match-tile-group clears tiles alike in <renderer> with <settings>
+      Given the "<renderer>" page of "match-tile-group" on both engines with the settings "<settings>"
+      When 30 random plays are made on both
+      Then both pages should show the same after each play
+      And the score should have been above 0
+      And neither page should report an error
+
+      Examples:
+        | renderer     | settings                                                                 |
+        | dom-elements | width=5&height=5&tileKinds=3&moveLimit=none&sides=top,left               |
+        | dom-canvas   | width=6&height=5&tileKinds=3&boxMatches=1&explodingBoxes=1&blastRadius=2 |
