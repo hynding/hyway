@@ -3,6 +3,7 @@ Feature: The hyway language
 
     Rule: A topic file writes the feature file its game already has
 
+        @rust
         Scenario Outline: <game> <topic> writes its feature
             Given the hyway game "games/<game>/hyway/game.hyway" with its topic "games/<game>/hyway/<topic>.hyway"
             When I write the feature of the hyway topic for "typescript,rust"

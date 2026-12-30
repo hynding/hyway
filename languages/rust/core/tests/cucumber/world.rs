@@ -26,6 +26,14 @@ pub struct CoreWorld {
     pub data_formats: DataFormatsState,
     pub markdown: Option<MarkdownDocument>,
     pub machine_learning: MachineLearningState,
+    pub hyway: HywayState,
+}
+
+/// Scenario state for the hyway language steps: the hyway files a scenario writes from.
+#[derive(Debug, Default)]
+pub struct HywayState {
+    pub game: String,
+    pub topic: String,
 }
 
 /// Scenario state for the sampling, statistics and machine learning steps.

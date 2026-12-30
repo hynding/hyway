@@ -4,6 +4,7 @@ mod direction;
 mod equal_runs;
 mod grid_boxes;
 mod grid_item;
+mod hyway;
 mod is_direction_queueable;
 mod is_grid_neighbour;
 mod is_point_in_grid;
