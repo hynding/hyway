@@ -1,9 +1,10 @@
 name: Release
 
 # On every push to master: bump each package in tools/release/packages.json that changed since its
-# last release tag, commit the new versions, tag them (<name>@v<version>) and publish.
-# To publish after a failed publish, start it anew with "Run workflow" on master. Nothing is bumped twice
-# and published versions are skipped. Do not re-run an old run: it publishes that commit's older version.
+# last release tag, commit the new versions, tag them (<name>@v<version>) and stage the npm package,
+# which goes public once its owner approves it on npmjs.com.
+# To stage after a failed stage, start it anew with "Run workflow" on master. Nothing is bumped twice.
+# Do not re-run an old run: it stages that commit's older version.
 
 on:
   push:
@@ -77,10 +78,11 @@ jobs:
           git push --atomic "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:master $TAGS
 
       # Trusted publishing: npmjs.com > hyway > Settings > Trusted publisher must name
-      # hynding/hyway and workflow release.yml, and allow npm publish (a new one allows only
-      # npm stage publish, which fails here with E403 "OIDC permission denied for this action").
+      # hynding/hyway and workflow release.yml. It allows only staging, so a direct npm publish fails.
       # npm adds provenance automatically. See "Publishing to npm" in tools/release/README.md.
-      - name: Publish hyway to npm
+      # Only a new version is staged: npm refuses a version that is already waiting for approval.
+      - name: Stage hyway on npm
+        if: contains(steps.versions.outputs.tags, 'hyway@v') || github.event_name == 'workflow_dispatch'
         working-directory: ./languages/typescript
         run: |
           version=$(node -p "require('./package.json').version")
@@ -88,4 +90,4 @@ jobs:
             echo "hyway@$version is already on npm"
             exit 0
           fi
-          npm publish
+          npm stage publish

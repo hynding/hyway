@@ -42,7 +42,7 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 
 ## Versioning
 
-`.github/workflows/release.yml` runs `tools/release` on every push to master. For each package in `tools/release/packages.json` (npm `hyway`, crate `hyway-core`) that changed since its last tag (`hyway@v1.2.0`), it bumps the manifest and lockfiles, commits, tags and publishes. Commit messages pick the bump, so write conventional commits:
+`.github/workflows/release.yml` runs `tools/release` on every push to master. For each package in `tools/release/packages.json` (npm `hyway`, crate `hyway-core`) that changed since its last tag (`hyway@v1.2.0`), it bumps the manifest and lockfiles, commits and tags. It stages npm `hyway`, which goes public only when its owner approves the version on npmjs.com (see `tools/release/README.md`). Commit messages pick the bump, so write conventional commits:
 
 - `feat: ...` for an addition: minor
 - `fix: ...`, `perf: ...`, `refactor: ...`: patch
