@@ -2,7 +2,7 @@
 
 A uniformly random index from 0 up to `count` that is not in `occupied`, or nothing when all are.
 
-    Where _count_ is *count*
+    Where _count_
     And _occupied_ is list of *count*
     And _random_
     Providing *count* or nothing

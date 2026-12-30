@@ -1,24 +1,28 @@
-import { getRequiredItems } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type { Direction, GameStatus, Point } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
-/** The grid points a flat `[x, y, ...]` array holds. */
-const getPointList = (flat: Int32Array): Point[] =>
-  Array.from({ length: flat.length / 2 }, (_, index) => {
-    const [x, y] = getRequiredItems(flat, index * 2, 2);
-    return { x, y };
+/** Gives a flat array's numbers one after another. */
+type Next = () => number;
+
+const getPoint = (next: Next): Point => ({ x: next(), y: next() });
+
+const DIRECTION_WORDS: readonly Direction[] = ["up", "down", "left", "right"];
+
+const STATUS_WORDS: readonly GameStatus[] = ["ready", "playing", "paused", "won", "lost"];
+
+/** The value `read` makes of a flat array's numbers. */
+const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+  let index = 0;
+  return read(() => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
   });
+};
 
 /** Shape of the wasm-bindgen `SnakeGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  width(): number;
-  height(): number;
-  snake(): Int32Array;
-  food(): Int32Array;
-  direction(): string;
-  score(): number;
-  status(): string;
-  interval_ms(): number;
+  snapshot(): Float64Array;
   set_direction(turn: string): boolean;
   toggle_pause(): void;
   tick(): void;
@@ -28,16 +32,17 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      width: game.width(),
-      height: game.height(),
-      snake: getPointList(game.snake()),
-      food: getPointList(game.food())[0] ?? null,
-      direction: game.direction() as Direction,
-      score: game.score(),
-      status: game.status() as GameStatus,
-      intervalMs: game.interval_ms(),
-    }),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        width: next(),
+        height: next(),
+        snake: getCountedItems(next(), () => getPoint(next)),
+        food: next() === 0 ? null : getPoint(next),
+        direction: getRequiredItem(DIRECTION_WORDS, next()),
+        score: next(),
+        status: getRequiredItem(STATUS_WORDS, next()),
+        intervalMs: next(),
+      })),
     setDirection: (turn) => game.set_direction(turn),
     togglePause: () => {
       game.toggle_pause();

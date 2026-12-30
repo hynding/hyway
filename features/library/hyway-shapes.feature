@@ -76,6 +76,44 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | a constant's use         | typescript | return MAX_TREES - TREES_PER_ROW * 2;    |
                 | a constant's use         | rust       | MAX_TREES - TREES_PER_ROW * 2            |
 
+    Rule: A field that shares its type's name is said once at any depth
+
+        Scenario Outline: An event carries <text> in <language>
+            Given the hyway game:
+                """
+                # Orchard
+
+                ## options (*)
+
+                    rows: { type: count, default: 3 }
+
+                ## plan (@)
+
+                    width: count
+
+                ## event (!)
+
+                    replant:
+                        plan
+                        count
+
+                ## orchard state ($)
+
+                    plan
+                """
+            When I write the hyway file in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | language   | text          |
+                | typescript | plan: Plan    |
+                | typescript | count: number |
+                | rust       | plan: Plan    |
+                | rust       | count: usize  |
+
     Rule: A creation refuses what it cannot start with, and may start with another creation
 
         Background:
@@ -660,13 +698,13 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
             Examples:
                 | item        | case                                  | language   | text                                                                      |
                 | all rows    | a list joined to another              | typescript | return [...hedge.rows, ...spare];                                         |
-                | all rows    | lists of lists joined                 | rust       | hedge.rows.iter().cloned().chain(spare.iter().cloned()).collect()         |
+                | all rows    | lists of lists joined                 | rust       | hedge.rows.iter().cloned().chain(spare).collect()                         |
                 | both        | a list joined to one made from others | typescript | return [...state.trees, ...others.map(() => state.plan.gate)];            |
                 | both        | a list joined to one made from others | rust       | self.trees.iter().copied().chain(others.iter().copied().map(\|_\| self.plan.gate)).collect() |
                 | all plants  | a list joined to what a call gives    | typescript | return [...state.trees, ...hedge.rows.flat()];                            |
                 | all plants  | a list joined to what a call gives    | rust       | self.trees.iter().copied().chain(hedge.rows.concat()).collect() |
                 | longest row | an item of a field's list             | rust       | let row = &hedge.rows[0];                                                 |
-                | bare before | whole numbers searched                | typescript | return getCountedItems(place, (earlier) => earlier).some((earlier) => getRequiredItem(hedge.rows, earlier).length === 0); |
+                | bare before | whole numbers searched                | typescript | if (getRequiredItem(hedge.rows, earlier).length === 0) return true;       |
                 | bare before | whole numbers searched                | rust       | (0..place).any(\|earlier\| hedge.rows[earlier].is_empty())                |
                 | from hedge  | an input kept for a field and read    | rust       | plan: Self::grown_plan(&trees),                                           |
                 | no berries  | none of a plural in ies               | typescript | return [];                                                                |

@@ -449,15 +449,11 @@ impl GameState {
     ///
     /// When a number does not fit in the type it is turned into.
     fn row_sides(row: usize, options: &Options) -> Vec<Side> {
-        let points: Vec<_> = (0..options.width)
-            .map(|column| GridPoint {
-                x: i32::try_from(column).expect("the number fits in an i32"),
-                y: i32::try_from(row).expect("the number fits in an i32"),
-            })
-            .collect();
+        let points = (0..options.width).map(|column| GridPoint {
+            x: i32::try_from(column).expect("the number fits in an i32"),
+            y: i32::try_from(row).expect("the number fits in an i32"),
+        });
         points
-            .iter()
-            .copied()
             .map(|point| Self::cell_side(point, options))
             .collect()
     }
@@ -531,18 +527,14 @@ impl GameState {
         } else {
             options.height
         };
-        let line: Vec<_> = (0..depth)
-            .map(|index| {
-                Self::point_along(
-                    mouth,
-                    step,
-                    i32::try_from(index + 1).expect("the number fits in an i32"),
-                )
-            })
-            .collect();
+        let line = (0..depth).map(|index| {
+            Self::point_along(
+                mouth,
+                step,
+                i32::try_from(index + 1).expect("the number fits in an i32"),
+            )
+        });
         let cells: Vec<_> = line
-            .iter()
-            .copied()
             .filter(|&cell| Self::cell_side(cell, options) == edge.side)
             .collect();
         Lane {
@@ -555,22 +547,16 @@ impl GameState {
 
     /// The lanes of an edge, without those that have no cells.
     fn edge_lanes(edge: Edge, options: &Options) -> Vec<Lane> {
-        let all: Vec<_> = Self::mouths(edge.side, options)
-            .iter()
-            .copied()
-            .map(|mouth| Self::lane_at(mouth, edge, options))
-            .collect();
-        all.iter()
-            .filter(|&lane| !lane.cells.is_empty())
-            .cloned()
-            .collect()
+        let all = Self::mouths(edge.side, options)
+            .into_iter()
+            .map(|mouth| Self::lane_at(mouth, edge, options));
+        all.filter(|lane| !lane.cells.is_empty()).collect()
     }
 
     /// Every lane, edge by edge.
     fn board_lanes(options: &Options) -> Vec<Lane> {
         let lane_lists: Vec<_> = Self::open_edges(options)
-            .iter()
-            .copied()
+            .into_iter()
             .map(|edge| Self::edge_lanes(edge, options))
             .collect();
         lane_lists.concat()
@@ -597,13 +583,11 @@ impl GameState {
     /// The next tiles of a side's lanes.
     #[must_use]
     pub fn side_queue(&self, side: Side) -> Vec<usize> {
-        let there: Vec<_> = self
+        let there = self
             .waiting_tiles()
-            .iter()
-            .copied()
-            .filter(|&waiting| waiting.side == side)
-            .collect();
-        there.iter().copied().map(|waiting| waiting.tile).collect()
+            .into_iter()
+            .filter(|&waiting| waiting.side == side);
+        there.map(|waiting| waiting.tile).collect()
     }
 
     /// A size, and the same one on its side.
@@ -623,11 +607,7 @@ impl GameState {
             height: 1,
         };
         let lines = Self::both_ways(line);
-        lines
-            .iter()
-            .copied()
-            .chain(Self::box_sizes(options))
-            .collect()
+        lines.into_iter().chain(Self::box_sizes(options)).collect()
     }
 
     /// Every cell in a line of at least the match size, or in a matching box, row by row. There are
@@ -694,19 +674,11 @@ impl GameState {
         if !self.options.exploding_boxes || boxed.is_empty() {
             return Vec::new();
         }
-        let others: Vec<_> = Self::board_points(&self.options)
-            .iter()
-            .copied()
-            .filter(|&point| !matched.contains(&point))
-            .collect();
-        let blasts: Vec<_> = others
-            .iter()
-            .copied()
-            .map(|cell| Self::blast(cell, boxed))
-            .collect();
+        let others = Self::board_points(&self.options)
+            .into_iter()
+            .filter(|&point| !matched.contains(&point));
+        let blasts = others.map(|cell| Self::blast(cell, boxed));
         blasts
-            .iter()
-            .copied()
             .filter(|&blast| blast.ring <= self.options.blast_radius)
             .collect()
     }
@@ -714,8 +686,8 @@ impl GameState {
     /// The drop of a tile that is left in a lane, which may not move.
     fn fall(&self, clearing: &Clearing, index: usize) -> Drop {
         let lane = &self.lanes[clearing.place];
-        let cells = lane.cells.clone();
-        let kept = clearing.kept.clone();
+        let cells = &lane.cells;
+        let kept = &clearing.kept;
         let gap = cells.len() - kept.len();
         let from = kept[index];
         let to = cells[gap + index];
@@ -760,20 +732,10 @@ impl GameState {
             .map(|_| Self::random_tile(&self.options, random))
             .collect();
         let queue: Vec<_> = std::iter::once(waiting).chain(fresh).collect();
-        let falls: Vec<_> = (0..left).map(|index| self.fall(clearing, index)).collect();
-        let moving: Vec<_> = falls
-            .iter()
-            .copied()
-            .filter(|&drop| drop.from != drop.to)
-            .collect();
-        let entries: Vec<_> = (0..gap)
-            .map(|index| Self::entry(lane, &queue, index))
-            .collect();
-        let drops: Vec<_> = moving
-            .iter()
-            .copied()
-            .chain(entries.iter().copied())
-            .collect();
+        let falls = (0..left).map(|index| self.fall(clearing, index));
+        let moving = falls.filter(|&drop| drop.from != drop.to);
+        let entries = (0..gap).map(|index| Self::entry(lane, &queue, index));
+        let drops: Vec<_> = moving.chain(entries).collect();
         let next = queue[gap];
         Refill { drops, next }
     }
@@ -793,12 +755,9 @@ impl GameState {
     /// Fills the cleared cells of every lane.
     fn refill_board(&mut self, cleared: &[GridPoint], random: &mut impl Rng) -> Vec<Event> {
         let mut events = Vec::new();
-        let clearings: Vec<_> = (0..self.lanes.len())
-            .map(|place| self.clearing_at(place, cleared))
-            .collect();
+        let clearings = (0..self.lanes.len()).map(|place| self.clearing_at(place, cleared));
         let refills: Vec<_> = clearings
-            .iter()
-            .map(|clearing| self.lane_refill(clearing, random))
+            .map(|clearing| self.lane_refill(&clearing, random))
             .collect();
         let drop_lists: Vec<_> = refills.iter().map(|refill| refill.drops.clone()).collect();
         let drops = drop_lists.concat();
@@ -851,8 +810,7 @@ impl GameState {
         let exploded = self.explosions(&matched, &boxed);
         let blasted: Vec<_> = exploded.iter().copied().map(|blast| blast.cell).collect();
         let cells: Vec<_> = Self::board_points(&self.options)
-            .iter()
-            .copied()
+            .into_iter()
             .filter(|&point| matched.contains(&point) || blasted.contains(&point))
             .collect();
         let points = cells.len() * POINTS_PER_TILE * chain;

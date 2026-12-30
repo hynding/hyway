@@ -1,9 +1,11 @@
-import { getRequiredItem } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type { GameEvent, GameStatus, ListMove } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
 /** Gives a flat array's numbers one after another. */
 type Next = () => number;
+
+const STATUS_WORDS: readonly GameStatus[] = ["playing", "solved", "stuck"];
 
 const getListMove = (next: Next): ListMove => ({ from: next(), to: next(), count: next() });
 
@@ -42,11 +44,7 @@ const getGameEventList = (flat: Float64Array): GameEvent[] => {
 
 /** Shape of the wasm-bindgen `QueueSortGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  queue_size(): number;
-  queues(): Float64Array;
-  selected(): number | undefined;
-  moves(): number;
-  status(): string;
+  snapshot(): Float64Array;
   select_queue(queue: number): Float64Array;
   pour(from: number, to: number): Float64Array;
   undo(): Float64Array;
@@ -57,15 +55,14 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      queueSize: game.queue_size(),
-      queues: getFlatValue(game.queues(), (next) =>
-        Array.from({ length: next() }, () => Array.from({ length: next() }, () => next())),
-      ),
-      selected: game.selected() ?? null,
-      moves: game.moves(),
-      status: game.status() as GameStatus,
-    }),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        queueSize: next(),
+        queues: getCountedItems(next(), () => getCountedItems(next(), () => next())),
+        selected: next() === 0 ? null : next(),
+        moves: next(),
+        status: getRequiredItem(STATUS_WORDS, next()),
+      })),
     selectQueue: (queue) => getGameEventList(game.select_queue(queue)),
     pour: (from, to) => getGameEventList(game.pour(from, to)),
     undo: () => getGameEventList(game.undo()),
@@ -74,7 +71,7 @@ export function createRustEngine(game: RustGame): Engine {
     },
     solution: () =>
       getFlatValue(game.solution(), (next) =>
-        next() === 0 ? null : Array.from({ length: next() }, () => getListMove(next)),
+        next() === 0 ? null : getCountedItems(next(), () => getListMove(next)),
       ),
   };
 }

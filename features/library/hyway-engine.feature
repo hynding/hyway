@@ -156,23 +156,29 @@ Feature: The hyway language's engine
             When I write the game's engine in rust
             Then the written text should hold:
                 """
-                import { getRequiredItem, getRequiredItems } from "hyway/core";
+                import { getRequiredItem } from "hyway/core";
                 import type { Mode, Spot } from "../typescript/src/index.ts";
                 import type { Engine, Snapshot } from "./engine.ts";
 
-                /** The spots a flat `[x, y, ...]` array holds. */
-                const getSpotList = (flat: Float64Array): Spot[] =>
-                Array.from({ length: flat.length / 2 }, (_, index) => {
-                const [x, y] = getRequiredItems(flat, index * 2, 2);
-                return { x, y };
+                /** Gives a flat array's numbers one after another. */
+                type Next = () => number;
+
+                const MODE_WORDS: readonly Mode[] = ["warm", "cold"];
+
+                const getSpot = (next: Next): Spot => ({ x: next(), y: next() });
+
+                /** The value `read` makes of a flat array's numbers. */
+                const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+                let index = 0;
+                return read(() => {
+                index += 1;
+                return getRequiredItem(flat, index - 1);
                 });
+                };
 
                 /** Shape of the wasm-bindgen `LampGame` class (see `rust/src/wasm.rs`). */
                 export interface RustGame {
-                lit(): boolean;
-                mode(): string;
-                place(): Float64Array;
-                brightness(): number;
+                snapshot(): Float64Array;
                 set_mode(next: string): void;
                 restart(): void;
                 }
@@ -180,12 +186,13 @@ Feature: The hyway language's engine
                 /** The Rust game as an engine: its flat values turned back into the game's own. */
                 export function createRustEngine(game: RustGame): Engine {
                 return {
-                snapshot: (): Snapshot => ({
-                lit: game.lit(),
-                mode: game.mode() as Mode,
-                place: getRequiredItem(getSpotList(game.place()), 0),
-                brightness: game.brightness(),
-                }),
+                snapshot: (): Snapshot =>
+                getFlatValue(game.snapshot(), (next) => ({
+                lit: next() === 1,
+                mode: getRequiredItem(MODE_WORDS, next()),
+                place: getSpot(next),
+                brightness: next(),
+                })),
                 setMode: (next) => {
                 game.set_mode(next);
                 },
@@ -209,7 +216,7 @@ Feature: The hyway language's engine
 
                 use wasm_bindgen::prelude::*;
 
-                use crate::{LampState, Mode, Options};
+                use crate::{LampState, Mode, Options, Spot};
 
                 fn parse_mode(name: &str) -> Option<Mode> {
                 match name {
@@ -217,6 +224,18 @@ Feature: The hyway language's engine
                 "cold" => Some(Mode::Icy),
                 _ => None,
                 }
+                }
+
+                fn mode_place(each: Mode) -> f64 {
+                match each {
+                Mode::Warm => 0.0,
+                Mode::Icy => 1.0,
+                }
+                }
+
+                fn push_spot(flat: &mut Vec<f64>, each: Spot) {
+                flat.push(each.x);
+                flat.push(each.y);
                 }
 
                 #[wasm_bindgen(js_name = LampGame)]
@@ -235,30 +254,18 @@ Feature: The hyway language's engine
                 Game { state, options }
                 }
 
+                /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+                /// among its words, and what may be nothing after a 1 or as a 0. In order:
+                /// `lit`, `mode`, `place`, `brightness`.
                 #[must_use]
-                pub fn lit(&self) -> bool {
-                self.options.lit
-                }
-
-                /// `"warm"` or `"cold"`.
-                #[must_use]
-                pub fn mode(&self) -> String {
-                match self.state.mode {
-                Mode::Warm => "warm",
-                Mode::Icy => "cold",
-                }
-                .to_string()
-                }
-
-                /// `[x, y]`. Where it stands.
-                #[must_use]
-                pub fn place(&self) -> Vec<f64> {
-                vec![self.state.place.x, self.state.place.y]
-                }
-
-                #[must_use]
-                pub fn brightness(&self) -> u8 {
-                self.state.brightness()
+                pub fn snapshot(&self) -> Vec<f64> {
+                let mut numbers = Vec::new();
+                let flat = &mut numbers;
+                flat.push(f64::from(u8::from(self.options.lit)));
+                flat.push(mode_place(self.state.mode));
+                push_spot(flat, self.state.place);
+                flat.push(f64::from(self.state.brightness()));
+                numbers
                 }
 
                 /// Switches the light.
@@ -437,7 +444,7 @@ Feature: The hyway language's engine
             When I write the game's engine in rust
             Then the written text should hold:
                 """
-                import { getRequiredItem } from "hyway/core";
+                import { getCountedItems, getRequiredItem } from "hyway/core";
                 import type { KiteEvent, Knot, Spot, Wind } from "../typescript/src/index.ts";
                 import type { Engine, Snapshot } from "./engine.ts";
 
@@ -450,10 +457,19 @@ Feature: The hyway language's engine
 
                 const getKnot = (next: Next): Knot => ({ at: getSpot(next), wind: getRequiredItem(WIND_WORDS, next()), before: next() === 0 ? null : getSpot(next) });
 
+                /** The value `read` makes of a flat array's numbers. */
+                const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+                let index = 0;
+                return read(() => {
+                index += 1;
+                return getRequiredItem(flat, index - 1);
+                });
+                };
+
                 /** Reads what each event carries, in the order the game lists its events. */
                 const EVENT_READERS: readonly ((next: Next) => KiteEvent)[] = [
                 (next) => ({ type: "turn", wind: getRequiredItem(WIND_WORDS, next()), to: next() === 0 ? null : getSpot(next) }),
-                (next) => ({ type: "tangle", knots: Array.from({ length: next() }, () => getKnot(next)), loose: next() === 1, length: next(), height: next(), strain: next() }),
+                (next) => ({ type: "tangle", knots: getCountedItems(next(), () => getKnot(next)), loose: next() === 1, length: next(), height: next(), strain: next() }),
                 () => ({ type: "land" }),
                 (next) => ({ type: "climb", height: next(), loose: next() === 1 }),
                 ];
@@ -472,7 +488,7 @@ Feature: The hyway language's engine
 
                 /** Shape of the wasm-bindgen `KiteGame` class (see `rust/src/wasm.rs`). */
                 export interface RustGame {
-                wind(): string;
+                snapshot(): Float64Array;
                 steer(next: string): Float64Array;
                 reel_in(): Float64Array;
                 pause(): void;
@@ -694,6 +710,9 @@ Feature: The hyway language's engine
                     rows: list of list of count
                     picked: list of colour or nothing
                     best: count
+                    queue:
+                        type: list of count
+                        rust: VecDeque<usize>
 
                 ## new pond (+)
 
@@ -703,6 +722,14 @@ Feature: The hyway language's engine
                     set rows to no rows
                     set picked to nothing
                     set best to 0
+                    set queue to no queue
+
+                ## first buds (%)
+
+                The buds that open first.
+
+                    Providing list of *bud*
+                    Then give buds
 
                 ## play again (#)
 
@@ -720,9 +747,11 @@ Feature: The hyway language's engine
                         buds
                         rows
                         picked
+                        queue
                     does:
                         restart: play again
                         move
+                        first buds
                 """
 
         Scenario: the bindings lay each value out as one flat array, under a class named for the title
@@ -757,22 +786,18 @@ Feature: The hyway language's engine
                 """
             And the written text should hold:
                 """
-                /// As one flat array, each list after its length.
                 #[must_use]
-                pub fn lilies(&self) -> Vec<f64> {
-                let shown = &self.state.lilies;
+                pub fn snapshot(&self) -> Vec<f64> {
                 let mut numbers = Vec::new();
                 let flat = &mut numbers;
-                flat.push(flat_usize(shown.len()));
-                for each in shown {
+                flat.push(flat_usize(self.state.lilies.len()));
+                for each in &self.state.lilies {
                 push_lily(flat, each);
-                }
-                numbers
                 }
                 """
             And the written text should hold:
                 """
-                for each in shown {
+                for each in &self.state.rows {
                 flat.push(flat_usize(each.len()));
                 for each in each {
                 flat.push(flat_usize(*each));
@@ -781,7 +806,7 @@ Feature: The hyway language's engine
                 """
             And the written text should hold:
                 """
-                if let Some(each) = shown {
+                if let Some(each) = &self.state.picked {
                 flat.push(1.0);
                 flat.push(flat_usize(each.len()));
                 for each in each {
@@ -818,7 +843,7 @@ Feature: The hyway language's engine
             When I write the game's engine in rust
             Then the written text should hold:
                 """
-                const getLily = (next: Next): Lily => ({ colour: getRequiredItem(COLOUR_WORDS, next()), at: getSpot(next), petals: Array.from({ length: next() }, () => next()) });
+                const getLily = (next: Next): Lily => ({ colour: getRequiredItem(COLOUR_WORDS, next()), at: getSpot(next), petals: getCountedItems(next(), () => next()) });
 
                 const getBud = (next: Next): Bud => ({ at: getSpot(next), opens: next() === 0 ? null : next() });
 
@@ -833,7 +858,7 @@ Feature: The hyway language's engine
                 """
             And the written text should hold:
                 """
-                lilies: getFlatValue(game.lilies(), (next) => Array.from({ length: next() }, () => getLily(next))),
+                lilies: getCountedItems(next(), () => getLily(next)),
                 """
 
         Scenario: the engine over the typescript game starts it and restarts it in two ways
@@ -843,10 +868,11 @@ Feature: The hyway language's engine
                 let state: PondState = newPond(options);
                 return {
                 snapshot: (): Snapshot => ({
-                lilies: [...state.lilies],
-                buds: [...state.buds],
-                rows: [...state.rows],
+                lilies: state.lilies,
+                buds: state.buds,
+                rows: state.rows,
                 picked: state.picked,
+                queue: state.queue,
                 }),
                 restart() {
                 state = playAgain(state);
@@ -854,8 +880,51 @@ Feature: The hyway language's engine
                 move() {
                 state = move(state);
                 },
+                firstBuds: () => [...getFirstBuds(state)],
                 };
                 }
+                """
+
+        Scenario: a snapshot lends the game's lists, which a renderer may read and not change
+            When I write the game's interface in typescript
+            Then the written text should hold:
+                """
+                export interface Snapshot {
+                lilies: readonly Lily[];
+                buds: readonly Bud[];
+                rows: readonly number[][];
+                picked: readonly Colour[] | null;
+                queue: readonly number[];
+                }
+                """
+            And the written text should hold:
+                """
+                firstBuds(): Bud[];
+                """
+
+        Scenario: the bindings go through a list with two ends, which is not one piece of memory
+            When I write the game's bindings in rust
+            Then the written text should hold:
+                """
+                flat.push(flat_usize(self.state.queue.len()));
+                for each in &self.state.queue {
+                flat.push(flat_usize(*each));
+                }
+                numbers
+                """
+
+        Scenario: a value with parts that is only worked out when asked is a flat array of its own
+            When I write the game's bindings in rust
+            Then the written text should hold:
+                """
+                /// As one flat array, each list after its length. The buds that open first.
+                #[must_use]
+                pub fn first_buds(&self) -> Vec<f64> {
+                """
+            When I write the game's engine in rust
+            Then the written text should hold:
+                """
+                firstBuds: () => getFlatValue(game.first_buds(), (next) => getCountedItems(next(), () => getBud(next))),
                 """
 
     Rule: An engine that cannot be written fails by name
@@ -943,7 +1012,6 @@ Feature: The hyway language's engine
                 | bindings | rust       | a second choice                  | level   |        | mode         | blend  | restart: new lamp | hyway cannot give "second" to "blend" through an engine yet            |
                 | engine   | rust       | an option the game does not have | size    |        | mode         | new lamp | restart: new lamp | hyway cannot find the option "size"                                  |
                 | bindings | rust       | a random the game does not have  | level   | dice   | mode         | new lamp | restart: new lamp | hyway cannot find an item called "dice"                              |
-                | engine   | rust       | a shape of numbers with no array | level   |        | sign         | new lamp | restart: new lamp | hyway cannot find a typed array of i64 for "sign"                    |
 
         Scenario: nothing the options and the random suffice for starts a new game
             Given the hyway game:

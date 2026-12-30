@@ -5,6 +5,7 @@ import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isOpaqueRustType } from "./isOpaqueRustType.js";
 import { itemKinds } from "./itemKinds.js";
 import { typeNames } from "./typeNames.js";
 
@@ -51,7 +52,8 @@ export class RustOwnership {
     const present = typeNames.getPresent(type);
     if (typeNames.isList(present) || present === TEXT) return false;
     const item = this.scope.items.get(present);
-    if (item === undefined || Object.keys(item.wraps).length > 0) return true;
+    if (item === undefined) return true;
+    if (isOpaqueRustType(item)) return false;
     return getFields(item).every((field) => field.type === "" || this.isCopied(field.type));
   }
 
@@ -74,14 +76,28 @@ export class RustOwnership {
   }
 
   /**
-   * Whether the expression is an item of a list that stays as it is while the item is written, so
-   * that the item is lent to a name of its own rather than cloned.
+   * Whether the expression is an item of a list, or a field of a value, that stays as it is while
+   * the item is written, so that it is lent to a name of its own rather than cloned.
    */
   isLendable(expression: HywayExpression): boolean {
-    if (expression.kind !== "call" || expression.phrase !== PLACED_ITEM) return false;
-    const [list] = expression.inputs;
-    if (list === undefined || this.isCopied(getTypeOf(this.scope, expression))) return false;
-    return this.isUnchanging(list);
+    if (expression.kind !== "call") return false;
+    const type = getTypeOf(this.scope, expression);
+    const [holder] = expression.inputs;
+    if (holder === undefined || this.isCopied(type)) return false;
+    if (expression.phrase === PLACED_ITEM) return this.isUnchanging(holder);
+    const isWhole = this.isPart(expression) && !typeNames.isOptional(type);
+    return isWhole && this.isUnchanging(holder) && !this.isMovable(holder);
+  }
+
+  /** Whether the value is a name's own, or a part of one, that a later sentence may move elsewhere. */
+  private isMovable(expression: HywayExpression): boolean {
+    if (expression.kind === "call") {
+      return expression.inputs.some((holder) => this.isMovable(holder));
+    }
+    if (expression.kind !== "name" || this.isBorrowed(expression)) return false;
+    return (
+      findReference(this.scope, expression.name)?.owner === "local" && this.isHeld(expression.name)
+    );
   }
 
   /**

@@ -1,0 +1,21 @@
+# parsed markdown (%)
+
+The front matter and the blocks of a Markdown document. Any text is one, so nothing is refused.
+
+    Where _text_
+    Providing *markdown document*
+
+    Wraps
+        In typescript, getParsedMarkdown from hyway/core
+        In rust, parsed_markdown from hyway_core::data_formats::markdown
+            called as parsed_markdown(&_text_)
+            taking _text_ as &str
+            because it borrows the text
+
+    Steps
+        native
+
+## Notes
+
+- Lists, quotes and tables stay as the text of the paragraph they are in.
+- `features/library/markdown.feature` holds the scenarios.

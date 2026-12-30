@@ -1,0 +1,46 @@
+# What the libraries export that has no wrapping, and why: an export, or a folder with all that is in it.
+# `npm run hyway -- check` fails for an export that is in neither place, and for an entry here that leaves out nothing.
+
+# Whole layers and folders
+web: It works on the page (elements, canvases, keys, timers). hyway's logic does none of that, and `page.hyway` writes the calls a page needs.
+node: It reads and writes files and runs commands, which hyway's logic never does.
+core/hyway: It is the toolchain that reads hyway files, not something a hyway file calls.
+core/constants/units: Its units are records looked up by name, and symbols such as `μm`. hyway has no lookup by name, and its choice words are plain words.
+core/data-structures/trees: Its trees hold themselves under keys made from text. hyway has no value with keys of its own, and no text taken apart.
+core/math/geometry/shapes: Its shapes are classes whose fields change in place. hyway's values never change; `rect` and `grid point` are the shapes games use.
+
+# Classes
+core/data-structures/graphs/Graph: It is the base of a class, with nothing public to call. `step graph` is the graph hyway searches.
+core/data-structures/graphs/DirectAcyclicGraph: It is a class that is changed edge by edge, and hyway's values never change.
+core/math/geometry/Coordinate: It is a class whose fields change in place. `grid point` is the point games use.
+core/math/geometry/CoordinateObject: It is only what the class Coordinate can be made from.
+core/data-formats/yaml/YamlError: hyway has nothing that may fail, so no hyway file sees the error. Text that is not YAML stops the program.
+core/data-formats/json/JsonError: hyway has nothing that may fail, so no hyway file sees the error. Text that is not JSON stops the program.
+
+# What another phrase already says
+core/data-structures/arrays/getFlattenedArray: "`flattened list` joins lists. How deep to go is a question only lists of mixed depth have, and hyway's lists have one type of item."
+core/data-structures/arrays/getMergedLine: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
+core/data-structures/arrays/merged_line: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
+core/data-structures/arrays/MergedLineEntry: It is what a merged line gives, and that is left out.
+core/math/geometry/DIRECTION_OPPOSITES: "`opposite direction` looks it up."
+
+# Types that only TypeScript needs, or that a wrapped call fills in itself
+core/data-structures/arrays/getRequiredItems: It gives a tuple as long as a number written in the code, which hyway cannot promise. `required item` and `chunked items` read lists.
+core/data-structures/arrays/FixedLengthArray: It is a tuple type, and hyway has only lists.
+core/data-structures/graphs/DepthFirstRules: "`depth first steps` makes it from the rules it is handed."
+core/machine-learning/decision-trees/TrainingSet: The phrases that grow trees make it from their samples and labels.
+core/machine-learning/decision-trees/DecisionTree: "`tree label` grows one and asks it in one call. A tree of labels of any type is a type hyway has no words for."
+core/machine-learning/decision-trees/DecisionTreeLeaf: It is one half of the decision tree, which is left out.
+core/machine-learning/decision-trees/DecisionTreeSplit: It is one half of the decision tree, which is left out.
+core/machine-learning/decision-trees/DecisionTreeOptions: "`tree label` leaves every option at its default."
+core/machine-learning/random-forests/RandomForest: "`forest label` and `forest votes` grow one and ask it in one call. A forest of labels of any type is a type hyway has no words for."
+core/machine-learning/random-forests/RandomForestOptions: The phrases that grow a forest fill it in from their `tree count`.
+core/machine-learning/isolation-forests/IsolationForestOptions: The phrases that grow a forest fill it in from their `tree count`.
+core/machine-learning/isolation-forests/IsolationTreeLeaf: It is one half of `isolation tree`, which hyway cannot look inside.
+core/machine-learning/isolation-forests/IsolationTreeSplit: It is one half of `isolation tree`, which hyway cannot look inside.
+core/data-structures/arrays/MathendOptions: "`adjacent mathend` fills it in from its inputs."
+core/data-formats/json/JsonArray: "`json value` stands for every kind of JSON value."
+core/data-formats/json/JsonObject: "`json value` stands for every kind of JSON value."
+core/data-formats/json/ReadonlyJsonValue: "`json value` stands for every kind of JSON value, and hyway never changes one."
+core/data-formats/json/JsonOptions: The phrases that write JSON fill it in from their `indent`.
+core/data-formats/yaml/YamlOptions: The phrases that write YAML fill it in from their `indent`.

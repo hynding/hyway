@@ -1,0 +1,12 @@
+# markdown document (@)
+
+A Markdown document.
+
+    front matter:
+        type: text or nothing
+        about: The text between the lines of hyphens at the top.
+    blocks: { type: list of markdown block, about: Its blocks, in order. }
+
+    Wraps
+        In typescript, MarkdownDocument from hyway/core
+        In rust, MarkdownDocument from hyway_core::data_formats::markdown

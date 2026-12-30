@@ -185,21 +185,6 @@ Feature: Tables, a layout's number types and changes in place in a hyway file
 
     Rule: Engines and steps read what the layout says
 
-        Scenario: a shape of more than two numbers names how many it takes
-            When I write the game's engine in rust
-            Then the written text should hold:
-                """
-                /** Numbers a rect takes. */
-                const RECT_SIZE = 4;
-
-                /** The rects a flat `[x, y, width, height, ...]` array holds. */
-                const getRectList = (flat: Int32Array): Rect[] =>
-                Array.from({ length: flat.length / RECT_SIZE }, (_, index) => {
-                const [x, y, width, height] = getRequiredItems(flat, index * RECT_SIZE, RECT_SIZE);
-                return { x, y, width, height };
-                });
-                """
-
         Scenario Outline: a step adds to the game in <language>
             When I write the game's steps in <language>
             Then the written text should hold:

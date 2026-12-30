@@ -22,6 +22,8 @@ Feature: The hyway language's pages
                 | shepherd  | ui/dom-canvas/typescript.ts   |
                 | queue-sort | ui/dom-elements/typescript.ts |
                 | queue-sort | ui/dom-canvas/rust.ts        |
+                | runner    | ui/dom-elements/typescript.ts |
+                | runner    | ui/dom-canvas/rust.ts         |
 
         Scenario Outline: Snake's page has <what>
             Given the hyway game "games/snake/hyway/game.hyway" with every topic under "games/snake/hyway"

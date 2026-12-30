@@ -3,7 +3,9 @@
 Where a random walk starts and how many steps it takes.
 
     start: { type: grid point, about: The point the walk starts from. }
-    step count: { type: count, about: "Steps to take, each along one path." }
+    step count:
+        type: count
+        about: "Steps to take, each along one path."
 
     Wraps
         In typescript, WalkPlan from hyway/core

@@ -1,0 +1,31 @@
+# gini impurity (%)
+
+The chance that two labels drawn with replacement differ: 0 when every label is the same, or there are none.
+
+    Where _labels_ is list of <item>
+    Providing *number*
+
+    Wraps
+        In typescript, getGiniImpurity from hyway/core
+        In rust, gini_impurity from hyway_core::machine_learning::decision_trees
+            called as gini_impurity(&_labels_)
+            because it borrows the slice
+
+    Steps
+        Then the gini impurity of _labels_ should be about _impurity_
+            native
+
+    Scenario Outline: gini impurity is the chance that two labels drawn with replacement differ
+        Then the gini impurity of "<labels>" should be about <impurity>
+
+        Examples:
+            | labels  | impurity           |
+            | a,a,b,b | 0.5                |
+            | a,a,a   | 0                  |
+            | a,b,c   | 0.6666666666666667 |
+            |         | 0                  |
+
+## Notes
+
+- The step is `native`: hyway has no way to say `about` yet.
+- TypeScript compares labels with `===`, so hand it numbers, words or texts.

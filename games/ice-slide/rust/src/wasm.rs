@@ -4,7 +4,19 @@
 use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{Direction, GameState, Options, Status};
+use crate::{Direction, GameState, GridPoint, Options, Status};
+
+fn flat_usize(each: usize) -> f64 {
+    f64::from(u32::try_from(each).expect("the number fits in a u32"))
+}
+
+/// How many items there are, then each.
+fn push_each<T: Copy>(flat: &mut Vec<f64>, items: &[T], push: fn(&mut Vec<f64>, T)) {
+    flat.push(flat_usize(items.len()));
+    for each in items {
+        push(flat, *each);
+    }
+}
 
 fn parse_direction(name: &str) -> Option<Direction> {
     match name {
@@ -13,6 +25,18 @@ fn parse_direction(name: &str) -> Option<Direction> {
         "left" => Some(Direction::Left),
         "right" => Some(Direction::Right),
         _ => None,
+    }
+}
+
+fn push_grid_point(flat: &mut Vec<f64>, each: GridPoint) {
+    flat.push(f64::from(each.x));
+    flat.push(f64::from(each.y));
+}
+
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Playing => 0.0,
+        Status::Won => 1.0,
     }
 }
 
@@ -38,62 +62,27 @@ impl Game {
         }
     }
 
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `width`, `height`, `rocks`, `gems`, `piece`, `moves`, `par`, `status`.
     #[must_use]
-    pub fn width(&self) -> usize {
-        self.state.level.width
-    }
-
-    #[must_use]
-    pub fn height(&self) -> usize {
-        self.state.level.height
-    }
-
-    /// Flat `[x, y, ...]`.
-    #[must_use]
-    pub fn rocks(&self) -> Vec<i32> {
-        self.state
-            .level
-            .rocks
-            .iter()
-            .flat_map(|each| [each.x, each.y])
-            .collect()
-    }
-
-    /// Flat `[x, y, ...]`. The gems not collected yet, in the level's order.
-    #[must_use]
-    pub fn gems(&self) -> Vec<i32> {
-        self.state
-            .gems
-            .iter()
-            .flat_map(|each| [each.x, each.y])
-            .collect()
-    }
-
-    /// `[x, y]`.
-    #[must_use]
-    pub fn piece(&self) -> Vec<i32> {
-        vec![self.state.piece.x, self.state.piece.y]
-    }
-
-    #[must_use]
-    pub fn moves(&self) -> u32 {
-        self.state.moves
-    }
-
-    /// `undefined` when there is none. The fewest slides that solve the level from its start, if it can be solved.
-    #[must_use]
-    pub fn par(&self) -> Option<usize> {
-        self.state.par
-    }
-
-    /// `"playing"` or `"won"`.
-    #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Playing => "playing",
-            Status::Won => "won",
+    pub fn snapshot(&self) -> Vec<f64> {
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        flat.push(flat_usize(self.state.level.width));
+        flat.push(flat_usize(self.state.level.height));
+        push_each(flat, &self.state.level.rocks, push_grid_point);
+        push_each(flat, &self.state.gems, push_grid_point);
+        push_grid_point(flat, self.state.piece);
+        flat.push(f64::from(self.state.moves));
+        if let Some(each) = self.state.par {
+            flat.push(1.0);
+            flat.push(flat_usize(each));
+        } else {
+            flat.push(0.0);
         }
-        .to_string()
+        flat.push(status_place(self.state.status));
+        numbers
     }
 
     /// Slides the piece until a rock or the edge stops it, collecting every gem on the way.

@@ -324,8 +324,12 @@ function getCellSide(point: GridPoint, options: Options): Side {
 
 /** The side of each cell in a row. */
 function getRowSides(row: number, options: Options): Side[] {
-  const points = getCountedItems(options.width, (column) => ({ x: column, y: row }));
-  return points.map((point) => getCellSide(point, options));
+  const made: Side[] = [];
+  for (let column = 0; column < options.width; column++) {
+    const point = { x: column, y: row };
+    made.push(getCellSide(point, options));
+  }
+  return made;
 }
 
 /** The side whose new tiles reach each cell, in rows from the top. */
@@ -352,15 +356,22 @@ function getMouths(side: Side, options: Options): GridPoint[] {
 function getLaneAt(mouth: GridPoint, edge: Edge, options: Options): Lane {
   const step = { x: edge.across, y: edge.down };
   const depth = edge.down === 0 ? options.width : options.height;
-  const line = getCountedItems(depth, (index) => getPointAlong(mouth, step, index + 1));
-  const cells = line.filter((cell) => getCellSide(cell, options) === edge.side);
+  const cells: GridPoint[] = [];
+  for (let index = 0; index < depth; index++) {
+    const cell = getPointAlong(mouth, step, index + 1);
+    if (getCellSide(cell, options) === edge.side) cells.push(cell);
+  }
   return { side: edge.side, mouth, step, cells };
 }
 
 /** The lanes of an edge, without those that have no cells. */
 function getEdgeLanes(edge: Edge, options: Options): Lane[] {
-  const all = getMouths(edge.side, options).map((mouth) => getLaneAt(mouth, edge, options));
-  return all.filter((lane) => lane.cells.length !== 0);
+  const all: Lane[] = [];
+  for (const mouth of getMouths(edge.side, options)) {
+    const lane = getLaneAt(mouth, edge, options);
+    if (lane.cells.length !== 0) all.push(lane);
+  }
+  return all;
 }
 
 /** Every lane, edge by edge. */
@@ -382,8 +393,11 @@ export function getWaitingTiles(state: GameState): WaitingTile[] {
 
 /** The next tiles of a side's lanes. */
 export function getSideQueue(state: GameState, side: Side): number[] {
-  const there = getWaitingTiles(state).filter((waiting) => waiting.side === side);
-  return there.map((waiting) => waiting.tile);
+  const made: number[] = [];
+  for (const waiting of getWaitingTiles(state)) {
+    if (waiting.side === side) made.push(waiting.tile);
+  }
+  return made;
 }
 
 /** A size, and the same one on its side. */
@@ -452,11 +466,14 @@ function getBlast(cell: GridPoint, boxed: GridPoint[]): Explosion {
 /** The tiles that matched boxes blow up: every other one within the blast radius. */
 function getExplosions(state: GameState, matched: GridPoint[], boxed: GridPoint[]): Explosion[] {
   if (!state.options.explodingBoxes || boxed.length === 0) return [];
-  const others = getBoardPoints(state.options).filter(
-    (point) => !matched.some((each) => isSameGridPoint(each, point)),
-  );
-  const blasts = others.map((cell) => getBlast(cell, boxed));
-  return blasts.filter((blast) => blast.ring <= state.options.blastRadius);
+  const blasts: Explosion[] = [];
+  for (const point of getBoardPoints(state.options)) {
+    if (!matched.some((each) => isSameGridPoint(each, point))) {
+      const blast = getBlast(point, boxed);
+      if (blast.ring <= state.options.blastRadius) blasts.push(blast);
+    }
+  }
+  return blasts;
 }
 
 /** The drop of a tile that is left in a lane, which may not move. */
@@ -488,8 +505,11 @@ function getLaneRefill(state: GameState, clearing: Clearing, random: Rng): Refil
   const waiting = getRequiredItem(state.incoming, clearing.place);
   const fresh = getCountedItems(gap, () => getRandomTile(state.options, random));
   const queue = [waiting, ...fresh];
-  const falls = getCountedItems(left, (index) => getFall(state, clearing, index));
-  const moving = falls.filter((drop) => !isSameGridPoint(drop.from, drop.to));
+  const moving: Drop[] = [];
+  for (let index = 0; index < left; index++) {
+    const drop = getFall(state, clearing, index);
+    if (!isSameGridPoint(drop.from, drop.to)) moving.push(drop);
+  }
   const entries = getCountedItems(gap, (index) => getEntry(lane, queue, index));
   const drops = [...moving, ...entries];
   const next = getRequiredItem(queue, gap);
@@ -507,10 +527,11 @@ function getClearingAt(state: GameState, place: number, cleared: GridPoint[]): C
 function refillBoard(state: GameState, cleared: GridPoint[], random: Rng): SwapResult {
   const events: GameEvent[] = [];
   let game = state;
-  const clearings = getCountedItems(game.lanes.length, (place) =>
-    getClearingAt(game, place, cleared),
-  );
-  const refills = clearings.map((clearing) => getLaneRefill(game, clearing, random));
+  const refills: Refill[] = [];
+  for (let place = 0; place < game.lanes.length; place++) {
+    const clearing = getClearingAt(game, place, cleared);
+    refills.push(getLaneRefill(game, clearing, random));
+  }
   const dropLists = refills.map((refill) => refill.drops);
   const drops = dropLists.flat();
   const landings = drops.map((drop) => drop.to);

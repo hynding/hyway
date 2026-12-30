@@ -1,0 +1,18 @@
+# pentomino matrix (%)
+
+The items at each pentomino's places in `array`, one list to a pentomino.
+
+    Where _array_ is list of <item>
+    And _pentomino indices_ is list of list of *count*
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getPentominoMatrix from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- A place outside the list is refused, as `required item` refuses it.
+- Rust has no export for it yet, so a game cannot call it.

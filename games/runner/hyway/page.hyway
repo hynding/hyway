@@ -1,0 +1,128 @@
+# Runner page
+
+## Page
+
+    title: Runner
+    shows:
+        Score: score
+        Level: level + 1
+    buttons:
+        pause: toggle pause, shown as icon play when status is paused
+        restart: restart
+    keys:
+        up: act with jump
+        down: act with slide
+        right: act with shoot
+        left: act with kick
+        space: toggle pause
+        p: toggle pause
+        enter: restart when status is lost
+    ticks: ticks per second each second while status is playing or falling over
+    leaving: toggle pause when status is playing
+    address: max speed, max wave size
+    overlay unless falling over:
+        | status | picture    | text                      | detail                                    |
+        | ready  | icon play  | Press an arrow key to run | Arrow keys, WASD or swipes · Space pauses |
+        | paused | icon pause | Paused                    | Space to resume                           |
+        | lost   | icon skull | Game over: {ending}       | Enter to run again                        |
+    guide when status is ready:
+        | picture | key | text                      |
+        | hurdle  | ↑   | Jump the hurdle           |
+        | beam    | ↓   | Slide under the beam      |
+        | drone   | →   | Shoot the drone           |
+        | brute   | ←   | Kick the brute behind you |
+
+## width = 2400
+
+How many world units the view is wide.
+
+## height = 1000
+
+How many world units the view is high.
+
+## ground = 850
+
+How far down the view the ground is.
+
+## ending (%)
+
+What ended the run, in words.
+
+    Providing *text*
+    Then give "tripped over a hurdle" when death cause is hurdle
+    give "ran into a beam" when death cause is beam
+    give "zapped by a drone" when death cause is drone
+    give "caught by a brute"
+
+## player pose (%)
+
+What the player is seen doing: sliding hides what the arms do, and a shot in the air has a pose of
+its own.
+
+    Providing *text*
+    Then give "hit {death cause}" when death cause is not nothing
+    give "{movement}" when attack is none or movement is sliding
+    give "shooting in the air" when attack is shooting and movement is not running
+    give "{attack}"
+
+## player pose ticks (%)
+
+How long the player has been seen doing that.
+
+    Providing *count*
+    Then give death ticks when status is lost
+    give movement ticks when attack is none, otherwise attack ticks
+
+## falling over (?)
+
+Whether the player is still going down. The last picture stands for half a second before the game
+over screen covers it.
+
+    Then give no unless status is lost
+    give death ticks < length of player pose in player + 30
+
+## Pictures
+
+    player: 107 wide, 160 high, 26 frames
+        running: 0, 1, 2, 3, every 6 ticks, over and over
+        jumping: 4
+        falling: 5
+        sliding: 6, 7, every 5 ticks, over and over
+        shooting: 9, 8, every 6 ticks
+        shooting in the air: 10
+        kicking: 11, 12, 12, 11, every 4 ticks
+        hit hurdle: 14, 15, 16, every 8 ticks
+        hit beam: 17, 18, 19, every 10 ticks
+        hit drone: 20, 21, 20, 21, 20, 21, 22, every 5 ticks
+        hit brute: 23, 23, 24, 25, every 9 ticks
+    hurdle: 60 wide, 80 high
+    beam: 140 wide, 890 high
+    drone: 90 wide, 200 high, 3 frames
+        coming: 0, 1, every 4 ticks, over and over
+        defeated: 2
+    brute: 100 wide, 260 high, 3 frames
+        coming: 0, 1, every 7 ticks, over and over
+        defeated: 2
+    projectile: 24 wide, 12 high
+
+## Board
+
+The view, back to front: what scrolls past, slower the further away it is, then the obstacles, the
+shots and the player, each standing where its hit box does.
+
+    Then draw sky at 0 across, 0 down, 2400 wide, 1000 high
+    draw mountains at 0 across, 350 down, 2400 wide, 500 high, scrolling by distance * 0.08
+    draw hills at 0 across, 560 down, 1800 wide, 300 high, scrolling by distance * 0.25
+    draw city at 0 across, 440 down, 1600 wide, 420 high, scrolling by distance * 0.5
+    draw ground at 0 across, 850 down, 400 wide, 150 high, scrolling by distance
+    each _obstacle_ in obstacles
+        let _body_ be body of obstacle
+        draw {kind of obstacle} at x of body + width of body / 2 across, ground - y of body down
+            standing
+            posed: "defeated" when defeated of obstacle, otherwise "coming", for ticks of obstacle
+    each _projectile_ in projectiles
+        let _shot_ be body of projectile
+        draw projectile at x of shot + width of shot / 2 across, ground - y of shot down, standing
+    draw player at x of player body + width of player body / 2 across, ground - y of player body down
+        standing
+        posed: player pose, for player pose ticks

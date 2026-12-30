@@ -2,8 +2,8 @@ import type { JsonValue } from "../../data-formats/json/JsonValue.js";
 import { getParsedYaml } from "../../data-formats/yaml/getParsedYaml.js";
 import type { HywayField } from "../HywayField.js";
 
-/** A field that is its name alone (`status`), which stands for `status: status`. */
-const BARE_NAME = /^[^\s:][^:]*$/;
+/** A field that is its name alone (`status`), at any depth, which stands for `status: status`. */
+const BARE_NAME = /^( *)([a-z][^:]*)$/;
 
 const getObjectEntries = (value: JsonValue): [string, JsonValue][] =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : [];
@@ -22,7 +22,7 @@ const getField = (name: string, value: JsonValue): HywayField => {
 export function getParsedFields(text: string): HywayField[] {
   const yaml = text
     .split("\n")
-    .map((line) => (BARE_NAME.test(line) ? `${line}: ${line}` : line))
+    .map((line) => line.replace(BARE_NAME, "$1$2: $2"))
     .join("\n");
   return getObjectEntries(getParsedYaml(yaml)).map(([name, value]) => getField(name, value));
 }

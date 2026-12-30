@@ -1,0 +1,30 @@
+# average path length (%)
+
+How many steps a search for something that is not there takes on average in a binary search tree of `size` items; 0 for a size of 0 or 1.
+
+    Where _size_ is *count*
+    Providing *number*
+
+    Wraps
+        In typescript, getAveragePathLength from hyway/core
+        In rust, average_path_length from hyway_core::machine_learning::isolation_forests
+
+    Steps
+        Then the average path length of _size_ should be about _steps_
+            native
+
+    Scenario Outline: the average path length of a binary search tree of n items
+        Then the average path length of <size> should be about <length>
+
+        Examples:
+            | size | length             |
+            | 0    | 0                  |
+            | 1    | 0                  |
+            | 2    | 1                  |
+            | 3    | 1.6666666666666667 |
+            | 4    | 2.1666666666666665 |
+
+## Notes
+
+- The step is `native`: hyway has no way to say `about` yet.
+- An isolation forest measures its path lengths against it.

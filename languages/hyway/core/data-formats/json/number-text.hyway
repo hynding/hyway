@@ -1,0 +1,18 @@
+# number text (%)
+
+`value` as JavaScript writes a number: the fewest digits that read back as the same number.
+
+    Where _value_ is *number*
+    Providing *text*
+
+    Wraps
+        In typescript, called as String(_value_)
+            because it is built into JavaScript
+        In rust, number_text from hyway_core::data_formats::json
+
+    Steps
+        native
+
+## Notes
+
+For a `number` only. A text with a `count` or an `integer` in it is written with braces: `"{moves} slides"`.

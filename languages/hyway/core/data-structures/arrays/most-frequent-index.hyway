@@ -1,0 +1,31 @@
+# most frequent index (%)
+
+Where the item that appears most often appears first, or nothing when there are no items. A tie goes to the item that appears first.
+
+    Where _items_ is list of <item>
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getMostFrequentIndex from hyway/core
+        In rust, most_frequent_index from hyway_core::data_structures::arrays
+            called as most_frequent_index(&_items_)
+            because it borrows the slice
+
+    Steps
+        Then the most frequent index of _items_ should be _index_
+            native
+
+    Scenario Outline: the most frequent index is the first appearance of the commonest item
+        Then the most frequent index of "<items>" should be "<index>"
+
+        Examples:
+            | items     | index |
+            | a,b,b,a,c | 0     |
+            | a,b,c,c   | 2     |
+            | a         | 0     |
+            |           | none  |
+
+## Notes
+
+- The step is `native`: nothing is written `"none"` in it.
+- TypeScript compares items with `===`, so hand it numbers, words or texts.

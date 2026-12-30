@@ -23,10 +23,15 @@ interface Writing {
   readonly expressions: TypeScriptExpressions;
 }
 
-/** A value as it is read from the state; a list is copied, since the state's own is not to be changed. */
-const getShownValue = ({ expressions }: Writing, { source, type, kind }: HywayShown): string => {
-  const value = expressions.getValue(source, type);
-  const isListed = kind === "shapes" || (kind === "flat" && typeNames.isList(type));
+/** A value as it is read from the state. A snapshot only lends a list, and no state changes one it holds. */
+const getShownValue = ({ expressions }: Writing, { source, type }: HywayShown): string =>
+  expressions.getValue(source, type);
+
+/** What the engine works out when asked, whose list is the host's to change. */
+const getAskedValue = (writing: Writing, shown: HywayShown): string => {
+  const { type, kind } = shown;
+  const value = getShownValue(writing, shown);
+  const isListed = kind === "flat" && typeNames.isList(type);
   return isListed && !typeNames.isOptional(type) ? `[...${value}]` : value;
 };
 
@@ -109,7 +114,7 @@ export function getTypeScriptEngineCode(game: HywayGame): string {
     "}),",
     ...plan.does.flatMap((done) => getDoneLines(writing, done)),
     ...plan.asked.map(
-      (shown) => `${toCamelCase(shown.name)}: () => ${getShownValue(writing, shown)},`,
+      (shown) => `${toCamelCase(shown.name)}: () => ${getAskedValue(writing, shown)},`,
     ),
     "};",
     "}",

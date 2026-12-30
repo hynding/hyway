@@ -171,7 +171,7 @@ const getExpressions = (game: HywayGame, plan: HywayEnginePlan): RustExpressions
 
 /**
  * A game's Rust bindings for WebAssembly: a class that holds a game, its options and its
- * random, with a method for each value its engine shows and each thing it does, and the
+ * random, with a method for its snapshot and one for each thing its engine does, and the
  * functions that flatten the events it reports.
  */
 export function getRustBindingsCode(game: HywayGame): string {
@@ -184,7 +184,7 @@ export function getRustBindingsCode(game: HywayGame): string {
   const className = getGameClassName(game.file.title);
   const readers = getChoiceTypes(plan).map((type) => does.getReaderLines(type));
   const methods = [
-    ...plan.shows.map((shown) => shows.getLines(shown)),
+    shows.getSnapshotLines(plan.shows),
     ...plan.does.map((done) => does.getLines(done)),
     ...plan.asked.map((shown) => shows.getLines(shown)),
   ];

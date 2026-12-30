@@ -18,7 +18,7 @@ One try at a level; nothing when the random slides passed fewer cells than there
 
     Where _options_
     And _random_
-    Providing level or nothing
+    Providing *level* or nothing
     Then let _width_ be width of options
     let _height_ be height of options
     let _cells_ be each _index_ in 0 up to width * height as a grid point with x -> index modulo width, y -> index divided down by width

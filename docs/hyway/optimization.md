@@ -34,6 +34,29 @@ All seven games, measured with [`tools/benchmark`](../../tools/benchmark/README.
 
 Only Queue sort, Match tile group and Shepherd's `new game` changed by more than the measuring does. The TypeScript that people wrote before these five games moved to hyway took, on the same machine earlier that day, 3842 for 2048's `move`, 502 for Runner's `tick`, 121344, 4271 and 118662 for Queue sort's three lines, 119830, 54129 and 384274 for Match tile group's, and 5718 and 1638534 for Shepherd's.
 
+What sifting a list while it is made and lending in place of cloning gained, measured the same way on 2026-12-30. That machine was slower than the one above, so compare the columns of this table only. The games that are not here did not change by more than the measuring does.
+
+| Call | Rust before | Rust now | TypeScript before | TypeScript now |
+| --- | --- | --- | --- | --- |
+| Queue sort: `new game` | 40845 | 33632 | 78261 | 65342 |
+| Queue sort: `pour`, `undo` | 539 | 456 | 1620 | 1148 |
+| Queue sort: `solution` | 25921 | 21560 | 63459 | 50133 |
+| Match tile group: `swap` | 9193 | 6144 | 32664 | 34262 |
+
+What a renderer waits for when it asks the Rust game for a snapshot, WebAssembly and `ui/engine-rust.ts` together, measured on Node 22 on 2026-12-30 with a middle one of seven rounds, the lower of two runs. Before, each value crossed on its own:
+
+| Snapshot of | Before | Now |
+| --- | --- | --- |
+| Snake | 2688 | 2064 |
+| Ice slide | 7469 | 2102 |
+| 2048 | 2463 | 2218 |
+| Runner | 3492 | 2059 |
+| Queue sort | 3895 | 2235 |
+| Match tile group | 17648 | 11700 |
+| Shepherd | 12848 | 5626 |
+
+About 1700 of each is JavaScript copying one array out of WebAssembly's memory, however short it is, so a value more or less in the snapshot costs next to nothing.
+
 Stage 3, measured the same way on 2026-12-26:
 
 | Call | TypeScript before | TypeScript now |
@@ -63,20 +86,13 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 
 **Stages 1 to 3: with Ice slide's move to hyway, and straight after.** Done, see below.
 
-**What the last five games showed.** Done or left out, see below, but for these two. They go with the next change to the writers.
+**What the last five games showed.** Done or left out, see below.
+
+**Stage 4: with the renderers, as hyway writes them.** This is the work around the game, not in it. The pages of every game but Match tile group are written by hyway, see below for what they gained; it gains the same when its page moves.
 
 | Cost | Where it shows | Instead |
 | --- | --- | --- |
-| A list is made in full and then sifted, or only searched | Queue sort's allowed pours: an object for each pair of queues, kept by the next sentence; `any _place_ in 0 up to n` in TypeScript | One loop that keeps or looks as it goes. Written by hand it brings TypeScript's `solution` from about 64000 to 42000, and `pour`, `undo` from 1600 to 1150 |
-| Rust clones what it could lend or hand over | Lists joined by `followed by`, the checked options, the cells of a clear event | Hand over a list nothing reads later, lend the rest. Not measured by itself; Rust takes a fraction of TypeScript's time in every line above |
-
-**Stage 4: with the renderers, as hyway writes them.** This is the work around the game, not in it. The pages of Snake, 2048, Ice slide, Queue sort and Shepherd are written by hyway, see below for what they gained; Runner and Match tile group gain the same when their pages move.
-
-| Cost | Where it shows | Instead |
-| --- | --- | --- |
-| A snapshot copies every list | `snapshot()` | Read-only lists that need no copy |
-| Rust's `food` crosses as a list to read one point, and a choice as a new text each time | `ui/engine-rust.ts`, `rust/src/wasm.rs` | One flat array per snapshot, with a choice as its place among its words, as events already cross |
-| A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of the two games whose pages are written by hand | A page written by hyway |
+| A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of Match tile group, whose page is written by hand | A page written by hyway |
 | A function of the page's own is worked out again wherever it stands: `rows` and `columns` once per queue | `getScene` in Queue sort's `ui/page.ts` | What takes no inputs and reads only the snapshot is worked out once per scene |
 | A board's scene is worked out whole for each change, the floor that never changes too | `getScene` in `ui/page.ts` | What reads nothing that changes is worked out once per game. On the elements board only the comparing is left to save, on the canvas the drawing too |
 | The canvas draws every picture again on each frame while one moves | `createCanvasBoard` | Keep the pictures that stay on a canvas of their own under the ones that move. A board that is still draws nothing |
@@ -98,10 +114,25 @@ The last five games added these:
 | One copy of the state at the start of Runner's `tick`, changed in place until it is given, in place of a copy per change | About a tenth of a `tick`, which takes half a microsecond 60 times a second |
 | Queue sort's `solution` making and taking back each pour on one copy of its queues | Not tried: moving the items is under a fiftieth of the time, since only the two queues of a pour are copied |
 
+Sifting and lending added these:
+
+| Tried or looked at | What it gained |
+| --- | --- |
+| `std::mem::take` in place of a clone, where a list of the state is kept under a name and then emptied (2048's `slide`) | Nothing that can be told from noise |
+| The lanes of a new Match tile group game moved into the state in place of cloned | Nothing that can be told from noise |
+| Match tile group's drops joined from slices in place of clones | About a fiftieth of a `swap` |
+| The checked options and the cells of a clear event | Not tried: one short list each, once per game and once per clear |
+| A list made of two others (`onto items followed by kept`) filled in one go in TypeScript | About a twentieth of Queue sort's `solution` |
+
 Try them again if a game keeps a state of many more fields, or searches lists of hundreds.
 
 ## Done
 
+- **Runner's written page takes less of each frame than the one people wrote, and none while nothing moves.** Measured in Chromium over 290 frames of play: the script of a frame went from 366 to 302 microseconds on the elements board and from 647 to 514 on the canvas, and the whole frame from 1.5 to 1.2 and from 8.2 to 7.1 milliseconds. Its clock stands still on the start, pause and game over screens, where the old page drew 60 times a second.
+- **A snapshot crosses from Rust as one flat array.** The bindings had a method per value, and each list, shape and choice was an array or a text of its own to copy out of WebAssembly's memory. `snapshot()` now lays them all out one after another, as events are, and the engine reads them back in the same order.
+- **A snapshot lends the game's lists.** The engine over TypeScript copied every list for every snapshot. A state is never changed once it is made, so the renderer now reads the state's own lists, and `Snapshot` marks them `readonly` so that it cannot change them.
+- **A list is sifted while it is made.** Lists of which each is made from the one before it and read nowhere else are one loop in TypeScript, and one chain of iterators in Rust that nothing collects on the way. A search in a run of numbers no longer lists them. Queue sort's solver tried each pair of queues, kept them all, and went through them again to find the few that pour.
+- **Rust lends a field and hands over a list.** `let cells be cells of lane` borrows where it cloned, which was a third of Match tile group's `swap`; what a call has just made gives up its items; and a list that nothing reads later is moved into the one it is joined to.
 - **A written page takes one snapshot per change, and the elements board touches only what changed.** Snake's page read two snapshots a tick and built every picture of the board anew. `startGamePage` takes one after each action and hands it to everything that shows it, and `createElementBoard` compares each picture with the one before it and leaves an image that is the same alone. 2048, Ice slide, Queue sort and Shepherd gain the same, and their moving pictures on the elements board are left to the browser's own animations.
 - **A swap is tried on the cells it touches.** Match tile group copied the board for each pair of neighbours and looked for a line or box all over it. The library's `equal box swap` swaps on one copy, looks only at the boxes through the two cells, and swaps back. The game says it in one sentence, so its hyway file lost three items too.
 - **TypeScript counts without `Array.from`.** `each _place_ in 0 up to count as value` is `getCountedItems(count, (place) => value)`, which fills a list in a counting loop. `Array.from({ length })` makes the same list and takes two to three times as long. Rust goes through the range itself.

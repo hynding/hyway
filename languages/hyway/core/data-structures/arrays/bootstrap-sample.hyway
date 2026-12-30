@@ -1,0 +1,39 @@
+# bootstrap sample (%)
+
+`count` items picked uniformly at random with replacement, so an item may appear more than once.
+
+    Where _items_ is list of <item>
+    And _count_
+    And _random_
+    Providing list of <item>
+    But refuses when count > 0 and items is empty with "items must not be empty"
+
+    Wraps
+        In typescript, getBootstrapSample from hyway/core
+        In rust, bootstrap_sample from hyway_core::data_structures::arrays
+            called as bootstrap_sample(&_items_, _count_, _random_)
+            because it borrows the slice
+
+    Steps
+        Given the random numbers _randoms_
+            native
+        When I take a bootstrap sample of _count_ from _items_
+            native
+        Then the picked items should be _picked_
+            native
+        Then taking a bootstrap sample of _count_ from _items_ should fail with _message_
+            native
+
+    Scenario Outline: a bootstrap sample picks with replacement, one random number per pick
+        Given the random numbers "<randoms>"
+        When I take a bootstrap sample of <count> from "<items>"
+        Then the picked items should be "<picked>"
+
+        Examples:
+            | randoms     | count | items | picked  |
+            | 0.9,0.1,0.5 | 3     | a,b,c | c,a,b   |
+            | 0.5         | 4     | a,b   | b,b,b,b |
+            | 0.5         | 0     |       |         |
+
+    Scenario: a bootstrap sample of no items fails
+        Then taking a bootstrap sample of 2 from "" should fail with "items must not be empty"

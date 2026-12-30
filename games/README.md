@@ -17,6 +17,8 @@ npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:ma
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
+`tools/parity` plays every game on both engines at once, in both renderers, and fails CI when a player could tell them apart.
+
 ## Runner
 
 An infinite runner in a wide 2.4:1 view (close to the 2.39:1 cinema ratio). The stage spans the page width with no bars; the site embeds it in a frame of the same ratio.
@@ -34,8 +36,10 @@ Each level (3000 world units) raises the speed, shortens the gap between waves a
 
 Art is data-driven, so real sprite sheets drop in without code changes:
 
-- `ui/sprites.ts` – one horizontal strip per entity, with named animations. The player asks for the most specific pose first (`jumping-shooting`, then `shooting`, then `jumping`), so a sheet only needs the poses it has.
-- `ui/parallax.ts` – background layers, back to front, each a seamless tile with a scroll factor.
+- `## Pictures` in `hyway/page.hyway` – how large each figure is drawn, how many frames its strip in `ui/svg/` holds, and which of them make each pose. `player pose` beside it says which pose the player is in.
+- `## Board` there – the background layers, back to front, each a seamless tile with how fast it scrolls, then the figures.
+
+`npm run hyway -- build runner` then writes the page.
 
 ## Match tile group
 
