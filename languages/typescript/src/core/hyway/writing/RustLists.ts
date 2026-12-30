@@ -1,5 +1,6 @@
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayExpression } from "../HywayExpression.js";
+import { findReference } from "./findReference.js";
 import { getCarriedType } from "./getCarriedType.js";
 import { getFlowingNames } from "./getFlowingNames.js";
 import { getKeptParts } from "./getKeptParts.js";
@@ -8,6 +9,7 @@ import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isJoiningLists } from "./isJoiningLists.js";
 import { isRustDeque } from "./isRustDeque.js";
+import { itemKinds } from "./itemKinds.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import type { RustOwnership } from "./RustOwnership.js";
 import { typeNames } from "./typeNames.js";
@@ -108,20 +110,14 @@ export class RustLists {
   getIterator(list: HywayExpression, wanted: string): string {
     if (list.kind === "each") return this.getEach(list, wanted);
     const { numbers } = this.expressions;
-    const items = this.getItemsOnce(list);
+    const items = list.kind === "those" ? this.getThose(list) : this.getItems(list);
     const item = numbers.getConverted("item", numbers.getItemType(list), wanted);
     return item === "item" ? items : `${items}.map(|item| ${item})`;
   }
 
-  private getItemsOnce(list: HywayExpression): string {
-    if (list.kind === "those") return this.getThose(list);
-    const isFlowing = list.kind === "name" && this.flowing.has(list.name);
-    return isFlowing ? this.expressions.getPath(list.name) : this.getItems(list);
-  }
-
   /** One value per item of a list or whole number of a run, each a `wanted` number if it is one. */
   getEach({ name, list, value }: Of<"each">, wanted: string): string {
-    const [item, made] = this.withItem(name, list, () =>
+    const [item, made] = this.withItem({ name, list, isLent: !this.isMovedOut(list) }, () =>
       this.expressions.getGiven(value, "", wanted),
     );
     const taken = getReadNames(value).includes(name) ? item : UNREAD;
@@ -153,8 +149,12 @@ export class RustLists {
   /** The items of a list, or whole numbers of a run, that a condition holds for. */
   getThose(those: Of<"those">): string {
     const [item, held] = this.getTest(those);
-    const kept = `${this.getItems(those.list)}.filter(|&${item}| ${held})`;
-    return this.isCopied(those.list) ? kept : `${kept}.cloned()`;
+    const isCopied = this.isCopied(those.list);
+    const isMoved = this.isMovedOut(those.list);
+    // `filter` lends each item: one that is copied or itself a borrow is taken from behind that.
+    const taken = isCopied || !isMoved ? `&${item}` : item;
+    const kept = `${this.getItems(those.list)}.filter(|${taken}| ${held})`;
+    return isCopied || isMoved ? kept : `${kept}.cloned()`;
   }
 
   /** Whether a condition holds for any or for every item of a list or whole number of a run. */
@@ -165,8 +165,11 @@ export class RustLists {
   }
 
   /** The name an item of a `those`, `any` or `every` goes by, and its condition. */
-  getTest({ name, list, condition }: Of<"those" | "search">): [string, string] {
-    return this.withItem(name, list, () => this.expressions.getCondition(condition, "when"));
+  getTest({ kind, name, list, condition }: Of<"those" | "search">): [string, string] {
+    const isLent = kind === "those" || !this.isMovedOut(list);
+    return this.withItem({ name, list, isLent }, () =>
+      this.expressions.getCondition(condition, "when"),
+    );
   }
 
   /** An item followed by a list, or two lists one after the other. */
@@ -174,10 +177,11 @@ export class RustLists {
     const { first, rest } = followed;
     if (isJoiningLists(this.expressions.scope, followed)) {
       // Clippy asks for a list itself where one is chained, as `chain` goes through it anyway.
-      const chained = this.isMade(rest)
+      const isWhole = this.isMade(rest) || this.isHandedOver(followed, rest);
+      const chained = isWhole
         ? this.expressions.getValue(rest, "")
-        : this.getOwnedItems(rest);
-      return `${this.getOwnedItems(first)}.chain(${chained}).collect()`;
+        : this.getOwnedItems(followed, rest);
+      return `${this.getOwnedItems(followed, first)}.chain(${chained}).collect()`;
     }
     const [item, items] = [first, rest].map((side) => this.expressions.getGiven(side, "", ""));
     return `std::iter::once(${item ?? ""}).chain(${items ?? ""}).collect()`;
@@ -185,17 +189,40 @@ export class RustLists {
 
   /** Whether a call makes the list anew, so that its items may be moved out of it. */
   private isMade(list: HywayExpression): boolean {
-    return list.kind === "call" && !this.expressions.ownership.isCloned(list);
+    const { scope, ownership } = this.expressions;
+    if (list.kind === "call") return !ownership.isCloned(list);
+    // A call that hands nothing over is only a name.
+    if (list.kind !== "name" || findReference(scope, list.name) !== null) return false;
+    const item = scope.items.get(list.name);
+    return item !== undefined && !itemKinds.isConstant(item.kind);
   }
 
-  /** The items of a list as values to keep: copied or cloned from a list that has a name. */
-  private getOwnedItems(list: HywayExpression): string {
+  private isFlowing(list: HywayExpression): boolean {
+    return list.kind === "name" && this.flowing.has(list.name);
+  }
+
+  /** Whether going through the list takes its items out of it, rather than lend or copy them. */
+  private isMovedOut(list: HywayExpression): boolean {
+    return this.isMade(list) || this.isFlowing(list);
+  }
+
+  /** Whether the list is a name's own and nothing but this place in `whole` still reads it. */
+  private isHandedOver(whole: HywayExpression, list: HywayExpression): boolean {
+    if (list.kind !== "name" || this.isFlowing(list)) return false;
+    const { scope, ownership } = this.expressions;
+    const isLocal = findReference(scope, list.name)?.owner === "local";
+    const isReadOnce = getReadNames(whole).filter((name) => name === list.name).length === 1;
+    return isLocal && isReadOnce && !ownership.isCloned(list);
+  }
+
+  /** The items of a list as values to keep: copied or cloned from a list that stays. */
+  private getOwnedItems(whole: HywayExpression, list: HywayExpression): string {
     if (list.kind === "each" || list.kind === "those") return this.getIterator(list, "");
-    if (this.isMade(list)) {
+    if (this.isHandedOver(whole, list)) {
       return `${this.expressions.getValue(list, "")}.into_iter()`;
     }
     const items = this.getItems(list);
-    return this.isCopied(list) ? items : `${items}.cloned()`;
+    return this.isCopied(list) || this.isMovedOut(list) ? items : `${items}.cloned()`;
   }
 
   /** A list less its first or its last item. */
@@ -216,11 +243,14 @@ export class RustLists {
   }
 
   /** The name of a list's item and what `write` writes while that name holds the item's type. */
-  withItem<Written>(name: string, list: HywayExpression, write: () => Written): [string, Written] {
+  withItem<Written>(
+    { name, list, isLent }: { name: string; list: HywayExpression; isLent: boolean },
+    write: () => Written,
+  ): [string, Written] {
     const { scope, numbers, ownership } = this.expressions;
     scope.locals.set(name, typeNames.getItem(getTypeOf(scope, list)));
     numbers.locals.set(name, numbers.getItemType(list));
-    if (!this.isCopied(list)) ownership.lent.add(name);
+    if (isLent && !this.isCopied(list)) ownership.lent.add(name);
     const written: [string, Written] = [this.expressions.getPath(name), write()];
     scope.locals.delete(name);
     numbers.locals.delete(name);
@@ -234,7 +264,10 @@ export class RustLists {
     return ownership.isCopied(typeNames.getItem(getTypeOf(scope, list)));
   }
 
+  /** The items of a list one after another: moved out of one made here, copied or lent from one that stays. */
   private getItems(list: HywayExpression): string {
+    if (this.isFlowing(list)) return this.expressions.getValue(list, "");
+    if (this.isMade(list)) return `${this.expressions.getValue(list, "")}.into_iter()`;
     if (list.kind !== "range") {
       const items = `${this.expressions.getValue(list, "")}.iter()`;
       return this.isCopied(list) ? `${items}.copied()` : items;

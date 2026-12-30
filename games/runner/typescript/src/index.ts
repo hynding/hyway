@@ -6,13 +6,7 @@
  * altitude grows upward from the ground, and x grows rightward across the view.
  */
 
-import {
-  getCountedItems,
-  getRampedNumber,
-  getRandomItem,
-  getRequiredItem,
-  isRectOverlapping,
-} from "hyway/core";
+import { getRampedNumber, getRandomItem, getRequiredItem, isRectOverlapping } from "hyway/core";
 import type { Rect } from "hyway/core";
 
 export type { Rect };
@@ -390,9 +384,10 @@ function spawnWave(state: GameState, random: Rng): TickResult {
   let game = state;
   if (game.distance < game.nextWaveDistance) return { state: game, events };
   const most = getWaveSize(game);
-  const fitting = getCountedItems(WAVE_COUNT, (wave) => wave).filter(
-    (wave) => getWaveLength(wave) <= most,
-  );
+  const fitting: number[] = [];
+  for (let wave = 0; wave < WAVE_COUNT; wave++) {
+    if (getWaveLength(wave) <= most) fitting.push(wave);
+  }
   const picked = getRandomItem(fitting, random);
   if (picked === null) return { state: game, events };
   const reach = game.distance + getSpawnGap(game);

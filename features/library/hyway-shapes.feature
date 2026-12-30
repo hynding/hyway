@@ -660,13 +660,13 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
             Examples:
                 | item        | case                                  | language   | text                                                                      |
                 | all rows    | a list joined to another              | typescript | return [...hedge.rows, ...spare];                                         |
-                | all rows    | lists of lists joined                 | rust       | hedge.rows.iter().cloned().chain(spare.iter().cloned()).collect()         |
+                | all rows    | lists of lists joined                 | rust       | hedge.rows.iter().cloned().chain(spare).collect()                         |
                 | both        | a list joined to one made from others | typescript | return [...state.trees, ...others.map(() => state.plan.gate)];            |
                 | both        | a list joined to one made from others | rust       | self.trees.iter().copied().chain(others.iter().copied().map(\|_\| self.plan.gate)).collect() |
                 | all plants  | a list joined to what a call gives    | typescript | return [...state.trees, ...hedge.rows.flat()];                            |
                 | all plants  | a list joined to what a call gives    | rust       | self.trees.iter().copied().chain(hedge.rows.concat()).collect() |
                 | longest row | an item of a field's list             | rust       | let row = &hedge.rows[0];                                                 |
-                | bare before | whole numbers searched                | typescript | return getCountedItems(place, (earlier) => earlier).some((earlier) => getRequiredItem(hedge.rows, earlier).length === 0); |
+                | bare before | whole numbers searched                | typescript | if (getRequiredItem(hedge.rows, earlier).length === 0) return true;       |
                 | bare before | whole numbers searched                | rust       | (0..place).any(\|earlier\| hedge.rows[earlier].is_empty())                |
                 | from hedge  | an input kept for a field and read    | rust       | plan: Self::grown_plan(&trees),                                           |
                 | no berries  | none of a plural in ies               | typescript | return [];                                                                |

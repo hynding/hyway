@@ -129,11 +129,7 @@ impl GameState {
         let full_queues = chunked_items(&shuffled, options.queue_size);
         let spare_queues: Vec<_> = (0..options.empty_queues).map(|_| Vec::new()).collect();
         Board {
-            queues: full_queues
-                .iter()
-                .cloned()
-                .chain(spare_queues.iter().cloned())
-                .collect(),
+            queues: full_queues.into_iter().chain(spare_queues).collect(),
             queue_size: options.queue_size,
         }
     }
@@ -401,28 +397,18 @@ impl GameState {
     /// The pours worth trying, onto matching items first and then into the first empty queue.
     fn useful_pours(board: &Board) -> Vec<ListMove> {
         let pours = Self::allowed_pours(board);
-        let onto_items: Vec<_> = pours
+        let onto_items = pours
             .iter()
             .copied()
-            .filter(|&pour| !board.queues[pour.to].is_empty())
-            .collect();
-        let into_empty: Vec<_> = pours
+            .filter(|&pour| !board.queues[pour.to].is_empty());
+        let into_empty = pours
             .iter()
             .copied()
-            .filter(|&pour| board.queues[pour.to].is_empty())
-            .collect();
-        let kept: Vec<_> = into_empty
-            .iter()
-            .copied()
-            .filter(|&pour| {
-                !Self::is_moving_everything(board, pour) && !Self::is_later_empty(board, pour.to)
-            })
-            .collect();
-        onto_items
-            .iter()
-            .copied()
-            .chain(kept.iter().copied())
-            .collect()
+            .filter(|&pour| board.queues[pour.to].is_empty());
+        let kept = into_empty.filter(|&pour| {
+            !Self::is_moving_everything(board, pour) && !Self::is_later_empty(board, pour.to)
+        });
+        onto_items.chain(kept).collect()
     }
 
     /// What tells boards apart: each queue as one number, in ascending order, since queues in any
@@ -479,14 +465,9 @@ impl GameState {
     /// Every pour the rules allow, by the queue it is from and then the one it is to.
     fn allowed_pours(board: &Board) -> Vec<ListMove> {
         let count = board.queues.len();
-        let pours: Vec<_> = (0..count * count)
-            .map(|place| Self::tried_pour(board, place / count, place % count))
-            .collect();
-        pours
-            .iter()
-            .copied()
-            .filter(|&pour| pour.count > 0)
-            .collect()
+        let pours =
+            (0..count * count).map(|place| Self::tried_pour(board, place / count, place % count));
+        pours.filter(|&pour| pour.count > 0).collect()
     }
 
     /// A pour with the items it would move, which are none when it is not allowed.
