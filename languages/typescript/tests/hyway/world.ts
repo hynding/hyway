@@ -1,7 +1,21 @@
 import { resolve } from "path";
+import type { HywayGameReport } from "@/core/hyway/HywayGameReport";
+import type { HywayHeading } from "@/core/hyway/HywayHeading";
 import type { HywayLanguage } from "@/core/hyway/HywayLanguage";
 import type { HywaySources } from "@/core/hyway/HywaySources";
+import type { HywayWrittenFile } from "@/core/hyway/HywayWrittenFile";
 import { readHywayMaps } from "@/node/hyway/readHywayMaps";
+
+/** What an editor has open: a game's files, the line a scenario changed, and what it was told. */
+interface HywayEditing {
+  folder: string;
+  files: HywayWrittenFile[];
+  changed: { path: string; line: number };
+  report: HywayGameReport;
+  outline: HywayHeading[];
+  /** A file's text up to where it is being written. */
+  before: string;
+}
 
 /**
  * Scenario state for the hyway language steps: the hyway files a scenario writes code from.
@@ -20,6 +34,7 @@ export interface HywayState {
   problems: string[];
   /** The file a scenario formatted: its path, its text and what came of it. */
   formatting: { path: string; written: string; formatted: string };
+  editing: HywayEditing;
 }
 
 // The suite runs from languages/typescript.
@@ -35,6 +50,14 @@ export const getHywayState = (): HywayState => ({
   exports: new Map(),
   problems: [],
   formatting: { path: "", written: "", formatted: "" },
+  editing: {
+    folder: "",
+    files: [],
+    changed: { path: "", line: 0 },
+    report: { files: [], problems: [] },
+    outline: [],
+    before: "",
+  },
 });
 
 /** The state as the sources a writer takes: the scenario's own topic, if it has one, comes first. */
