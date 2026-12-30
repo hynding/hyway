@@ -1,6 +1,7 @@
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const press = (id) => ({ element: id });
-const key = (code) => ({ key: code });
+const key = (code) => ({ keys: [code] });
+const set = (setting, value) => ({ setting, value });
 const BOARD = { element: "board", isAnywhere: true };
 
 /**
@@ -18,7 +19,12 @@ export const PAGE_PLAYERS = {
   },
   runner: { plays: [...ARROWS, ...ARROWS, "Space", "Enter", "Enter"].map(key), wait: 400 },
   "match-tile-group": {
-    plays: [...ARROWS, "Space", "Space"].map(key).concat(BOARD, BOARD),
+    // Space picks a tile up and an arrow then swaps it.
+    plays: [
+      ...[...ARROWS, ...ARROWS].map(key),
+      ...[...ARROWS, ...ARROWS].map((arrow) => ({ keys: ["Space", arrow] })),
+      ...[BOARD, BOARD, press("overlay-button"), set("tileKinds", "4")],
+    ],
     wait: 1500,
   },
   "ice-slide": {
@@ -28,7 +34,11 @@ export const PAGE_PLAYERS = {
     wait: 800,
   },
   "queue-sort": {
-    plays: [...Array(8).fill(BOARD), ...["undo", "restart", "hint", "solve"].map(press)],
+    plays: [
+      ...Array(12).fill(BOARD),
+      ...["undo", "restart", "hint", "solve"].map(press),
+      set("kinds", "3"),
+    ],
     wait: 1000,
   },
   shepherd: {

@@ -16,9 +16,17 @@ const countTimeFrom = (start) => {
 };
 
 /**
- * The script a page runs before its own: `Math.random`, which a TypeScript engine draws from, gives
- * what a Rust engine seeded with `seed` draws. Playwright's own clock lets the few milliseconds
- * it took to stop it into `performance.now` and the times of frames, so both are made anew.
+ * Runs in the page: a TypeScript engine is handed `Math.random` when its game is made, and a Rust
+ * one is seeded with the time then, so each game made draws anew from a generator seeded alike.
  */
-export const getPageSetup = (seed) =>
-  `Math.random = (${getSplitMixRandom})(${seed >>> 0}); (${countTimeFrom})(${seed});`;
+const seedRandomByTime = (getRandom) => {
+  const { Date, Math } = globalThis;
+  Object.defineProperty(Math, "random", { get: () => getRandom(Date.now() >>> 0) });
+};
+
+/**
+ * The script a page runs before its own. Playwright's own clock lets the few milliseconds it took
+ * to stop it into `performance.now` and the times of frames, so both are made anew.
+ */
+export const getPageSetup = (start) =>
+  `(${seedRandomByTime})(${getSplitMixRandom}); (${countTimeFrom})(${start});`;
