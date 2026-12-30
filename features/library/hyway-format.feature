@@ -583,3 +583,142 @@ Feature: Formatting hyway files
                 games/candle/hyway: it is not there
                 """
             And the hyway command should have failed
+
+    Rule: What only the whole game can tell is safe is shortened
+
+        Background:
+            Given the project's file "hyway.yaml" is
+                """
+                hyway: 1
+                """
+            And the project's file "games/lamp/hyway/game.hyway" is
+                """
+                # Lamp
+
+                ## options (*)
+
+                    level: count
+                    top level: count
+                    places: count
+
+                ## mood (|)
+
+                    calm: It glows.
+                    up: It rises.
+                    bright: It shines.
+
+                ## lamp state ($)
+
+                    options
+                    mood
+                    places: list of count
+                    bright: yes or no
+                    glow: count
+
+                ## Steps
+
+                    Given a calm lamp
+                        set mood to "calm"
+                        set glow to level of options
+                """
+
+        Scenario: Choice words, options and items taken from a list
+            Given the project's file "games/lamp/hyway/glowing.hyway" is
+                """
+                # Lamp glowing
+
+                ## dim (#)
+
+                    Where _place_ is *count*
+                    But refuses when level of options < 1 with "calm level of options, not {level of options}"
+                    Then take place from places when mood is "calm"
+                    take 1 from glow
+                    set glow to top level of options - level of options
+                    set mood to "bright" unless mood is "up"
+                    add places of options to glow
+
+                ## dimmed (?)
+
+                    Where _options_
+                    Then give level of options > 1
+                """
+            And I ran the hyway command "format lamp"
+            When I run the hyway command "format lamp"
+            Then the hyway command should say
+                """
+                games/lamp/hyway: 0 of 2 files written
+                """
+            And "games/lamp/hyway/glowing.hyway" should read
+                """
+                # Lamp glowing
+
+                ## dim (#)
+
+                    Where _place_ is *count*
+                    But refuses when level < 1 with "calm level of options, not {level}"
+                    Then remove place from places when mood is calm
+                    take 1 from glow
+                    set glow to top level - level
+                    set mood to "bright" unless mood is up
+                    add places of options to glow
+
+                ## dimmed (?)
+
+                    Where _options_
+                    Then give level of options > 1
+
+                """
+            And "games/lamp/hyway/game.hyway" should read
+                """
+                # Lamp
+
+                ## options (*)
+
+                    level: count
+                    top level: count
+                    places: count
+
+                ## mood (|)
+
+                    calm: It glows.
+                    up: It rises.
+                    bright: It shines.
+
+                ## lamp state ($)
+
+                    options
+                    mood
+                    places: list of count
+                    bright: yes or no
+                    glow: count
+
+                ## Steps
+
+                    Given a calm lamp
+                        set mood to calm
+                        set glow to level of options
+
+                """
+
+        Scenario: A game that holds texts keeps its quotes
+            Given the project's file "games/lamp/hyway/glowing.hyway" is
+                """
+                # Lamp glowing
+
+                ## named (?)
+
+                    Where _name_ is *text*
+                    Then give name is "calm"
+
+                """
+            When I run the hyway command "format lamp"
+            Then "games/lamp/hyway/glowing.hyway" should read
+                """
+                # Lamp glowing
+
+                ## named (?)
+
+                    Where _name_ is *text*
+                    Then give name is "calm"
+
+                """
