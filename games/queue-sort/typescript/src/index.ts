@@ -320,19 +320,26 @@ function isMovingEverything(board: Board, pour: ListMove): boolean {
 
 /** Whether the queue at `place` is not the first empty one. */
 function isLaterEmpty(board: Board, place: number): boolean {
-  return getCountedItems(place, (earlier) => earlier).some(
-    (earlier) => getRequiredItem(board.queues, earlier).length === 0,
-  );
+  for (let earlier = 0; earlier < place; earlier++) {
+    if (getRequiredItem(board.queues, earlier).length === 0) return true;
+  }
+  return false;
 }
 
 /** The pours worth trying, onto matching items first and then into the first empty queue. */
 function getUsefulPours(board: Board): ListMove[] {
   const pours = getAllowedPours(board);
   const ontoItems = pours.filter((pour) => getRequiredItem(board.queues, pour.to).length !== 0);
-  const intoEmpty = pours.filter((pour) => getRequiredItem(board.queues, pour.to).length === 0);
-  const kept = intoEmpty.filter(
-    (pour) => !isMovingEverything(board, pour) && !isLaterEmpty(board, pour.to),
-  );
+  const kept: ListMove[] = [];
+  for (const pour of pours) {
+    if (
+      getRequiredItem(board.queues, pour.to).length === 0 &&
+      !isMovingEverything(board, pour) &&
+      !isLaterEmpty(board, pour.to)
+    ) {
+      kept.push(pour);
+    }
+  }
   return [...ontoItems, ...kept];
 }
 
@@ -376,10 +383,12 @@ function isSorted(board: Board): boolean {
 /** Every pour the rules allow, by the queue it is from and then the one it is to. */
 function getAllowedPours(board: Board): ListMove[] {
   const count = board.queues.length;
-  const pours = getCountedItems(count * count, (place) =>
-    getTriedPour(board, Math.floor(place / count), place % count),
-  );
-  return pours.filter((pour) => pour.count > 0);
+  const pours: ListMove[] = [];
+  for (let place = 0; place < count * count; place++) {
+    const pour = getTriedPour(board, Math.floor(place / count), place % count);
+    if (pour.count > 0) pours.push(pour);
+  }
+  return pours;
 }
 
 /** A pour with the items it would move, which are none when it is not allowed. */

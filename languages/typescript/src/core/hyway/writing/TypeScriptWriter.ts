@@ -7,7 +7,9 @@ import { getAllSentences } from "./getAllSentences.js";
 import { getChangeRuns } from "./getChangeRuns.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
+import { getSiftedLists } from "./getSiftedLists.js";
 import { getTypeOf } from "./getTypeOf.js";
+import { getTypeScriptBlock } from "./getTypeScriptBlock.js";
 import { getTypeScriptChange } from "./getTypeScriptChange.js";
 import { getTypeScriptDocLines } from "./getTypeScriptDocLines.js";
 import { getTypeScriptDrawing } from "./getTypeScriptDrawing.js";
@@ -22,12 +24,11 @@ import { isStateless } from "./isStateless.js";
 import { itemKinds } from "./itemKinds.js";
 import { TypeScriptExpressions } from "./TypeScriptExpressions.js";
 import { typeNames } from "./typeNames.js";
+import { TypeScriptSifts } from "./TypeScriptSifts.js";
 
 type Guard = NonNullable<HywaySentence["guard"]>;
 type Sentence<Kind extends HywaySentence["kind"]> = Extract<HywaySentence, { kind: Kind }>;
 
-/** Prettier's print width in this repository. */
-const MAX_LINE_LENGTH = 100;
 const INDENT = "  ";
 const EVENTS = "!";
 const STATE = "state";
@@ -60,6 +61,7 @@ export class TypeScriptWriter {
   /** The variable the state is read through. */
   private readonly stateName: string;
   private readonly expressions: TypeScriptExpressions;
+  private readonly sifts: TypeScriptSifts;
 
   constructor(scope: HywayScope) {
     const { item, state } = scope;
@@ -76,6 +78,7 @@ export class TypeScriptWriter {
     this.stateName = isRenamed ? toCamelCase(state.phrase.replace(STATE_WORD, "")) : STATE;
     const optionsPath = isCreating ? OPTIONS : `${this.stateName}.${OPTIONS}`;
     this.expressions = new TypeScriptExpressions(scope, this.stateName, optionsPath);
+    this.sifts = new TypeScriptSifts(scope, this.expressions);
   }
 
   writeItem(): string {
@@ -204,8 +207,12 @@ export class TypeScriptWriter {
   }
 
   private getBlockLines(sentences: readonly HywaySentence[], depth: number): string[] {
+    const sifted = getSiftedLists(this.scope, sentences);
     return getChangeRuns(this.scope.items, sentences).flatMap((sentence) => {
       if (Array.isArray(sentence)) return this.getChangeLines(sentence, depth);
+      const sift = sifted.get(sentence);
+      if (sift === null) return [];
+      if (sift !== undefined) return this.sifts.getLines(sift, depth);
       const lines = this.getSentenceLines(sentence, depth);
       const narrowed = findNarrowedName(this.scope, sentence);
       if (narrowed !== null) {
@@ -235,18 +242,9 @@ export class TypeScriptWriter {
     return statements.map((statement) => `${INDENT.repeat(depth)}${statement}`);
   }
 
-  /** `if (condition) statement` on one line when it fits; a block for more or longer. */
   private getGuardedLines(guard: Guard, statements: readonly string[], depth: number): string[] {
-    const indent = INDENT.repeat(depth);
     const condition = this.expressions.getCondition(guard.condition, guard.word);
-    const [statement = ""] = statements;
-    const line = `${indent}if (${condition}) ${statement}`;
-    if (statements.length === 1 && line.length <= MAX_LINE_LENGTH) return [line];
-    return [
-      `${indent}if (${condition}) {`,
-      ...statements.map((inner) => `${indent}${INDENT}${inner}`),
-      `${indent}}`,
-    ];
+    return getTypeScriptBlock(`if (${condition})`, statements, depth);
   }
 
   private getWhenLines(sentence: Sentence<"when">, depth: number): string[] {
