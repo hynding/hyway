@@ -30,5 +30,5 @@ Ask for or infer: target path, language(s), and scope (whole project or specific
 - Do not add dependencies or restructure unrelated code.
 - Keep TypeScript and Rust APIs equivalent in name and behavior (`docs/naming.md`).
 - Tests are cucumber scenarios; do not add other test runners.
-- A generic extraction that lands in `languages/` gets a wrapping in `languages/hyway/` when a `.hyway` file needs to call it (see `hyway-write`), and a `.hyway` file that describes refactored code is updated with it.
+- A generic extraction that lands in `languages/` gets a wrapping in `languages/hyway/`, or a reason in its `unwrapped.yaml` when no `.hyway` file could use it (see `hyway-write`; `npm run hyway -- check` fails without either), and a `.hyway` file that describes refactored code is updated with it.
 - Reference `docs/refactoring.md` and `AGENTS.md`; follow `hyway-review` standards.

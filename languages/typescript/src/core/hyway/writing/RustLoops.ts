@@ -40,7 +40,7 @@ export class RustLoops {
     depth: number,
   ): [head: string, inner: string[]] {
     const { lists, ownership } = this.expressions;
-    const [path, inner] = lists.withItem(name, list, () =>
+    const [path, inner] = lists.withItem({ name, list, isLent: true }, () =>
       this.writer.getBlockLines(sentences, depth + 1),
     );
     const item = isNameRead(sentences, name) ? path : UNREAD;
@@ -62,7 +62,7 @@ export class RustLoops {
     const rest = sentences.slice(1);
     const taken = paired.value.kind === "call" ? paired.value.inputs[0] : undefined;
     const items = getFound(taken, `the list of "${paired.text}"`);
-    const [place, inner] = lists.withItem(name, list, () => {
+    const [place, inner] = lists.withItem({ name, list, isLent: true }, () => {
       this.writer.getDeclaration(paired);
       return this.writer.getBlockLines(rest, depth + 1);
     });

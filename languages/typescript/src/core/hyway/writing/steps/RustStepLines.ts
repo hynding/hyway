@@ -93,7 +93,8 @@ export class RustStepLines {
         return this.getKept(source.of);
       case "inner": {
         const { lists } = this.expressions;
-        return lists.withItem(source.name, source.list, () => this.getKept(source.of))[1];
+        const inner = { name: source.name, list: source.list, isLent: true };
+        return lists.withItem(inner, () => this.getKept(source.of))[1];
       }
     }
   }
