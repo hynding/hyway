@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's engine
 
     Rule: A game's hyway files write the adapters its game already has

@@ -14,13 +14,14 @@ mod steps_code;
 mod world_code;
 mod written_steps;
 
+pub use game_uses::{export_uses, use_line};
 pub use parsing_code::parsing_code;
 pub use runner_code::runner_code;
 pub use steps_code::steps_code;
 pub use world_code::world_code;
 
 use expectations::Expectations;
-use game_uses::{game_uses, use_line};
+use game_uses::game_uses;
 use kept_type::kept_type;
 use option_read::option_read;
 use parsing::Parsing;

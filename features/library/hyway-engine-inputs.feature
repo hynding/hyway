@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: What a hyway game's engine takes from its host
 
     Rule: Options and inputs of more than one value cross as flat values

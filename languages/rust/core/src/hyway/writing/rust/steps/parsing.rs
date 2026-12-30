@@ -4,13 +4,12 @@ use super::parsing_names::{
 use super::{option_read, shape_table};
 use crate::hyway::type_names::{COUNT, INTEGER, NUMBER};
 use crate::hyway::writing::item_kinds::{CHOICE, EVENTS};
-use crate::hyway::writing::rust::{snake_name, ExpressionWriter, LANGUAGE};
+use crate::hyway::writing::rust::{snake_name, variant, ExpressionWriter};
 use crate::hyway::writing::steps::{
     is_named_shape, pattern_parts, with_article, written_word, FormKind, GameSteps, ParsingEntry,
 };
 use crate::hyway::writing::Written;
 use crate::hyway::{HywayField, HywayItem};
-use crate::patterns::naming_conventions::pascal_case;
 
 /// A refusal is a panic, whose message is a text of its own when it holds a value.
 const REFUSAL_LINES: [&str; 11] = [
@@ -56,11 +55,6 @@ const COUNT_ROWS_LINES: [&str; 11] = [
 
 /// The letters that fit in a line of rustfmt.toml's 100 behind an arm's two indents.
 const MOST_ARM_LETTERS: usize = 92;
-
-fn variant(word: &HywayField) -> String {
-    let own = word.keys.get(LANGUAGE).cloned();
-    own.unwrap_or_else(|| pascal_case(&word.name))
-}
 
 /// What matches one of `item`'s words: an event is matched whatever it carries.
 fn matched(item: &HywayItem, word: &HywayField) -> String {
