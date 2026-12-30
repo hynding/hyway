@@ -1128,8 +1128,9 @@ The field of anything but the options is yours to shorten.
 - Blocks are indented four spaces, and each level inside a block four more.
 - One blank line around headings and blocks.
 - A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
+- The bars of a table in a page or among a game's pictures stand under one another. One whose rows differ in how many cells they have is kept.
 
-What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. Under `## Page`, `## Pictures` and `## Look` it sets the levels and keeps the words, and `## Board` is laid out as logic is. Whether what a drawing does follows a comma or stands on lines of its own is the writer's choice. A file whose front matter names another version of the format is not touched.
+What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. Under `## Page`, `## Pictures` and `## Look`, and in all of `pictures.hyway`, it sets the levels, lines up the bars of each table and keeps the words, and `## Board` is laid out as logic is. Whether what a drawing does follows a comma or stands on lines of its own is the writer's choice. A file whose front matter names another version of the format is not touched.
 
 ## What is written out so far
 

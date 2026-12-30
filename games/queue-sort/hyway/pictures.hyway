@@ -17,19 +17,19 @@ its line.
 
 ## item {kind} (&)
 
-    | kind | light   | tone    | dark    | edge    | mark         |
-    | 1    | #ff9a9e | #e5484d | #8c1d22 | #5c1014 | dot          |
-    | 2    | #ffc09a | #f76b15 | #9a3a05 | #5e2403 | square       |
-    | 3    | #fff1b8 | #ffc53d | #a87400 | #6b4a00 | triangle     |
-    | 4    | #b4e8bd | #46a758 | #1f5c2a | #123a19 | diamond      |
-    | 5    | #a6eee3 | #12a594 | #065a50 | #033a33 | plus         |
-    | 6    | #a8d8ff | #0090ff | #004f8f | #00325c | ring         |
-    | 7    | #b9c6f5 | #3e63dd | #1c2f7a | #111d4d | star         |
-    | 8    | #dcc2f2 | #8e4ec6 | #4a2470 | #2e1547 | cross        |
-    | 9    | #f7bde0 | #d6409f | #7d1c5b | #4f0f39 | hexagon      |
-    | 10   | #e3cfc4 | #a18072 | #5a4138 | #3a2a24 | two bars     |
-    | 11   | #e2e3e8 | #8b8d98 | #4a4c55 | #2c2d33 | chevron      |
-    | 12   | #7a7d87 | #2b2d31 | #0b0b0d | #000    | three dots   |
+    | kind | light   | tone    | dark    | edge    | mark       |
+    | 1    | #ff9a9e | #e5484d | #8c1d22 | #5c1014 | dot        |
+    | 2    | #ffc09a | #f76b15 | #9a3a05 | #5e2403 | square     |
+    | 3    | #fff1b8 | #ffc53d | #a87400 | #6b4a00 | triangle   |
+    | 4    | #b4e8bd | #46a758 | #1f5c2a | #123a19 | diamond    |
+    | 5    | #a6eee3 | #12a594 | #065a50 | #033a33 | plus       |
+    | 6    | #a8d8ff | #0090ff | #004f8f | #00325c | ring       |
+    | 7    | #b9c6f5 | #3e63dd | #1c2f7a | #111d4d | star       |
+    | 8    | #dcc2f2 | #8e4ec6 | #4a2470 | #2e1547 | cross      |
+    | 9    | #f7bde0 | #d6409f | #7d1c5b | #4f0f39 | hexagon    |
+    | 10   | #e3cfc4 | #a18072 | #5a4138 | #3a2a24 | two bars   |
+    | 11   | #e2e3e8 | #8b8d98 | #4a4c55 | #2c2d33 | chevron    |
+    | 12   | #7a7d87 | #2b2d31 | #0b0b0d | #000    | three dots |
 
     100 wide, 100 high
     circle at 50 across, 50 down, 44 round, filled glossy from {light} through {tone} to {dark}, lined {edge}, 4 thick

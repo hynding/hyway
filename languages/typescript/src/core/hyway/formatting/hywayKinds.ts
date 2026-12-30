@@ -31,4 +31,5 @@ export const hywayKinds = {
   constant: "=",
   events: "!",
   choice: "|",
+  picture: "&",
 } as const;

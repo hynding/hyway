@@ -1,6 +1,6 @@
 use super::{
-    formatted_fields, formatted_logic, formatted_scenario, formatted_steps, line_tree, tree_text,
-    Chunk, ChunkKind, Line,
+    aligned_tables, formatted_fields, formatted_logic, formatted_scenario, formatted_steps,
+    line_tree, tree_text, Chunk, ChunkKind, Line,
 };
 
 /// The labels a heading over the block may say already.
@@ -46,7 +46,7 @@ pub fn formatted_chunk(Chunk { kind, text }: Chunk, item_kind: &str) -> String {
         ChunkKind::Logic => formatted_logic(&lines),
         ChunkKind::Fields => tree_text(&formatted_fields(unlabelled(tree()), item_kind)),
         ChunkKind::Steps => tree_text(&labelled_steps(tree(), item_kind)),
-        ChunkKind::Settings => tree_text(&unlabelled(tree())),
+        ChunkKind::Settings => tree_text(&aligned_tables(&unlabelled(tree()))),
         ChunkKind::Wraps => tree_text(&tree()),
     }
 }
