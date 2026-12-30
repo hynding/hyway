@@ -85,7 +85,7 @@ export const hywayGrammar = {
         {
           name: "keyword.control.hyway",
           match:
-            "(?<= )(?:each|any|every|those|in|when|unless|while|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing|turned to|sliding as|sliding|popping in|dropping in|fading out|shaking when|glowing when|shown as|answered by|kept as|played by|across|down|wide|high|centred|nearest whole of|to \\d+ places?|a cell)(?= |$|,)",
+            "(?<= )(?:each|any|every|those|in|when|unless|while|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing|turned to|sliding as|sliding|popping in|dropping in|fading out|shaking when|glowing when|shown as|answered by|kept as|played by|across|down|wide|high|centred|nearest whole of|to \\d+ places?|a cell|standing|scrolling by|each second|over and over|frames|ticks)(?= |$|,)",
         },
         // The bars of a constant's table of values.
         { name: "punctuation.separator.table.hyway", match: "\\|" },

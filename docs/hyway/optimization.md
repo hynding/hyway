@@ -70,13 +70,13 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 | A list is made in full and then sifted, or only searched | Queue sort's allowed pours: an object for each pair of queues, kept by the next sentence; `any _place_ in 0 up to n` in TypeScript | One loop that keeps or looks as it goes. Written by hand it brings TypeScript's `solution` from about 64000 to 42000, and `pour`, `undo` from 1600 to 1150 |
 | Rust clones what it could lend or hand over | Lists joined by `followed by`, the checked options, the cells of a clear event | Hand over a list nothing reads later, lend the rest. Not measured by itself; Rust takes a fraction of TypeScript's time in every line above |
 
-**Stage 4: with the renderers, as hyway writes them.** This is the work around the game, not in it. The pages of Snake, 2048, Ice slide, Queue sort and Shepherd are written by hyway, see below for what they gained; Runner and Match tile group gain the same when their pages move.
+**Stage 4: with the renderers, as hyway writes them.** This is the work around the game, not in it. The pages of every game but Match tile group are written by hyway, see below for what they gained; it gains the same when its page moves.
 
 | Cost | Where it shows | Instead |
 | --- | --- | --- |
 | A snapshot copies every list | `snapshot()` | Read-only lists that need no copy |
 | Rust's `food` crosses as a list to read one point, and a choice as a new text each time | `ui/engine-rust.ts`, `rust/src/wasm.rs` | One flat array per snapshot, with a choice as its place among its words, as events already cross |
-| A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of the two games whose pages are written by hand | A page written by hyway |
+| A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of Match tile group, whose page is written by hand | A page written by hyway |
 | A function of the page's own is worked out again wherever it stands: `rows` and `columns` once per queue | `getScene` in Queue sort's `ui/page.ts` | What takes no inputs and reads only the snapshot is worked out once per scene |
 | A board's scene is worked out whole for each change, the floor that never changes too | `getScene` in `ui/page.ts` | What reads nothing that changes is worked out once per game. On the elements board only the comparing is left to save, on the canvas the drawing too |
 | The canvas draws every picture again on each frame while one moves | `createCanvasBoard` | Keep the pictures that stay on a canvas of their own under the ones that move. A board that is still draws nothing |
@@ -101,6 +101,8 @@ The last five games added these:
 Try them again if a game keeps a state of many more fields, or searches lists of hundreds.
 
 ## Done
+
+- **Runner's written page takes less of each frame than the one people wrote, and none while nothing moves.** Measured in Chromium over 290 frames of play: the script of a frame went from 366 to 302 microseconds on the elements board and from 647 to 514 on the canvas, and the whole frame from 1.5 to 1.2 and from 8.2 to 7.1 milliseconds. Its clock stands still on the start, pause and game over screens, where the old page drew 60 times a second.
 
 - **A written page takes one snapshot per change, and the elements board touches only what changed.** Snake's page read two snapshots a tick and built every picture of the board anew. `startGamePage` takes one after each action and hands it to everything that shows it, and `createElementBoard` compares each picture with the one before it and leaves an image that is the same alone. 2048, Ice slide, Queue sort and Shepherd gain the same, and their moving pictures on the elements board are left to the browser's own animations.
 - **A swap is tried on the cells it touches.** Match tile group copied the board for each pair of neighbours and looked for a line or box all over it. The library's `equal box swap` swaps on one copy, looks only at the boxes through the two cells, and swaps back. The game says it in one sentence, so its hyway file lost three items too.
