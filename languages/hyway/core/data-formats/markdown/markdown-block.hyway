@@ -1,0 +1,11 @@
+# markdown block (@)
+
+One block of a Markdown document: a heading, a paragraph or code, with the line it starts on.
+
+    Wraps
+        In typescript, MarkdownBlock from hyway/core
+        In rust, MarkdownBlock from hyway_core::data_formats::markdown
+
+## Notes
+
+It lists no fields: each kind of block has its own, which hyway has no shape for.

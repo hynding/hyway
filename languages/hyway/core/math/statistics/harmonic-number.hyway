@@ -1,0 +1,28 @@
+# harmonic number (%)
+
+The nth harmonic number, 1 + 1/2 + ... + 1/n, summed from 1 up; 0 when `n` is 0.
+
+    Where _n_ is *count*
+    Providing *number*
+
+    Wraps
+        In typescript, getHarmonicNumber from hyway/core
+        In rust, harmonic_number from hyway_core::math::statistics
+
+    Steps
+        Then the harmonic number of _n_ should be about _total_
+            native
+
+    Scenario Outline: the harmonic number adds 1/k for k from 1 to n
+        Then the harmonic number of <n> should be about <total>
+
+        Examples:
+            | n | total             |
+            | 0 | 0                 |
+            | 1 | 1                 |
+            | 4 | 2.083333333333333 |
+
+## Notes
+
+- The step is `native`: hyway has no way to say `about` yet.
+- `n` is a `count`, so hyway itself never passes -1 or 1.5, which TypeScript's export refuses.

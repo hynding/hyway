@@ -40,6 +40,24 @@ const getOffered = (game: HywayGame, item: HywayItem, getTypeName: GetTypeName):
   ];
 };
 
+const isSameImport = (used: HywayImport, other: HywayImport): boolean =>
+  used.name === other.name && used.module === other.module && used.local === other.local;
+
+/** Whether the code names `name` as the type of something, and not only to call what is in it (`Name::new`). */
+const isTypeIn = (code: string, name: string): boolean =>
+  new RegExp(String.raw`\b${name}\b(?!::)`).test(code);
+
+/**
+ * `uses` with each export once, however many wrappings name it. One that is both a type and
+ * named by a call is brought in as a type, unless the `code` only calls what is in it.
+ */
+const getDistinctUses = (uses: readonly HywayImport[], code: string): HywayImport[] => {
+  const isPreferred = (used: HywayImport): boolean => used.isType === isTypeIn(code, used.local);
+  return [...uses.filter(isPreferred), ...uses.filter((used) => !isPreferred(used))].filter(
+    (used, place, all) => all.findIndex((other) => isSameImport(used, other)) === place,
+  );
+};
+
 /**
  * The wrapped exports the written `code` of a game names, in the order of their names:
  * each wrapping's export or type, and the export that tells two values of a type alike.
@@ -50,8 +68,8 @@ export function getUsedImports(
   code: string,
   getTypeName: GetTypeName,
 ): HywayImport[] {
-  return [...game.items.values()]
+  const uses = [...game.items.values()]
     .flatMap((item) => getOffered(game, item, getTypeName))
-    .filter((offered) => isNamedIn(code, offered.local))
-    .sort((left, right) => (left.name < right.name ? -1 : 1));
+    .filter((offered) => isNamedIn(code, offered.local));
+  return getDistinctUses(uses, code).sort((left, right) => (left.name < right.name ? -1 : 1));
 }

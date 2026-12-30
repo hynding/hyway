@@ -1,0 +1,20 @@
+# fixed steps (%)
+
+How many whole steps fit in the carried and the elapsed time of `clock`, and at most its `max steps`.
+
+    Where _clock_ is *fixed step clock*
+    Providing *count*
+    But refuses unless step ms of clock > 0 with "step ms must be positive"
+
+    Wraps
+        In typescript, called as getFixedSteps(_clock_).steps
+            also importing getFixedSteps from hyway/core
+            because it gives the steps and what is left over together, which hyway has no shape for
+
+    Steps
+        native
+
+## Notes
+
+- `carried time` is the other half of what the export gives.
+- `features/library/animation.feature` holds the scenarios.

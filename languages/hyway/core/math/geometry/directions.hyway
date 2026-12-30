@@ -1,0 +1,13 @@
+# directions (%)
+
+The four directions, in the order ties between them are settled in: up, down, left, right.
+
+    Providing list of *direction*
+
+    Wraps
+        In typescript, called as [...DIRECTIONS]
+            also importing DIRECTIONS from hyway/core
+            because it is a constant that may not be changed, and the caller's list is its own
+        In rust, called as Direction::ALL.to_vec()
+            also importing Direction from hyway_core::math::geometry
+            because it is a constant of the choice, with as many items as there are words

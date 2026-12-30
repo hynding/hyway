@@ -1,0 +1,11 @@
+# json value (@)
+
+Anything JSON can hold: null, yes or no, a number, a text, a list of values, or an object of them by name.
+
+    Wraps
+        In typescript, JsonValue from hyway/core
+        In rust, JsonValue from hyway_core::data_formats::json
+
+## Notes
+
+It lists no fields: hyway has no shape for a value of several types. It goes from the functions that read text to the ones that write it.

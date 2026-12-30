@@ -1,0 +1,20 @@
+# path length (%)
+
+How many splits lead from the root of `tree` to the leaf `sample` lands in, plus the average path length of the samples in that leaf.
+
+    Where _tree_ is *isolation tree*
+    And _sample_ is list of *number*
+    Providing *number*
+
+    Wraps
+        In typescript, getPathLength from hyway/core
+        In rust, called as _tree_.path_length(&_sample_)
+            because it is a method of the tree
+
+    Steps
+        native
+
+## Notes
+
+- A sample with fewer features than the tree splits on is refused with "sample has too few features".
+- `features/library/isolation-forests.feature` holds the scenarios.

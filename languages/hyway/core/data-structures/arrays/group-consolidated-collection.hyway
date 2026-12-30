@@ -1,0 +1,18 @@
+# group consolidated collection (%)
+
+Groups of candidate values, narrowed: when as many groups as a set has values share that set, no other group can hold them. Repeated until nothing changes.
+
+    Where _groups_ is list of list of <item>
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getGroupConsolidatedCollectionArray from hyway/core
+            because its name is older than the naming rules, which leave out what holds the items
+
+    Steps
+        native
+
+## Notes
+
+- This is the step that solves a sudoku's rows, columns and boxes.
+- Rust has no export for it yet, so a game cannot call it.

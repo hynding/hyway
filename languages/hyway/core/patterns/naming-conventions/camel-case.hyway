@@ -1,0 +1,18 @@
+# camel case (%)
+
+The words of `name`, split at spaces, underscores, hyphens and humps, joined in camelCase.
+
+    Where _name_ is *text*
+    Providing *text*
+
+    Wraps
+        In typescript, toCamelCase from hyway/core
+            because it turns one text into another, which its name says with `to`
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/naming-conventions.feature` holds the scenarios of every naming convention.
+- Rust has no export for it yet, so a game cannot call it.

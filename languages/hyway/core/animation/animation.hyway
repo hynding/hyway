@@ -1,0 +1,16 @@
+# animation (@)
+
+A sprite animation: places of frames in a sprite sheet, each shown for a number of ticks.
+
+    frames: list of count
+    ticks per frame: count
+    loop:
+        type: yes or no
+        about: Starts again after the last frame, which is held otherwise.
+
+    Wraps
+        In typescript, Animation from hyway/core
+
+## Notes
+
+Only TypeScript has it: animation belongs to the pages, which are written in TypeScript whatever language the game runs in.
