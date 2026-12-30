@@ -22,9 +22,13 @@ const boardImages = (): HTMLImageElement[] => [
 
 const FILLED_START = "data:image/svg+xml,";
 
+/** How large every picture's file is, in pixels. */
+const FILE_SIZE = { width: 120, height: 40 };
+
 /** Where an image comes from; one with its blanks filled shows what it reads. */
-const getSource = (image: Element): string => {
-  const url = image.getAttribute("src") ?? "";
+const getSource = (image: HTMLElement): string => {
+  const [, background] = /^url\("?(.*?)"?\)$/.exec(image.style.backgroundImage) ?? [];
+  const url = background ?? image.getAttribute("src") ?? "";
   return url.startsWith(FILLED_START) ? decodeURIComponent(url.slice(FILLED_START.length)) : url;
 };
 
@@ -37,11 +41,21 @@ const MOTIONS: Readonly<Record<string, Partial<BoardSprite>>> = {
   glows: { isGlowing: true },
 };
 
-/** Reads `2x3` or `2x3 centred`, a picture's size in cells, or `2` for one that is as high as wide. */
+/**
+ * Reads `2x3`, `2x3 centred` or `2x3 standing`, a picture's size in cells, or `2` for one that is as
+ * high as wide.
+ */
 const parseSize = (text: string): Partial<BoardSprite> => {
-  const [width = 1, height] = text.replace(" centred", "").split("x").map(Number);
+  const [measures = "", place] = text.split(" ");
+  const [width = 1, height] = measures.split("x").map(Number);
   const size = height === undefined ? width : { width, height };
-  return { size, isCentred: text.endsWith("centred") };
+  return { size, isCentred: place === "centred", isStanding: place === "standing" };
+};
+
+/** Reads `1 of 3`, which part of a picture shows, the first being 0. */
+const parseFrame = (text: string): Partial<BoardSprite> => {
+  const [index = 0, count = 1] = text.split(" of ").map(Number);
+  return { frame: { index, count } };
 };
 
 /** Reads `hue=120 mark=!`, what fills a picture's blanks. */
@@ -62,6 +76,8 @@ const COLUMNS: Readonly<
   name: (cell) => ({ name: cell }),
   pressed: (cell, world) => ({ press: () => world.heard.push(cell) }),
   size: parseSize,
+  frame: parseFrame,
+  scrolled: (cell) => ({ scrolledBy: Number(cell) }),
   blanks: parseBlanks,
   motion: (cell) => MOTIONS[cell] ?? {},
 };
@@ -129,6 +145,8 @@ Given("pictures load at once", function (this: LibraryWorld) {
         return getSource(this);
       },
     },
+    naturalWidth: { value: FILE_SIZE.width },
+    naturalHeight: { value: FILE_SIZE.height },
   });
   const { document: page } = scenarioWindow(this);
   const createElement = page.createElement.bind(page);
@@ -262,6 +280,19 @@ Then("the board should show", (table: DataTable) => {
     ...Object.fromEntries(STYLES.map((name) => [name, image.style[name]])),
   }));
   assert.deepStrictEqual(shown, table.hashes());
+});
+
+Then("the board's backgrounds should be", (table: DataTable) => {
+  const shown = boardImages().map((image) => ({
+    picture: getSource(image),
+    size: image.style.backgroundSize,
+    place: image.style.backgroundPosition,
+  }));
+  assert.deepStrictEqual(shown, table.hashes());
+});
+
+Then("what reaches over the board's edges should be cut off", () => {
+  assert.strictEqual(getRequiredElement("board", HTMLElement).style.overflow, "hidden");
 });
 
 Then("the pictures should lie in the order {string}", (order: string) => {

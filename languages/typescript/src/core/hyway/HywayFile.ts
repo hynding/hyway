@@ -1,6 +1,7 @@
 import type { HywayEngine } from "./HywayEngine.js";
 import type { HywayItem } from "./HywayItem.js";
 import type { HywayPage } from "./HywayPage.js";
+import type { HywayPicture } from "./HywayPicture.js";
 import type { HywaySentence } from "./HywaySentence.js";
 import type { HywayStep } from "./HywayStep.js";
 
@@ -12,7 +13,8 @@ import type { HywayStep } from "./HywayStep.js";
  * (`features.rust.wasm`), and what it keeps hyway's own types in where that is not what its
  * map says (`types.rust.integer`). `engine` is what its `## Engine` says a host reads and does, or
  * null when it has none. `page` is what its `## Page` says a player sees and does, null when it
- * has none, and `board` the sentences of its `## Board`, which draw the game.
+ * has none, `board` the sentences of its `## Board`, which draw the game, and `pictures` what its
+ * `## Pictures` says of the pictures they draw.
  */
 export interface HywayFile {
   readonly title: string;
@@ -27,4 +29,5 @@ export interface HywayFile {
   readonly engine: HywayEngine | null;
   readonly page: HywayPage | null;
   readonly board: readonly HywaySentence[];
+  readonly pictures: readonly HywayPicture[];
 }

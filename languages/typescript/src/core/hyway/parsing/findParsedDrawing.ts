@@ -8,7 +8,7 @@ import { getTextParts } from "./getTextParts.js";
 const DRAW = /^draw (.+?) at (.+)$/;
 /** The endings that may follow a comma; the others stand on lines of their own. */
 const SHORT_ENDING =
-  /, (?=(?:centred|sliding|popping in|dropping in|fading out)(?:,|$| as )|turned to )/;
+  /, (?=(?:centred|standing|sliding|popping in|dropping in|fading out)(?:,|$| as )|(?:turned to|scrolling by) )/;
 /** A place between cells and what the picture measures, all counted in cells. */
 const PLACE = /^(.+?) across, (.+?) down(?:, (.+?) wide)?(?:, (.+?) high)?$/;
 const POINT = "grid point";
@@ -47,7 +47,10 @@ export function findParsedDrawing(text: string): HywayDrawing | null {
     named: null,
     shaking: null,
     glowing: null,
+    posed: null,
+    scrolledBy: null,
     isCentred: false,
+    isStanding: false,
     isPoppingIn: false,
     isDroppingIn: false,
     isFadingOut: false,

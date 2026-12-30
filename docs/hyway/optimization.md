@@ -88,11 +88,11 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 
 **What the last five games showed.** Done or left out, see below.
 
-**Stage 4: with the renderers, as hyway writes them.** This is the work around the game, not in it. The pages of Snake, 2048, Ice slide, Queue sort and Shepherd are written by hyway, see below for what they gained; Runner and Match tile group gain the same when their pages move.
+**Stage 4: with the renderers, as hyway writes them.** This is the work around the game, not in it. The pages of every game but Match tile group are written by hyway, see below for what they gained; it gains the same when its page moves.
 
 | Cost | Where it shows | Instead |
 | --- | --- | --- |
-| A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of the two games whose pages are written by hand | A page written by hyway |
+| A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of Match tile group, whose page is written by hand | A page written by hyway |
 | A function of the page's own is worked out again wherever it stands: `rows` and `columns` once per queue | `getScene` in Queue sort's `ui/page.ts` | What takes no inputs and reads only the snapshot is worked out once per scene |
 | A board's scene is worked out whole for each change, the floor that never changes too | `getScene` in `ui/page.ts` | What reads nothing that changes is worked out once per game. On the elements board only the comparing is left to save, on the canvas the drawing too |
 | The canvas draws every picture again on each frame while one moves | `createCanvasBoard` | Keep the pictures that stay on a canvas of their own under the ones that move. A board that is still draws nothing |
@@ -128,6 +128,7 @@ Try them again if a game keeps a state of many more fields, or searches lists of
 
 ## Done
 
+- **Runner's written page takes less of each frame than the one people wrote, and none while nothing moves.** Measured in Chromium over 290 frames of play: the script of a frame went from 366 to 302 microseconds on the elements board and from 647 to 514 on the canvas, and the whole frame from 1.5 to 1.2 and from 8.2 to 7.1 milliseconds. Its clock stands still on the start, pause and game over screens, where the old page drew 60 times a second.
 - **A snapshot crosses from Rust as one flat array.** The bindings had a method per value, and each list, shape and choice was an array or a text of its own to copy out of WebAssembly's memory. `snapshot()` now lays them all out one after another, as events are, and the engine reads them back in the same order.
 - **A snapshot lends the game's lists.** The engine over TypeScript copied every list for every snapshot. A state is never changed once it is made, so the renderer now reads the state's own lists, and `Snapshot` marks them `readonly` so that it cannot change them.
 - **A list is sifted while it is made.** Lists of which each is made from the one before it and read nowhere else are one loop in TypeScript, and one chain of iterators in Rust that nothing collects on the way. A search in a run of numbers no longer lists them. Queue sort's solver tried each pair of queues, kept them all, and went through them again to find the few that pour.
