@@ -11,13 +11,19 @@ const getHead = (block: Block): readonly HywayExpression[] =>
     : block.branches.map(({ condition }) => condition).filter((held) => held !== null);
 
 const getDrawn = (drawing: Drawing): readonly HywayExpression[] => {
-  const { at, wide, high, turn, id, shaking, glowing, posed, scrolledBy } = drawing;
+  const { at, wide, high, turn, id, shaking, glowing, posed, scrolledBy, faded } = drawing;
   return [
     ...drawing.picture,
-    ...[at, wide, high, turn, id, shaking, glowing, scrolledBy],
+    ...[at, wide, high, turn, id, shaking, glowing, scrolledBy, faded],
     ...(posed === null ? [] : [posed.pose, posed.ticks]),
+    ...drawing.motions.flatMap(({ place, after, condition }) => [
+      place?.value ?? null,
+      after,
+      condition,
+    ]),
     ...drawing.blanks.map(({ value }) => value),
     ...(drawing.pressed?.inputs ?? []),
+    ...(drawing.swiped?.inputs ?? []),
     ...(drawing.named ?? []),
   ].filter((held) => held !== null && typeof held !== "string");
 };

@@ -63,14 +63,19 @@ impl<'g> Scope<'g> {
         self.locals.borrow_mut().remove(name);
     }
 
-    /// What `read` gives while each of `names` holds the type beside it; the names are gone after.
+    /// What `read` gives while each of `names` holds the type beside it; after it, each name holds
+    /// what it held before, or is gone.
     pub fn with_locals<T>(&self, names: &[(String, String)], read: impl FnOnce() -> T) -> T {
+        let before: Vec<_> = names.iter().map(|(name, _)| self.local(name)).collect();
         for (name, type_name) in names {
             self.set_local(name, type_name);
         }
         let result = read();
-        for (name, _) in names {
-            self.remove_local(name);
+        for ((name, _), held) in names.iter().zip(before) {
+            match held {
+                Some(type_name) => self.set_local(name, &type_name),
+                None => self.remove_local(name),
+            }
         }
         result
     }

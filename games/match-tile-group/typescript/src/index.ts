@@ -403,7 +403,7 @@ export function getSideQueue(state: GameState, side: Side): number[] {
 /** A size, and the same one on its side. */
 function getBothWays(size: GridSize): GridSize[] {
   const turned = { width: size.height, height: size.width };
-  const rest = [turned, ...[]];
+  const rest = [turned];
   return [size, ...rest];
 }
 

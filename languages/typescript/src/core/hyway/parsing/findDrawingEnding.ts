@@ -1,4 +1,5 @@
 import type { HywayDrawing } from "../HywayDrawing.js";
+import { findParsedMotion } from "./findParsedMotion.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedAction } from "./getParsedAction.js";
 import { getParsedExpression } from "./getParsedExpression.js";
@@ -32,7 +33,9 @@ const SAYING: readonly (readonly [start: RegExp, read: (rest: string, more: stri
     [/^turned to (.+)$/, (rest) => ({ turn: getParsedExpression(rest) })],
     [/^sliding as (.+)$/, (rest) => ({ id: getParsedExpression(rest) })],
     [/^with (.+)$/, (rest) => ({ blanks: getParsedPairs(rest) })],
+    [/^faded to (.+)$/, (rest) => ({ faded: getParsedExpression(rest) })],
     [/^pressed: +(.+)$/, (rest) => ({ pressed: getParsedAction(rest) })],
+    [/^swiped: +(.+)$/, (rest) => ({ swiped: getParsedAction(rest) })],
     [/^named: +(.+)$/, (rest) => ({ named: getTextParts(rest, getParsedExpression) })],
     [/^shaking when (.+)$/, (rest) => ({ shaking: getParsedExpression(rest) })],
     [/^glowing when (.+)$/, (rest) => ({ glowing: getParsedExpression(rest) })],
@@ -40,12 +43,14 @@ const SAYING: readonly (readonly [start: RegExp, read: (rest: string, more: stri
 
 /**
  * What one ending says of a `draw` sentence, such as `centred` or `pressed: select queue with
- * place`; null when `text` is none.
+ * place`, and a motion beside those of `drawing`; null when `text` is none.
  */
-export function findDrawingEnding(text: string, { picture }: HywayDrawing): Ending | null {
+export function findDrawingEnding(text: string, { picture, motions }: HywayDrawing): Ending | null {
   if (text === SLIDING) return { id: { kind: "text", parts: picture } };
   const plain = PLAIN.get(text);
   if (plain !== undefined) return plain;
+  const motion = findParsedMotion(text);
+  if (motion !== null) return { motions: [...motions, motion] };
   for (const [start, read] of SAYING) {
     const [rest, more = ""] = getCaptures(start, text) ?? [];
     if (rest !== undefined) return read(rest, more);

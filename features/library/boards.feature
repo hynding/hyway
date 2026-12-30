@@ -402,11 +402,6 @@ Feature: Boards
             And the frame at 1400 ms should draw
                 """
                 clearRect(0, 0, 128, 32)
-                save()
-                translate(48, 16)
-                globalAlpha = 0
-                drawImage(gem.svg, -25.6, -25.6, 51.2, 51.2)
-                restore()
                 drawImage(piece.svg, 64, 0, 32, 32)
                 drawImage(new.svg, 96, 0, 32, 32)
                 """

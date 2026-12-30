@@ -369,6 +369,19 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
 
                     Where _spots_ is list of *grid point*
                     Then set trees to spots
+
+                ## turns (%)
+
+                    Providing *count*
+                    Then let _found way_ be way
+                    when found way is not nothing and picked is 0
+                        give length of found way
+                    give picked
+
+                ## way in (%)
+
+                    Providing list of *grid point*
+                    Then give gate followed by no grid points
                 """
 
         Scenario Outline: <item> in <language>: <case>
@@ -401,6 +414,8 @@ Feature: Shapes, constants, refusals and creations of a game's own in a hyway fi
                 | last turn     | the last of what may be nothing     | typescript | return getWay(state)?.at(-1) ?? null;                                     |
                 | last turn     | the last of what may be nothing     | rust       | self.way().and_then(\|found\| found.last().copied())                      |
                 | replant       | a borrowed list kept               | rust       | self.trees = spots.to_vec();                                              |
+                | turns         | what a condition says is there      | typescript | return foundWay.length;                                                   |
+                | way in        | a list of one item                  | typescript | return [state.gate];                                                      |
 
     Rule: Lists of lists are lent, places are paired with what stands there, and numbers meet in one type
 

@@ -2,11 +2,13 @@ import type { GridSize, Rect } from "../../core/index.js";
 import { getCanvasContext } from "../dom-helpers/getCanvasContext.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import type { BoardSprite } from "./BoardSprite.js";
+import type { BoardView } from "./BoardView.js";
 import { createPictureFiller } from "./createPictureFiller.js";
-import { getPictureBox } from "./getPictureBox.js";
 import { getScrolledStart } from "./getScrolledStart.js";
+import { getViewBox } from "./getViewBox.js";
 import { PICTURE_MOTION } from "./PICTURE_MOTION.js";
 import type { PictureFrame } from "./PictureFrame.js";
+import { SPRITE_MOTION } from "./SPRITE_MOTION.js";
 
 /** A cell's pixels while the canvas has no width on the page to go by. */
 const DEFAULT_CELL_PIXELS = 32;
@@ -53,11 +55,10 @@ const fitCanvas = (canvas: HTMLCanvasElement, size: GridSize, cell: number): voi
 };
 
 /** What the canvas draws a picture with: its box in pixels, the part of it to draw, and how it looks. */
-interface Drawn extends Pick<PictureFrame, "scale" | "opacity" | "glow"> {
+interface Drawn extends Omit<PictureFrame, "at" | "isMoving"> {
   readonly image: HTMLImageElement;
   readonly box: Rect;
   readonly frame: BoardSprite["frame"];
-  readonly turn: number;
   readonly cell: number;
 }
 
@@ -76,11 +77,35 @@ const drawPart = (
   context.drawImage(image, frame.index * wide, 0, wide, high, x, y, width, height);
 };
 
+/** Has what is drawn next glow, flare or be grey as the picture does. */
+const setEffects = (
+  context: CanvasRenderingContext2D,
+  { glow, flare, grey, cell }: Drawn,
+): void => {
+  if (glow !== 0) {
+    context.shadowColor = PICTURE_MOTION.glowColour;
+    context.shadowBlur = PICTURE_MOTION.glowCells * cell * glow;
+  }
+  if (flare !== 0) {
+    context.shadowColor = SPRITE_MOTION.flareColour;
+    context.shadowBlur = SPRITE_MOTION.flareCells * cell * flare;
+  }
+  if (grey !== 0) {
+    const dimmed = 1 - SPRITE_MOTION.greyDimming * grey;
+    context.filter = `grayscale(${grey}) brightness(${dimmed})`;
+  }
+};
+
+/** Whether a picture is drawn as its file has it, which takes the least. */
+const isPlain = ({ turn, scale, opacity, glow, flare, grey }: Drawn): boolean =>
+  scale === 1 && opacity === 1 && [turn, glow, flare, grey].every((share) => share === 0);
+
 /** Draws a picture in its box, about its middle when it is turned, scaled, glowing or see-through. */
 const drawPicture = (context: CanvasRenderingContext2D, drawn: Drawn): void => {
-  const { box, turn, scale, opacity, glow, cell } = drawn;
+  const { box, turn, scale, opacity } = drawn;
+  if (opacity * scale === 0) return;
   const { x, y, width, height } = box;
-  if (turn === 0 && scale === 1 && opacity === 1 && glow === 0) {
+  if (isPlain(drawn)) {
     drawPart(context, drawn, box);
     return;
   }
@@ -89,10 +114,7 @@ const drawPicture = (context: CanvasRenderingContext2D, drawn: Drawn): void => {
   context.translate(x + width / 2, y + height / 2);
   if (turn !== 0) context.rotate((turn * Math.PI) / HALF_TURN_DEGREES);
   if (opacity !== 1) context.globalAlpha = opacity;
-  if (glow !== 0) {
-    context.shadowColor = PICTURE_MOTION.glowColour;
-    context.shadowBlur = PICTURE_MOTION.glowCells * cell * glow;
-  }
+  setEffects(context, drawn);
   drawPart(context, drawn, { x: -wide / 2, y: -high / 2, width: wide, height: high });
   context.restore();
 };
@@ -113,14 +135,14 @@ const getScaled = ({ x, y, width, height }: Rect, cell: number): Rect => ({
 });
 
 /**
- * Paints the pictures of a board of `size` on `canvas`, back to front, in place of what was there.
+ * Paints the pictures in the `view` of a board on `canvas`, back to front, in place of what was there.
  * A picture whose image is still loading looks as it did before, and is left out when it is new;
  * `onLoad` runs once an image arrives.
  */
 export const createScenePainter = (
   canvas: HTMLCanvasElement,
   onLoad: () => void,
-): ((size: GridSize, pictures: readonly PaintedPicture[]) => void) => {
+): ((view: BoardView, pictures: readonly PaintedPicture[]) => void) => {
   const context = getCanvasContext(canvas);
   const getImage = createImageLoader(onLoad);
   const getUrl = createPictureFiller(onLoad);
@@ -133,18 +155,19 @@ export const createScenePainter = (
     return image?.complete === true ? image : drawn.get(number);
   };
 
-  return (size, pictures) => {
-    const cell = getCellPixels(canvas, size);
-    fitCanvas(canvas, size, cell);
+  return (view, pictures) => {
+    const cell = getCellPixels(canvas, view);
+    fitCanvas(canvas, view, cell);
     context.clearRect(0, 0, canvas.width, canvas.height);
     const images = new Map<number, HTMLImageElement>();
     for (const [picture, { at, ...look }] of pictures) {
       const image = findImage(picture);
       if (image === undefined) continue;
       images.set(picture.number, image);
-      const { turn = 0, frame, scrolledBy } = picture.sprite;
-      const box = getPictureBox(picture.sprite, at);
+      const { frame, scrolledBy } = picture.sprite;
+      const box = getViewBox(picture.sprite, at, view);
       if (scrolledBy === undefined) {
+        const turn = (picture.sprite.turn ?? 0) + look.turn;
         drawPicture(context, { ...look, image, box: getScaled(box, cell), frame, turn, cell });
         continue;
       }

@@ -1,6 +1,8 @@
-import type { GridPoint, GridSize } from "../../core/index.js";
 import type { BoardPicture } from "./BoardPicture.js";
+import type { BoardView } from "./BoardView.js";
+import { getMotionAnimation } from "./getMotionAnimation.js";
 import { getPictureBox } from "./getPictureBox.js";
+import { getViewBox } from "./getViewBox.js";
 import { PICTURE_MOTION } from "./PICTURE_MOTION.js";
 
 const PERCENT = 100;
@@ -13,7 +15,7 @@ type Motion = readonly [keyframes: PropertyIndexedKeyframes, timing: KeyframeAni
 const getPercent = (part: number, whole: number): string => `${(PERCENT * part) / whole}%`;
 
 /** What brings an element to where its picture is, or none for one that is there at once. */
-const getChangeMotions = ({ sprite, change }: BoardPicture, size: GridSize): Motion[] => {
+const getChangeMotions = ({ sprite, change }: BoardPicture, view: BoardView): Motion[] => {
   const { popMs, popScale, dropMs, dropCells, fadeMs, fadeScale } = PICTURE_MOTION;
   switch (change.kind) {
     case "placed":
@@ -26,9 +28,9 @@ const getChangeMotions = ({ sprite, change }: BoardPicture, size: GridSize): Mot
       return [[{ translate }, { duration: dropMs, easing: FALLING }]];
     }
     case "slid": {
-      const ends = [change.from, sprite.at].map((at: GridPoint) => getPictureBox(sprite, at));
-      const left = ends.map(({ x }) => getPercent(x, size.width));
-      const top = ends.map(({ y }) => getPercent(y, size.height));
+      const ends = [change.from, sprite.at].map((at) => getViewBox(sprite, at, view));
+      const left = ends.map(({ x }) => getPercent(x, view.width));
+      const top = ends.map(({ y }) => getPercent(y, view.height));
       return [[{ left, top }, { duration: change.ms }]];
     }
     case "fading":
@@ -56,15 +58,18 @@ const getGlow = (cellPixels: number): Motion => {
 };
 
 /**
- * The animations that show how a picture came to be as it is on a board of `size`, shaking and
- * glowing included. `cellPixels` is how wide a cell is on the page.
+ * The animations that show how a picture came to be as it is in the `view` of a board, shaking and
+ * glowing included, and what it does by itself. `cellPixels` is how wide a cell is on the page.
  */
 export const getPictureMotions = (
   picture: BoardPicture,
-  size: GridSize,
+  view: BoardView,
   cellPixels: number,
 ): Motion[] => [
-  ...getChangeMotions(picture, size),
+  ...getChangeMotions(picture, view),
+  ...(picture.motion === null
+    ? []
+    : [getMotionAnimation(picture.sprite, picture.motion, cellPixels)]),
   ...(picture.isShaking ? [getShake(picture)] : []),
   ...(picture.isGlowing ? [getGlow(cellPixels)] : []),
 ];

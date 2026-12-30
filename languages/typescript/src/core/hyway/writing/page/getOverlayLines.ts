@@ -3,8 +3,10 @@ import type { HywayPage } from "../../HywayPage.js";
 import { findReference } from "../findReference.js";
 import { getFound } from "../getFound.js";
 import { getPictureUrl } from "../getPictureUrl.js";
+import { typeNames } from "../typeNames.js";
 import { getActionStatement } from "./getActionStatement.js";
 import { getPageHands } from "./getPageHands.js";
+import { getSnapshotType } from "./getSnapshotType.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 
 type Row = NonNullable<HywayPage["overlay"]>["rows"][number];
@@ -21,12 +23,16 @@ const getGuideLines = ({ page: { guide }, expressions }: HywayPagePlan): string[
   return [`const hasGuide = ${shown};`];
 };
 
-/** What leaves the board uncovered, whatever the choice says, while the overlay's guard does not hold. */
-const getWaitingLines = ({ page: { overlay }, expressions }: HywayPagePlan): string[] => {
+/**
+ * What leaves the board uncovered, whatever the choice says: while the overlay's guard does not
+ * hold, and while the page plays something out.
+ */
+const getWaitingLines = ({ page: { overlay }, view, expressions }: HywayPagePlan): string[] => {
   const guard = overlay?.guard ?? null;
-  if (guard === null) return [];
+  const playing = view === null ? [] : ["if (snapshot.isPlaying) return null;"];
+  if (guard === null) return playing;
   const opposite = guard.word === "when" ? "unless" : "when";
-  return [`if (${expressions.getCondition(guard.condition, opposite)}) return null;`];
+  return [...playing, `if (${expressions.getCondition(guard.condition, opposite)}) return null;`];
 };
 
 /** What a row covers the board with, as an object. */
@@ -59,7 +65,7 @@ export function getOverlayLines(plan: HywayPagePlan): string[] {
   }
   const { field, rows } = page.overlay;
   const type = findReference(scope, field)?.type ?? "";
-  const item = scope.items.get(type);
+  const item = scope.items.get(typeNames.getPresent(type));
   const choice = getFound(item?.kind === CHOICE ? item : null, `the choice "${field}" to cover by`);
   const cases = rows.map((row) => {
     const found = getFound(
@@ -71,16 +77,19 @@ export function getOverlayLines(plan: HywayPagePlan): string[] {
   const uncovered = choice.fields.filter(({ name }) => rows.every(({ word }) => word !== name));
   const hasButton = rows.some(({ button }) => button !== null);
   const hands = hasButton ? `, ${getPageHands(plan).taken}` : "";
-  const snapshot = plan.kept === null ? "Snapshot" : "View";
+  const left = [
+    ...uncovered.map(({ name }) => `case "${toCamelCase(name)}":`),
+    ...(typeNames.isOptional(type) ? ["case null:"] : []),
+  ];
   return [
     `/** What covers the board, by the ${field}. */`,
-    `function getOverlay(snapshot: ${snapshot}${hands}): PageOverlay | null {`,
+    `function getOverlay(snapshot: ${getSnapshotType(plan)}${hands}): PageOverlay | null {`,
     ...getWaitingLines(plan),
     ...getGuideLines(plan),
     `switch (snapshot.${toCamelCase(field)}) {`,
     ...cases,
-    ...uncovered.map(({ name }) => `case "${toCamelCase(name)}":`),
-    ...(uncovered.length === 0 ? [] : ["return null;"]),
+    ...left,
+    ...(left.length === 0 ? [] : ["return null;"]),
     "}",
     "}",
   ];

@@ -12,9 +12,13 @@ const getUnknown = (line: string): HywaySentence => ({
 
 /** A `draw` with the lines under it as its endings; a line that is none comes first, unknown. */
 const getEndedDrawing = (drawing: Drawing, lines: readonly string[]): HywaySentence[] => {
-  const read = lines.map((line) => ({ line, ending: findDrawingEnding(line.trim(), drawing) }));
-  const unread = read.filter(({ ending }) => ending === null).map(({ line }) => getUnknown(line));
-  const ended = read.reduce((whole, { ending }) => ({ ...whole, ...ending }), drawing);
+  const unread: HywaySentence[] = [];
+  let ended = drawing;
+  for (const line of lines) {
+    const ending = findDrawingEnding(line.trim(), ended);
+    if (ending === null) unread.push(getUnknown(line));
+    else ended = { ...ended, ...ending };
+  }
   return [...unread, ended];
 };
 

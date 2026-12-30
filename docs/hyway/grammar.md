@@ -697,12 +697,15 @@ A game's page is what the player sees around the board and what each key and but
 | `controls:` | Buttons with words on them, under the board: `<Label>: <action>`, or a question as under `buttons` |
 | `keys:` | One indented line per key, `<key>: <action>`. A key is `space`, `enter`, `escape`, `backspace` or a letter. `arrows` is the arrow keys, W A S D and swipes together, for an action that takes a direction. `up`, `down`, `left` and `right` are one of them each: the arrow, its letter and the swipe that way. A page has either `arrows` or some of the four. An action may end in `when` or `unless`: `enter: restart when status is lost`. While that does not hold, the browser has the key for itself. A key that is held down acts once, and a touch that scrolls the page is no swipe |
 | `message: <value>` | A line under the board with a text that is worked out after every change. The answer to a question takes its place until the game changes |
-| `settings:` | One indented line per option the player may choose, `<Label>: <option>, from <number> to <number>`, each a number field that starts at the option's default. A "New game" button starts a game with them; an option without a line stays as it is by default. An end is a number or a constant of the game |
-| `address: <option>, <option>` | Options of the `## Engine` that the page's address may set: `address: max speed` lets `?maxSpeed=24` do so. Only a whole number above 0 counts; anything else leaves the option as it is by default. Not on a page with `settings`, so far |
+| `settings:` | One indented line per option the player may choose, `<Label>: <option>, from <number> to <number>`, each a number field that starts at the option's default. A "New game" button starts a game with them; an option without a line stays as it is by default. An end is a number or a constant of the game. Other kinds of option, groups and lines that depend on others are below |
+| `address: <option>, <option>` | Options of the `## Engine` that the page's address may set: `address: max speed` lets `?maxSpeed=24` do so. Only a whole number above 0 counts; anything else leaves the option as it is by default. Not on a page with `settings` |
+| `address: settings` | The address holds all the settings, each under its option's name: `?matchSize=4&sides=top,left&moveLimit=none&boxMatches=1`. An address with any of them starts the first game with it, and the New game button writes them there, so a link brings the same options back |
 | `ticks: every <milliseconds>` | Does the engine's `tick` each time that long has passed, and only `while <condition>` when that follows. The time is read again after each change, so it may shrink as the game goes on. A key pressed meanwhile does not put a tick off |
 | `ticks: <count> each second` | Keeps a steady pace, for a world that moves on every frame: it does the engine's `tick` as often as the time since the last frame asks for, at most five times, and draws once for all of them. The count is a number or a constant of the game, and `while <condition>` may follow. Nothing is drawn while the clock stands still. A page that reads `events` cannot have it, since a frame may take several ticks |
 | `leaving: <action>` | What happens when the player looks away: another tab of the page, or of the browser. It may end in `when` or `unless` |
 | `moving: <number> ms` | How long a picture takes to slide to another cell, however far, and `<number> ms a cell` how long over each cell. With `when <condition>`, every picture is where it belongs at once while the condition does not hold. A board with pictures that move needs this line |
+| `steps: <transition> each event` | Plays out what the game reports, one event at a time, on a page with a state of its own (see below) |
+| `margin: <number>` | How many cells of room there are around the board, for pictures that lie outside it. The cells are numbered as before, so the room is at -1 and at `width` |
 | `help: <text>` | A line of text under the board |
 | `overlay:` | A table of what covers the board: a choice the engine shows, then a row per word that covers it. A word without a row leaves the board clear. The columns are `text` and, where the table has them, `picture` over it, `detail`, a smaller line under it, and `button`, `<Label>: <action>`, for the rows that fill it in. `overlay unless <condition>:`, or `when`, holds it back whatever the choice says |
 | `guide:` | A table of small cards under the overlay's text, one per row: a `picture` of `## Pictures`, the `key` that does something about it and the `text` that says what. `guide when <condition>:` shows them only then. A very tall picture shows its bottom |
@@ -750,6 +753,65 @@ Only `title` is needed. An action is a line of the engine's `does` and a value o
 - `, played by <action> every <number> ms` does the action once for each item of an answer that is a list. The action's inputs are the item's fields of the same names. Whatever the player does next ends it, and so does looking away.
 - `events` is what the last action reported, for an engine that says `reports: events`. An action that reports nothing leaves them as they were, and one that never reports, such as a restart, clears them. `first sorted in events` is the first of that kind, or nothing, and has its fields: `choice of report`.
 
+**More of `settings`.** Each line is a field that suits its option's type, and Match tile group's page has every kind:
+
+```text
+    settings:
+        Board:
+            Columns: width, from min board length to max board length
+        Boxes:
+            Match {box name of match size} boxes: box matches
+            Exploding boxes: exploding boxes, shown when box matches
+            Blast radius: blast radius, from 1 to max blast radius of width, height, shown when exploding boxes
+        New tiles come from: sides
+        Moves:
+            Move limit: move limit, from 1 to 999, or No limit
+```
+
+- A number has `, from <number> to <number>`. One that may be nothing also has `, or No <thing>`, a box beside it that takes it away.
+- A yes or no is a box to tick, and a list of a choice is a box for each of its words, under the line's label.
+- A line with nothing after its colon heads a group, whose settings are indented under it.
+- `, shown when <condition>` shows a number or a yes or no only while the condition holds.
+- A condition, the higher end of a number and values in a label's braces read the other settings by their options' names, as the form has them. The lines they are on follow at once when the player changes one.
+- What the game refuses is shown under the form with the game's own words, and the game that was being played goes on.
+
+**A page with a state of its own** remembers what the player has seen and picked, and shows a move bit by bit where the game has worked it out at once. Match tile group's, in part:
+
+```text
+## Page
+
+    keys:
+        arrows: steer
+    steps: see each event
+
+## options (*)
+
+    show next tiles: { type: yes or no, default: yes }
+
+## view ($)
+
+    tiles seen: list of list of count
+    selected: grid point or nothing
+
+## new view (+)
+
+    Then set tiles seen to tiles
+    set selected to nothing
+
+## see (#)
+
+    Then each _pair_ in pair of each swap in events
+        set tiles seen to swapped grid items of tiles seen, one of pair, other of pair
+```
+
+- The state `($)` lists the page's own fields. The page's items and its board read them beside what the engine shows.
+- The creation `(+)` fills the state in, each time a game starts. It takes nothing.
+- The page's transitions `(#)` `set` those fields and `do` actions of the engine. Keys, buttons, presses and swipes may name them as they name the engine's.
+- `steps` names the transition that takes in an event. When an action reports events, the page shows them one at a time: `events` holds the one being played, the board draws it, and once its pictures have moved the transition runs and the next one's turn comes. What the player does to the game meanwhile is let go, but for starting another. The overlay waits until everything has played.
+- `dealing` holds while a game that has just started is shown for the first time, for the pictures that come in.
+- `options (*)` are options only the page knows. They may be asked for under `settings`, and the page's items read them by name.
+- The engine must say `reports: events`. Such a page cannot have `ticks`, or a button that asks something, so far.
+
 **`## Board`** draws one picture after another, and what is drawn later lies on top:
 
 ```text
@@ -786,6 +848,8 @@ draw tube at left across, top down, 1.25 wide, queue size + 0.3 high
 - `at <number> across, <number> down` is the top left corner of the picture, and with `centred` its middle. `, <number> wide` makes it as high as it is wide, `, <number> high` says another height, and without either it is one cell.
 - `with <blank> -> <value>` fills a blank of the picture: each `{line}` in `tube.svg` becomes the colour. One picture then does for every colour and size.
 - `pressed: <action>` does it when the player presses the picture. A picture without it lets a press through to the one under it.
+- `swiped: <action>` does it when the player drags the picture to a side, and hands it that direction after the values it says. Arrow keys still go to the page's `arrows`, but a swipe then goes to the pictures alone.
+- `faded to <number>` draws it see-through, from 0 for nothing at all to 1 for the whole picture.
 - `named: <text>` is what a screen reader calls it. A picture that has a name and can be pressed is a button on the elements board, which keys reach too.
 - `shaking when <condition>` and `glowing when <condition>` play once, when an action made the condition hold. A scene that is shown again does not play them again.
 
@@ -804,7 +868,36 @@ each _tile_ in tiles
 - `, popping in` grows the picture when it is new to the board, and `, dropping in` lets it fall into its place.
 - `, fading out` lets it fade once it is no longer drawn. One that a sliding picture runs over fades when that picture gets there.
 - `{<number>}` in a picture's name puts a value there: `tile {value of tile}` is `tile-8.svg` for a tile of 8.
-- How long a slide takes is the page's `moving` line, which a page with any motion needs. Growing, dropping, fading, shaking and glowing take the same short time in every game.
+- How long a slide takes is the page's `moving` line, which a page with any of these motions needs. Growing, dropping, fading, shaking and glowing take the same short time in every game.
+
+**Motions a picture is told.** The endings above follow from the scene before. These say outright what a picture does now, which suits a page that plays events out:
+
+```text
+draw tile {grid item of tiles seen, spot} at spot, 0.86 wide
+    centred
+    sliding to other when other is not nothing
+    blowing up after blast wait of ring of blast ms when blast is not nothing
+    bursting when bursting has spot
+    freezing when frozen
+    breathing
+```
+
+| Ending | What the picture does |
+| --- | --- |
+| `sliding to <grid point>` | Goes there from its place |
+| `nudging to <grid point>` | Goes some of the way there and back |
+| `falling from <grid point>` | Falls from there to its place and bounces a little; twice as far takes less than twice as long |
+| `bursting` | Swells and flares, then spins away to nothing |
+| `blowing up` | Grows, turns and flares while it fades |
+| `freezing` | Shakes, tilts and turns grey, and stays so |
+| `floating up` | Rises while it fades |
+| `rippling` | Grows from small to its size while it fades |
+| `fading in` | Comes in from nothing |
+| `breathing` | Swells and sinks a little for as long as it is drawn |
+
+- `after <number> ms`, as in `bursting after 90 ms`, makes it wait first, and a trailing `when <condition>` has it do so only then. A wait comes before the condition.
+- Of several, the first that holds is played, so `breathing` with no condition comes last.
+- They need no `moving` line: how long each takes is the same in every game. A step of the page lasts until the last picture is done, breathing aside.
 
 **Figures and land that scrolls.** A figure's file holds its frames side by side, all of the same width. `## Pictures` says how large each picture is drawn and which frames make each of its poses. Runner's, in part:
 
@@ -930,7 +1023,7 @@ each as it stands in `games/snake/typescript/src/index.ts` and `games/snake/rust
 
 Ice slide is the second game, and the first whose code came from its hyway files rather than the other way round: its `typescript/src/index.ts`, `rust/src/lib.rs`, four feature files, adapters and test files are what `games/ice-slide/hyway` writes. They took the place of 16 hand-written files of logic and 14 of tests. 2048, Shepherd, Queue sort, Runner and Match tile group followed the same way, and no game's logic is written by hand any more. No native block was needed in any of them.
 
-`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). So are the pages of snake, 2048 and Ice slide (see "A game's page" below); the other games' renderers and what drives them (`ui/app.ts`, `ui/renderer.ts`, the `dom-*` folders) are not yet. The reader and the writers of a game's features, items, whole files, test files and adapters are in Rust too (`hyway_core::hyway`), held to the same scenarios by their tags; the writers of the pages are in TypeScript only so far.
+`features/library/hyway.feature` holds the scenarios, so the library suite fails when the hyway files and the code part ways. The test files and the engine adapters are written too (see "A game's test files" and "A game's adapters" below). So are the pages of every game (see "A game's page" below), all but their styles and pictures. The reader and the writers of a game's features, items, whole files, test files and adapters are in Rust too (`hyway_core::hyway`), held to the same scenarios by their tags; the writers of the pages are in TypeScript only so far.
 
 **A whole file** is, in this order, with a blank line between each:
 
@@ -968,11 +1061,11 @@ A choice word's `about` is not written yet.
 - **What the engines share** is `ui/engine.ts`, which `getHywayEngineTypesCode` writes: `Snapshot`, one value per line of `shows` in the game's own type under the field's `about` with a list as `readonly`, and `Engine`, a `snapshot` method and one method per line of `does` under the item's description. A function under `does` is a method that gives its value (`hint(): Direction | null`).
 - **Imports** are the names the written code uses, as elsewhere. An engine reaches the game at `../typescript/src/index.ts` and what the engines share at `./engine.ts`; no hyway file says so yet.
 
-**A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` and `hyway-page-play.feature` hold the scenarios.
+**A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` and the other `hyway-page-*.feature` files hold the scenarios.
 
-- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }` and the like, a field per ending) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state, and taking the engine too when a picture is pressed; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, play, setting, key, tick and leaving. Lines the page file leaves out are left out here. A game whose engine shows a choice called `status` has it in the page's `data-status`, for the styles. A page that keeps something has `Kept`, what it keeps, `View`, a snapshot together with that, which stands in place of `Snapshot` everywhere, and `report`, which every action goes through. A page with settings takes `createEngine` in place of an engine, and makes one for each game. What `## Pictures` says is a constant `PICTURES`, from which a drawing takes its picture's `url`, `size` and, with `getPosedFrame`, its `frame`. The file is exempt from the lint rules on numbers and function length, since the board's measures and drawings are read in `page.hyway`. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
+- **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }` and the like, a field per ending) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state, and taking the engine too when a picture is pressed; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, play, setting, key, tick and leaving. Lines the page file leaves out are left out here. A game whose engine shows a choice called `status` has it in the page's `data-status`, for the styles. A page that keeps something has `Kept`, what it keeps, `View`, a snapshot together with that, which stands in place of `Snapshot` everywhere, and `report`, which every action goes through. A page with settings takes `createEngine` in place of an engine, and makes one for each game; `readSettings(form)` gives the options, and Rust's `rust.ts` starts a TypeScript game with them first, whose refusal can be shown where Rust's would end the module. A page with a state of its own has `View` too, holding its fields, its options, the engine, a snapshot and what is being played, and `Change`, through which every action gives the next one. Each of the page's transitions is a function from one `View` to the next, `playNext` takes in the event that has played and starts the one after it, and a sprite has a list of `motions`, of which the board plays the first that holds. What `## Pictures` says is a constant `PICTURES`, from which a drawing takes its picture's `url`, `size` and, with `getPosedFrame`, its `frame`. The file is exempt from the lint rules on numbers, complexity and length, since the board's measures and drawings are read in `page.hyway`. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
 - **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons`, the board and, under it, the message, a button per line of `controls` and the form of `settings`; `typescript.ts` and `rust.ts` make the engine from the game's default options, changed by the page's `address` where it has one, or from those the page asks for, and hand it to `startGamePage`.
-- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers and keeps the clock. The boards compare each scene with the one before it, and move, grow, drop and fade the pictures between them.
+- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers, keeps the clock, and calls for the next step once the pictures of the last have moved. The boards compare each scene with the one before it, and move, grow, drop and fade the pictures between them.
 
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 
