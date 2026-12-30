@@ -119,6 +119,7 @@ All tests, in every language, are cucumber scenarios in `features/`. Do not add 
 - **Named exports only**; no `export default`. The import name is the file name.
 - **Across packages, import the entry point**: `hyway/core`, `hyway/web`, `hyway_core::math::random`. Never a deep path (`hyway/core/math/...`) or a relative path into another package (`../../languages/...`).
 - **Within a package**, use relative imports. The library spells them with `.js` (`./getRampedNumber.js`); games use `.ts` (`allowImportingTsExtensions`). Rust uses `crate::` and `super::`.
+- **Library imports load as published**: `languages/typescript/src` never uses the `@/` alias or a relative path without `.js`, since Node and browsers cannot load either from the npm package; lint enforces it. Tests may use `@/`.
 - **Type-only imports** are marked (`import { type GridPoint }`) so they leave no runtime import.
 - **No import cycles**; if two modules need each other, the shared part becomes a third module.
 - Rust: `use` groups in the order std, external crates, `crate`, separated by blank lines; `pub use` only in `mod.rs` / `lib.rs`.
