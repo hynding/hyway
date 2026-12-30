@@ -1,0 +1,132 @@
+# Match tile group pictures
+
+The board, the eight kinds of tile and what marks them.
+
+## Icons
+
+    white: restart
+
+## panel (&)
+
+What the cells lie on. The page fills in how large it is, in cells.
+
+    {wide} wide, {high} high
+    box, {wide} wide, {high} high, 0.24 round, filled #1b2236
+
+## cell (&)
+
+    100 wide, 100 high
+    box at 4 across, 4 down, 92 wide, 92 high, 13 round, filled #232c45
+
+## tile 0 (&)
+
+A round gem.
+
+    100 wide, 100 high
+    circle at 50 across, 50 down, 42 round, filled glossy from #ff9a9e through #e5484d to #8c1d22, lined #5c1014, 4 thick
+    circle at 50 across, 50 down, 24 round, lined #ffd1d3 at 0.45, 3 thick
+    oval at 36 across, 30 down, 26 wide, 16 high, turned -30, filled white at 0.7
+
+## tile 1 (&)
+
+A square cut.
+
+    100 wide, 100 high
+    box at 10 across, 10 down, 80 wide, 80 high, 14 round, filled slantwise from #9db4ff through #3e63dd to #1c2f7a, lined #13215a, 4 thick
+    box at 28 across, 28 down, 44 wide, 44 high, 6 round, filled #5b7cf0, lined #c9d6ff at 0.5, 3 thick
+    path M10 24L28 28M90 24L72 28M10 76L28 72M90 76L72 72, lined #c9d6ff at 0.35, 3 thick
+    oval at 32 across, 22 down, 28 wide, 12 high, filled white at 0.6
+
+## tile 2 (&)
+
+A triangle.
+
+    100 wide, 100 high
+    path M50 8L93 86Q94 90 89 90L11 90Q6 90 7 86Z, filled downwards from #8eeeb8 through #30a46c to #145c3a, lined #0d3d26, 4 thick
+    path M50 38L70 76L30 76Z, filled #3fc283, lined #d3f9e4 at 0.5, 3 thick
+    oval at 40 across, 36 down, 10 wide, 24 high, turned 30, filled white at 0.6
+
+## tile 3 (&)
+
+A diamond.
+
+    100 wide, 100 high
+    path M50 6L94 50L50 94L6 50Z, filled slantwise from #fff1a8 through #ffc53d to #a86b00, lined #6b4400, 4 thick
+    path M50 30L70 50L50 70L30 50Z, filled #ffd66b, lined #fff6d1 at 0.6, 3 thick
+    path M50 6L50 30M94 50L70 50M50 94L50 70M6 50L30 50, lined #fff6d1 at 0.4, 3 thick
+    oval at 34 across, 32 down, 20 wide, 10 high, turned -45, filled white at 0.7
+
+## tile 4 (&)
+
+A hexagon.
+
+    100 wide, 100 high
+    path M50 6L89 28L89 72L50 94L11 72L11 28Z, filled slantwise from #dcb8f5 through #8e4ec6 to #4a1f73, lined #33134f, 4 thick
+    path M50 28L69 39L69 61L50 72L31 61L31 39Z, filled #a46bd6, lined #efdcfd at 0.5, 3 thick
+    oval at 32 across, 27 down, 24 wide, 10 high, turned -30, filled white at 0.6
+
+## tile 5 (&)
+
+A star.
+
+    100 wide, 100 high
+    path M50 5L62 36L95 37L69 58L78 91L50 72L22 91L31 58L5 37L38 36Z, filled glossy from #ffc6a0 through #f76b15 to #8f3400, lined #5e2200, 4 thick
+    circle at 50 across, 52 down, 12 round, filled #ff8a3d, lined #ffe1cc at 0.55, 3 thick
+    oval at 42 across, 30 down, 16 wide, 8 high, turned -20, filled white at 0.7
+
+## tile 6 (&)
+
+A heart.
+
+    100 wide, 100 high
+    path M50 90C20 68 6 52 6 33C6 18 18 8 31 8C40 8 46 13 50 20C54 13 60 8 69 8C82 8 94 18 94 33C94 52 80 68 50 90Z, filled glossy from #ffb3df through #d6409f to #7a1257, lined #520a3a, 4 thick
+    path M50 70C36 59 28 50 28 40C28 33 33 29 39 29C44 29 47 32 50 36C53 32 56 29 61 29C67 29 72 33 72 40C72 50 64 59 50 70Z, filled #e45cb1, lined #ffe0f3 at 0.5, 3 thick
+    oval at 27 across, 26 down, 18 wide, 10 high, turned -40, filled white at 0.7
+
+## tile 7 (&)
+
+A cross.
+
+    100 wide, 100 high
+    path M36 8H64Q68 8 68 12V32H88Q92 32 92 36V64Q92 68 88 68H68V88Q68 92 64 92H36Q32 92 32 88V68H12Q8 68 8 64V36Q8 32 12 32H32V12Q32 8 36 8Z, filled slantwise from #9af0e0 through #12a594 to #075c52, lined #043d36, 4 thick
+    box at 38 across, 38 down, 24 wide, 24 high, 4 round, filled #26c4b0, lined #d6fbf5 at 0.5, 3 thick
+    oval at 44 across, 18 down, 16 wide, 8 high, filled white at 0.65
+
+## border (&)
+
+A line between two cells. Its shadow ends at their corners, so that it lies over no line that goes on
+from there.
+
+    120 wide, 120 high
+    box at 53 across, 10 down, 14 wide, 100 high, filled black at 0.55
+    box at 56.5 across, 6.5 down, 7 wide, 107 high, 3.5 round, filled white
+
+## edge (&)
+
+Where tiles come in, just beyond the top edge of the cell in the middle. The page fills in its
+colour.
+
+    136 wide, 136 high
+    box at 12 across, 0 down, 112 wide, 12 high, 6 round, filled {colour}
+
+## cursor (&)
+
+    100 wide, 100 high
+    box at 7 across, 7 down, 86 wide, 86 high, 13 round, lined white, 5 thick, dashed 13 by 8
+
+## selected (&)
+
+    100 wide, 100 high
+    box at 7 across, 7 down, 86 wide, 86 high, 13 round, lined #fff6c2, 5 thick
+
+## shock (&)
+
+    150 wide, 150 high
+    circle at 75 across, 75 down, 71 round, filled #ffd666 at 0.35, lined #ff8a2a, 8 thick
+
+## points (&)
+
+What a group was worth. The page fills in the words.
+
+    400 wide, 100 high
+    text "{text}" at 200 across, 50 down, 50 tall, bold, filled white, lined black, 7 thick

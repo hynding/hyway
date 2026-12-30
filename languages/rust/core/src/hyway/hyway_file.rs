@@ -23,7 +23,8 @@ pub struct HywayFile {
     pub features: BTreeMap<String, BTreeMap<String, String>>,
     /// By language: what it keeps hyway's own types in, where that is not what its map says.
     pub types: BTreeMap<String, BTreeMap<String, String>>,
-    /// Whether it has a `## Page`: what it defines is then the page's own.
+    /// Whether it has a `## Page`, or draws the game's pictures: what it defines is then the
+    /// page's own.
     pub is_page: bool,
     /// What its `## Engine` says a host reads and does.
     pub engine: Option<HywayEngine>,

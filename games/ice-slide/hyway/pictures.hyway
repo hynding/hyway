@@ -1,0 +1,45 @@
+# Ice slide pictures
+
+What lies on the ice, each as large as a cell, and the icons.
+
+## Icons
+
+    #dff1fb: restart, hint, new level
+    #edc22e: trophy
+
+## ice (&)
+
+    40 wide, 40 high
+    box, 40 wide, 40 high, filled #bfe3f4
+    box at 0.5 across, 0.5 down, 39 wide, 39 high, lined #a6d4ea
+    path M6 30L16 20M22 12L28 6, lined #e8f7fd, 2 thick
+    path M26 34L33 27, lined #d6eef9, 1.5 thick
+
+## rock (&)
+
+    40 wide, 40 high
+    box, 40 wide, 40 high, filled #bfe3f4
+    path M5 31L8 15L17 6L29 8L36 19L34 32L22 36L10 35Z, filled #5d6b78
+    path M8 15L17 6L29 8L24 17L13 19Z, filled #7d8b97
+    path M24 17L36 19L34 32L26 27Z, filled #4a5662
+    path M13 19L24 17L26 27L15 29Z, filled #66747f
+    path M14 9L22 7, lined #eef8fd, 2.5 thick
+
+## gem (&)
+
+    40 wide, 40 high
+    path M12 10L28 10L34 17L20 33L6 17Z, filled #e0457b
+    path M12 10L28 10L24 17L16 17Z, filled #ff8fb5
+    path M6 17L16 17L20 33Z, filled #c13568
+    path M24 17L34 17L20 33Z, filled #a82a59
+    path M16 17L24 17L20 33Z, filled #f0638f
+    path M14 12L18 12, lined white, 1.6 thick
+
+## piece (&)
+
+    40 wide, 40 high
+    oval at 20 across, 31 down, 26 wide, 8 high, filled #7fb6d1, faded to 0.6
+    circle at 20 across, 19 down, 12 round, filled #2f6fd6
+    circle at 20 across, 19 down, 8 round, filled #4d8ff0
+    circle at 20 across, 19 down, 3.5 round, filled #f5c542
+    path M13 13A9 9 0 0 1 21 10, lined #cfe2ff, 2 thick

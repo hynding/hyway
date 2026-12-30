@@ -93,6 +93,16 @@ export const hywayGrammar = {
           match:
             "(?<= )(?:at most|tall|round at the top|round|inside|apart|bold|capitals|spaced|lined|ringed|shaded|stretched|under their labels|hovered)(?= |$|,|:)",
         },
+        // The shapes of a picture, and what is said of them.
+        {
+          name: "keyword.control.hyway",
+          match: "^\\s+(?:box|circle|oval|line from|path|text|together|frame)(?= |,|$)",
+        },
+        {
+          name: "keyword.control.hyway",
+          match:
+            "(?<= )(?:thick|around|filled|downwards|sideways|slantwise|outwards|glossy|from|through|striped|every|dashed|by|turned|about|squashed to|times|pierced)(?= |$|,)",
+        },
         { name: "constant.other.color.hyway", match: "#(?:[0-9a-f]{6}|[0-9a-f]{3})\\b" },
         // The bars of a constant's table of values.
         { name: "punctuation.separator.table.hyway", match: "\\|" },

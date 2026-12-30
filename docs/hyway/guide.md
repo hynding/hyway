@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Their pages (what the player sees, what it looks like and what each key does) are written from their `page.hyway` too. Every game's SVG pictures and manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript, and its Rust twin (`hyway_core::hyway`) reads every hyway file and writes a game's features, code, test files and engine adapters so far; it has a hyway command of its own that checks wrappings and builds games with no page. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
+**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Their pages (what the player sees, what it looks like and what each key does) are written from their `page.hyway` too, and their SVG pictures from their `pictures.hyway`. Only a game's manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript, and its Rust twin (`hyway_core::hyway`) reads every hyway file and writes a game's features, code, test files and engine adapters so far; it has a hyway command of its own that checks wrappings and builds games with no page. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
 
 ## The two sorts of file
 
@@ -268,6 +268,20 @@ buttons: on black at 0.25
 overlay: on black at 0.45
 ```
 
+The pictures are hyway too. `pictures.hyway` draws each a few words to a shape, and the build writes the SVG files. Snake's head, looking right:
+
+```text
+## snake head (&)
+
+    100 wide, 100 high
+    box at 4 across, 4 down, 92 wide, 92 high, 30 round, filled #4674e9
+    each _side_ in 30, 70
+        circle at 68 across, {side} down, 12 round, filled white
+        circle at 72 across, {side} down, 6 round, filled #1b2a5c
+```
+
+2048 draws its eleven numbered tiles from one such picture and a table, and Runner's figures are strips of frames made of parts they share.
+
 ## Names are plain words
 
 A name is the canonical phrase itself, spaces included: `tick interval ms`, `input queue`, `food eaten`. Each language spells it its own way: `tickIntervalMs`, `tick_interval_ms`. How a language names functions, types and constants, what it calls `count`, `list of` and `nothing`, and how it writes `smaller of` is in its map, `languages/hyway/maps/<language>.yaml` (grammar, Maps). Leading `a`, `an` and `the` are ignored, so a line can read as a sentence.
@@ -280,6 +294,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 | A language's map | `languages/hyway/maps/<language>.yaml` |
 | A game | `games/<game>/hyway/game.hyway` and `games/<game>/hyway/<topic>.hyway` |
 | A game's page | `games/<game>/hyway/page.hyway` |
+| A game's pictures | `games/<game>/hyway/pictures.hyway` |
 | This guide and the grammar | `docs/hyway/` |
 
 ## Writing one
@@ -289,10 +304,10 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 3. For a game rule, add an item to the topic it belongs to. Use only phrases that have a wrapping or are defined in the same game.
 4. Put the topic's scenarios at the end of its file and any new step sentence under `## Steps` in `game.hyway`.
 5. Say what a renderer reads from the game and does to it under `## Engine` in `game.hyway`; the adapters between the game and its renderers are written from it (grammar, Engine).
-6. Say what the player sees and does in `page.hyway`, when the board is pictures, on cells or between them, still, moving, posed or playing out one event after another (grammar, Page).
+6. Say what the player sees and does in `page.hyway`, when the board is pictures, on cells or between them, still, moving, posed or playing out one event after another (grammar, Page), and draw its pictures in `pictures.hyway` (grammar, Pictures).
 7. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
 8. Run `npm run hyway -- format` to lay the hyway files out one way (grammar, Formatting), then `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files.
 
 ## What comes next
 
-Reading these files and the language maps, formatting them, checking wrappings against the real exports and writing whole games and their pages is done, for every game. Still to come: the SVG pictures, the rest of the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, formatting them, checking wrappings against the real exports and writing whole games, their pages and their pictures is done, for every game. Still to come: the rest of the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

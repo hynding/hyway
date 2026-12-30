@@ -1,0 +1,41 @@
+# Snake pictures
+
+The board's pictures, each as large as a cell, and the icons.
+
+## Icons
+
+    white: restart, pause, play, skull
+    #edc22e: trophy
+
+## cell light (&)
+
+    100 wide, 100 high
+    box, 100 wide, 100 high, filled #aad751
+
+## cell dark (&)
+
+    100 wide, 100 high
+    box, 100 wide, 100 high, filled #a2d149
+
+## food (&)
+
+    100 wide, 100 high
+    path M50 30c-6-12-22-10-24 2s14 22 24 38c10-16 26-26 24-38s-18-14-24-2z, filled #e7471d
+    path M50 30c0-10 4-18 14-22, lined #7a4a1e, 6 thick
+    oval at 66 across, 14 down, 20 wide, 12 high, turned -30, filled #3c9d3c
+
+## snake head (&)
+
+It looks to the right; the board turns it to where the snake goes.
+
+    100 wide, 100 high
+    box at 4 across, 4 down, 92 wide, 92 high, 30 round, filled #4674e9
+    each _side_ in 30, 70
+        circle at 68 across, {side} down, 12 round, filled white
+        circle at 72 across, {side} down, 6 round, filled #1b2a5c
+
+## snake body (&)
+
+    100 wide, 100 high
+    box at 4 across, 4 down, 92 wide, 92 high, 26 round, filled #4674e9
+    box at 22 across, 22 down, 56 wide, 56 high, 16 round, filled #5b87f5

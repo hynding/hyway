@@ -1,14 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Kind 3: yellow diamond -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff1a8"/>
-      <stop offset="0.5" stop-color="#ffc53d"/>
-      <stop offset="1" stop-color="#a86b00"/>
-    </linearGradient>
+    <linearGradient id="paint-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset="0.5" stop-color="#ffc53d"/><stop offset="1" stop-color="#a86b00"/></linearGradient>
   </defs>
-  <path d="M50 6 L94 50 L50 94 L6 50 Z" fill="url(#g)" stroke="#6b4400" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M50 30 L70 50 L50 70 L30 50 Z" fill="#ffd66b" stroke="#fff6d1" stroke-opacity="0.6" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M50 6 L50 30 M94 50 L70 50 M50 94 L50 70 M6 50 L30 50" stroke="#fff6d1" stroke-opacity="0.4" stroke-width="3"/>
-  <ellipse cx="34" cy="32" rx="10" ry="5" fill="#fff" fill-opacity="0.7" transform="rotate(-45 34 32)"/>
+  <path d="M50 6L94 50L50 94L6 50Z" stroke-width="4" fill="url(#paint-1)" stroke="#6b4400"/>
+  <path d="M50 30L70 50L50 70L30 50Z" stroke-width="3" fill="#ffd66b" stroke="rgba(255, 246, 209, 0.6)"/>
+  <path d="M50 6L50 30M94 50L70 50M50 94L50 70M6 50L30 50" stroke-width="3" stroke="rgba(255, 246, 209, 0.4)"/>
+  <ellipse cx="34" cy="32" rx="10" ry="5" fill="rgba(255, 255, 255, 0.7)" transform="rotate(-45 34 32)"/>
 </svg>

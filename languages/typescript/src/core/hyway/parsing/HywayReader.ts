@@ -5,6 +5,7 @@ import type { HywayItem } from "../HywayItem.js";
 import type { HywayPicture } from "../HywayPicture.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import type { HywayStep } from "../HywayStep.js";
+import { ArtworkReader } from "./ArtworkReader.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedEngine } from "./getParsedEngine.js";
 import { getParsedFields } from "./getParsedFields.js";
@@ -56,6 +57,9 @@ export class HywayReader {
   private engine: HywayFile["engine"] = null;
   private page: HywayFile["page"] = null;
   private look: HywayFile["look"] = null;
+  private readonly artwork = new ArtworkReader();
+  /** Whether what is being read draws a picture of the game's. */
+  private isInArtwork = false;
   private readonly board: HywaySentence[] = [];
   private readonly pictures: HywayPicture[] = [];
   private readonly description: string[] = [];
@@ -71,7 +75,8 @@ export class HywayReader {
     for (const block of getParsedMarkdown(this.text).blocks) this.readBlock(block);
     const { title, description, items, scenarios, steps, layout } = this;
     const { engine, page, board, pictures, look } = this;
-    const sections = { ...layout, engine, page, board, pictures, look };
+    const artwork = this.artwork.getArtwork();
+    const sections = { ...layout, engine, page, board, pictures, look, artwork };
     return { title, description, items, scenarios, steps, ...sections };
   }
 
@@ -117,7 +122,8 @@ export class HywayReader {
     if (level === 1) this.title = heading.phrase;
     this.item = null;
     this.isDescribing = true;
-    if (heading.kind === "") return;
+    this.isInArtwork = this.artwork.readHeading(heading.phrase, heading.kind);
+    if (heading.kind === "" || this.isInArtwork) return;
     this.item = {
       ...heading,
       description: [],
@@ -143,6 +149,10 @@ export class HywayReader {
 
   /** One run of indented lines with no blank line in it. */
   private readChunk(chunk: string): void {
+    if (this.isInArtwork) {
+      this.artwork.readChunk(chunk);
+      return;
+    }
     const latest = this.scenarios.length - 1;
     const isScenarioPart = this.isScenarioOpen && CONTINUATION.test(chunk);
     this.isScenarioOpen = isScenarioPart || SCENARIO_START.test(chunk);

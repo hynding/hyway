@@ -6,6 +6,7 @@ const FILE_NAME = /[^/]*$/;
 const PLACES: Readonly<Record<string, HywayPlace>> = {
   "game.hyway": "game",
   "page.hyway": "page",
+  "pictures.hyway": "pictures",
 };
 
 /** What a hyway file is by its `path` from the project's root. */
