@@ -34,7 +34,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 ## Trying a change out
 
-The editor (`/editor/` on the site, `tools/editor` here) shows a game's problems at their lines and every file it writes while you type, with nothing installed. It checks what `hyway build` checks; `npm run hyway -- build` still has to write the files you commit.
+The editor (`/editor/` on the site, `tools/editor` here) shows a game's problems at their lines and every file it writes while you type, with nothing installed. It checks what `hyway build` checks, plays the TypeScript game and runs its scenarios; `npm run hyway -- build` still has to write the files you commit.
 
 ## What is checked
 

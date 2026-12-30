@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { getLibraryScripts } from "./getLibraryScripts.mjs";
 import { getProject } from "./getProject.mjs";
 
 const editorRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,18 +15,36 @@ const dist = join(editorRoot, "dist");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 
-await build({
-  entryPoints: {
-    main: join(editorRoot, "src/main.ts"),
-    worker: join(editorRoot, "src/toolchain/worker.ts"),
-  },
-  outdir: dist,
-  bundle: true,
-  splitting: true,
-  minify: true,
-  format: "esm",
-  target: "es2023",
-});
+const buildScripts = (entryPoints, outdir) =>
+  build({
+    entryPoints,
+    outdir,
+    bundle: true,
+    splitting: true,
+    minify: true,
+    format: "esm",
+    target: "es2023",
+  });
+
+await Promise.all([
+  buildScripts(
+    {
+      main: join(editorRoot, "src/main.ts"),
+      worker: join(editorRoot, "src/toolchain/worker.ts"),
+    },
+    dist,
+  ),
+  // Not every browser lets a service worker import, so it is one script.
+  build({
+    entryPoints: [join(editorRoot, "src/play/playWorker.ts")],
+    outdir: dist,
+    bundle: true,
+    minify: true,
+    format: "iife",
+    target: "es2023",
+  }),
+  buildScripts(getLibraryScripts(root), join(dist, "library")),
+]);
 
 const page = readFileSync(join(editorRoot, "src/page.html"), "utf8");
 writeFileSync(join(dist, "page.html"), page);

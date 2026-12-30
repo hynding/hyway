@@ -28,6 +28,11 @@ export interface ToolchainAnswers {
     readonly asked: { readonly folder: string; readonly file: HywayWrittenFile };
     readonly answer: LaidOutFile;
   };
+  /** Makes a game's written-out files ready to load under play/, which is all its answer says. */
+  readonly makePlayable: {
+    readonly asked: { readonly folder: string; readonly files: readonly HywayWrittenFile[] };
+    readonly answer: null;
+  };
 }
 
 export type ToolchainName = keyof ToolchainAnswers;

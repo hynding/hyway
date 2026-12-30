@@ -1,4 +1,5 @@
 import { loadProject } from "../project/loadProject.ts";
+import { makePlayable } from "../play/makePlayable.ts";
 import { ProjectToolchain } from "./ProjectToolchain.ts";
 import type { ToolchainReply, ToolchainRequest } from "./ToolchainMessage.ts";
 
@@ -15,6 +16,8 @@ const getAnswer = async (request: ToolchainRequest): Promise<ToolchainReply> => 
       return { id, isFailed: false, answer: loaded.format(request.asked) };
     case "layOut":
       return { id, isFailed: false, answer: await loaded.layOut(request.asked) };
+    case "makePlayable":
+      return { id, isFailed: false, answer: await makePlayable(request.asked) };
   }
 };
 

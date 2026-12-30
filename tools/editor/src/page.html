@@ -54,16 +54,33 @@
       <ul id="problems-list"></ul>
     </section>
   </section>
-  <section class="editor-written" aria-label="Written-out files">
-    <div class="editor-written__bar">
-      <h2>Writes out</h2>
+  <section class="editor-results" id="results" aria-label="What comes of the game">
+    <div class="editor-results__bar" role="group" aria-label="Show">
+      <button type="button" aria-pressed="true" aria-controls="writes">Writes out</button>
+      <button type="button" aria-pressed="false" aria-controls="play">Play</button>
+      <button type="button" aria-pressed="false" aria-controls="scenarios">
+        Scenarios <span id="scenarios-count" class="editor-mark"></span>
+      </button>
+    </div>
+    <section id="writes" class="editor-result" aria-label="Written-out files">
       <label class="editor-choice">
         <span class="visually-hidden">Written-out file</span
         ><select id="written"></select>
       </label>
-    </div>
-    <p id="written-note" class="editor-note"></p>
-    <img id="written-picture" alt="" hidden />
-    <pre id="written-code" tabindex="0"><code></code></pre>
+      <p id="written-note" class="editor-note"></p>
+      <img id="written-picture" alt="" hidden />
+      <pre id="written-code" tabindex="0"><code></code></pre>
+    </section>
+    <section id="play" class="editor-result" aria-label="Play" hidden>
+      <div class="editor-play__bar">
+        <p id="play-note" class="editor-note" role="status"></p>
+        <button class="button button--ghost" type="button" id="play-again">Start again</button>
+      </div>
+      <iframe id="play-frame" title="The game as it is written here"></iframe>
+    </section>
+    <section id="scenarios" class="editor-result" aria-label="Scenarios" hidden>
+      <p id="scenarios-note" class="editor-note"></p>
+      <ul id="scenarios-list"></ul>
+    </section>
   </section>
 </div>

@@ -1,11 +1,7 @@
 import type { HywayProblem } from "hyway/core";
 import { createListButton } from "./createListButton.ts";
 import type { Parts } from "./getParts.ts";
-
-const getPlace = ({ path, line }: HywayProblem): string => {
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  return line === null ? name : `${name}:${line}`;
-};
+import { getProblemPlace } from "./getProblemPlace.ts";
 
 /** Lists the problems of the game, each a way to its line. */
 export function showProblems(
@@ -19,7 +15,7 @@ export function showProblems(
     ...problems.map((problem) =>
       createListButton({
         text: problem.message,
-        mark: getPlace(problem),
+        mark: getProblemPlace(problem),
         press: () => {
           goTo(problem);
         },

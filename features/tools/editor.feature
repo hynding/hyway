@@ -51,6 +51,51 @@ Feature: The hyway editor
       Then the open file should be "games/snake/hyway/eating.hyway"
       And line 38 should be marked
 
+  Rule: the game is tried as it is written here
+
+    Scenario: the scenarios of every game hold here
+      Given the editor is open at ""
+      Then the scenarios of each game of the project should all hold
+
+    Scenario: a scenario that no longer holds is a problem at its step
+      Given the editor is open at "games/snake/hyway/movement.hyway"
+      When I change "set score to 0" to "set score to 7"
+      Then the problems should be:
+        | eating.hyway:54 | eating grows the snake and scores: expected 10, got 17 |
+      And the status should be "36 files written out, 2 changed"
+      And the scenarios should be "16 of 17"
+      And the scenarios should be listed from:
+        | eating.hyway:54     | ✗ eating grows the snake and scores: expected 10, got 17 |
+        | collisions.hyway:15 | ✓ hitting a wall loses                                   |
+      When I change "set score to 7" to "set score to 0"
+      Then there should be no problems
+      And the scenarios should be "17 of 17"
+
+    Scenario: a step that nothing gives a meaning
+      Given the editor is open at "games/snake/hyway/movement.hyway"
+      When I change "When I toggle pause" to "When I look away"
+      Then the problems should be:
+        | movement.hyway:112 | pausing a paused game resumes it: no step in ## Steps means this |
+
+    Scenario: playing a change
+      Given the editor is open at "games/snake/hyway/movement.hyway"
+      When I change "set score to 0" to "set score to 7"
+      And I look at "Play"
+      Then the game should show the score "7"
+      When I press "ArrowUp"
+      Then nothing should cover the game's board
+      When I look at "Scenarios"
+      And I look at "Play"
+      Then the game should be covered by "Paused"
+
+    Scenario: a game with problems stays as it was last written
+      Given the editor is open at "games/snake/hyway/movement.hyway"
+      When I look at "Play"
+      Then the game should show the score "0"
+      When I change "do take queued direction" to "do take a direction"
+      Then the game should be noted "As last written: fix the problems to try your changes."
+      And the game should show the score "0"
+
   Rule: phrases are offered where they fit
 
     Scenario: choosing what is offered

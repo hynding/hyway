@@ -4,7 +4,7 @@
   grid-template:
     "bar bar bar" auto
     "changes changes changes" auto
-    "files writing written" minmax(0, 1fr)
+    "files writing results" minmax(0, 1fr)
     / 13rem minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-4);
   height: calc(100vh - 6rem);
@@ -134,7 +134,8 @@
 }
 
 .editor-writing,
-.editor-written {
+.editor-results,
+.editor-result {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -217,17 +218,54 @@
   padding: 0 var(--space-2) var(--space-1);
 }
 
-.editor-written {
-  grid-area: written;
+.editor-results {
+  grid-area: results;
 }
-.editor-written__bar {
+.editor-results__bar {
+  display: flex;
+  gap: var(--space-1);
+}
+.editor-results__bar button {
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.editor-results__bar button:hover {
+  background: var(--color-surface-sunken);
+}
+.editor-results__bar button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}
+.editor-result {
+  flex: 1;
+}
+.editor-result[hidden] {
+  display: none;
+}
+.editor-play__bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
 }
-.editor-choice {
+#play-frame {
   flex: 1;
-  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+#scenarios-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 .editor-choice select {
   width: 100%;
@@ -270,7 +308,7 @@
       "changes" auto
       "files" auto
       "writing" 32rem
-      "written" 32rem
+      "results" 40rem
       / minmax(0, 1fr);
     height: auto;
   }

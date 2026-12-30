@@ -20,10 +20,14 @@
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.39.0",
     "@cucumber/cucumber": "^13.3.0",
+    "@cucumber/cucumber-expressions": "^20.3.0",
+    "@cucumber/gherkin": "^42.0.1",
+    "@cucumber/messages": "^34.2.1",
     "esbuild": "^0.25.0",
     "playwright": "1.63.0",
     "prettier": "^3.8.0",
     "shiki": "^3.23.0",
+    "sucrase": "^3.35.1",
     "typescript": "^7.0.2"
   }
 }

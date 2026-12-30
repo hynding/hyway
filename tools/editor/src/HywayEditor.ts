@@ -10,10 +10,12 @@ import type { Highlighter } from "./highlighting/loadHighlighter.ts";
 import type { Drafts } from "./project/Drafts.ts";
 import type { Project, ProjectGame } from "./project/Project.ts";
 import { askToolchain } from "./toolchain/askToolchain.ts";
+import type { GameReport } from "./toolchain/ToolchainMessage.ts";
 import { createListButton } from "./view/createListButton.ts";
 import type { Parts } from "./view/getParts.ts";
 import { showChanges } from "./view/showChanges.ts";
 import { showProblems } from "./view/showProblems.ts";
+import { TrialView } from "./view/TrialView.ts";
 import { WrittenView } from "./view/WrittenView.ts";
 import { WritingArea } from "./writing/WritingArea.ts";
 
@@ -42,6 +44,7 @@ export class HywayEditor {
   private readonly tools: EditorTools;
   private readonly writing: WritingArea;
   private readonly written: WrittenView;
+  private readonly trial: TrialView;
   private readonly askForReport: () => void;
   private game: ProjectGame;
   private path = "";
@@ -53,6 +56,9 @@ export class HywayEditor {
     const { parts, highlighter, project } = tools;
     this.game = getRequiredItem(project.games, 0);
     this.written = new WrittenView(parts, highlighter);
+    this.trial = new TrialView(parts, (problem) => {
+      this.goTo(problem);
+    });
     this.askForReport = createQuietRunner(() => this.report(), QUIET_MS);
     this.writing = new WritingArea(parts.writing, {
       highlighter,
@@ -71,6 +77,7 @@ export class HywayEditor {
     const files = drafts.getFiles(game ?? this.game).map((file) => file.path);
     const isAnother = game !== undefined && game !== this.game;
     this.game = game ?? this.game;
+    if (isAnother) this.trial.clear();
     this.path = files.includes(path) ? path : `${this.game.folder}/hyway/game.hyway`;
     history.replaceState(null, "", `#${this.path}`);
     parts.game.value = this.game.folder;
@@ -162,16 +169,32 @@ export class HywayEditor {
       problems.length > 0
         ? "Not written out"
         : `${files.length} files written out, ${changed.length} changed`;
-    await this.written.update(game.folder, report);
+    await Promise.all([this.written.update(game.folder, report), this.try(report)]);
+  }
+
+  /** Plays the game and runs its scenarios; what fails there are problems too. */
+  private async try({ files, problems }: GameReport): Promise<void> {
+    if (problems.length > 0) {
+      this.trial.markOutdated();
+      return;
+    }
+    const { folder } = this.game;
+    const hywayFiles = this.tools.drafts.getFiles(this.game);
+    const failed = await this.trial.update({ folder, hywayFiles, files });
+    if (failed === null) return;
+    this.problems = failed;
+    this.showProblems();
   }
 
   private showProblems(): void {
     this.writing.showProblems(this.problems.filter(({ path }) => path === this.path));
-    showProblems(this.tools.parts, this.problems, ({ path, line }) => {
-      if (path !== this.path) void this.open(path);
-      this.writing.goTo(line ?? 1);
-    });
+    showProblems(this.tools.parts, this.problems, this.goTo);
   }
+
+  private readonly goTo = ({ path, line }: HywayProblem): void => {
+    if (path !== this.path) void this.open(path);
+    this.writing.goTo(line ?? 1);
+  };
 
   private showFile(): void {
     const { drafts, parts } = this.tools;
