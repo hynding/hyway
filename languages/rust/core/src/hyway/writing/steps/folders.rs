@@ -1,5 +1,5 @@
+use crate::hyway::writing::title_name::title_name;
 use crate::hyway::writing::Game;
-use crate::patterns::naming_conventions::pascal_case;
 
 /// A title in lowercase, with a `mark` for each run of anything but letters and digits.
 pub fn joined_words(title: &str, mark: char) -> String {
@@ -22,11 +22,7 @@ pub fn features_folder(game: &Game) -> String {
     format!("features/games/{}", joined_words(&game.file.title, '-'))
 }
 
-/// What the type that holds the scenario state of a game's steps is called: `SnakeWorld`, and
-/// `Game2048World` for a title that starts with a digit, which no type's name can.
+/// What the type that holds the scenario state of a game's steps is called: `SnakeWorld`.
 pub fn world_name(game: &Game) -> String {
-    let name = pascal_case(&game.file.title);
-    let is_numbered = name.starts_with(|first: char| first.is_ascii_digit());
-    let start = if is_numbered { "Game" } else { "" };
-    format!("{start}{name}World")
+    format!("{}World", title_name(&game.file.title))
 }

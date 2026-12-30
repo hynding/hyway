@@ -1,4 +1,4 @@
-use super::{derives, snake_name, ExpressionWriter, INDENT, LANGUAGE};
+use super::{derives, snake_name, variant, ExpressionWriter, INDENT, LANGUAGE};
 use crate::hyway::writing::constants::{constants, Constant};
 use crate::hyway::writing::default_expressions::default_expressions;
 use crate::hyway::writing::item_kinds::{CHOICE, EVENTS, OPTIONS, SHAPE, STATE};
@@ -23,7 +23,7 @@ pub fn type_blocks(game: &Game, expressions: &ExpressionWriter) -> Written<Vec<S
     }
     for item in &game.file.items {
         match item.kind.as_str() {
-            CHOICE => blocks.push(writer.enum_lines(item, choice_variant)),
+            CHOICE => blocks.push(writer.enum_lines(item, variant)),
             EVENTS => blocks.push(writer.enum_lines(item, |event| writer.event_variant(event))),
             STATE | SHAPE => blocks.push(writer.struct_lines(item)),
             OPTIONS => blocks.extend([writer.struct_lines(item), writer.default_lines(item)?]),
@@ -31,11 +31,6 @@ pub fn type_blocks(game: &Game, expressions: &ExpressionWriter) -> Written<Vec<S
         }
     }
     Ok(blocks.into_iter().map(|lines| lines.join("\n")).collect())
-}
-
-fn choice_variant(word: &HywayField) -> String {
-    let own = word.keys.get(LANGUAGE).cloned();
-    own.unwrap_or_else(|| pascal_case(&word.name))
 }
 
 fn doc_lines(description: &[String]) -> Vec<String> {
