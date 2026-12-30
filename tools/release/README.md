@@ -1,6 +1,6 @@
 # Release tool
 
-Bumps, tags and (via `.github/workflows/release.yml`) publishes every hyway package on each push to master. Dependency-free; cucumber is a dev dependency for its scenarios in `features/release-versioning.feature` (tag `@release`).
+Bumps and tags every changed hyway package on each push to master and, via `.github/workflows/release.yml`, stages npm `hyway` for approval. Dependency-free; cucumber is a dev dependency for its scenarios in `features/release-versioning.feature` (tag `@release`).
 
 ## How a version is picked
 
@@ -31,18 +31,17 @@ Give a package `"maxMajor": <n>` in `packages.json` to keep it on major `n` (npm
 
 Raise or remove `maxMajor` to let the next breaking change start a new major version.
 
-The tool rewrites the manifest and every tracked lockfile that points at the package (`games/package-lock.json`, `games/Cargo.lock`, ...). The workflow then commits `chore(release): ... [skip ci]`, runs the tests, pushes the commit and tags together, and publishes.
+The tool rewrites the manifest and every tracked lockfile that points at the package (`games/package-lock.json`, `games/Cargo.lock`, ...). The workflow then commits `chore(release): ... [skip ci]`, runs the tests, pushes the commit and tags together, and stages the npm package.
 
 ## Publishing to npm
 
-The workflow publishes `hyway` with npm trusted publishing, so there is no npm token. The package's settings on npmjs.com need a trusted publisher for GitHub Actions with:
+Each new version of `hyway` is staged (`npm stage publish`): it waits, unseen by others, until the package's owner approves it.
 
-- **Organization or user** `hynding`, **Repository** `hyway`, **Workflow filename** `release.yml`, and no **Environment name**
-- direct `npm publish` allowed under **Allowed actions**. A trusted publisher made since September 2026 allows only `npm stage publish` unless this is chosen.
+**Approving.** On npmjs.com open the package's **Staged Packages** tab and approve the version with 2FA, or run `npm stage list hyway` and `npm stage approve <stage-id>`. Approve only the newest version, which holds every change before it, and reject the older ones: npm tags what it publishes `latest`.
 
-npm does not check these settings when they are saved, and a saved trusted publisher cannot be changed: delete it and add it again ([npm's documentation](https://docs.npmjs.com/trusted-publishers)). A publish they do not allow fails with `E403 OIDC permission denied for this action`; a repository or workflow that does not match fails to sign in (`ENEEDAUTH`).
+**Settings.** The workflow signs in with npm trusted publishing, so there is no npm token. The package's settings on npmjs.com need a trusted publisher for GitHub Actions with **Organization or user** `hynding`, **Repository** `hyway`, **Workflow filename** `release.yml` and no **Environment name**. Leave `npm publish` unchecked under **Allowed actions**, so nothing goes public without approval; staging is always allowed. npm does not check these settings when they are saved, and a saved trusted publisher cannot be changed: delete it and add it again ([npm's documentation](https://docs.npmjs.com/trusted-publishers)).
 
-A failed publish leaves the version tagged but not on npm. The next release publishes the then newest version. To publish without waiting for one, use **Run workflow** on the Release workflow, on master. Do not re-run a failed run: it checks out its own old commit and publishes that commit's version.
+**When it fails.** `ENEEDAUTH` means the repository or workflow does not match the settings. `E403 OIDC permission denied for this action` means something ran a direct `npm publish`. A failed stage leaves the version tagged but not staged. The next release stages the then newest version; to stage without waiting for one, use **Run workflow** on the Release workflow, on master. Do not re-run a failed run: it checks out its own old commit and stages that commit's version.
 
 `hyway-core` is tagged but not published to crates.io.
 
