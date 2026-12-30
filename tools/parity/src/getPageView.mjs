@@ -1,5 +1,5 @@
 /**
- * What a page shows: its words, the pictures of its buttons and overlay, and its board (the
+ * What a page shows: its words, its score (0 for a page with none), the pictures of its buttons and overlay, and its board (the
  * elements it is made of, whatever order their attributes were set in, and a canvas's picture).
  * Motions that end are brought to their end first.
  */
@@ -16,6 +16,7 @@ export const getPageView = (page) =>
     };
     return {
       words: document.body.innerText,
+      score: Number(document.querySelector("#score")?.textContent ?? 0),
       icons: [...document.querySelectorAll("img[id]")]
         .map(({ id, src }) => `${id}: ${src}`)
         .join("\n"),
