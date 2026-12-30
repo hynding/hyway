@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Formatting hyway files
 
     There is one way to write a hyway file. `hyway format` writes today's words for the earlier
@@ -432,6 +432,10 @@ Feature: Formatting hyway files
                     lamp: 60 wide, 80 high, 2 frames
                       Off: 0
 
+                ## Look
+
+                      page: on #000000
+
                 ## Board
 
                     Let _size_ be a grid size with width: 2, height
@@ -457,6 +461,10 @@ Feature: Formatting hyway files
 
                     lamp: 60 wide, 80 high, 2 frames
                         Off: 0
+
+                ## Look
+
+                    page: on #000000
 
                 ## Board
 

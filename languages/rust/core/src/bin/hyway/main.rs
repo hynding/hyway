@@ -1,10 +1,11 @@
-//! The hyway command over the Rust toolchain: `hyway check` and `hyway build`. The library reads and
-//! writes text; what reads and writes files and runs formatters is here.
+//! The hyway command over the Rust toolchain: `hyway check`, `hyway build` and `hyway format`. The
+//! library reads and writes text; what reads and writes files and runs formatters is here.
 
 mod build_result;
 mod check_result;
 mod command_result;
 mod export_source;
+mod format_result;
 mod laid_out_file;
 mod library_exports;
 mod project;

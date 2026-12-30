@@ -1,4 +1,7 @@
 mod checking;
+mod formatted_hyway;
+mod formatted_hyway_game;
+mod formatting;
 mod hyway_bindings_code;
 mod hyway_branch;
 mod hyway_call;
@@ -49,9 +52,13 @@ mod named_words;
 mod parsed_hyway;
 mod parsed_hyway_settings;
 mod parsing;
+mod replaced_matches;
+mod replaced_word;
 mod type_names;
 mod writing;
 
+pub use formatted_hyway::formatted_hyway;
+pub use formatted_hyway_game::formatted_hyway_game;
 pub use hyway_bindings_code::hyway_bindings_code;
 pub use hyway_branch::HywayBranch;
 pub use hyway_call::HywayCall;
@@ -99,3 +106,6 @@ pub use hyway_wrapping_problems::hyway_wrapping_problems;
 pub use hyway_written_file::HywayWrittenFile;
 pub use parsed_hyway::parsed_hyway;
 pub use parsed_hyway_settings::parsed_hyway_settings;
+
+use replaced_matches::replaced_matches;
+use replaced_word::replaced_word;
