@@ -12,8 +12,8 @@ const ENGINE: &str = "Engine";
 const STEPS: &str = "Steps";
 /// The section that says what a page shows and does, of which only its presence is read yet.
 const PAGE: &str = "Page";
-/// The section that draws a page's board, which is not read yet.
-const BOARD: &str = "Board";
+/// The sections that say what a page draws and how it looks, which are not read yet.
+const UNREAD: [&str; 3] = ["Board", "Pictures", "Look"];
 const WRAPS: &str = "Wraps";
 /// The kind of an item whose block is a table: the rows of a constant list.
 const CONSTANT: &str = "=";
@@ -197,7 +197,7 @@ impl HywayReader {
             ENGINE => self.file.engine = Some(parsed_engine(chunk)?),
             STEPS => self.file.steps.extend(parsed_steps(chunk)),
             PAGE => self.file.is_page = true,
-            section => return Ok(section == BOARD),
+            section => return Ok(UNREAD.contains(&section)),
         }
         Ok(true)
     }

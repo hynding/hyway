@@ -10,7 +10,7 @@ hyway is a way to write a rule once, as a document, and have it written out as c
 
 The rest is hyway's own: short sentences laid out the way Gherkin lays out steps, with `Where`, `Providing` and `Then` in place of `Given`, `When` and `Then`, and nothing said twice.
 
-**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. The pages of every game but Match tile group (what the player sees and what each key does) are written from their `page.hyway` too. The renderers of Match tile group, and every game's styles, pictures and manifests, are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript, and its Rust twin (`hyway_core::hyway`) reads every hyway file and writes a game's features, code, test files and engine adapters so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
+**Status.** All seven games are written from their hyway files: `npm run hyway -- build` writes their logic, features, tests, test runners and engine adapters in TypeScript and Rust, and `npm run hyway -- build --check` fails when a committed file is not what the hyway files write (see "Building" in `grammar.md`). None of it is a native block. Their pages (what the player sees, what it looks like and what each key does) are written from their `page.hyway` too. Every game's SVG pictures and manifests are still written by hand. `npm run hyway -- check` fails when a wrapping is not as the library export it names (see "Wraps" there). The toolchain is in TypeScript, and its Rust twin (`hyway_core::hyway`) reads every hyway file and writes a game's features, code, test files and engine adapters so far. `grammar.md` is the reference; this guide is the tour. To see both sides at once, open any game's page on the site: the hyway files and the TypeScript, Rust and scenarios they write are in tabs beside the game.
 
 ## The two sorts of file
 
@@ -256,6 +256,18 @@ draw tile {grid item of tiles seen, spot} at spot, 0.86 wide
     bursting when bursting has spot
 ```
 
+What it all looks like is `## Look`, a line for each part of the page that has something of its own to say. This is all of snake's:
+
+```text
+page: white on #4a752c, at most 560 wide
+header: on #578a34, 8 by 12 inside, 8 round at the top
+title: 28 tall
+numbers: 14 tall, capitals
+values: 22 tall
+buttons: on black at 0.25
+overlay: on black at 0.45
+```
+
 ## Names are plain words
 
 A name is the canonical phrase itself, spaces included: `tick interval ms`, `input queue`, `food eaten`. Each language spells it its own way: `tickIntervalMs`, `tick_interval_ms`. How a language names functions, types and constants, what it calls `count`, `list of` and `nothing`, and how it writes `smaller of` is in its map, `languages/hyway/maps/<language>.yaml` (grammar, Maps). Leading `a`, `an` and `the` are ignored, so a line can read as a sentence.
@@ -283,4 +295,4 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 
 ## What comes next
 
-Reading these files and the language maps, formatting them, checking wrappings against the real exports and writing whole games and their pages is done, for every game. Still to come: styles and pictures, the rest of the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.
+Reading these files and the language maps, formatting them, checking wrappings against the real exports and writing whole games and their pages is done, for every game. Still to come: the SVG pictures, the rest of the same toolchain in Rust, and an editor. The points that the snake pilot raised, and what was decided about each, are at the end of `grammar.md`. How the written-out code gets faster, and when, is in `optimization.md`.

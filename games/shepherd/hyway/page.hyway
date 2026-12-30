@@ -101,6 +101,17 @@ How many spots a look has.
     Providing *count*
     Then give nearest whole of 6 * required item of look, 2
 
+## Look
+
+    page: white on #2f4d1d, at most 760 wide
+    header: on #3f6527, 8 by 12 inside, 8 round at the top
+    title: 26 tall
+    numbers: 13 tall, capitals
+    values: 20 tall
+    buttons: on black at 0.25
+    controls: #3b2a14 on #e8d3a8, 16 tall, 12 inside, stretched
+    overlay: on black at 0.55
+
 ## Board
 
 Each herd stands in its pen, and the critter to sort in the middle, larger and with a ring.

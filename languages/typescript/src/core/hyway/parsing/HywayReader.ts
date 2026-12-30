@@ -11,6 +11,7 @@ import { getParsedFields } from "./getParsedFields.js";
 import { getParsedHeading } from "./getParsedHeading.js";
 import { getParsedLayout } from "./getParsedLayout.js";
 import { getParsedLogic } from "./getParsedLogic.js";
+import { getParsedLook } from "./getParsedLook.js";
 import { getParsedPage } from "./getParsedPage.js";
 import { getParsedPictures } from "./getParsedPictures.js";
 import { getParsedRows } from "./getParsedRows.js";
@@ -32,7 +33,9 @@ const PAGE = "Page";
 const BOARD = "Board";
 const PICTURES = "Pictures";
 const STEPS = "Steps";
-const SECTIONS: ReadonlySet<string> = new Set([LAYOUT, ENGINE, PAGE, BOARD, PICTURES, STEPS]);
+const LOOK = "Look";
+const PAGE_SECTIONS = [PAGE, BOARD, PICTURES, LOOK];
+const SECTIONS: ReadonlySet<string> = new Set([LAYOUT, ENGINE, STEPS, ...PAGE_SECTIONS]);
 const WRAPS = "Wraps";
 /** The kind of an item whose block is a table: the rows of a constant list. */
 const CONSTANT = "=";
@@ -52,6 +55,7 @@ export class HywayReader {
   private layout: Layout = { topics: [], names: {}, features: {}, types: {} };
   private engine: HywayFile["engine"] = null;
   private page: HywayFile["page"] = null;
+  private look: HywayFile["look"] = null;
   private readonly board: HywaySentence[] = [];
   private readonly pictures: HywayPicture[] = [];
   private readonly description: string[] = [];
@@ -66,8 +70,8 @@ export class HywayReader {
   readFile(): HywayFile {
     for (const block of getParsedMarkdown(this.text).blocks) this.readBlock(block);
     const { title, description, items, scenarios, steps, layout } = this;
-    const { engine, page, board, pictures } = this;
-    const sections = { ...layout, engine, page, board, pictures };
+    const { engine, page, board, pictures, look } = this;
+    const sections = { ...layout, engine, page, board, pictures, look };
     return { title, description, items, scenarios, steps, ...sections };
   }
 
@@ -166,6 +170,8 @@ export class HywayReader {
       this.board.push(...getParsedLogic(chunk.split("\n")).sentences);
     } else if (this.section === PICTURES) {
       this.pictures.push(...getParsedPictures(chunk));
+    } else if (this.section === LOOK) {
+      this.look = getParsedLook(chunk);
     } else {
       this.steps.push(...getParsedSteps(chunk));
     }

@@ -1,77 +1,80 @@
-:root {
-  --bar: #3f6527;
-  --button: #e8d3a8;
-}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: #2f4d1d;
-  color: #fff;
+  min-height: 100vh;
   font-family: Helvetica, Arial, sans-serif;
 }
 .game {
-  max-width: 760px;
   margin: 0 auto;
   padding: 16px;
 }
 header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  background: var(--bar);
-  padding: 8px 12px;
-  border-radius: 8px 8px 0 0;
+  gap: 12px;
 }
 h1 {
-  margin: 0;
-  font-size: 26px;
   flex: 1;
-}
-.score {
-  font-size: 13px;
-  text-transform: uppercase;
+  margin: 0;
 }
 .score b {
-  font-size: 20px;
   margin-left: 4px;
 }
 button {
+  font: inherit;
   border: 0;
   border-radius: 6px;
   cursor: pointer;
 }
-header button {
-  background: rgba(0, 0, 0, 0.25);
-  padding: 6px;
-}
-header button img {
-  width: 22px;
-  height: 22px;
-  display: block;
-}
 .engine {
+  margin: 8px 0;
   font-size: 13px;
 }
 .engine a {
-  color: #fff;
+  color: inherit;
 }
 .stage {
   position: relative;
 }
-
 /* The board places its own pictures, whatever its size. */
 .board {
+  border-radius: inherit;
   overflow: hidden;
-  touch-action: none;
 }
 canvas.board {
   display: block;
   width: 100%;
   height: auto;
 }
-
+header button {
+  padding: 6px;
+}
+header button img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.message {
+  min-height: 1.4em;
+  margin: 12px 0;
+  text-align: center;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.controls button {
+  padding: 8px 14px;
+}
+.help {
+  font-size: 13px;
+  opacity: 0.8;
+}
 .overlay {
   position: absolute;
   inset: 0;
@@ -80,36 +83,58 @@ canvas.board {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.55);
+  padding: 16px;
+  border-radius: inherit;
+  text-align: center;
 }
 .overlay[hidden] {
   display: none;
 }
+.overlay img {
+  width: 64px;
+  height: 64px;
+}
 .overlay p {
   margin: 0;
   font-size: 24px;
-  font-weight: bold;
+  font-weight: 700;
 }
 .overlay button {
-  padding: 8px 16px;
+  padding: 10px 18px;
   font-size: 16px;
 }
-.message {
-  min-height: 1.2em;
+body {
+  color: #fff;
+  background: #2f4d1d;
 }
-.controls {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
+.game {
+  max-width: 760px;
+}
+header {
+  background: #3f6527;
+  padding: 8px 12px;
+  border-radius: 8px 8px 0 0;
+}
+h1 {
+  font-size: 26px;
+}
+.score {
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.score b {
+  font-size: 20px;
+}
+header button {
+  background: rgba(0, 0, 0, 0.25);
 }
 .controls button {
-  flex: 1;
-  padding: 12px;
-  font-size: 16px;
-  background: var(--button);
   color: #3b2a14;
+  background: #e8d3a8;
+  font-size: 16px;
+  padding: 12px;
+  flex: 1;
 }
-.help {
-  font-size: 13px;
-  opacity: 0.8;
+.overlay {
+  background: rgba(0, 0, 0, 0.55);
 }

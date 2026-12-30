@@ -27,6 +27,8 @@ const SECTIONS: Readonly<Record<string, ChunkKind>> = {
   // What a page may say is still growing, so its blocks are kept as they are.
   Page: "unknown",
   Board: "unknown",
+  Pictures: "unknown",
+  Look: "unknown",
 };
 
 const getItemChunkKind = (text: string, itemKind: string): ChunkKind => {

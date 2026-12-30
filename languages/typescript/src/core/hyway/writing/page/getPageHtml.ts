@@ -4,6 +4,7 @@ import { getEscapedHtml } from "./getEscapedHtml.js";
 import { getGuideHtml } from "./getGuideHtml.js";
 import { getSettingsHtml } from "./getSettingsHtml.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+import { isAnsweringBelow } from "./isAnsweringBelow.js";
 import type { PAGE_BOARDS } from "./PAGE_BOARDS.js";
 
 /** The values beside the board, each under its label, then the buttons with pictures. */
@@ -38,10 +39,6 @@ const getOverlayLines = (plan: HywayPagePlan): string[] => {
     "</div>",
   ];
 };
-
-/** Whether the page answers in a line under the board, which a page with a message has. */
-const isAnsweringBelow = ({ page }: HywayPagePlan): boolean =>
-  page.message !== null || page.controls.some(({ answer }) => answer !== null);
 
 /** Where the answers to what the buttons ask are shown; none for a page that asks nothing. */
 const getAnswerLines = (plan: HywayPagePlan): string[] =>
