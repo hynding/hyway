@@ -87,14 +87,14 @@ What sorting reports, for the renderer to animate.
     sorted:
         choice: kind
         shepherd choice: kind
-        kind: kind
+        kind
         anomaly score:
             type: number
             about: How unusual the critter looked to the shepherd.
     penned:
         pen: kind
     over:
-        status: status
+        status
 
 ## game state ($)
 

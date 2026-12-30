@@ -248,10 +248,10 @@ Feature: Building games from their hyway files
             Examples:
                 | case                      | command         | message                                            |
                 | names no game             | build torch     | games/torch: no games/torch/hyway/game.hyway       |
-                | is not one of hyway's     | paint           | usage: hyway build [--check] [game...]\n       hyway check |
-                | is left out               |                 | usage: hyway build [--check] [game...]\n       hyway check |
-                | has an option of no kind  | build --quickly | usage: hyway build [--check] [game...]\n       hyway check |
-                | names a game to check     | check lamp      | usage: hyway build [--check] [game...]\n       hyway check |
+                | is not one of hyway's     | paint           | usage: hyway build [--check] [game...]\n       hyway format [--check] [game...]\n       hyway check |
+                | is left out               |                 | usage: hyway build [--check] [game...]\n       hyway format [--check] [game...]\n       hyway check |
+                | has an option of no kind  | build --quickly | usage: hyway build [--check] [game...]\n       hyway format [--check] [game...]\n       hyway check |
+                | names a game to check     | check lamp      | usage: hyway build [--check] [game...]\n       hyway format [--check] [game...]\n       hyway check |
 
         Scenario: A folder that is in no hyway project
             When I run the hyway command "build"

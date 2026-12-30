@@ -2,7 +2,7 @@
 
 The indices from 0 up to `count` that are not in `occupied`, in ascending order.
 
-    Where _count_ is *count*
+    Where _count_
     And _occupied_ is list of *count*
     Providing list of *count*
 

@@ -3,7 +3,7 @@
 A random that makes draws of whole numbers from 0 up to `count` (not included) turn out as `picks`, one after another and starting over after the last. For tests.
 
     Where _picks_ is list of *count*
-    And _count_ is *count*
+    And _count_
     Providing *random*
     But refuses when picks is empty with "there must be at least one pick"
 

@@ -5,7 +5,7 @@ description: Write or change .hyway files, the hyway language's Markdown documen
 
 # Hyway Write
 
-> Status: `npm run hyway -- build <game>` (from the repository's root, after `npm install` there and in `languages/typescript`, with `rustfmt` installed) writes a game's code, features, tests and adapters from its hyway files, laid out. Never edit those files by hand: change the `.hyway` file and build. `npm run hyway -- check` compares every wrapping with the library exports it names. The library suite (`features/library/markdown.feature`) fails when a `.hyway` file has more than one blank line between blocks, a blank line at its end, or spaces on a blank line inside a block.
+> Status: `npm run hyway -- build <game>` (from the repository's root, after `npm install` there and in `languages/typescript`, with `rustfmt` installed) writes a game's code, features, tests and adapters from its hyway files, laid out. Never edit those files by hand: change the `.hyway` file and build. `npm run hyway -- check` compares every wrapping with the library exports it names. `npm run hyway -- format` lays the hyway files themselves out and writes today's words for earlier ones: run it before you build. The library suite (`features/library/markdown.feature`) fails when a `.hyway` file has more than one blank line between blocks, a blank line at its end, or spaces on a blank line inside a block.
 
 Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every rule before writing. Copy the shape of an existing file: `languages/hyway/core/math/ramp/ramped-number.hyway` for a wrapping, and for a game the one nearest to yours in `games/<game>/hyway/`: `snake` (a clock and a queue of inputs), `runner` (many moving parts and a table of waves), `2048` and `match-tile-group` (boards, sliding and matching), `ice-slide` (generated levels), `queue-sort` (undo and a solver), `shepherd` (chance and the forests).
 
@@ -29,10 +29,11 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - Leave early on one line with a guard: `give no unless on board of target`, `stop when spot is nothing`. Use `add ... to`, `take ... from` (a number), `remove ... from` (a list), `has` and `is empty` where they say it.
 - No front matter: a file starts at its title. The folder says what the file is and `hyway.yaml` at the repository's root holds the format's version. A wrapping's title carries its kind, `# ramped number (%)`.
 - A yes or no is `Providing yes or no` and `type: yes or no`, never `boolean`.
-- A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. The earlier words in the grammar's "Earlier words" table are read but not written.
+- A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. `npm run hyway -- format` picks the layout, and writes the current words for those in the grammar's "Earlier words" table, which the build does not read.
 
 ## What is checked
 
+- `npm run hyway -- format --check` fails when a `.hyway` file is not as `npm run hyway -- format` writes it. It leaves `## Page` and `## Board` blocks, and whatever it does not know, as they are: lay those out by hand.
 - `npm run hyway -- build --check` fails when any committed file of a game is not, byte for byte, what its hyway files write. A pull request runs it for every game with a `hyway/` folder.
 - `cd languages/typescript && npm test` runs `features/library/markdown.feature` (every `.hyway` file's layout) and `features/library/hyway.feature` (the feature files and the whole `index.ts` and `lib.rs` of snake and Ice slide are written out and compared with the code in `games/`). The other games are held to theirs by `build --check` alone.
 - Change a file in `games/<game>/hyway`, a wrapping it calls, or anything in that game's `index.ts` or `lib.rs`, and you change the others in the same commit. Those two files hold nothing the hyway files do not say: a type, a default, an import or a function added by hand fails the suite. An adapter module Rust builds with a feature goes under the layout's `features`. `npm run hyway -- build <game>` does it for you.
