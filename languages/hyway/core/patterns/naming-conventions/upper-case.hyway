@@ -8,11 +8,14 @@
     Wraps
         In typescript, toUpperCase from hyway/core
             because it turns one text into another, which its name says with `to`
+        In rust, upper_case from hyway_core::patterns::naming_conventions
+            called as upper_case(&_name_)
+            taking _name_ as &str
+            because it borrows the text
 
     Steps
         native
 
 ## Notes
 
-- `features/library/naming-conventions.feature` holds the scenarios of every naming convention.
-- Rust has no export for it yet, so a game cannot call it.
+`features/library/naming-conventions.feature` holds the scenarios of every naming convention.

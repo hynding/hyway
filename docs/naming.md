@@ -84,8 +84,9 @@ A shared function has one **canonical name**: a short English phrase naming what
 | json from yaml, yaml from json | `getJsonFromYaml`, `getYamlFromJson` | `json_from_yaml`, `yaml_from_json` | matches |
 | markdown document, markdown block | `MarkdownDocument`, `MarkdownBlock` (a union told apart by `kind`) | `MarkdownDocument`, `MarkdownBlock` (enum) | matches |
 | parsed markdown, markdown text | `getParsedMarkdown`, `getMarkdownText` | `parsed_markdown`, `markdown_text` | matches (any text is a document, so neither fails) |
-| hyway file, hyway item, hyway field, hyway sentence, hyway expression, hyway export, hyway sources, hyway language | `HywayFile`, `HywayItem`, `HywayField`, `HywaySentence`, `HywayExpression`, `HywayExport`, `HywaySources`, `HywayLanguage` | none yet | TypeScript only so far (the first slice of the hyway toolchain) |
-| parsed hyway, formatted hyway, formatted hyway game, hyway feature text, hyway item code | `getParsedHyway`, `getFormattedHyway`, `getFormattedHywayGame`, `getHywayFeatureText`, `getHywayItemCode` | none yet | TypeScript only so far |
+| hyway file, hyway item, hyway field, hyway sentence, hyway expression, hyway export, hyway sources, hyway language | `HywayFile`, `HywayItem`, `HywayField`, `HywaySentence`, `HywayExpression`, `HywayExport`, `HywaySources`, `HywayLanguage` | the same names, as structs and enums (TypeScript's unions told apart by `kind` are enums) | matches |
+| parsed hyway, hyway feature text, hyway item code, hyway file code | `getParsedHyway`, `getHywayFeatureText`, `getHywayItemCode`, `getHywayFileCode` | `parsed_hyway`, `hyway_feature_text`, `hyway_item_code`, `hyway_file_code` | matches (Rust gives a `Result` with a `HywayError` where TypeScript throws a `RangeError`, with the same message) |
+| formatted hyway, formatted hyway game | `getFormattedHyway`, `getFormattedHywayGame` | none yet | TypeScript only so far |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |
@@ -104,8 +105,8 @@ A shared function has one **canonical name**: a short English phrase naming what
 | row matrix | `getRowMatrix` | `chunked_items` | idiom |
 | column matrix, box matrix, pentomino matrix, unique value indices from matrix | `getColumnMatrix`, `getBoxMatrix`, `getPentominoMatrix`, `getUniqueValueIndicesFromMatrix` | none yet | TypeScript only |
 | adjacent mathend, group consolidated collection | `getAdjacentMathendArray`, `getGroupConsolidatedCollectionArray` | none yet | TypeScript only (named before these rules) |
-| camel cased, pascal cased, hyphenated, upper cased | `isCamelCased`, `isPascalCased`, `isHyphenated`, `isUpperCased` | none yet | TypeScript only |
-| camel case, pascal case, hyphenated case, upper case | `toCamelCase`, `toPascalCase`, `toHyphenated`, `toUpperCase` | none yet | TypeScript only (`to` for one text turned into another) |
+| camel cased, pascal cased, hyphenated, upper cased | `isCamelCased`, `isPascalCased`, `isHyphenated`, `isUpperCased` | `is_camel_cased`, `is_pascal_cased`, `is_hyphenated`, `is_upper_cased` | same |
+| camel case, pascal case, hyphenated case, upper case | `toCamelCase`, `toPascalCase`, `toHyphenated`, `toUpperCase` | `camel_case`, `pascal_case`, `hyphenated_case`, `upper_case` | idiom (TypeScript says `to` for one text turned into another) |
 | animation, animation frame | `Animation`, `getAnimationFrame` | none yet | TypeScript only (UI) |
 | fixed step clock, fixed steps, carried time | `FixedStepClock`, `getFixedSteps` (gives both numbers) | none yet | TypeScript only (UI) |
 

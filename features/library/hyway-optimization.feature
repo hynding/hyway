@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Written-out code that does no work it need not
 
     Background:

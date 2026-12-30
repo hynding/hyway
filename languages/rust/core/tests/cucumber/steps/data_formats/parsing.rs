@@ -7,19 +7,10 @@ use cucumber::gherkin::Step;
 use hyway_core::data_formats::json::{json_text, JsonOptions, JsonValue};
 use hyway_core::data_formats::yaml::YamlOptions;
 
+pub use crate::steps::docstring::docstring;
 use crate::world::Outcome;
 
 const UNLIMITED_LINE_WIDTH: &str = "-1";
-
-/// A step's doc string without the line breaks after the opening and before the closing quotes.
-pub fn docstring(step: &Step) -> &str {
-    let text = step
-        .docstring
-        .as_deref()
-        .expect("the step needs a doc string");
-    let text = text.strip_prefix('\n').unwrap_or(text);
-    text.strip_suffix('\n').unwrap_or(text)
-}
 
 /// The rows of a step's two-column table.
 pub fn option_rows(step: &Step) -> Vec<(String, String)> {

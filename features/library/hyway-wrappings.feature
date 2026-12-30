@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: What a game writes with the wrappings of the library
 
     Every wrapping under `languages/hyway` is read, so a game may call any of them. These are

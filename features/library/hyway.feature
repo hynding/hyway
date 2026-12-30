@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language
 
     Rule: A topic file writes the feature file its game already has

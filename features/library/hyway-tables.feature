@@ -55,6 +55,7 @@ Feature: Tables, a layout's number types and changes in place in a hyway file
                     restart: new kitchen
             """
 
+    @rust
     Rule: A constant can be a table of a shape's values
 
         Background:
@@ -95,6 +96,7 @@ Feature: Tables, a layout's number types and changes in place in a hyway file
                 | rust       | Course { number: 2, tool: Tool::Pot, minutes: -5 },     |
                 | rust       | MENU.iter().copied().filter(\|&course\| course.tool == tool).collect() |
 
+    @rust
     Rule: Every row of a table has a cell for each field of the header
 
         Background:
@@ -116,6 +118,7 @@ Feature: Tables, a layout's number types and changes in place in a hyway file
                 | typescript |
                 | rust       |
 
+    @rust
     Rule: A layout keeps the game's own numbers in the types it names
 
         Background:

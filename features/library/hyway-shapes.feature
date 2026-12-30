@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Shapes, constants, refusals and creations of a game's own in a hyway file
 
     Background:

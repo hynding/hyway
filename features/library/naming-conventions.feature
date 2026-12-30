@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: Naming conventions
 
     Scenario Outline: A name is checked against each convention

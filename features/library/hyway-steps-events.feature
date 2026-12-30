@@ -151,6 +151,7 @@ Feature: Steps that look into what a game reported and what its options say
                 "has frogs" => options.has_frogs = value == "true",
                 """
 
+    @rust
     Rule: Rust clones a name only where something later reads it
 
         Scenario: a list kept in the state and reported after it
