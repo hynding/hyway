@@ -62,6 +62,7 @@ export class TypeScriptParts {
       const items = this.expressions.getPath(field);
       return `getPrependedItems(${item}, ${items}, ${this.getLengthName(rest.name)})`;
     }
+    if (rest.kind === "none") return `[${item}]`;
     const list = this.expressions.getValue(rest, "");
     if (rest.kind !== "without" || rest.end !== "last" || rest.list.kind !== "name") {
       return `[${item}, ...${list}]`;

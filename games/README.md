@@ -5,7 +5,7 @@
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
-Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, and the whole pages of Snake, 2048, Ice slide, Queue sort and Shepherd (`hyway/page.hyway`), are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
+Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, and its whole page (`hyway/page.hyway`) but for its styles and pictures, are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
 
 On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
 
@@ -52,9 +52,9 @@ Swap neighbouring tiles to line up a group of one kind. Drag a tile onto its nei
 - **Exploding boxes** (needs box matches): a matched box also clears every tile within the **blast radius** of it, counting diagonal steps, so the blast is a square ring around the box. The radius goes from 1 to half the board's longest side, and the explosion cascades outwards ring by ring.
 - The game ends when the move limit (30 by default, or none) runs out or no swap can line anything up.
 
-The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&incoming=0&boxMatches=1&explodingBoxes=1&blastRadius=2`).
+The settings form beside the board changes all of this and keeps it in the page's query string (`?width=10&height=6&matchSize=4&sides=top,left&moveLimit=none&showNextTiles=0&boxMatches=1&explodingBoxes=1&blastRadius=2`).
 
-The UI turns each swap's events into animation phases (`ui/timeline.ts`), keeps its own lagging copy of the board while they play (`ui/animator.ts`), and builds a pure `Scene` for each frame (`ui/scene.ts`) that the canvas and DOM renderers draw: idle tiles breathe, cleared tiles swell, glow and spin away, new tiles fall in from their side, a new game deals every tile in from its side, and game over seizes the tiles up from the centre out.
+The game works a swap out at once, and the page plays its events one at a time. `## view ($)` in `hyway/page.hyway` is the board as the player has seen it so far, `see` takes each event into it once it has played, and `## Board` says what each tile does meanwhile: idle tiles breathe, cleared tiles swell, glow and spin away, new tiles fall in from their side, a new game deals every tile in from its side, and game over seizes the tiles up from the centre out.
 
 ## Ice slide
 

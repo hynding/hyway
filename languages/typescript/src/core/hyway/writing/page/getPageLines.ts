@@ -1,4 +1,6 @@
+import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+import type { HywayPageView } from "./HywayPageView.js";
 import { getActionStatement } from "./getActionStatement.js";
 import { getClockLines } from "./getClockLines.js";
 import { getControlId } from "./getControlId.js";
@@ -10,7 +12,9 @@ import { getPlayLines } from "./getPlayLines.js";
 import { getQuestionLines } from "./getQuestionLines.js";
 import { getSettingLines } from "./getSettingLines.js";
 import { getShownLines } from "./getShownLines.js";
+import { getSnapshotType } from "./getSnapshotType.js";
 import { hasPressedPicture } from "./hasPressedPicture.js";
+import { hasSwipedPicture } from "./hasSwipedPicture.js";
 
 const getButtonLines = (plan: HywayPagePlan): string[] => {
   const { buttons, controls } = plan.page;
@@ -38,8 +42,28 @@ const getLeavingLines = (plan: HywayPagePlan): string[] => {
 const getHandedEntry = (plan: HywayPagePlan, name: string): string =>
   `${name}: (snapshot) => ${name}(snapshot, ${getPageHands(plan).given}),`;
 
-const getSceneEntry = (plan: HywayPagePlan): string =>
-  hasPressedPicture(plan) ? getHandedEntry(plan, "getScene") : "getScene,";
+const getSceneEntries = (plan: HywayPagePlan): string[] => [
+  hasPressedPicture(plan) || hasSwipedPicture(plan)
+    ? getHandedEntry(plan, "getScene")
+    : "getScene,",
+  ...(hasSwipedPicture(plan) ? ["isBoardSwiped: true,"] : []),
+];
+
+const getSnapshotEntry = ({ kept, view }: HywayPagePlan): string => {
+  if (view !== null) return "getSnapshot: () => view,";
+  return kept === null ? "getSnapshot: () => engine.snapshot()," : "getSnapshot: getView,";
+};
+
+/** What plays out by itself on a page with a state of its own. */
+const getStepLines = ({ view }: HywayPagePlan): string[] =>
+  view === null
+    ? []
+    : [
+        "steps: {",
+        "isPlaying: (snapshot) => snapshot.isPlaying,",
+        "next: () => { change(playNext); },",
+        "},",
+      ];
 
 const getOverlayEntry = (plan: HywayPagePlan): string[] => {
   const { overlay } = plan.page;
@@ -48,16 +72,31 @@ const getOverlayEntry = (plan: HywayPagePlan): string[] => {
   return [hasButton ? getHandedEntry(plan, "getOverlay") : "getOverlay,"];
 };
 
-/** The head of the page's function. A page with settings makes the engine of each game itself. */
-const getOpeningLines = ({ page, kept, expressions, game }: HywayPagePlan): string[] => {
-  const type = kept === null ? "Snapshot" : "View";
+/** What keeps the state of a page that has one of its own, for the first game's `engine`. */
+const getViewKeepingLines = ({ start, options }: HywayPageView, engine: string): string[] => {
+  const taken = options.length === 0 ? engine : `${engine}, DEFAULT_VIEW_OPTIONS`;
+  return [
+    `let view = ${toCamelCase(start.phrase)}(${taken});`,
+    "const change: Change = (getNext) => { view = getNext(view); };",
+  ];
+};
+
+/** The head of the page's function.A page with settings makes the engine of each game itself. */
+const getOpeningLines = (plan: HywayPagePlan): string[] => {
+  const { page, view, expressions, game } = plan;
+  const type = getSnapshotType(plan);
   if (page.settings.length === 0) {
-    return [`export function getPage(engine: Engine): GamePage<${type}> {`];
+    return [
+      `export function getPage(engine: Engine): GamePage<${type}> {`,
+      ...(view === null ? [] : getViewKeepingLines(view, "engine")),
+    ];
   }
   const options = expressions.getTypeName(game.options.phrase);
   return [
     `export function getPage(createEngine: (options: ${options}) => Engine): GamePage<${type}> {`,
-    "let engine = createEngine(DEFAULT_OPTIONS);",
+    ...(view === null
+      ? ["let engine = createEngine(DEFAULT_OPTIONS);"]
+      : getViewKeepingLines(view, "createEngine(DEFAULT_OPTIONS)")),
   ];
 };
 
@@ -67,8 +106,8 @@ export const getPageLines = (plan: HywayPagePlan): string[] => [
   ...getOpeningLines(plan),
   ...getKeepingLines(plan),
   "return {",
-  plan.kept === null ? "getSnapshot: () => engine.snapshot()," : "getSnapshot: getView,",
-  getSceneEntry(plan),
+  getSnapshotEntry(plan),
+  ...getSceneEntries(plan),
   ...getShownLines(plan),
   ...getOverlayEntry(plan),
   ...getButtonLines(plan),
@@ -77,6 +116,7 @@ export const getPageLines = (plan: HywayPagePlan): string[] => [
   ...getSettingLines(plan),
   ...getKeyLines(plan),
   ...getClockLines(plan),
+  ...getStepLines(plan),
   ...getLeavingLines(plan),
   "};",
   "}",

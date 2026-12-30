@@ -1,6 +1,7 @@
 import type { HywayAction } from "./HywayAction.js";
 import type { HywayExpression } from "./HywayExpression.js";
 import type { HywayPageButton } from "./HywayPageButton.js";
+import type { HywayPageSetting } from "./HywayPageSetting.js";
 import type { HywaySentence } from "./HywaySentence.js";
 
 /** Something the page has the engine do, and the condition under which it does. */
@@ -13,8 +14,10 @@ interface GuardedAction {
  * What a page file's `## Page` says a player sees and does. `shows` are the values beside the
  * board under their labels. The `buttons` have pictures, and the `controls`, under the board,
  * their names. `message` is the line that says how the game stands, null for a page without one.
- * `settings` are the options the player may start another game with, each between two numbers, and
- * `address` those the page's address may set. A key may do something only under a condition.
+ * `settings` are the options the player may start another game with, and `address` those the page's
+ * address may set, or "settings" alone for all of them. `step` is the page's own transition that
+ * takes in each event once it has played out, and `margin` how many cells show around the board, ""
+ * for none. A key may do something only under a condition.
  * `moving` is how many milliseconds a picture slides for, or slides over each cell for, and the
  * condition under which any picture moves. `help` is a line under the board, "" for none.
  * `clock` is what `ticks` says and, unless it always runs, the condition it runs under. A waiting
@@ -30,13 +33,10 @@ export interface HywayPage {
   readonly buttons: readonly HywayPageButton[];
   readonly controls: readonly HywayPageButton[];
   readonly message: HywayExpression | null;
-  readonly settings: readonly {
-    readonly label: string;
-    readonly option: string;
-    readonly from: HywayExpression;
-    readonly to: HywayExpression;
-  }[];
+  readonly settings: readonly HywayPageSetting[];
   readonly address: readonly string[];
+  readonly step: string;
+  readonly margin: string;
   readonly keys: readonly ({ readonly name: string } & GuardedAction)[];
   readonly moving: {
     readonly ms: string;

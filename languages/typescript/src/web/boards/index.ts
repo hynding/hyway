@@ -6,3 +6,4 @@ export * from "./createElementBoard.js";
 export * from "./getPosedFrame.js";
 export * from "./getPoseTicks.js";
 export type * from "./PosedPicture.js";
+export type * from "./SpriteMotion.js";

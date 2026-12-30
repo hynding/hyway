@@ -1,10 +1,13 @@
+import type { Direction } from "../../core/index.js";
 import type { Board } from "../boards/Board.js";
 import type { BoardScene } from "../boards/BoardScene.js";
+import type { BoardSprite } from "../boards/BoardSprite.js";
 import { getRequiredElement } from "../dom-helpers/getRequiredElement.js";
 import { bindPageControls } from "./bindPageControls.js";
 import { createAnswerLine } from "./createAnswerLine.js";
 import { createPageClock } from "./createPageClock.js";
 import { createPlayer } from "./createPlayer.js";
+import { createStepper } from "./createStepper.js";
 import type { GamePage } from "./GamePage.js";
 import { showOverlay } from "./showOverlay.js";
 import { showPicture } from "./showPicture.js";
@@ -14,19 +17,31 @@ const STAGE = "stage";
 
 type Act = (action: () => void) => void;
 
-/** The scene with every press of a picture done through `act`; one with none is given back. */
-const getPressedThrough = (scene: BoardScene, act: Act): BoardScene => {
-  if (scene.sprites.every(({ press }) => press === undefined)) return scene;
-  const sprites = scene.sprites.map((sprite) => {
-    const { press } = sprite;
-    if (press === undefined) return sprite;
-    const pressThrough = (): void => {
-      act(press);
-    };
-    return { ...sprite, press: pressThrough };
-  });
-  return { ...scene, sprites };
+/** A picture with its press and its swipe done through `act`. */
+const getActing = (sprite: BoardSprite, act: Act): BoardSprite => {
+  const { press, swipe } = sprite;
+  const acting = {
+    ...(press && {
+      press: () => {
+        act(press);
+      },
+    }),
+    ...(swipe && {
+      swipe: (direction: Direction) => {
+        act(() => {
+          swipe(direction);
+        });
+      },
+    }),
+  };
+  return press === undefined && swipe === undefined ? sprite : { ...sprite, ...acting };
 };
+
+/** The scene with all that the player does to its pictures done through `act`. */
+const getActedThrough = (scene: BoardScene, act: Act): BoardScene => ({
+  ...scene,
+  sprites: scene.sprites.map((sprite) => getActing(sprite, act)),
+});
 
 /** Shows what a page says of a snapshot beside the board and its answers. */
 const showSnapshot = <Snapshot>(page: GamePage<Snapshot>, snapshot: Snapshot): void => {
@@ -50,9 +65,11 @@ export const startGamePage = <Snapshot>(page: GamePage<Snapshot>, board: Board):
   const update = (): void => {
     const snapshot = page.getSnapshot();
     answers.show(snapshot);
-    board.draw(getPressedThrough(page.getScene(snapshot), act));
+    const scene = page.getScene(snapshot);
+    board.draw(getActedThrough(scene, act));
     showSnapshot(page, snapshot);
     followGame(snapshot);
+    followScene(snapshot, scene);
   };
   const run: Act = (action) => {
     action();
@@ -60,6 +77,7 @@ export const startGamePage = <Snapshot>(page: GamePage<Snapshot>, board: Board):
   };
   const player = createPlayer(run);
   const followGame = createPageClock(page.clock, run);
+  const followScene = createStepper(page.steps, run);
   const act: Act = (action) => {
     player.stop();
     run(action);

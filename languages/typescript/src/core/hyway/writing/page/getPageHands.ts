@@ -7,7 +7,9 @@ interface PageHands {
 }
 
 /** The parameters after the snapshot of a function whose code does something to the game. */
-export const getPageHands = ({ kept }: HywayPagePlan): PageHands =>
-  kept === null
+export const getPageHands = ({ kept, view }: HywayPagePlan): PageHands => {
+  if (view !== null) return { taken: "change: Change", given: "change" };
+  return kept === null
     ? { taken: "engine: Engine", given: "engine" }
     : { taken: "engine: Engine, report: Report", given: "engine, report" };
+};

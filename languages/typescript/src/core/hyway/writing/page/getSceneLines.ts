@@ -7,7 +7,9 @@ import { typeNames } from "../typeNames.js";
 import { TypeScriptWriter } from "../TypeScriptWriter.js";
 import { getActionStatement } from "./getActionStatement.js";
 import { getPageHands } from "./getPageHands.js";
+import { getSnapshotType } from "./getSnapshotType.js";
 import { hasPressedPicture } from "./hasPressedPicture.js";
+import { hasSwipedPicture } from "./hasSwipedPicture.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 
 /** The sentences a board may hold, beside the blocks they stand in. */
@@ -82,17 +84,20 @@ const getSlideEntry = ({ page, expressions }: HywayPagePlan): string => {
  */
 export function getSceneLines(plan: HywayPagePlan): string[] {
   refuseWrongBoard(plan);
-  const { kept } = plan;
-  const hands = hasPressedPicture(plan) ? `, ${getPageHands(plan).taken}` : "";
+  const { kept, view, page } = plan;
+  const isHanded = hasPressedPicture(plan) || hasSwipedPicture(plan);
+  const hands = isHanded ? `, ${getPageHands(plan).taken}` : "";
   const getPress = (action: HywayAction): string => getActionStatement(plan, action);
-  const moment = kept === null || kept.eventType === "" ? "" : ", moment: snapshot.events";
+  const isReading = view !== null || (kept !== null && kept.eventType !== "");
+  const moment = isReading ? ", moment: snapshot.events" : "";
+  const margin = page.margin === "" ? "" : `, margin: ${page.margin}`;
   return [
     ...getMovingLines(plan),
     "/** What the board shows of a snapshot, back to front. */",
-    `function getScene(snapshot: ${kept === null ? "Snapshot" : "View"}${hands}): BoardScene {`,
+    `function getScene(snapshot: ${getSnapshotType(plan)}${hands}): BoardScene {`,
     "  const sprites: BoardSprite[] = [];",
     ...new TypeScriptWriter({ ...plan.scope, getPress }).writeSentences(),
-    `  return { size: ${getSize(plan)}, sprites${getSlideEntry(plan)}${moment} };`,
+    `  return { size: ${getSize(plan)}${margin}, sprites${getSlideEntry(plan)}${moment} };`,
     "}",
   ];
 }

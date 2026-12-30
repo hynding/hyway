@@ -1,8 +1,9 @@
 import type { HywayDrawing } from "../HywayDrawing.js";
 import type { HywayExpression } from "../HywayExpression.js";
-import { getFound } from "./getFound.js";
 import { getTypeOf } from "./getTypeOf.js";
+import { getTypeScriptMotions } from "./getTypeScriptMotions.js";
 import { getTypeScriptPicture } from "./getTypeScriptPicture.js";
+import { getTypeScriptPresses } from "./getTypeScriptPresses.js";
 import type { HywayScope } from "./HywayScope.js";
 import { itemKinds } from "./itemKinds.js";
 import type { TypeScriptExpressions } from "./TypeScriptExpressions.js";
@@ -41,6 +42,12 @@ const getId = (scope: HywayScope, id: HywayExpression, text: string): HywayExpre
   throw new RangeError(`hyway cannot tell sliding pictures apart by what is no number: "${text}"`);
 };
 
+/** Which part of the picture is at its place: the middle of a cell for one that is centred on it. */
+const getStanceFields = ({ isCentred, isStanding, isBetween }: Drawing): string[] => [
+  ...(isCentred ? [isBetween ? "isCentred: true" : "isInCell: true"] : []),
+  ...(isStanding ? ["isStanding: true"] : []),
+];
+
 /** Where the picture is, how large it is and which way it faces. */
 const getPlaceFields = ({ scope, expressions }: Context, drawing: Drawing): string[] => {
   const { at, wide, high, turn, scrolledBy, text, guard } = drawing;
@@ -55,21 +62,21 @@ const getPlaceFields = ({ scope, expressions }: Context, drawing: Drawing): stri
   return [
     `at: ${expressions.getValue(at, POINT)}`,
     ...(typeof size === "string" ? [`size: ${size}`] : []),
-    ...(drawing.isCentred ? ["isCentred: true"] : []),
-    ...(drawing.isStanding ? ["isStanding: true"] : []),
+    ...getStanceFields(drawing),
     ...(turn === null ? [] : [`turn: ${expressions.getValue(getTurn(scope, turn, text), "")}`]),
     ...(scrolledBy === null ? [] : [`scrolledBy: ${expressions.getValue(scrolledBy, "")}`]),
   ];
 };
 
-/** What fills the blanks of the picture's file; none for a picture without any. */
-const getBlankFields = ({ expressions }: Context, { blanks }: Drawing): string[] => {
-  if (blanks.length === 0) return [];
+/** How much the picture hides and what fills the blanks of its file, for one that says so. */
+const getLookFields = ({ expressions }: Context, { faded, blanks }: Drawing): string[] => {
+  const opacity = faded === null ? [] : [`opacity: ${expressions.getValue(faded, "")}`];
+  if (blanks.length === 0) return opacity;
   const filled = blanks.map(({ name, value }) => {
     const key = PLAIN_KEY.test(name) ? name : `"${name}"`;
     return `${key}: ${expressions.getValue(value, "")}`;
   });
-  return [`blanks: { ${filled.join(", ")} }`];
+  return [...opacity, `blanks: { ${filled.join(", ")} }`];
 };
 
 /** How the picture moves and what draws the eye to it. */
@@ -85,15 +92,11 @@ const getMotionFields = ({ scope, expressions }: Context, drawing: Drawing): str
   ];
 };
 
-/** What the picture is called and what a press of it does. */
-const getPressFields = ({ scope, expressions }: Context, { named, pressed }: Drawing): string[] => [
-  ...(named === null
+/** What a screen reader calls the picture; none for one that is only looked at. */
+const getNameFields = ({ expressions }: Context, { named }: Drawing): string[] =>
+  named === null
     ? []
-    : [`name: ${expressions.getValue({ kind: "text", parts: named }, typeNames.text)}`]),
-  ...(pressed === null
-    ? []
-    : [`press: () => { ${getFound(scope.getPress, "what a press does")(pressed)} }`]),
-];
+    : [`name: ${expressions.getValue({ kind: "text", parts: named }, typeNames.text)}`];
 
 /**
  * A `draw` sentence as the statement that adds its picture to the `sprites` of a scene. Throws a
@@ -115,9 +118,11 @@ export function getTypeScriptDrawing(
   const fields = [
     ...getTypeScriptPicture(context, drawing),
     ...getPlaceFields(context, drawing),
-    ...getBlankFields(context, drawing),
+    ...getLookFields(context, drawing),
     ...getMotionFields(context, drawing),
-    ...getPressFields(context, drawing),
+    ...getTypeScriptMotions({ ...context, text: drawing.text }, drawing),
+    ...getNameFields(context, drawing),
+    ...getTypeScriptPresses(scope, drawing),
   ];
   return `sprites.push({ ${fields.join(", ")} });`;
 }

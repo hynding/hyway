@@ -93,6 +93,9 @@ impl ExpressionWriter<'_, '_> {
                 ));
             }
         }
+        if matches!(rest, E::None(_)) {
+            return Ok(format!("[{item}]"));
+        }
         Ok(format!("[{item}, ...{}]", self.value(rest, "")?))
     }
 }

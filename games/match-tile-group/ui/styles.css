@@ -1,6 +1,6 @@
 /*
  * The page puts the board and its settings side by side when there is room, and stacks them when
- * there is not. The board's stage keeps the board's own aspect ratio (set by app.ts), margin included.
+ * there is not. The board keeps the shape of its cells and the margin around them.
  */
 * {
   box-sizing: border-box;
@@ -13,146 +13,90 @@ body {
   font-family: Helvetica, Arial, sans-serif;
 }
 
-.page {
+.game {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
-  gap: 1rem;
+  grid-template-areas:
+    "header settings"
+    "engine settings"
+    "stage settings"
+    "help settings"
+    ". settings";
+  grid-template-rows: auto auto auto auto 1fr;
+  column-gap: 1rem;
+  row-gap: 0.5rem;
   align-items: start;
   padding: 0.75rem;
 }
 @media (max-width: 40rem) {
-  .page {
+  .game {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "engine" "stage" "help" "settings";
+    grid-template-rows: none;
   }
 }
 
-.game {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: center;
-}
-
-.hud {
+header {
+  grid-area: header;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  width: 100%;
+}
+h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.2rem;
+}
+.score {
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.hud .stat b {
-  font-size: 1.4em;
+.score b {
   margin-left: 0.3em;
+  font-size: 1.4em;
   color: #fff;
 }
-.hud .spacer {
-  flex: 1;
-}
-.hud a {
-  color: #c9d2ee;
-  font-size: 0.8em;
-}
-.hud button {
+#restart {
+  padding: 0.3rem;
   background: rgba(255, 255, 255, 0.08);
   border: 0;
   border-radius: 6px;
-  padding: 0.3rem;
   cursor: pointer;
 }
-.hud button img {
+#restart img {
+  display: block;
   width: 1.25rem;
   height: 1.25rem;
-  display: block;
 }
-
-.stage {
-  position: relative;
-  /* As wide as fits both the column and the viewport's height; the aspect ratio sets the height. */
-  width: min(100%, calc((100vh - 7rem) * var(--stage-aspect, 1)));
-  max-width: 100%;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+.engine {
+  grid-area: engine;
+  margin: 0;
+  font-size: 0.8rem;
 }
-.hint {
+.engine a {
+  color: #c9d2ee;
+}
+.help {
+  grid-area: help;
   margin: 0;
   font-size: 0.8rem;
   color: #9aa6c8;
   text-align: center;
 }
 
-canvas.board {
-  display: block;
-  width: 100%;
-  height: 100%;
+.stage {
+  grid-area: stage;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
 }
+/* As wide as fits both the column and the viewport's height; the board's shape sets its height. */
 .board {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-/* DOM-element renderer: every piece is placed with a transform from the top-left corner. */
-.board > div {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.board .bursts > div {
-  border-radius: 50%;
-}
-.board .board-panel,
-.board .cell,
-.board .edges > div,
-.board .bursts > div,
-.board .borders > div,
-.board .mark,
-.board .tile,
-.board .popups > div {
-  position: absolute;
-  inset: 0 auto auto 0;
-}
-.board .board-panel {
-  background: #1b2236;
-  border-radius: 0.6rem;
-  outline: 0.35rem solid #1b2236;
-}
-.board .cell::before {
-  content: "";
-  position: absolute;
-  inset: 4%;
-  background: #232c45;
-  border-radius: 14%;
-}
-.board .edges > div {
-  border-radius: 999px;
-}
-.board .borders > div {
-  background: #fff;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
-  border-radius: 999px;
-}
-.board .mark {
-  border-radius: 14%;
-}
-.board .mark.cursor {
-  outline: 3px dashed #fff;
-  outline-offset: -5px;
-}
-.board .mark.selected {
-  outline: 3px solid #fff6c2;
-  outline-offset: -5px;
-}
-.board .tile {
-  will-change: transform;
-}
-.board .popups > div {
-  font-weight: bold;
-  white-space: nowrap;
-  text-shadow:
-    0 0 4px #000,
-    0 0 2px #000;
+  display: block;
+  width: min(100%, calc((100vh - 9rem) * var(--board-shape, 1)));
+  height: auto;
+  margin: 0 auto;
 }
 
 .overlay {
@@ -192,16 +136,13 @@ button[type="submit"],
 }
 
 .settings {
+  grid-area: settings;
   display: grid;
   gap: 0.75rem;
   padding: 0.75rem;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 0.6rem;
   font-size: 0.9rem;
-}
-.settings h2 {
-  margin: 0;
-  font-size: 1.1rem;
 }
 .settings fieldset {
   display: grid;
@@ -215,13 +156,20 @@ button[type="submit"],
   padding: 0 0.3rem;
   color: #c9d2ee;
 }
-.settings .field {
+.settings label {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
 }
-.settings .field input {
+.settings label[hidden] {
+  display: none;
+}
+.settings .check {
+  justify-content: flex-start;
+  gap: 0.4rem;
+}
+.settings input[type="number"] {
   width: 4.5rem;
   font: inherit;
   padding: 0.2rem 0.3rem;
@@ -230,20 +178,11 @@ button[type="submit"],
   background: #10152a;
   color: inherit;
 }
-.settings .field input:disabled {
+.settings input:disabled {
   opacity: 0.4;
-}
-.settings .check {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.settings label[hidden] {
-  display: none;
 }
 .settings .problem {
   margin: 0;
-  min-height: 1.2em;
   color: #ff9a9e;
 }
 .settings .problem:empty {

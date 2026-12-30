@@ -14,7 +14,7 @@ Feature: Page controls
         <p id="overlay-text"></p><small id="overlay-detail"></small><button id="overlay-button"></button>
         </div></div>
         <i id="answer"></i>
-        <form id="settings"><input id="goal" type="number" value="3"></form>
+        <form id="settings"><input name="goal" type="number" value="3"><p id="settings-problem"></p></form>
         </body></html>
         """
         And the page of a game that counts to 5

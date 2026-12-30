@@ -1,6 +1,6 @@
 import { getGridPoints } from "hyway/core";
+import type { Direction } from "hyway/core";
 import type { BoardScene, BoardSprite, GamePage, PageOverlay } from "hyway/web";
-import type { Direction } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
 /** What the hint button says. */

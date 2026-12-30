@@ -1,11 +1,7 @@
 import { getRequiredItem, getTrailingRunLength } from "hyway/core";
-import type { BoardScene, BoardSprite, GamePage } from "hyway/web";
-import {
-  DEFAULT_OPTIONS,
-  type GameEvent,
-  type ListMove,
-  type Options,
-} from "../typescript/src/index.ts";
+import type { ListMove } from "hyway/core";
+import type { BoardScene, BoardSprite, GamePage, SettingsForm } from "hyway/web";
+import { DEFAULT_OPTIONS, type GameEvent, type Options } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
 /** What the page keeps from an action or an answer until the next. */
@@ -33,7 +29,7 @@ function getAdvice(state: View): string {
 }
 
 /** What it says once the solver has looked for a way. */
-function getHintAnswer(state: View, pours: ListMove[] | null): string {
+function getHintAnswer(state: View, pours: readonly ListMove[] | null): string {
   if (pours === null) return "The solver found no way to sort these queues.";
   return getAdvice(state);
 }
@@ -77,7 +73,7 @@ function getLineColour(state: View, place: number): string {
 }
 
 /** What a screen reader says a queue holds. */
-function getContents(queue: number[]): string {
+function getContents(queue: readonly number[]): string {
   return queue.length === 0 ? "empty" : queue.join(" ");
 }
 
@@ -136,6 +132,13 @@ function getScene(snapshot: View, engine: Engine, report: Report): BoardScene {
   };
 }
 
+/** What the form asks for. */
+const readSettings = (form: SettingsForm): Options => ({
+  queueSize: form.getNumber("queueSize"),
+  kinds: form.getNumber("kinds"),
+  emptyQueues: form.getNumber("emptyQueues"),
+});
+
 /** The game's page over the engine of either language: what it shows, and what a player does. */
 export function getPage(createEngine: (options: Options) => Engine): GamePage<View> {
   let engine = createEngine(DEFAULT_OPTIONS);
@@ -181,13 +184,11 @@ export function getPage(createEngine: (options: Options) => Engine): GamePage<Vi
         };
       },
     },
-    applySettings: (getSetting) => {
-      engine = createEngine({
-        queueSize: getSetting("queue-size"),
-        kinds: getSetting("kinds"),
-        emptyQueues: getSetting("empty-queues"),
-      });
-      report();
+    settings: {
+      apply: (form) => {
+        engine = createEngine(readSettings(form));
+        report();
+      },
     },
     keys: [],
   };

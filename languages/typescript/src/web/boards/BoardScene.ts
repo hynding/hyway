@@ -5,6 +5,8 @@ import type { BoardSprite } from "./BoardSprite.js";
 export interface BoardScene {
   /** The board's columns and rows. */
   readonly size: GridSize;
+  /** How many cells show around the board on every side; none when left out. */
+  readonly margin?: number;
   /** The pictures, back to front. */
   readonly sprites: readonly BoardSprite[];
   /**

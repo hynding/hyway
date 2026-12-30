@@ -228,7 +228,12 @@ export default defineConfig(
   { files: WRITTEN_GAME_FILES, rules: { "max-lines": "off" } },
   {
     files: WRITTEN_PAGE_FILES,
-    rules: { "@typescript-eslint/no-magic-numbers": "off", "max-lines-per-function": "off" },
+    rules: {
+      "@typescript-eslint/no-magic-numbers": "off",
+      complexity: "off",
+      "max-lines": "off",
+      "max-lines-per-function": "off",
+    },
   },
   { files: CONSTANT_FILES, rules: { "@typescript-eslint/no-magic-numbers": "off" } },
   {

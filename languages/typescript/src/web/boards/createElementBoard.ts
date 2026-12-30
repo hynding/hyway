@@ -2,8 +2,12 @@ import type { Board } from "./Board.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import type { BoardScene } from "./BoardScene.js";
 import { BoardStage } from "./BoardStage.js";
+import type { BoardView } from "./BoardView.js";
+import { bindBoardSwipes } from "./bindBoardSwipes.js";
 import { createPictureFiller } from "./createPictureFiller.js";
+import { getBoardView } from "./getBoardView.js";
 import { PlacedImage } from "./PlacedImage.js";
+import { setBoardStyle } from "./setBoardStyle.js";
 
 /** Puts the images in the order they lie in, one already in its place left alone, and no others. */
 const showImages = (root: HTMLElement, images: readonly PlacedImage[]): void => {
@@ -16,10 +20,16 @@ const showImages = (root: HTMLElement, images: readonly PlacedImage[]): void => 
   }
 };
 
-/** Gives the board the shape of a scene, and edges that cut off a repeated picture, which is wider. */
-const shapeBoard = ({ style }: HTMLElement, { size, sprites }: BoardScene): void => {
-  style.aspectRatio = `${size.width} / ${size.height}`;
-  if (sprites.some(({ scrolledBy }) => scrolledBy !== undefined)) style.overflow = "hidden";
+/**
+ * Gives the board the shape of a scene, and edges that cut off what reaches over them: a repeated
+ * picture is wider than the board, and one with cells around it has pictures come from further off.
+ */
+const shapeBoard = (root: HTMLElement, scene: BoardScene, view: BoardView): void => {
+  setBoardStyle(root, scene, view);
+  root.style.position = "relative";
+  root.style.aspectRatio = `${view.width} / ${view.height}`;
+  const isScrolled = scene.sprites.some(({ scrolledBy }) => scrolledBy !== undefined);
+  if (isScrolled || view.margin > 0) root.style.overflow = "hidden";
 };
 
 /** The image a picture has, or a new one where it has none or one that is pressed otherwise. */
@@ -42,8 +52,9 @@ const getPlaced = (
 export const createElementBoard = (root: HTMLElement): Board => {
   const stage = new BoardStage();
   let images = new Map<number, PlacedImage>();
+  let view: BoardView = { width: 1, height: 1, margin: 0 };
   root.replaceChildren();
-  root.style.position = "relative";
+  bindBoardSwipes(root, stage, () => view);
 
   const getUrl = createPictureFiller(() => {
     for (const placed of images.values()) {
@@ -60,9 +71,9 @@ export const createElementBoard = (root: HTMLElement): Board => {
 
   return {
     draw(scene) {
-      shapeBoard(root, scene);
-      const { size } = scene;
-      const shape = { size, cellPixels: root.clientWidth / size.width };
+      view = getBoardView(scene);
+      shapeBoard(root, scene, view);
+      const shape = { view, cellPixels: root.clientWidth / view.width };
       const placed = stage
         .show(scene)
         .map(

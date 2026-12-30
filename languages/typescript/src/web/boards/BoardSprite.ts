@@ -1,4 +1,5 @@
-import type { GridPoint, GridSize } from "../../core/index.js";
+import type { Direction, GridPoint, GridSize } from "../../core/index.js";
+import type { SpriteMotion } from "./SpriteMotion.js";
 
 /** A picture on a board, which fills one cell unless it says otherwise. */
 export interface BoardSprite {
@@ -10,6 +11,8 @@ export interface BoardSprite {
   readonly size?: GridSize | number;
   /** Whether the middle of the picture is `at`, and not its top left corner. */
   readonly isCentred?: boolean;
+  /** Whether the picture is in the middle of the cell `at`, and not at its top left corner. */
+  readonly isInCell?: boolean;
   /** Whether the middle of the picture's bottom edge is `at`, and not its top left corner. */
   readonly isStanding?: boolean;
   /**
@@ -24,6 +27,8 @@ export interface BoardSprite {
   readonly scrolledBy?: number;
   /** Degrees clockwise the picture is turned by; none when left out. */
   readonly turn?: number;
+  /** How much of what lies under the picture it hides, from 0 to 1; all of it when left out. */
+  readonly opacity?: number;
   /**
    * What stands in the picture in place of its blanks, by their names: `{ hue: 120 }` fills each
    * `{hue}` in an SVG file.
@@ -44,6 +49,12 @@ export interface BoardSprite {
   readonly isShaking?: boolean;
   /** Whether the picture glows once as this scene is shown. */
   readonly isGlowing?: boolean;
+  /**
+   * What the picture does by itself: the first of these that is not false. It does so once for each
+   * moment of the scene and then stays as it ends, but one that freezes or breathes goes on for as
+   * long as the scenes say so.
+   */
+  readonly motions?: readonly (SpriteMotion | false)[];
   /** What a screen reader calls the picture; one with no name is only looked at. */
   readonly name?: string;
   /**
@@ -51,4 +62,6 @@ export interface BoardSprite {
    * has a name too is a button that keys reach.
    */
   readonly press?: () => void;
+  /** What happens when the player swipes from the picture, with a mouse or a finger. */
+  readonly swipe?: (direction: Direction) => void;
 }

@@ -52,17 +52,17 @@ function getPen(side: number): Kind {
 }
 
 /** A critter's width as a share of its cell: the size of its look. */
-function getCritterWidth(look: number[]): number {
+function getCritterWidth(look: readonly number[]): number {
   return 0.45 + 0.55 * getRequiredItem(look, 0);
 }
 
 /** The colour of a look, from red round to purple. */
-function getHue(look: number[]): number {
+function getHue(look: readonly number[]): number {
   return 300 * getRequiredItem(look, 1);
 }
 
 /** How many spots a look has. */
-function getSpots(look: number[]): number {
+function getSpots(look: readonly number[]): number {
   return Math.round(6 * getRequiredItem(look, 2));
 }
 

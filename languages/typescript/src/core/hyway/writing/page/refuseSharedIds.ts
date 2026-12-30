@@ -7,6 +7,7 @@ const OWN_IDS = [
   "stage",
   "answer",
   "settings",
+  "settings-problem",
   "overlay",
   "overlay-icon",
   "overlay-text",
@@ -19,10 +20,10 @@ const OWN_IDS = [
  * Throws a RangeError for two labels of a page that come to the same id, and for one that comes to
  * that of another part of the page, or to none.
  */
-export function refuseSharedIds({ shows, buttons, controls, settings }: HywayPage): void {
+export function refuseSharedIds({ shows, buttons, controls }: HywayPage): void {
   const taken = new Set(["", ...OWN_IDS]);
   const names = [...buttons, ...controls].map(({ name }) => name);
-  for (const label of [...[...shows, ...settings].map((labelled) => labelled.label), ...names]) {
+  for (const label of [...shows.map((shown) => shown.label), ...names]) {
     const id = getControlId(label);
     if (taken.has(id)) {
       throw new RangeError(`hyway cannot call "${label}" "${id}" on a page: that is taken`);

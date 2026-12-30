@@ -3,6 +3,7 @@ import type { BoardScene } from "../boards/BoardScene.js";
 import type { PageClock } from "./PageClock.js";
 import type { PageOverlay } from "./PageOverlay.js";
 import type { PagePlay } from "./PagePlay.js";
+import type { PageSettings } from "./PageSettings.js";
 
 /**
  * A game's page: what it shows of a snapshot of the game, and what the player and the clock do to
@@ -34,11 +35,14 @@ export interface GamePage<Snapshot> {
    * ends it, and so does looking away. Left out when nothing ever plays.
    */
   readonly plays?: Readonly<Record<string, () => PagePlay>>;
+  /** What the player may start another game with; left out for a page with no settings. */
+  readonly settings?: PageSettings;
   /**
-   * Starts a game with the settings the player has chosen: `getSetting` gives the number in the
-   * field of an id. The fields are in the form `settings`. Left out for a page that has none.
+   * What the page plays out by itself: while `isPlaying`, `next` comes once the pictures of the
+   * scene have moved, and again for each scene with another `moment`. Left out for a page that
+   * shows the outcome of an action at once.
    */
-  applySettings?(getSetting: (id: string) => number): void;
+  readonly steps?: { isPlaying(snapshot: Snapshot): boolean; next(): void };
   /**
    * What keys do, each by its `KeyboardEvent.code`. One with `canPress` does nothing while that
    * is not so, and the browser then has the key for itself. The first of two on the same key that
@@ -51,6 +55,8 @@ export interface GamePage<Snapshot> {
   }[];
   /** What the arrow keys, WASD and swipes do. */
   onDirection?(direction: Direction, snapshot: Snapshot): void;
+  /** Whether pictures of the board hear swipes, so that `onDirection` hears only keys. */
+  readonly isBoardSwiped?: boolean;
   /** The game's clock, for a game that has one. */
   readonly clock?: PageClock<Snapshot>;
   /** What happens when the player looks away from the page. */

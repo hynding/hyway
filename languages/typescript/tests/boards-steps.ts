@@ -1,11 +1,10 @@
 import assert from "assert";
 import { After, type DataTable, Given, Then, When } from "@cucumber/cucumber";
 import type { BoardScene } from "@/web/boards/BoardScene";
-import type { BoardSprite } from "@/web/boards/BoardSprite";
 import { createCanvasBoard } from "@/web/boards/createCanvasBoard";
 import { createElementBoard } from "@/web/boards/createElementBoard";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
-import { parsePoints } from "./parsePoints";
+import { parseSprite } from "./parseSprite";
 import { getPresent, type LibraryWorld } from "./world";
 
 const STYLES = ["left", "top", "width", "height", "transform"] as const;
@@ -30,65 +29,6 @@ const getSource = (image: HTMLElement): string => {
   const [, background] = /^url\("?(.*?)"?\)$/.exec(image.style.backgroundImage) ?? [];
   const url = background ?? image.getAttribute("src") ?? "";
   return url.startsWith(FILLED_START) ? decodeURIComponent(url.slice(FILLED_START.length)) : url;
-};
-
-/** What a picture does on the board, by the words of the `motion` column. */
-const MOTIONS: Readonly<Record<string, Partial<BoardSprite>>> = {
-  "pops in": { isPoppingIn: true },
-  "drops in": { isDroppingIn: true },
-  "fades out": { isFadingOut: true },
-  shakes: { isShaking: true },
-  glows: { isGlowing: true },
-};
-
-/**
- * Reads `2x3`, `2x3 centred` or `2x3 standing`, a picture's size in cells, or `2` for one that is as
- * high as wide.
- */
-const parseSize = (text: string): Partial<BoardSprite> => {
-  const [measures = "", place] = text.split(" ");
-  const [width = 1, height] = measures.split("x").map(Number);
-  const size = height === undefined ? width : { width, height };
-  return { size, isCentred: place === "centred", isStanding: place === "standing" };
-};
-
-/** Reads `1 of 3`, which part of a picture shows, the first being 0. */
-const parseFrame = (text: string): Partial<BoardSprite> => {
-  const [index = 0, count = 1] = text.split(" of ").map(Number);
-  return { frame: { index, count } };
-};
-
-/** Reads `hue=120 mark=!`, what fills a picture's blanks. */
-const parseBlanks = (text: string): Partial<BoardSprite> => {
-  const blanks = text.split(" ").map((blank): [string, string] => {
-    const [name = "", value = ""] = blank.split("=");
-    return [name, value];
-  });
-  return { blanks: Object.fromEntries(blanks) };
-};
-
-/** What a row's cells say of a sprite, by their columns; a cell left empty says nothing. */
-const COLUMNS: Readonly<
-  Record<string, (cell: string, world: LibraryWorld) => Partial<BoardSprite>>
-> = {
-  turn: (cell) => ({ turn: Number(cell) }),
-  id: (cell) => ({ id: cell }),
-  name: (cell) => ({ name: cell }),
-  pressed: (cell, world) => ({ press: () => world.heard.push(cell) }),
-  size: parseSize,
-  frame: parseFrame,
-  scrolled: (cell) => ({ scrolledBy: Number(cell) }),
-  blanks: parseBlanks,
-  motion: (cell) => MOTIONS[cell] ?? {},
-};
-
-const parseSprite = (world: LibraryWorld, row: Record<string, string>): BoardSprite => {
-  const { at = "", picture = "", ...cells } = row;
-  const said = Object.entries(cells)
-    .filter(([, cell]) => cell !== "")
-    .map(([column, cell]) => COLUMNS[column]?.(cell, world));
-  const place = { url: picture, at: getPresent(parsePoints(at)[0], "the point") };
-  return Object.assign(place, ...said) as BoardSprite;
 };
 
 const drawScene = (
@@ -167,6 +107,8 @@ Given("motions are recorded", function (this: LibraryWorld) {
     ) {
       const motion = {
         text: formatMotion(this, keyframes, timing),
+        keyframes,
+        timing,
         events: new EventTarget(),
         isCancelled: false,
         isNew: true,

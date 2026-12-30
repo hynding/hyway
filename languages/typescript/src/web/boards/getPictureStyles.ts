@@ -1,13 +1,14 @@
-import type { GridSize } from "../../core/index.js";
 import type { BoardSprite } from "./BoardSprite.js";
-import { getPictureBox } from "./getPictureBox.js";
+import type { BoardView } from "./BoardView.js";
 import { getScrolledStart } from "./getScrolledStart.js";
+import { getViewBox } from "./getViewBox.js";
 
 type StyleName =
   | "left"
   | "top"
   | "width"
   | "height"
+  | "opacity"
   | "transform"
   | "willChange"
   | "backgroundSize"
@@ -29,35 +30,36 @@ const getFrameStyles = ({
 };
 
 /**
- * The styles that put a sprite's element where it belongs on a board of `size`. A picture that is
+ * The styles that put a sprite's element where it belongs in the `view` of a board. A picture that is
  * repeated is one strip, a copy wider than the board. Only its `transform` changes as it moves, so
  * a browser moves what it has painted already.
  */
 export function getPictureStyles(
   sprite: BoardSprite,
-  size: GridSize,
+  view: BoardView,
 ): Readonly<Record<StyleName, string>> {
-  const { turn, scrolledBy } = sprite;
-  const box = getPictureBox(sprite, sprite.at);
-  const down = {
-    top: getPercent(box.y, size.height),
-    height: getPercent(box.height, size.height),
+  const { turn, scrolledBy, opacity } = sprite;
+  const box = getViewBox(sprite, sprite.at, view);
+  const alike = {
+    top: getPercent(box.y, view.height),
+    height: getPercent(box.height, view.height),
+    opacity: opacity === undefined ? "" : String(opacity),
   };
   if (scrolledBy === undefined) {
     return {
-      ...down,
-      left: getPercent(box.x, size.width),
-      width: getPercent(box.width, size.width),
+      ...alike,
+      left: getPercent(box.x, view.width),
+      width: getPercent(box.width, view.width),
       transform: turn === undefined ? "" : `rotate(${turn}deg)`,
       willChange: "",
       ...getFrameStyles(sprite),
     };
   }
-  const strip = size.width + box.width;
+  const strip = view.width + box.width;
   return {
-    ...down,
+    ...alike,
     left: "0%",
-    width: getPercent(strip, size.width),
+    width: getPercent(strip, view.width),
     transform: `translateX(${getPercent(getScrolledStart(box, scrolledBy), strip)})`,
     willChange: "transform",
     backgroundSize: `${getPercent(box.width, strip)} 100%`,

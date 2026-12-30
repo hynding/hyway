@@ -80,7 +80,14 @@ export class LibraryWorld extends World {
   /** What the scenario's page last had its board show. */
   scene: BoardScene | undefined;
   /** The animations the scenario's scenes started, in order; `isNew` for those of the latest one. */
-  motions: { text: string; events: EventTarget; isCancelled: boolean; isNew: boolean }[] = [];
+  motions: {
+    text: string;
+    keyframes: Readonly<Record<string, readonly string[]>>;
+    timing: KeyframeAnimationOptions;
+    events: EventTarget;
+    isCancelled: boolean;
+    isNew: boolean;
+  }[] = [];
   /** The images the scenario's page made, in order. */
   pictures: HTMLImageElement[] = [];
   /** The pictures that have not arrived yet, by URL. */

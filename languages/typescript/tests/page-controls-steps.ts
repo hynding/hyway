@@ -51,8 +51,10 @@ const getGoalPage = (goal: number): GamePage<GoalGame> => {
         steps: Array.from({ length: game.goal - game.count }, () => step),
       }),
     },
-    applySettings: (getSetting) => {
-      game = { count: 0, goal: getSetting("goal"), isLooked: false };
+    settings: {
+      apply: (form) => {
+        game = { count: 0, goal: form.getNumber("goal"), isLooked: false };
+      },
     },
     keys: [],
   };
