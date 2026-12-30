@@ -140,18 +140,31 @@ const getNamingRules = (extraOptions = []) => ({
 
 const namingRules = getNamingRules();
 
+const RESTRICTED_SYNTAX = [
+  {
+    selector: "ExportDefaultDeclaration",
+    message: "Use a named export so the import name matches the file name.",
+  },
+  {
+    selector: "TSEnumDeclaration",
+    message: "Use a string-literal union; enums emit runtime code and break erasable syntax.",
+  },
+];
+
+/** tsc copies an import's path into dist as written, and Node and browsers load only a whole path. */
+const UNPUBLISHABLE_IMPORTS = [
+  {
+    selector: "[source.value=/^[.]/]:not([source.value=/[.]js$/])",
+    message: "End a relative import with .js; the published package cannot load it otherwise.",
+  },
+  {
+    selector: "[source.value=/^@[^a-z]/]",
+    message: "Use a relative import; the @/ alias does not exist in the published package.",
+  },
+];
+
 const importRules = {
-  "no-restricted-syntax": [
-    "error",
-    {
-      selector: "ExportDefaultDeclaration",
-      message: "Use a named export so the import name matches the file name.",
-    },
-    {
-      selector: "TSEnumDeclaration",
-      message: "Use a string-literal union; enums emit runtime code and break erasable syntax.",
-    },
-  ],
+  "no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX],
   "no-duplicate-imports": "off",
   "@typescript-eslint/no-require-imports": "error",
 };
@@ -223,6 +236,10 @@ export default defineConfig(
     files: LIBRARY_SOURCE_FILES,
     ignores: INDEX_FILES,
     rules: { "hyway/one-export-per-file": "error", "hyway/file-name-matches-export": "error" },
+  },
+  {
+    files: LIBRARY_SOURCE_FILES,
+    rules: { "no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX, ...UNPUBLISHABLE_IMPORTS] },
   },
   { files: [...LIBRARY_CORE_FILES, ...GAME_LOGIC_FILES], rules: pureLogicImportRules },
   { files: WRITTEN_GAME_FILES, rules: { "max-lines": "off" } },

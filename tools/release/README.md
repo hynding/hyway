@@ -33,6 +33,19 @@ Raise or remove `maxMajor` to let the next breaking change start a new major ver
 
 The tool rewrites the manifest and every tracked lockfile that points at the package (`games/package-lock.json`, `games/Cargo.lock`, ...). The workflow then commits `chore(release): ... [skip ci]`, runs the tests, pushes the commit and tags together, and publishes.
 
+## Publishing to npm
+
+The workflow publishes `hyway` with npm trusted publishing, so there is no npm token. The package's settings on npmjs.com need a trusted publisher for GitHub Actions with:
+
+- **Organization or user** `hynding`, **Repository** `hyway`, **Workflow filename** `release.yml`, and no **Environment name**
+- direct `npm publish` allowed under **Allowed actions**. A trusted publisher made since September 2026 allows only `npm stage publish` unless this is chosen.
+
+npm does not check these settings when they are saved, and a saved trusted publisher cannot be changed: delete it and add it again ([npm's documentation](https://docs.npmjs.com/trusted-publishers)). A publish they do not allow fails with `E403 OIDC permission denied for this action`; a repository or workflow that does not match fails to sign in (`ENEEDAUTH`).
+
+A failed publish leaves the version tagged but not on npm. The next release publishes the then newest version. To publish without waiting for one, use **Run workflow** on the Release workflow, on master. Do not re-run a failed run: it checks out its own old commit and publishes that commit's version.
+
+`hyway-core` is tagged but not published to crates.io.
+
 ## Commands
 
 ```sh

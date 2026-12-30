@@ -2,7 +2,8 @@ name: Release
 
 # On every push to master: bump each package in tools/release/packages.json that changed since its
 # last release tag, commit the new versions, tag them (<name>@v<version>) and publish.
-# Re-running this workflow is safe: nothing is bumped twice and npm publishing skips published versions.
+# To publish after a failed publish, start it anew with "Run workflow" on master. Nothing is bumped twice
+# and published versions are skipped. Do not re-run an old run: it publishes that commit's older version.
 
 on:
   push:
@@ -76,7 +77,9 @@ jobs:
           git push --atomic "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:master $TAGS
 
       # Trusted publishing: npmjs.com > hyway > Settings > Trusted publisher must name
-      # hynding/hyway and workflow release.yml. npm adds provenance automatically.
+      # hynding/hyway and workflow release.yml, and allow npm publish (a new one allows only
+      # npm stage publish, which fails here with E403 "OIDC permission denied for this action").
+      # npm adds provenance automatically. See "Publishing to npm" in tools/release/README.md.
       - name: Publish hyway to npm
         working-directory: ./languages/typescript
         run: |

@@ -25,17 +25,19 @@ mod ruled_sentences;
 mod text_parts;
 mod word_start;
 
-pub use captures::{captured_parts, Part};
+pub use captures::{captured_parts, captures, Part};
 pub use hyway_reader::HywayReader;
+pub use inner_lines::{depth, inner_lines};
 pub use number_type::number_type;
 pub use parsed_expression::parsed_expression;
+pub use parsed_heading::parsed_heading;
+pub use parsed_logic::parsed_logic;
+pub use word_start::word_start;
 
 use and_terms::and_terms;
 use parsed_engine::parsed_engine;
 use parsed_fields::parsed_fields;
-use parsed_heading::parsed_heading;
 use parsed_layout::parsed_layout;
-use parsed_logic::parsed_logic;
 use parsed_pairs::parsed_pairs;
 use parsed_refusal::parsed_refusal;
 use parsed_rows::parsed_rows;
@@ -46,4 +48,3 @@ use parsed_steps::parsed_steps;
 use parsed_wraps::parsed_wraps;
 use ruled_sentences::ruled_sentences;
 use text_parts::text_parts;
-use word_start::word_start;

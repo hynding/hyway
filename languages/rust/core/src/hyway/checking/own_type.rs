@@ -1,4 +1,4 @@
-use super::replaced_matches;
+use crate::hyway::replaced_matches;
 
 /// What the libraries call a type that may be any.
 pub const ANY_TYPE: &str = "T";
