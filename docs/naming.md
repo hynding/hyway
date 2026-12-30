@@ -85,7 +85,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 | markdown document, markdown block | `MarkdownDocument`, `MarkdownBlock` (a union told apart by `kind`) | `MarkdownDocument`, `MarkdownBlock` (enum) | matches |
 | parsed markdown, markdown text | `getParsedMarkdown`, `getMarkdownText` | `parsed_markdown`, `markdown_text` | matches (any text is a document, so neither fails) |
 | hyway file, hyway item, hyway field, hyway sentence, hyway expression, hyway export, hyway sources, hyway language | `HywayFile`, `HywayItem`, `HywayField`, `HywaySentence`, `HywayExpression`, `HywayExport`, `HywaySources`, `HywayLanguage` | none yet | TypeScript only so far (the first slice of the hyway toolchain) |
-| parsed hyway, formatted hyway, hyway feature text, hyway item code | `getParsedHyway`, `getFormattedHyway`, `getHywayFeatureText`, `getHywayItemCode` | none yet | TypeScript only so far |
+| parsed hyway, formatted hyway, formatted hyway game, hyway feature text, hyway item code | `getParsedHyway`, `getFormattedHyway`, `getFormattedHywayGame`, `getHywayFeatureText`, `getHywayItemCode` | none yet | TypeScript only so far |
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |

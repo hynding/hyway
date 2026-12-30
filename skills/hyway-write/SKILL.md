@@ -29,7 +29,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - Leave early on one line with a guard: `give no unless on board of target`, `stop when spot is nothing`. Use `add ... to`, `take ... from` (a number), `remove ... from` (a list), `has` and `is empty` where they say it.
 - No front matter: a file starts at its title. The folder says what the file is and `hyway.yaml` at the repository's root holds the format's version. A wrapping's title carries its kind, `# ramped number (%)`.
 - A yes or no is `Providing yes or no` and `type: yes or no`, never `boolean`.
-- A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. `npm run hyway -- format` picks the layout, and writes the current words for those in the grammar's "Earlier words" table, which the build does not read.
+- A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. `npm run hyway -- format` picks the layout, and writes the current words for those in the grammar's "Earlier words" table, which the build does not read. It also unquotes choice words, writes `width` for `width of options` and `remove` for a `take` from a list, wherever the whole game says that is safe.
 
 ## What is checked
 
