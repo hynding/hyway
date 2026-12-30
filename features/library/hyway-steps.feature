@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's steps
 
     Rule: A game's hyway files write the test files its game already has

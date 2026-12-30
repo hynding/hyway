@@ -11,6 +11,7 @@ mod list_starts;
 mod operand;
 mod sift_lines;
 mod state_sentences;
+pub mod steps;
 mod text;
 mod type_blocks;
 

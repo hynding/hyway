@@ -1,6 +1,9 @@
 use cucumber::gherkin::Step;
 use cucumber::{then, when};
-use hyway_core::hyway::{hyway_feature_text, hyway_file_code, hyway_item_code, HywayError};
+use hyway_core::hyway::{
+    hyway_feature_text, hyway_file_code, hyway_item_code, hyway_parsing_code, hyway_runner_code,
+    hyway_steps_code, hyway_world_code, HywayError,
+};
 
 use super::parsing::{file_text, parse_language, parse_sources};
 use super::unlaid_text::unlaid_text;
@@ -14,6 +17,18 @@ fn item_code(world: &CoreWorld, phrase: &str, language: &str) -> Result<String, 
 
 fn file_code(world: &CoreWorld, language: &str) -> Result<String, HywayError> {
     hyway_file_code(&parse_sources(&world.hyway), parse_language(language))
+}
+
+/// The part of a game's tests a scenario names, written in the language.
+fn test_part(world: &CoreWorld, part: &str, language: &str) -> Result<String, HywayError> {
+    let write = match part {
+        "steps" => hyway_steps_code,
+        "parsing" => hyway_parsing_code,
+        "world" => hyway_world_code,
+        "runner" => hyway_runner_code,
+        other => panic!("unknown part of a game's tests: {other}"),
+    };
+    write(&parse_sources(&world.hyway), parse_language(language))
 }
 
 /// Writing must have failed with the message, in which a step writes a quote as `\"`.
@@ -54,6 +69,16 @@ fn write_item(world: &mut CoreWorld, phrase: String, language: String) {
 #[when(expr = "I write the hyway file in {word}")]
 fn write_file(world: &mut CoreWorld, language: String) {
     world.text = file_code(world, &language).expect("the file can be written");
+}
+
+#[when(expr = "I write the game's {word} in {word}")]
+fn write_part(world: &mut CoreWorld, part: String, language: String) {
+    world.text = test_part(world, &part, &language).expect("the part can be written");
+}
+
+#[then(expr = "writing the game's {word} in {word} should fail with {string}")]
+fn part_fails(world: &mut CoreWorld, part: String, language: String, message: String) {
+    expect_failure(test_part(world, &part, &language), &message);
 }
 
 #[then(expr = "writing the hyway item {string} in {word} should fail with {string}")]

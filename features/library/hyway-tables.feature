@@ -186,6 +186,7 @@ Feature: Tables, a layout's number types and changes in place in a hyway file
                 kitchen = { ...kitchen, heat: kitchen.heat + 1 };
                 """
 
+    @rust
     Rule: Engines and steps read what the layout says
 
         Scenario Outline: a step adds to the game in <language>

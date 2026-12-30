@@ -17,12 +17,13 @@ pub struct UsedImport {
     pub written_as: Option<String>,
 }
 
-fn is_word(character: char) -> bool {
+/// Whether the character may stand in a name.
+pub fn is_word(character: char) -> bool {
     character.is_ascii_alphanumeric() || character == '_'
 }
 
 /// What comes after each place the code names `name` as a word of its own.
-fn named_rests<'c>(code: &'c str, name: &'c str) -> impl Iterator<Item = &'c str> {
+pub fn named_rests<'c>(code: &'c str, name: &'c str) -> impl Iterator<Item = &'c str> {
     let places = code
         .match_indices(name)
         .filter(move |_| !name.is_empty())

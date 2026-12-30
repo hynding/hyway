@@ -87,10 +87,15 @@ impl<'s, 'g> Numbers<'s, 'g> {
     pub fn introduce(&self, name: &str, value: &HywayExpression) -> Written<()> {
         self.set_local(name, self.natural(value)?);
         if type_names::is_list(&type_of(self.scope, value)?) {
-            let items = self.item_type(value)?;
-            self.local_items.borrow_mut().insert(name.to_owned(), items);
+            self.set_local_items(name, self.item_type(value)?);
         }
         Ok(())
+    }
+
+    /// Gives the items of a name's list their type from here on.
+    pub fn set_local_items(&self, name: &str, type_name: String) {
+        let mut items = self.local_items.borrow_mut();
+        items.insert(name.to_owned(), type_name);
     }
 
     pub fn set_local(&self, name: &str, type_name: String) {
