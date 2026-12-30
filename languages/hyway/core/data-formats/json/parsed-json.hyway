@@ -1,0 +1,23 @@
+# parsed json (%)
+
+The value that JSON `text` holds.
+
+    Where _text_ is *text*
+    Providing *json value*
+
+    Wraps
+        In typescript, called as (JSON.parse(_text_) as JsonValue)
+            because it is built into JavaScript, whose own type for what it gives is any
+        In rust, parsed_json from hyway_core::data_formats::json
+            called as parsed_json(&_text_).expect("the text must be JSON")
+            taking _text_ as &str
+            providing Result<JsonValue, JsonError>
+            because it borrows the text, and hyway has nothing that may fail
+
+    Steps
+        native
+
+## Notes
+
+- Text that is not JSON stops the program in both languages, each in its own words. Hand it text that is known to be JSON.
+- Rust's reading matches JavaScript's, repeated keys included; `features/library/data-formats.feature` reads every expected value with it.

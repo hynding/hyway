@@ -1,0 +1,21 @@
+# random index (%)
+
+A uniformly random place in `items`, or nothing when there are none.
+
+    Where _items_ is list of <item>
+    And _random_
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getRandomIndex from hyway/core
+        In rust, called as random_unoccupied_index(_items_.len(), [], _random_)
+            also importing random_unoccupied_index from hyway_core::data_structures::arrays
+            because Rust has no export of its own for it, and with no place taken this one picks from them all
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/arrays.feature` holds the scenarios, which TypeScript alone binds.
+- Both languages draw one random number and scale it by the number of items, so the same random picks the same place.

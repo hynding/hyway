@@ -1,0 +1,19 @@
+# markdown text (%)
+
+`document` as Markdown text: its front matter, then its blocks with one blank line between them.
+
+    Where _document_ is *markdown document*
+    Providing *text*
+
+    Wraps
+        In typescript, getMarkdownText from hyway/core
+        In rust, markdown_text from hyway_core::data_formats::markdown
+            called as markdown_text(&_document_)
+            because it borrows the document
+
+    Steps
+        native
+
+## Notes
+
+`features/library/markdown.feature` holds the scenarios.

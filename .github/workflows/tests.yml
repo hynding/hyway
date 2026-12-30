@@ -143,6 +143,9 @@ jobs:
       - name: Wrappings match the library exports they name
         run: npm run hyway -- check
 
+      - name: Hyway files are laid out as hyway format writes them
+        run: npm run hyway -- format --check
+
       - name: Written-out files are as the hyway files say
         run: npm run hyway -- build --check
 

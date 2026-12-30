@@ -1,0 +1,19 @@
+# box matrix (%)
+
+The boxes, `box width` by `box height`, of a square grid whose cells are listed row by row: each box's cells row by row, and the boxes in the same order.
+
+    Where _matrix_ is list of <item>
+    And _box width_ is *count*
+    And _box height_ is *count*
+    Providing list of list of <item>
+
+    Wraps
+        In typescript, getBoxMatrix from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/matrices.feature` holds the scenarios.
+- Rust has no export for it yet, so a game cannot call it.

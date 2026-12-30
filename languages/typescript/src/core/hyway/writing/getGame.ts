@@ -17,7 +17,12 @@ export function getGame(sources: HywaySources, language: HywayLanguage): HywayGa
   const topics = sources.topics.map(getParsedHyway);
   // What a page file defines is the page's own: the game knows nothing of it.
   const own = topics.filter(({ page }) => page === null);
-  const files = [file, ...own, ...sources.wrappings.map(getParsedHyway)];
+  const items = [file, ...own].flatMap((read) => read.items);
+  const phrases = new Set(items.map((item) => item.phrase));
+  // A phrase the game defines means its own item, not a wrapping's.
+  const wrappings = sources.wrappings
+    .flatMap((text) => getParsedHyway(text).items)
+    .filter((item) => !phrases.has(item.phrase));
   const map = getHywayMap(sources.maps[language], language);
   return {
     language,
@@ -25,7 +30,7 @@ export function getGame(sources: HywaySources, language: HywayLanguage): HywayGa
     libraryTypes: map.types,
     file,
     topics,
-    items: new Map(files.flatMap(({ items }) => items).map((item) => [item.phrase, item])),
+    items: new Map([...items, ...wrappings].map((item) => [item.phrase, item])),
     state: getFound(
       file.items.find((candidate) => candidate.kind === STATE),
       "the game's state",

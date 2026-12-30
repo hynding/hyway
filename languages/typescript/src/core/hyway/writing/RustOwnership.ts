@@ -5,6 +5,7 @@ import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isOpaqueRustType } from "./isOpaqueRustType.js";
 import { itemKinds } from "./itemKinds.js";
 import { typeNames } from "./typeNames.js";
 
@@ -51,7 +52,8 @@ export class RustOwnership {
     const present = typeNames.getPresent(type);
     if (typeNames.isList(present) || present === TEXT) return false;
     const item = this.scope.items.get(present);
-    if (item === undefined || Object.keys(item.wraps).length > 0) return true;
+    if (item === undefined) return true;
+    if (isOpaqueRustType(item)) return false;
     return getFields(item).every((field) => field.type === "" || this.isCopied(field.type));
   }
 

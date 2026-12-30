@@ -1,0 +1,11 @@
+# isolation tree (@)
+
+A tree of random splits. A sample that ends up in a leaf after few splits is easy to tell from the others.
+
+    Wraps
+        In typescript, IsolationTree from hyway/core
+        In rust, IsolationTree from hyway_core::machine_learning::isolation_forests
+
+## Notes
+
+It lists no fields: it is a leaf or a split that holds two more trees, which hyway has no shape for. Hand it to `path length`.

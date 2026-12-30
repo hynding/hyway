@@ -1,0 +1,16 @@
+# camel cased (?)
+
+Whether `value` is one word in camelCase: a lowercase letter, then letters and digits.
+
+    Where _value_ is *text*
+
+    Wraps
+        In typescript, isCamelCased from hyway/core
+
+    Steps
+        native
+
+## Notes
+
+- `features/library/naming-conventions.feature` holds the scenarios of every naming convention.
+- Rust has no export for it yet, so a game cannot call it.

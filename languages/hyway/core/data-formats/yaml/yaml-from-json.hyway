@@ -1,0 +1,26 @@
+# yaml from json (%)
+
+A YAML document for JSON text, with `indent` spaces to a level.
+
+    Where _json_ is *text*
+    And _indent_ is *count*
+    Providing *text*
+    But refuses when indent < 1 with "indent must be at least 1"
+
+    Wraps
+        In typescript, getYamlFromJson from hyway/core
+            called as getYamlFromJson(_json_, { indent: _indent_ })
+            because it takes its settings as one object
+        In rust, yaml_from_json from hyway_core::data_formats::yaml
+            called as yaml_from_json(&_json_, &YamlOptions { indent: _indent_, ..YamlOptions::default() }).expect("the text must be JSON")
+            also importing YamlOptions from hyway_core::data_formats::yaml
+            taking _json_ as &str
+            providing Result<String, JsonError>
+            because it borrows the text, takes its settings as one struct, and hyway has nothing that may fail
+
+    Steps
+        native
+
+## Notes
+
+`features/library/data-formats.feature` holds the scenarios.

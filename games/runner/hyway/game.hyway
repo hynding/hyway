@@ -24,7 +24,10 @@ The most obstacles a wave in `wave pieces` has, and so the highest max wave size
 
 ## options (*)
 
-    base speed: { type: count, default: 15, about: World units per tick at the start. }
+    base speed:
+        type: count
+        default: 15
+        about: World units per tick at the start.
     max speed: { type: count, default: 36 }
     speed step: { type: count, default: 1, about: Speed added per level. }
     level distance:
@@ -36,8 +39,14 @@ The most obstacles a wave in `wave pieces` has, and so the highest max wave size
         default: 1400
         about: Distance between waves of obstacles at the start.
     min spawn gap: { type: count, default: 500 }
-    spawn gap step: { type: count, default: 40, about: Spawn gap removed per level. }
-    max wave size: { type: count, default: 3, about: Most obstacles in one wave. }
+    spawn gap step:
+        type: count
+        default: 40
+        about: Spawn gap removed per level.
+    max wave size:
+        type: count
+        default: 3
+        about: Most obstacles in one wave.
     levels per wave size:
         type: count
         default: 8
@@ -91,7 +100,9 @@ What the player's arms do.
 
     id: count
     kind: obstacle kind
-    body: { type: rect, about: Its hit box; y is the altitude of its bottom edge. }
+    body:
+        type: rect
+        about: Its hit box; y is the altitude of its bottom edge.
     defeated: yes or no
     ticks:
         type: count
@@ -100,7 +111,9 @@ What the player's arms do.
 ## projectile (@)
 
     id: count
-    body: { type: rect, about: Its hit box; y is the altitude of its bottom edge. }
+    body:
+        type: rect
+        about: Its hit box; y is the altitude of its bottom edge.
 
 ## buffered action (@)
 
@@ -141,9 +154,13 @@ One obstacle of a wave.
     options
     status
     distance: { type: count, about: World units scrolled so far. }
-    next wave distance: { type: count, about: Distance at which the next wave spawns. }
+    next wave distance:
+        type: count
+        about: Distance at which the next wave spawns.
     altitude: { type: integer, about: How high the player's feet are. }
-    velocity: { type: integer, about: The player's vertical speed; positive is up. }
+    velocity:
+        type: integer
+        about: The player's vertical speed; positive is up.
     movement
     movement ticks:
         type: count

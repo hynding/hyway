@@ -83,11 +83,6 @@ brings the next critter or ends the game. Does nothing once the game is over.
         set critter to next critter of herds, options, random
         add 1 to round
 
-## Notes
-
-The isolation forest is grown on the waiting critter too: splits then fall between it and the
-herds, which is what isolates a stray quickly.
-
 ## Scenarios
 
     Background:
@@ -160,3 +155,8 @@ herds, which is what isolates a stray quickly.
     Scenario: a game needs a critter in each pen
         Given only the "left" pen has critters
         Then a game with these pens should fail with "both pens need at least one critter"
+
+## Notes
+
+The isolation forest is grown on the waiting critter too: splits then fall between it and the
+herds, which is what isolates a stray quickly.

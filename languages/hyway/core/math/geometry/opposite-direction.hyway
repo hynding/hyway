@@ -1,0 +1,26 @@
+# opposite direction (%)
+
+The direction that points the other way.
+
+    Where _direction_
+    Providing *direction*
+
+    Wraps
+        In typescript, getOppositeDirection from hyway/core
+        In rust, called as _direction_.opposite()
+            because it is a method of the direction
+
+    Steps
+        Then the opposite of _direction_ should be _opposite_
+            expect opposite direction of direction is opposite
+
+    @rust
+    Scenario Outline: direction opposites
+        Then the opposite of "<direction>" should be "<opposite>"
+
+        Examples:
+            | direction | opposite |
+            | up        | down     |
+            | down      | up       |
+            | left      | right    |
+            | right     | left     |
