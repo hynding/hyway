@@ -2,7 +2,7 @@
 
 The front matter and the blocks of a Markdown document. Any text is one, so nothing is refused.
 
-    Where _text_ is *text*
+    Where _text_
     Providing *markdown document*
 
     Wraps

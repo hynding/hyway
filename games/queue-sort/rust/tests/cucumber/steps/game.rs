@@ -158,8 +158,7 @@ fn each_kind_should_fill_one_queue(world: &mut QueueSortWorld) {
         .expect("no game: add a step that creates a new game");
     let options = world.options;
     assert!(GameState::all_kinds(options)
-        .iter()
-        .copied()
+        .into_iter()
         .all(|kind| game.item_count(kind) == game.board.queue_size));
 }
 

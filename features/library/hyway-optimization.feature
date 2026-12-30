@@ -269,3 +269,315 @@ Feature: Written-out code that does no work it need not
                 | other tracks | the items a condition holds for         | let taken = self.train.iter().copied().filter(\|&car\| car == self.moves);     |
                 | other tracks | an iterator is handed on as it is       | unoccupied_indices(self.options.tracks, taken)                                 |
                 | busy         | a list that is read again is collected  | let taken: Vec<_> = self.train.iter().copied().map(\|car\| car + 1).collect(); |
+
+    Rule: Rust collects a list only where something needs all of it
+
+        Background:
+            Given the hyway topic:
+                """
+                # Yard sorting
+
+                ## siding (@)
+
+                    cars: list of count
+                    tracks: count
+
+                ## longest (%)
+
+                    Providing list of *count*
+                    Then let _moved_ be each _car_ in train as car + moves
+                    let _long_ be those _car_ in moved where car > tracks
+                    let _short_ be those _car_ in parked where car < tracks
+                    give long followed by short
+
+                ## has long (?)
+
+                    Then let _moved_ be each _car_ in train as car + moves
+                    give any _car_ in moved where car > tracks
+
+                ## twice (%)
+
+                    Providing list of *count*
+                    Then let _moved_ be each _car_ in train as car + moves
+                    give moved followed by moved
+
+                ## drawn (%)
+
+                    Where _random_
+                    Providing list of *count*
+                    Then let _drawn_ be each _car_ in train as random integer of 0, car, random
+                    give those _car_ in drawn where car > tracks
+
+                ## later (#)
+
+                    Then let _moved_ be each _car_ in train as car + moves
+                    add 1 to moves
+                    set parked to those _car_ in moved where car > tracks
+
+                ## siding at (%)
+
+                    Where _place_ is *count*
+                    Providing *siding*
+                    Then give a siding with cars -> parked, tracks -> place
+
+                ## full sidings (%)
+
+                    Providing list of *siding*
+                    Then let _sidings_ be each _place_ in 0 up to tracks as siding at of place
+                    give those _siding_ in sidings where cars of siding is not empty
+
+                ## all sidings (%)
+
+                    Where _others_ is list of *siding*
+                    Providing list of *siding*
+                    Then let _sidings_ be each _place_ in 0 up to tracks as siding at of place
+                    let _count_ be length of sidings
+                    give others followed by sidings when count > 1
+                    give sidings followed by others
+
+                ## high cars (%)
+
+                    Providing list of *count*
+                    Then give those _car_ in longest where car > 1
+                """
+
+        Scenario: lists made and gone through once are one pass over what they are made of
+            When I write the hyway item "longest" in rust
+            Then the written text should be:
+                """
+                    #[must_use]
+                    pub fn longest(&self) -> Vec<usize> {
+                        let moved = self.train.iter().copied().map(|car| car + self.moves);
+                        let long = moved.filter(|&car| car > self.options.tracks);
+                        let short = self.parked.iter().copied().filter(|&car| car < self.options.tracks);
+                        long.chain(short).collect()
+                    }
+                """
+
+        Scenario: a list of values that are not copied is sifted without cloning what it keeps
+            When I write the hyway item "full sidings" in rust
+            Then the written text should be:
+                """
+                    #[must_use]
+                    pub fn full_sidings(&self) -> Vec<Siding> {
+                        let sidings = (0..self.options.tracks).map(|place| self.siding_at(place));
+                        sidings.filter(|siding| !siding.cars.is_empty()).collect()
+                    }
+                """
+
+        Scenario Outline: <item>: <case>
+            When I write the hyway item "<item>" in rust
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item        | case                                                  | text                                                                          |
+                | has long    | a search takes the items as they are made             | moved.any(\|car\| car > self.options.tracks)                                  |
+                | twice       | a list gone through twice is collected                | let moved: Vec<_> = self.train.iter().copied()                                |
+                | drawn       | what is drawn at random is drawn where it is written  | let drawn: Vec<_> = self.train.iter().copied()                                |
+                | later       | a list is made before the state changes               | let moved: Vec<_> = self.train.iter().copied()                                |
+                | all sidings | a list nothing reads later is handed over             | sidings.into_iter().chain(others.iter().cloned()).collect()                   |
+                | high cars   | the items of a list a call makes are taken out of it  | self.longest().into_iter().filter(\|&car\| car > 1).collect()                 |
+
+    Rule: Rust lends a part of a value that stays as it is
+
+        Background:
+            Given the hyway topic:
+                """
+                # Yard sidings
+
+                ## siding (@)
+
+                    cars: list of count
+                    tracks: count
+
+                ## free (%)
+
+                    Where _siding_
+                    Providing *count*
+                    Then let _held_ be cars of siding
+                    give tracks of siding - length of held
+
+                ## held (%)
+
+                    Where _siding_
+                    Providing list of *count*
+                    Then let _held_ be cars of siding
+                    give held
+
+                ## parked siding (%)
+
+                    Providing *siding*
+                    Then give a siding with cars -> parked, tracks -> moves
+
+                ## kept (%)
+
+                    Providing list of *siding*
+                    Then let _found_ be parked siding
+                    let _held_ be cars of found
+                    let _other_ be a siding with cars -> held, tracks -> 1
+                    let _both_ be each _place_ in 0 up to 2 as found
+                    give other followed by both
+                """
+
+        Scenario Outline: <item>: <case>
+            When I write the hyway item "<item>" in rust
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item | case                                             | text                                                |
+                | free | a list in an input is read where it is           | let held = &siding.cars;                            |
+                | held | what is given is a copy of what was lent         | held.to_vec()                                       |
+                | kept | a value that is still read is not lent from      | let held = found.cars.clone();                      |
+
+    Rule: TypeScript makes lists one from another in one loop
+
+        Background:
+            Given the hyway topic:
+                """
+                # Yard sorting
+
+                ## siding (@)
+
+                    cars: list of count
+                    tracks: count
+
+                ## siding at (%)
+
+                    Where _place_ is *count*
+                    Providing *siding*
+                    Then give a siding with cars -> parked, tracks -> place
+
+                ## full sidings (%)
+
+                    Providing list of *siding*
+                    Then let _sidings_ be each _place_ in 0 up to tracks as siding at of place
+                    give those _siding_ in sidings where cars of siding is not empty
+
+                ## long lengths (%)
+
+                    Providing *count*
+                    Then let _full_ be those _car_ in train where car > 0 or moves > 0
+                    let _long_ be those _wagon_ in full where wagon > tracks
+                    let _lengths_ be each _found_ in long as found * 2
+                    give length of lengths
+
+                ## doubled (%)
+
+                    Providing list of *count*
+                    Then let _long_ be those _car_ in train where car > tracks
+                    give each _found_ in long as found * 2
+
+                ## places (%)
+
+                    Providing list of *count*
+                    Then give those _place_ in 0 up to tracks where train has place
+
+                ## has gap (?)
+
+                    Then give any _place_ in 0 up to tracks where not train has place
+
+                ## has all (?)
+
+                    Then let _wanted_ be each _car_ in parked as car + 1
+                    give every _found_ in wanted where train has found
+
+                ## twice (%)
+
+                    Providing list of *count*
+                    Then let _moved_ be each _car_ in train as car + moves
+                    let _long_ be those _found_ in moved where found > tracks
+                    give moved followed by long
+
+                ## hidden (%)
+
+                    Where _found_ is *count*
+                    Providing list of *count*
+                    Then let _moved_ be each _car_ in train as car + found
+                    give those _found_ in moved where found > tracks
+
+                ## drawn (%)
+
+                    Where _random_
+                    Providing list of *count*
+                    Then let _low_ be each _car_ in train as random integer of 0, car, random
+                    give each _drawn_ in low as random integer of 0, drawn, random
+
+                ## plain (%)
+
+                    Providing list of *count*
+                    Then give those _car_ in train where car > tracks
+                """
+
+        Scenario: a list is sifted while it is made
+            When I write the hyway item "full sidings" in typescript
+            Then the written text should be:
+                """
+                export function getFullSidings(state: YardState): Siding[] {
+                  const sidings: Siding[] = [];
+                  for (let place = 0; place < state.options.tracks; place++) {
+                    const siding = getSidingAt(state, place);
+                    if (siding.cars.length !== 0) sidings.push(siding);
+                  }
+                  return sidings;
+                }
+                """
+
+        Scenario: an item that is kept goes by its first name, and conditions one after the other are one
+            When I write the hyway item "long lengths" in typescript
+            Then the written text should be:
+                """
+                export function getLongLengths(state: YardState): number {
+                  const lengths: number[] = [];
+                  for (const car of state.train) {
+                    if ((car > 0 || state.moves > 0) && car > state.options.tracks) lengths.push(car * 2);
+                  }
+                  return lengths.length;
+                }
+                """
+
+        Scenario: a search in a run of numbers lists none of them
+            When I write the hyway item "has gap" in typescript
+            Then the written text should be:
+                """
+                export function hasGap(state: YardState): boolean {
+                  for (let place = 0; place < state.options.tracks; place++) {
+                    if (!state.train.includes(place)) return true;
+                  }
+                  return false;
+                }
+                """
+
+        Scenario: a search in a list that is made for it stops making it once it knows
+            When I write the hyway item "has all" in typescript
+            Then the written text should be:
+                """
+                export function hasAll(state: YardState): boolean {
+                  for (const car of state.parked) {
+                    const found = car + 1;
+                    if (!state.train.includes(found)) return false;
+                  }
+                  return true;
+                }
+                """
+
+        Scenario Outline: <item>: <case>
+            When I write the hyway item "<item>" in typescript
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | item    | case                                                        | text                                                          |
+                | doubled | a list of other values than the one it is made from         | const made: number[] = [];                                    |
+                | places  | the numbers of a run that a condition holds for             | if (state.train.includes(place)) kept.push(place);            |
+                | twice   | a list that is read twice is made                           | const long = moved.filter((found) =>                          |
+                | hidden  | a name that would hide one still read keeps the lists apart | const moved = state.train.map((car) => car + found);          |
+                | drawn   | lists drawn at random are drawn one after the other         | const low = state.train.map((car) => getRandomInteger(        |
+                | plain   | a list that is only sifted is filtered                      | return state.train.filter((car) => car > state.options.tracks); |

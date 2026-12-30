@@ -56,6 +56,8 @@ export class TypeScriptExpressions {
   private readonly optionsPath: string;
   private readonly parts: TypeScriptParts;
   private readonly conditions: TypeScriptConditions;
+  /** The names that stand for what another name already holds. */
+  private readonly aliases = new Map<string, string>();
 
   constructor(scope: HywayScope, stateName: string, optionsPath: string) {
     this.scope = scope;
@@ -78,7 +80,15 @@ export class TypeScriptExpressions {
     return this.scope.names[item.phrase] ?? getMappedItemName(item, this.scope.map);
   }
 
+  /** Lets `name` stand for what `path` already holds, or for itself again when that is null. */
+  setAlias(name: string, path: string | null): void {
+    if (path === null) this.aliases.delete(name);
+    else this.aliases.set(name, path);
+  }
+
   getPath(name: string): string {
+    const alias = this.aliases.get(name);
+    if (alias !== undefined) return alias;
     const reference = getFound(findReference(this.scope, name), `the name "${name}"`);
     if (reference.owner === "local") return toCamelCase(getLocalWords(name, reference.type));
     if (reference.owner === "input") return toCamelCase(name);

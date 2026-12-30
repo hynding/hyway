@@ -558,3 +558,97 @@ Feature: Checking wrappings against the libraries
                 languages/hyway/core/math/ramped-number.hyway: typescript: lodash has no getRampedNumber
                 languages/hyway: 0 of 1 wrappings match their exports
                 """
+
+    Rule: The command checks that every export has a wrapping or a reason to have none
+
+        Background:
+            Given the project has each language's map
+            And the project's file "hyway.yaml" is
+                """
+                hyway: 1
+                """
+            And the project's file "languages/hyway/core/math/mean.hyway" is
+                """
+                # mean (%)
+
+                    Where _values_ is list of *number*
+                    Providing *number*
+
+                    Wraps
+                        In typescript, called as getMean(_values_)
+                            also importing getMean from hyway/core
+                            because it is short
+                """
+            And the project's file "languages/typescript/src/core/index.ts" is
+                """
+                export * from "./math/index.js";
+                """
+            And the project's file "languages/typescript/src/core/math/index.ts" is
+                """
+                export * from "./getMean.js";
+                export type * from "./Shape.js";
+                """
+            And the project's file "languages/typescript/src/core/math/getMean.ts" is
+                """
+                export const getMean = (values: number[]): number => 0;
+                """
+            And the project's file "languages/rust/core/src/lib.rs" is
+                """
+                pub mod data_formats;
+                """
+            And the project's file "languages/rust/core/src/data_formats/mod.rs" is
+                """
+                mod text_error;
+                pub use text_error::TextError;
+                pub(crate) use text_error::Inner;
+                """
+
+        Scenario: An export with neither fails the command
+            When I run the hyway command "check"
+            Then the hyway command should say
+                """
+                languages/hyway/unwrapped.yaml: core/math/Shape in typescript has no wrapping and no reason
+                languages/hyway/unwrapped.yaml: core/data-formats/TextError in rust has no wrapping and no reason
+                languages/hyway: 1 of 1 wrappings match their exports
+                """
+            And the hyway command should have failed
+
+        Scenario: A reason for an export, or for the folder it is in, leaves it out
+            Given the project's file "languages/hyway/unwrapped.yaml" is
+                """
+                core/math/Shape: It is a class.
+                core/data-formats: Nothing in it can be said.
+                """
+            When I run the hyway command "check"
+            Then the hyway command should have passed
+
+        Scenario: An entry that gives no reason or leaves out nothing fails the command
+            Given the project's file "languages/hyway/unwrapped.yaml" is
+                """
+                core/math/Shape:
+                core/data-formats: Nothing in it can be said.
+                core/math/getMean: It is wrapped after all.
+                core/math/Sha: It is only the start of a name.
+                """
+            When I run the hyway command "check"
+            Then the hyway command should say
+                """
+                languages/hyway/unwrapped.yaml: core/math/Shape is left out with no reason
+                languages/hyway/unwrapped.yaml: core/math/getMean leaves out nothing: it is wrapped, or no library exports it
+                languages/hyway/unwrapped.yaml: core/math/Sha leaves out nothing: it is wrapped, or no library exports it
+                languages/hyway: 1 of 1 wrappings match their exports
+                """
+            And the hyway command should have failed
+
+        Scenario Outline: A file that <case> fails the command
+            Given the project's file "languages/hyway/unwrapped.yaml" is
+                """
+                <text>
+                """
+            When I run the hyway command "check"
+            Then the hyway command should have failed
+
+            Examples:
+                | case             | text               |
+                | is a list        | - core/math/Shape  |
+                | is empty         | # nothing yet      |
