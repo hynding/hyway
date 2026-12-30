@@ -183,3 +183,42 @@ jobs:
       - name: Game scenarios (@rust) with coverage
         working-directory: ./games
         run: cargo llvm-cov --workspace --fail-under-lines 95
+
+  # Every game on its TypeScript and Rust engines at once, directly and in a browser.
+  parity:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Read the wasm-bindgen version from Cargo.lock
+        id: wasm-bindgen
+        run: |
+          version=$(grep -A1 'name = "wasm-bindgen"$' games/Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
+
+      - name: Build the library and the games
+        run: |
+          (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json --force)
+          cd games
+          npm install
+          for ui in */ui; do npm run "build:ui:${ui%/ui}"; done
+
+      - name: Parity scenarios (@parity)
+        working-directory: ./tools/parity
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps --only-shell chromium
+          npm test

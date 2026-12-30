@@ -23,6 +23,7 @@ skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning for every package (see Versioning)
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
+tools/parity/                   plays every game on its TypeScript and Rust engines at once, directly and in a browser, and compares them
 tools/benchmark/                nanoseconds per call of every game, in TypeScript and Rust
 hyway.yaml                      the hyway language's settings for this repo (the format version, the formatters `hyway build` runs)
 eslint.config.mjs, tsconfig.strict.json, .prettierrc.json   repo-wide TypeScript lint, type and format rules
@@ -161,7 +162,7 @@ Coverage is measured on every test run and fails the run below its threshold.
 ## Games
 
 - Logic is pure and UI-agnostic: seedable RNG, no DOM or timers, returns events for animation.
-- Keep the TypeScript and Rust versions of a game equivalent: same options, defaults, events and seeded results.
+- Keep the TypeScript and Rust versions of a game equivalent: same options, defaults, events and seeded results, with random numbers drawn in the same order. `tools/parity` plays both at once, on their engines and on their pages, and fails CI on any difference.
 - UI assets go in `ui/svg/` only. Renderers depend on an `Engine` interface; the TS and Rust engines are adapters. Rust is exposed through `src/wasm.rs` with a flat, JS-friendly API.
 - A game with a clock pauses when its player looks away: its `page.hyway` says so (`leaving: toggle pause when status is playing`), or its hand-written `ui/app.ts` calls `bindPageLeave` (`hyway/web/input/bindPageLeave`), which hears the site switching to a code tab and the browser tab being hidden. It stays paused until the player resumes it.
 
@@ -173,6 +174,7 @@ Coverage is measured on every test run and fails the run below its threshold.
 4. A `build:ui:<game>` script in `games/package.json`, and a matching line in `.github/workflows/pages.yml` (games are listed there by name).
 5. A display name in `GAME_NAMES` in `site/scripts/lib/games.mjs` if it is not the folder name.
 6. Keep the `[[test]] name = "cucumber"` entry in `rust/Cargo.toml` and the scripts of `typescript/package.json`, which run the written-out scenarios of `features/games/<game>/`. The site picks up any `games/*/typescript/cucumber.yaml`, and shows the game's code in tabs beside it (see `site/README.md`).
+7. How the parity check plays it: `tools/parity/README.md`, "Adding a game".
 
 ## The hyway language
 
@@ -233,6 +235,10 @@ npm run build:ui:<game>         # needs wasm32-unknown-unknown target and wasm-b
 
 # Release tool: cucumber scenarios tagged @release
 cd tools/release && npm install && npm test
+
+# TypeScript and Rust engines against each other, directly and in Chromium, once every game's UI is
+# built with its wasm (see tools/parity/README.md)
+cd tools/parity && npm install && npm test
 
 # Benchmark, by hand (see tools/benchmark/README.md)
 cd tools/benchmark/typescript && npm install && npm run benchmark
