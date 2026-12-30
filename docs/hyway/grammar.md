@@ -32,6 +32,7 @@ Nothing at the top of a file says what it is. Where it is says so:
 | `games/<game>/hyway/game.hyway` | A game: its description, options, state, events, engine, shared steps and layout |
 | `games/<game>/hyway/<topic>.hyway` | One topic of a game: several items and the topic's scenarios |
 | `games/<game>/hyway/page.hyway` | A game's page: what the player sees and does, and what the board shows (see Page) |
+| `games/<game>/hyway/pictures.hyway` | A game's pictures, each drawn a few words to a shape (see Pictures) |
 
 The format's version is said once for the whole project, in `hyway.yaml` at the repository's root:
 
@@ -53,9 +54,11 @@ formatters:
 | `features/games/<title>/<topic>.feature` | the topic has scenarios |
 | `rust/src/wasm.rs`, `ui/engine.ts`, `ui/engine-typescript.ts`, `ui/engine-rust.ts` | `game.hyway` has an `## Engine` |
 | `ui/page.ts`, and `index.html`, `typescript.ts` and `rust.ts` in `ui/dom-elements/` and `ui/dom-canvas/` | a file has a `## Page` (`page.hyway`) |
+| `ui/styles.css` | that file has a `## Look` |
+| `ui/svg/<picture>.svg` | a file draws pictures (`pictures.hyway`) |
 | `typescript/tests/{game-steps,parsing,world}.ts`, `typescript/cucumber.yaml`, `rust/tests/cucumber/{main,parsing,world}.rs`, `rust/tests/cucumber/steps/game.rs` | `game.hyway` has `## Steps` |
 
-It writes only the files that differ, and none of a game's until all of them have been laid out, so a sentence it cannot read or a formatter that fails leaves the game as it was. It never deletes: the feature file of a topic that was removed or renamed is removed by hand.
+It writes only the files that differ, and none of a game's until all of them have been laid out, so a sentence it cannot read or a formatter that fails leaves the game as it was. It never deletes: the feature file of a topic, or the SVG of a picture, that was removed or renamed is removed by hand.
 
 With `--check` it writes nothing, lists the files that are not as the hyway files say and fails when there are any. The checks on a pull request run it, so a game's committed files are byte for byte what its hyway files write. `features/library/hyway-build.feature` holds the scenarios.
 
@@ -110,6 +113,7 @@ The kind in an item heading or a wrapping's title is a word or its symbol. `~` b
 | `options` | `*` | | Named settings with defaults |
 | `state` | `$` | | What a game remembers |
 | `events` | `!` | | What a transition reports |
+| `picture` | `&` | | Written with its symbol only: what a page can draw (see Pictures) |
 | `private` | `~` | | Prefix: `(~#)`, `(private transition)` |
 
 `## die (~#)`, `## die (~ transition)` and `## die (private transition)` are the same heading.
@@ -968,6 +972,88 @@ draw tile {grid item of tiles seen, spot} at spot, 0.86 wide
 
 A part, state, layout, phrase or colour that is none of these is refused by name. A page with no `## Look` keeps its hand-written `ui/styles.css`.
 
+## Pictures
+
+`pictures.hyway` draws what the board and the buttons show. Each `## <name> (&)` is a picture, and the build writes it to `ui/svg/`: `snake head` is `snake-head.svg`. Snake's, in part:
+
+```text
+## Icons
+
+    white: restart, pause, play, skull
+    #edc22e: trophy
+
+## snake head (&)
+
+It looks to the right; the board turns it to where the snake goes.
+
+    100 wide, 100 high
+    box at 4 across, 4 down, 92 wide, 92 high, 30 round, filled #4674e9
+    each _side_ in 30, 70
+        circle at 68 across, {side} down, 12 round, filled white
+        circle at 72 across, {side} down, 6 round, filled #1b2a5c
+```
+
+- The first line is the picture's size, in units of its own: the page says how large it is drawn. `, 5.3 around` leaves that much room outside it, for tiles that lie apart.
+- Every other line is a shape and what is said of it, with commas between. Later shapes lie over earlier ones. A shape is filled and lined only where it says so, and its lines end round.
+- `<shape> at <number> across, <number> down` is where the shape is: a box's top left corner, the middle of a circle, an oval or a text, and how far a path, a line, a part or a group is moved. Left out, it is 0.
+- `each _x_, _y_ in 10 40, 30 20` draws the lines under it once for each, with the values in `{x}` and `{y}`.
+- A blank that nothing here fills, such as `{colour}`, is left in the file for the page to fill (`with colour -> ...`).
+
+| Shape | What it is |
+| --- | --- |
+| `box`, `<number> wide`, `<number> high` | A rectangle, whose corners are `<number> round` |
+| `circle`, `<number> round` | A circle, by its radius |
+| `oval`, `<number> wide`, `<number> high` | An ellipse |
+| `line from 26 90 to 14 120 to 20 146` | A line through points, each its place across and down |
+| `path M50 8L93 86Z` | A curve in SVG's own letters |
+| `text "GO"`, `<number> tall` | Words round their middle |
+| `together` | The lines indented under it as one, to move, turn or fade at once |
+| `<name>` | Another picture of the file. One with no size is only a part of others and has no file |
+
+| Phrase | What it says |
+| --- | --- |
+| `filled <paint>`, `lined <paint>`, `<number> thick` | What is inside, the line round it and how thick that is |
+| `dashed <number> by <number>` | A line of dashes, by how long each is and the gap after it |
+| `turned <degrees>`, `turned <degrees> about <x> <y>` | Turned clockwise, about its own middle or a place |
+| `squashed to <number>` | Its height is that share of what it was |
+| `<count> times about <x> <y>` | Drawn so many times, spread evenly round a place |
+| `faded to <number>` | How much of it shows, from 0 to 1 |
+| `bold` | Of a text |
+| `pierced` | A path within a path is a hole |
+
+A paint is a colour as in `## Look` (`white`, `#5b87f5`, `white at 0.4`), a blank, `hsl(...)`, or one of these:
+
+- `<way> from <colour> to <colour>` and `<way> from <colour> through <colour> to <colour>` run from one colour into the next. The way is `downwards`, `sideways`, `slantwise` (from the top left corner), `outwards` (from the middle) or `glossy` (from a little above it to the left, as light falls on a ball).
+- `striped <colour> and <colour> every <number>` is slanted stripes of that width.
+
+**What is not said twice.** `## Inks` gives names to phrases a file repeats: `limb: lined #264653, 7 thick` lets a line end in `, limb`. `## Icons` asks for icons that come with hyway, by colour: `restart`, `pause`, `play`, `hint`, `new level`, `trophy` and `skull`, written to `icon-<name>.svg`. A family of pictures has blanks in its name and a table above its lines, with a row for each picture:
+
+```text
+## tile {value} (&)
+
+    | value | colour  | ink     | size |
+    | 2     | #eee4da | #776e65 | 52   |
+    | 16    | #f59563 | #f9f6f2 | 46   |
+
+    100 wide, 100 high, 5.3 around
+    box, 100 wide, 100 high, 8 round, filled {colour}
+    text "{value}" at 50 across, 50 down, {size} tall, bold, filled {ink}
+```
+
+**Figures.** The frames of a figure are drawn side by side, each under a line `frame`. The size is that of one frame, and `## Pictures` in `page.hyway` says which of them make a pose, counted from 0:
+
+```text
+## hurt drone (&)
+
+    90 wide, 200 high
+    frame
+        pod
+    frame
+        pod at 0 across, 8 down, faded to 0.5
+```
+
+A line, icon or phrase that is none of these is refused by name, and so are two pictures of one name.
+
 ## Game files
 
 `game.hyway` holds what every topic shares:
@@ -1101,6 +1187,7 @@ A choice word's `about` is not written yet.
 
 - **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }` and the like, a field per ending) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state, and taking the engine too when a picture is pressed; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, play, setting, key, tick and leaving. Lines the page file leaves out are left out here. A game whose engine shows a choice called `status` has it in the page's `data-status`, for the styles. A page that keeps something has `Kept`, what it keeps, `View`, a snapshot together with that, which stands in place of `Snapshot` everywhere, and `report`, which every action goes through. A page with settings takes `createEngine` in place of an engine, and makes one for each game; `readSettings(form)` gives the options, and Rust's `rust.ts` starts a TypeScript game with them first, whose refusal can be shown where Rust's would end the module. A page with a state of its own has `View` too, holding its fields, its options, the engine, a snapshot and what is being played, and `Change`, through which every action gives the next one. Each of the page's transitions is a function from one `View` to the next, `playNext` takes in the event that has played and starts the one after it, and a sprite has a list of `motions`, of which the board plays the first that holds. What `## Pictures` says is a constant `PICTURES`, from which a drawing takes its picture's `url`, `size` and, with `getPosedFrame`, its `frame`. The file is exempt from the lint rules on numbers, complexity and length, since the board's measures and drawings are read in `page.hyway`. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
 - **`ui/styles.css`** is written when the page file has a `## Look`: the look's colours as custom properties (`--old-gold`), the styles every page with such parts has (`BASE_STYLES`, only for the parts this page has), those of its layout, and a rule per line of the look, in the look's order. Both boards share it, and `hyway.yaml` names the formatter that lays it out.
+- **`ui/svg/`** is written by `getHywayPictureFiles`, from the file that draws the game's pictures: one element per shape, with a run of colours or stripes defined once however many shapes are painted with it. `features/library/hyway-pictures.feature` holds the scenarios. The Rust toolchain reads past pictures, as it does past pages, and writes neither yet.
 - **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons`, the board and, under it, the message, a button per line of `controls` and the form of `settings`; `typescript.ts` and `rust.ts` make the engine from the game's default options, changed by the page's `address` where it has one, or from those the page asks for, and hand it to `startGamePage`.
 - **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers, keeps the clock, and calls for the next step once the pictures of the last have moved. The boards compare each scene with the one before it, and move, grow, drop and fade the pictures between them. The canvas board draws a picture that it draws alike more than once from a copy in pixels.
 

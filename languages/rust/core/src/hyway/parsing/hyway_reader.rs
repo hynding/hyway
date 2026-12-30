@@ -12,8 +12,11 @@ const ENGINE: &str = "Engine";
 const STEPS: &str = "Steps";
 /// The section that says what a page shows and does, of which only its presence is read yet.
 const PAGE: &str = "Page";
+const PICTURES: &str = "Pictures";
 /// The sections that say what a page draws and how it looks, which are not read yet.
-const UNREAD: [&str; 3] = ["Board", "Pictures", "Look"];
+const UNREAD: [&str; 5] = ["Board", PICTURES, "Look", "Inks", "Icons"];
+/// The kind of an item that draws a picture, which is not read yet.
+const PICTURE: &str = "&";
 const WRAPS: &str = "Wraps";
 /// The kind of an item whose block is a table: the rows of a constant list.
 const CONSTANT: &str = "=";
@@ -103,8 +106,14 @@ impl HywayReader {
             self.file.title.clone_from(&self.section);
         }
         self.is_describing = true;
-        self.place.is_in_item = item.is_some();
-        self.file.items.extend(item);
+        let is_picture = item.as_ref().is_some_and(|item| item.kind == PICTURE);
+        self.place.is_in_item = item.is_some() && !is_picture;
+        if is_picture {
+            PICTURES.clone_into(&mut self.section);
+            self.file.is_page = true;
+        } else {
+            self.file.items.extend(item);
+        }
     }
 
     /// Prose under a heading. After an item's first block it is documentation only.

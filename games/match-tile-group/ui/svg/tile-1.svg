@@ -1,14 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Kind 1: blue square cut -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9db4ff"/>
-      <stop offset="0.5" stop-color="#3e63dd"/>
-      <stop offset="1" stop-color="#1c2f7a"/>
-    </linearGradient>
+    <linearGradient id="paint-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9db4ff"/><stop offset="0.5" stop-color="#3e63dd"/><stop offset="1" stop-color="#1c2f7a"/></linearGradient>
   </defs>
-  <rect x="10" y="10" width="80" height="80" rx="14" fill="url(#g)" stroke="#13215a" stroke-width="4"/>
-  <rect x="28" y="28" width="44" height="44" rx="6" fill="#5b7cf0" stroke="#c9d6ff" stroke-opacity="0.5" stroke-width="3"/>
-  <path d="M10 24 L28 28 M90 24 L72 28 M10 76 L28 72 M90 76 L72 72" stroke="#c9d6ff" stroke-opacity="0.35" stroke-width="3"/>
-  <ellipse cx="32" cy="22" rx="14" ry="6" fill="#fff" fill-opacity="0.6"/>
+  <rect x="10" y="10" width="80" height="80" rx="14" stroke-width="4" fill="url(#paint-1)" stroke="#13215a"/>
+  <rect x="28" y="28" width="44" height="44" rx="6" stroke-width="3" fill="#5b7cf0" stroke="rgba(201, 214, 255, 0.5)"/>
+  <path d="M10 24L28 28M90 24L72 28M10 76L28 72M90 76L72 72" stroke-width="3" stroke="rgba(201, 214, 255, 0.35)"/>
+  <ellipse cx="32" cy="22" rx="14" ry="6" fill="rgba(255, 255, 255, 0.6)"/>
 </svg>

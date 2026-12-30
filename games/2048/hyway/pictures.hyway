@@ -1,0 +1,41 @@
+# 2048 pictures
+
+The tiles, whose picture is a little larger than they are, so that they lie apart, and the icons.
+
+## Icons
+
+    #f9f6f2: restart
+    #edc22e: trophy
+    #776e65: skull
+
+## cell (&)
+
+    100 wide, 100 high, 5.3 around
+    box, 100 wide, 100 high, 8 round, filled #cdc1b4
+
+## tile {value} (&)
+
+    | value | colour  | ink     | size |
+    | 2     | #eee4da | #776e65 | 52   |
+    | 4     | #ede0c8 | #776e65 | 52   |
+    | 8     | #f2b179 | #f9f6f2 | 52   |
+    | 16    | #f59563 | #f9f6f2 | 46   |
+    | 32    | #f67c5f | #f9f6f2 | 46   |
+    | 64    | #f65e3b | #f9f6f2 | 46   |
+    | 128   | #edcf72 | #f9f6f2 | 38   |
+    | 256   | #edcc61 | #f9f6f2 | 38   |
+    | 512   | #edc850 | #f9f6f2 | 38   |
+    | 1024  | #edc53f | #f9f6f2 | 30   |
+    | 2048  | #edc22e | #f9f6f2 | 30   |
+
+    100 wide, 100 high, 5.3 around
+    box, 100 wide, 100 high, 8 round, filled {colour}
+    text "{value}" at 50 across, 50 down, {size} tall, bold, filled {ink}
+
+## tile super (&)
+
+Every tile above the largest with a picture of its own.
+
+    100 wide, 100 high, 5.3 around
+    box, 100 wide, 100 high, 8 round, filled #3c3a32
+    path M50 18l8 20 22 2-17 14 6 22-19-12-19 12 6-22-17-14 22-2z, filled #edc22e

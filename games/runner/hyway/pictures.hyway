@@ -1,0 +1,405 @@
+# Runner pictures
+
+The land, a tile of each layer that repeats without a seam, and the figures, whose frames stand side
+by side. `## Pictures` in `page.hyway` says which frames make each pose.
+
+## Icons
+
+    white: restart, pause, play, skull
+
+## Inks
+
+    limb: lined #264653, 7 thick
+    torso: lined #2a9d8f, 13 thick
+    zapped limb: lined #fff3b0, 7 thick
+    zapped torso: lined #ffd166, 13 thick
+    burnt limb: lined #111111, 7 thick
+    burnt torso: lined #333333, 13 thick
+    bolt: lined #4cc9f0, 3 thick
+    dust: filled #e9c46a at 0.6
+    smoke: filled #8d99ae at 0.55
+    brute limb: lined #386641, 16 thick
+    skin: filled #6a994e
+    wood: filled #8d99ae
+    steel: filled #1d2d44
+
+## sky (&)
+
+    1200 wide, 500 high
+    box, 1200 wide, 500 high, filled downwards from #14213d through #5a3d7a to #f4845f
+    circle at 860 across, 300 down, 150 round, filled outwards from #ffd6a5 through #ffb4a2 at 0.6 to #ffb4a2 at 0
+    circle at 860 across, 300 down, 60 round, filled #ffe8d6
+    together, faded to 0.7
+        each _across_, _down_ in 80 40, 330 30, 610 24, 990 50
+            circle at {across} across, {down} down, 1.5 round, filled white
+        each _across_, _down_ in 210 90, 470 70, 720 80, 1120 100, 150 150
+            circle at {across} across, {down} down, 1 round, filled white
+
+## mountains (&)
+
+    2400 wide, 500 high
+    path M0 300L180 170L320 250L520 90L700 240L860 160L1040 280L1240 120L1420 230L1600 60L1800 250L1960 180L2160 270L2280 200L2400 300L2400 500L0 500Z, filled #3d2c5e
+    path M520 90L570 130L540 128L520 150L500 126L470 130ZM1600 60L1650 104L1620 100L1600 120L1580 98L1550 104ZM1240 120L1280 150L1240 160L1210 146Z, filled #c8b6e2 at 0.7
+
+## hills (&)
+
+    1800 wide, 300 high
+    path M0 160C150 80 300 80 450 150S750 220 900 130S1200 40 1350 120S1650 200 1800 160L1800 300L0 300Z, filled #2d6a4f
+    path M0 220C200 170 400 170 600 210S1000 250 1200 200S1600 180 1800 220L1800 300L0 300Z, filled #1b4332
+
+## city (&)
+
+    1600 wide, 420 high
+    each _left_, _top_, _wide_ in 0 240 110, 130 150 90, 160 110 12, 240 280 140, 400 190 80, 500 90 120, 640 260 100, 760 200 70, 850 130 110, 980 300 160, 1160 170 90, 1270 230 120, 1410 120 80, 1440 80 10, 1510 260 90
+        box at {left} across, {top} down, {wide} wide, 420 high, filled #081c15
+    each _left_, _top_ in 150 180, 190 230, 520 120, 580 170, 540 260, 880 160, 920 240, 1180 200, 1430 150, 1450 220
+        box at {left} across, {top} down, 10 wide, 12 high, filled #ffd166 at 0.55
+
+## ground (&)
+
+    400 wide, 150 high
+    box, 400 wide, 150 high, filled #3a2e39
+    box, 400 wide, 14 high, filled #7f5539
+    box at 0 across, 14 down, 400 wide, 4 high, filled #582f0e
+    each _left_, _top_ in 20 40, 220 40, -80 90, 120 90, 320 90
+        box at {left} across, {top} down, 160 wide, 10 high, 5 round, filled #4a3b48
+
+## hurdle (&)
+
+As large as its hit box, like every obstacle. Jump it.
+
+    60 wide, 80 high
+    each _left_ in 5, 48
+        box at {left} across, 10 down, 7 wide, 70 high, 2 round, wood
+    box at 0 across, 4 down, 60 wide, 18 high, 3 round, filled striped #e63946 and #f1faee every 8, lined #2b2d42, 2 thick
+    each _left_ in 0, 42
+        box at {left} across, 74 down, 18 wide, 6 high, 2 round, filled #2b2d42
+
+## beam (&)
+
+It hangs from the top of the view. Slide under it.
+
+    140 wide, 890 high
+    box at 10 across, 0 down, 120 wide, 860 high, filled #33415c
+    each _top_ in 0, 70, 140, 210, 280, 350, 420, 490, 560, 630, 700, 770
+        path M18 0L122 70M122 0L18 70, 0 across, {top} down, lined #5c677d, 6 thick
+    each _left_ in 10, 118
+        box at {left} across, 0 down, 12 wide, 860 high, steel
+    box at 0 across, 840 down, 140 wide, 50 high, 4 round, filled striped #ffb703 and #1b1b1e every 14, lined #1b1b1e, 3 thick
+
+## drone (&)
+
+It hovers with its shield down, then falls. Shoot it.
+
+    90 wide, 200 high
+    frame
+        box at 22 across, 56 down, 46 wide, 144 high, 10 round, filled downwards from #b5179e at 0.85 to #7209b7 at 0.15
+        pod
+        box at 10 across, 6 down, 70 wide, 6 high, 3 round, filled #4cc9f0
+    frame
+        box at 24 across, 56 down, 42 wide, 144 high, 10 round, filled downwards from #b5179e at 0.85 to #7209b7 at 0.15
+        pod
+        box at 30 across, 6 down, 30 wide, 6 high, 3 round, filled #4cc9f0
+    frame
+        together, turned 25 about 45 120, faded to 0.8
+            box at 15 across, 110 down, 60 wide, 34 high, 14 round, filled #3a0ca3
+            path M30 110l8 14l-6 6l10 14, lined #f72585, 3 thick
+        circle at 30 across, 96 down, 10 round, filled #adb5bd at 0.6
+        circle at 44 across, 84 down, 7 round, filled #adb5bd at 0.4
+
+## pod (&)
+
+    box at 15 across, 24 down, 60 wide, 34 high, 14 round, filled #3a0ca3
+    circle at 58 across, 41 down, 8 round, filled #f72585
+    circle at 60 across, 40 down, 3 round, filled white
+    box at 42 across, 10 down, 6 wide, 16 high, filled #4361ee
+
+## brute (&)
+
+It comes running from behind the player, then lies flat. Kick it.
+
+    100 wide, 260 high
+    frame
+        line from 40 150 to 26 204 to 14 252, brute limb
+        line from 60 150 to 76 200 to 86 252, brute limb
+        brute body
+        line from 70 92 to 94 120 to 90 146, brute limb
+    frame
+        line from 40 150 to 46 204 to 40 252, brute limb
+        line from 60 150 to 62 206 to 70 252, brute limb
+        brute body
+        line from 70 92 to 92 104 to 96 84, brute limb
+    frame
+        together at 0 across, 130 down, squashed to 0.5
+            line from 40 150 to 10 200 to 4 252, brute limb
+            line from 60 150 to 90 200 to 96 252, brute limb
+            brute body
+        path M60 120l4 10l10 2l-8 6l2 10l-8-6l-8 6l2-10l-8-6l10-2z, filled #ffd166
+        path M30 140l3 7l7 1l-5 4l1 7l-6-4l-6 4l1-7l-5-4l7-1z, filled #ffd166
+
+## brute body (&)
+
+    oval at 50 across, 110 down, 76 wide, 104 high, skin
+    circle at 66 across, 50 down, 18 round, skin
+    box at 66 across, 42 down, 16 wide, 6 high, filled #bc4749
+    path M44 66q-10-16 6-24, lined #386641, 6 thick
+
+## projectile (&)
+
+    24 wide, 12 high
+    box at 0 across, 2 down, 24 wide, 8 high, 4 round, filled sideways from #ffd166 at 0 to #ffd166
+    circle at 19 across, 6 down, 4 round, filled white
+
+## player (&)
+
+Every frame faces right, with the feet on the bottom edge.
+
+    64 wide, 96 high
+
+Running:
+
+    frame
+        line from 34 32 to 24 44 to 18 38, limb
+        line from 31 56 to 22 74 to 12 86, limb
+        line from 34 28 to 31 56, torso
+        line from 31 56 to 42 72 to 50 93, limb
+        line from 34 32 to 44 42 to 50 36, limb
+        head at 36 across, 16 down
+    frame
+        line from 34 31 to 30 46 to 36 52, limb
+        line from 32 56 to 40 72 to 36 88, limb
+        line from 34 27 to 32 56, torso
+        line from 32 56 to 30 76 to 26 94, limb
+        line from 34 31 to 38 44 to 44 40, limb
+        head at 35 across, 15 down
+    frame
+        line from 34 32 to 46 44 to 52 38, limb
+        line from 31 56 to 44 70 to 40 86, limb
+        line from 34 28 to 31 56, torso
+        line from 31 56 to 22 72 to 18 93, limb
+        line from 34 32 to 22 42 to 18 48, limb
+        head at 36 across, 16 down
+    frame
+        line from 34 31 to 38 44 to 44 40, limb
+        line from 32 56 to 30 76 to 26 94, limb
+        line from 34 27 to 32 56, torso
+        line from 32 56 to 40 72 to 36 88, limb
+        line from 34 31 to 30 46 to 36 52, limb
+        head at 35 across, 15 down
+
+Jumping, then falling:
+
+    frame
+        line from 36 30 to 24 22, limb
+        line from 32 52 to 24 66 to 28 78, limb
+        line from 36 26 to 32 52, torso
+        line from 32 52 to 44 60 to 40 74, limb
+        line from 36 30 to 46 20, limb
+        head at 38 across, 14 down
+    frame
+        line from 34 32 to 18 30, limb
+        line from 32 56 to 24 72 to 20 88, limb
+        line from 34 28 to 32 56, torso
+        line from 32 56 to 42 72 to 46 90, limb
+        line from 34 32 to 50 30, limb
+        head at 36 across, 16 down
+
+Sliding:
+
+    frame
+        line from 22 76 to 12 90, limb
+        line from 20 74 to 36 86, torso
+        line from 36 86 to 46 84 to 56 88, limb
+        line from 36 86 to 50 90 to 62 92, limb
+        line from 24 74 to 36 70, limb
+        head at 16 across, 64 down
+    frame
+        circle at 6 across, 92 down, 4 round, dust
+        circle at 14 across, 94 down, 3 round, dust
+        line from 22 76 to 12 90, limb
+        line from 20 75 to 36 87, torso
+        line from 36 87 to 46 85 to 56 89, limb
+        line from 36 87 to 50 91 to 62 93, limb
+        line from 24 75 to 36 71, limb
+        head at 16 across, 65 down
+
+Shooting, first on the ground and last in the air:
+
+    frame
+        line from 34 32 to 26 44, limb
+        line from 31 56 to 22 74 to 12 86, limb
+        line from 34 28 to 31 56, torso
+        line from 31 56 to 42 72 to 50 93, limb
+        gun
+        line from 34 32 to 46 33 to 52 31, limb
+        head at 36 across, 16 down
+    frame
+        line from 34 32 to 26 44, limb
+        line from 31 56 to 44 70 to 40 86, limb
+        line from 34 28 to 31 56, torso
+        line from 31 56 to 22 72 to 18 93, limb
+        gun
+        circle at 60 across, 31 down, 4 round, filled #ffd166
+        line from 34 32 to 46 33 to 52 31, limb
+        head at 36 across, 16 down
+    frame
+        line from 36 30 to 24 22, limb
+        line from 32 52 to 24 66 to 28 78, limb
+        line from 36 26 to 32 52, torso
+        line from 32 52 to 44 60 to 40 74, limb
+        gun
+        line from 36 30 to 46 33 to 52 31, limb
+        head at 38 across, 14 down
+
+Kicking what comes from behind:
+
+    frame
+        line from 40 38 to 30 46, limb
+        line from 32 58 to 18 62 to 6 60, limb
+        line from 40 34 to 32 58, torso
+        line from 32 58 to 36 76 to 36 95, limb
+        line from 40 38 to 50 46, limb
+        head at 44 across, 24 down
+    frame
+        line from 42 38 to 32 48, limb
+        line from 34 58 to 16 58 to 2 52, limb
+        line from 42 34 to 34 58, torso
+        line from 34 58 to 38 76 to 38 95, limb
+        line from 42 38 to 52 48, limb
+        head at 47 across, 24 down
+
+Hit:
+
+    frame
+        line from 32 36 to 22 20, limb
+        line from 34 60 to 24 78 to 20 94, limb
+        line from 32 34 to 34 60, torso
+        line from 34 60 to 44 78 to 50 92, limb
+        line from 32 36 to 44 20, limb
+        hit head at 30 across, 22 down
+
+Tripped by a hurdle: stumbling, pitching forward, face down.
+
+    frame
+        line from 44 46 to 54 40, limb
+        line from 30 64 to 20 80 to 8 84, limb
+        line from 44 44 to 30 64, torso
+        line from 30 64 to 38 80 to 40 95, limb
+        line from 44 46 to 58 52, limb
+        head at 50 across, 34 down
+    frame
+        line from 30 74 to 18 70 to 6 64, limb
+        line from 50 68 to 56 86, limb
+        line from 50 66 to 30 74, torso
+        line from 30 74 to 20 82 to 10 80, limb
+        line from 50 68 to 60 82, limb
+        head at 56 across, 60 down
+    frame
+        circle at 62 across, 92 down, 3 round, dust
+        line from 28 90 to 14 91 to 2 92, limb
+        line from 48 89 to 28 90, torso
+        line from 28 90 to 14 94 to 4 95, limb
+        line from 46 90 to 60 93, limb
+        hit head at 54 across, 86 down
+
+Knocked back by a beam: the head snaps back, then flat on the back and seeing stars.
+
+    frame
+        line from 30 32 to 18 36, limb
+        line from 34 56 to 40 72 to 36 88, limb
+        line from 30 28 to 34 56, torso
+        line from 34 56 to 30 76 to 26 94, limb
+        line from 30 32 to 20 24, limb
+        hit head at 24 across, 18 down
+        star at 42 across, 8 down
+    frame
+        line from 16 70 to 8 56, limb
+        line from 36 74 to 48 64 to 58 60, limb
+        line from 16 68 to 36 74, torso
+        line from 36 74 to 50 72 to 60 70, limb
+        line from 18 70 to 14 54, limb
+        hit head at 10 across, 62 down
+        star at 22 across, 44 down
+    frame
+        line from 16 88 to 22 78, limb
+        line from 36 88 to 48 80 to 60 90, limb
+        line from 14 88 to 36 88, torso
+        line from 36 88 to 50 92 to 62 93, limb
+        hit head at 8 across, 84 down
+        each _across_, _down_ in 12 66, 26 62, 38 70
+            star at {across} across, {down} down
+
+Zapped by a drone: a flash, a dark one, a smoking heap.
+
+    frame
+        line from 58 10 to 50 22 to 58 26 to 48 40, bolt
+        line from 8 30 to 16 40 to 8 46 to 16 58, bolt
+        line from 34 32 to 48 18, zapped limb
+        line from 32 56 to 24 74 to 22 94, zapped limb
+        line from 34 28 to 32 56, zapped torso
+        line from 32 56 to 42 74 to 44 94, zapped limb
+        line from 34 32 to 20 18, zapped limb
+        circle at 35 across, 16 down, 11 round, filled #fff3b0
+    frame
+        line from 10 10 to 18 22 to 10 26 to 20 40, bolt
+        line from 56 30 to 48 40 to 56 46 to 48 58, bolt
+        line from 34 32 to 48 18, burnt limb
+        line from 32 56 to 24 74 to 22 94, burnt limb
+        line from 34 28 to 32 56, burnt torso
+        line from 32 56 to 42 74 to 44 94, burnt limb
+        line from 34 32 to 20 18, burnt limb
+        burnt head at 35 across, 16 down
+    frame
+        circle at 28 across, 60 down, 6 round, smoke
+        circle at 36 across, 48 down, 8 round, smoke
+        circle at 30 across, 34 down, 5 round, smoke
+        oval at 32 across, 92 down, 44 wide, 14 high, filled #222222
+        burnt head at 44 across, 84 down
+
+Caught by a brute: lifted kicking, thrown forward, crumpled.
+
+    frame
+        line from 32 26 to 20 12, limb
+        line from 30 48 to 22 62 to 26 74, limb
+        line from 32 22 to 30 48, torso
+        line from 30 48 to 40 62 to 48 68, limb
+        line from 32 26 to 46 14, limb
+        hit head at 34 across, 12 down
+    frame
+        line from 28 56 to 14 50 to 4 52, limb
+        line from 50 52 to 62 44, limb
+        line from 50 50 to 28 56, torso
+        line from 28 56 to 14 62 to 6 66, limb
+        line from 50 52 to 60 60, limb
+        hit head at 56 across, 44 down
+    frame
+        line from 28 88 to 20 80 to 10 88, limb
+        line from 46 86 to 28 88, torso
+        line from 28 88 to 18 94 to 8 94, limb
+        line from 46 87 to 56 94, limb
+        hit head at 52 across, 82 down
+        star at 44 across, 66 down
+        star at 58 across, 62 down
+
+## head (&)
+
+    circle, 10 round, filled #2a9d8f
+    box at 1 across, -5 down, 9 wide, 6 high, 2 round, filled #ffd166
+
+## hit head (&)
+
+    circle, 10 round, filled #2a9d8f
+    path M1-6l6 6M7-6l-6 6, lined #ffd166, 2.5 thick
+
+## burnt head (&)
+
+    circle, 10 round, filled #222222
+    box at 1 across, -5 down, 9 wide, 6 high, 2 round, filled #555555
+
+## star (&)
+
+    path M0-5l1.5 3.5l3.5 0.5l-2.5 2.5l0.5 3.5l-3-1.7l-3 1.7l0.5-3.5l-2.5-2.5l3.5-0.5z, filled #ffd166
+
+## gun (&)
+
+    box at 50 across, 28 down, 13 wide, 6 high, 2 round, filled #e76f51

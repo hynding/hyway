@@ -1,0 +1,49 @@
+# Shepherd pictures
+
+The meadow with its two pens, and the critters.
+
+## Icons
+
+    white: restart
+
+## meadow (&)
+
+    2 wide, 1 high
+    box, 2 wide, 1 high, filled #5d8f3a
+
+## pen {side} (&)
+
+    | side  | name      |
+    | left  | Left pen  |
+    | right | Right pen |
+
+    240 wide, 300 high
+    box at 1.25 across, 1.25 down, 237.5 wide, 297.5 high, filled #7a5a36, lined #e8d3a8, 2.5 thick, dashed 5 by 5
+    text "{name}" at 120 across, 289 down, 12 tall, filled white at 0.7
+
+## critter {spots} (&)
+
+A critter with so many spots, spread evenly round its middle. The page fills in its hue.
+
+    | spots |
+    | 1     |
+    | 2     |
+    | 3     |
+    | 4     |
+    | 5     |
+    | 6     |
+
+    100 wide, 100 high
+    critter 0
+    circle at 77.5 across, 50 down, 8 round, filled hsl({hue} 60% 25%), {spots} times about 50 50
+
+## critter 0 (&)
+
+    100 wide, 100 high
+    circle at 50 across, 50 down, 50 round, filled hsl({hue} 70% 60%)
+    circle at 50 across, 50 down, 48.5 round, lined black at 0.35, 3 thick
+
+## ring (&)
+
+    100 wide, 100 high
+    circle at 50 across, 50 down, 50 round, filled white at 0.6

@@ -3,7 +3,7 @@ import type { HywayLook } from "../../HywayLook.js";
 import { getCaptures } from "../../parsing/getCaptures.js";
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/;
-const SEEN_THROUGH = /^(.+) at (0?\.\d+)$/;
+const SEEN_THROUGH = /^(.+) at (0|0?\.\d+)$/;
 const PAIR = /../g;
 const HEX_BASE = 16;
 const SHORT_HEX_LENGTH = 4;

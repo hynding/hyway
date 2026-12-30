@@ -5,7 +5,7 @@
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
-Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, and its whole page (`hyway/page.hyway`) but for its pictures, are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
+Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, its whole page (`hyway/page.hyway`) and its pictures (`hyway/pictures.hyway`) are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
 
 On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
 
@@ -34,12 +34,13 @@ Space pauses, Enter restarts after a loss. Attacks run while jumping or sliding,
 
 Each level (3000 world units) raises the speed, shortens the gap between waves and, every few levels, allows bigger waves. The waves are a table in `hyway/waves.hyway`. Every step and cap is an option (`maxSpeed`, `maxWaveSize`, `minSpawnGap`, ...); the pages read `?maxSpeed=24&maxWaveSize=2`.
 
-Art is data-driven, so real sprite sheets drop in without code changes:
+Its art is drawn and posed in its hyway files:
 
+- `hyway/pictures.hyway` – every figure as a strip of frames, made of parts they share (`brute body`, `pod`), and the land. A sprite sheet drawn elsewhere can take a figure's place in `ui/svg/` once the figure is taken out of this file.
 - `## Pictures` in `hyway/page.hyway` – how large each figure is drawn, how many frames its strip in `ui/svg/` holds, and which of them make each pose. `player pose` beside it says which pose the player is in.
 - `## Board` there – the background layers, back to front, each a seamless tile with how fast it scrolls, then the figures.
 
-`npm run hyway -- build runner` then writes the page.
+`npm run hyway -- build runner` then writes the page and the pictures.
 
 ## Match tile group
 

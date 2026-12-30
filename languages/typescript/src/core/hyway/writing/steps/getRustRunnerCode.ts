@@ -4,11 +4,14 @@ import { getWorldName } from "./getWorldName.js";
 
 /** The step file `getHywayStepsCode` writes, named after the game file its steps are in. */
 const STEP_FILE = "game";
-/** How every game's runner ends: it runs the scenarios tagged for Rust and fails on a skipped step. */
+/**
+ * How every game's runner ends: it runs the scenarios tagged for Rust, and the test run fails on a
+ * failed or skipped step and on a feature that cannot be read.
+ */
 const RUN_LINES = [
   ".with_default_cli()",
   ".fail_on_skipped()",
-  ".filter_run(FEATURES, |feature, rule, scenario| {",
+  ".filter_run_and_exit(FEATURES, |feature, rule, scenario| {",
   "let rule_tags = rule.into_iter().flat_map(|r| r.tags.iter());",
   "feature.tags.iter().chain(rule_tags).chain(scenario.tags.iter()).any(|t| t == LANGUAGE_TAG)",
   "})",
