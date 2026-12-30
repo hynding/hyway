@@ -94,7 +94,7 @@ Feature: Pictures that move by themselves
             Then the frame at 1000 ms should draw
                 """
                 clearRect(0, 0, 32, 32)
-                drawImage(gem.svg, 0, 0, 32, 32)
+                drawImage(copy of gem.svg, 0, 0)
                 """
             And the frame at 1600 ms should draw
                 """
@@ -102,8 +102,9 @@ Feature: Pictures that move by themselves
                 save()
                 translate(16, 16)
                 rotate(-0.12217304763960307)
+                scale(0.9, 0.9)
                 filter = grayscale(1) brightness(0.65)
-                drawImage(gem.svg, -14.4, -14.4, 28.8, 28.8)
+                drawImage(gem.svg, -16, -16, 32, 32)
                 restore()
                 """
             When I draw a 1 by 1 scene
@@ -118,16 +119,17 @@ Feature: Pictures that move by themselves
             Then the frame at 1000 ms should draw
                 """
                 clearRect(0, 0, 32, 32)
-                drawImage(gem.svg, 0, 0, 32, 32)
+                drawImage(copy of gem.svg, 0, 0)
                 """
             And the frame at 1133 ms should draw
                 """
                 clearRect(0, 0, 32, 32)
                 save()
                 translate(16, 16)
+                scale(1.22, 1.22)
                 shadowColor = #fff6c2
                 shadowBlur = 12.8
-                drawImage(gem.svg, -19.52, -19.52, 39.04, 39.04)
+                drawImage(copy of gem.svg, -16, -16)
                 restore()
                 """
             And the frame at 1380 ms should draw
@@ -135,25 +137,35 @@ Feature: Pictures that move by themselves
                 clearRect(0, 0, 32, 32)
                 """
 
-        Scenario Outline: A picture <does> on a canvas
+        Scenario: A picture floats up on a canvas
             Given I draw a 2 by 1 scene
-                | picture | at  | does   |
-                | gem.svg | 0,0 | <does> |
+                | picture | at  | does      |
+                | gem.svg | 0,0 | floats up |
             And the frame at 1000 ms has been drawn
-            Then the frame at <ms> ms should draw
+            Then the frame at 1190 ms should draw
                 """
                 clearRect(0, 0, 64, 32)
                 save()
-                translate(<middle>)
-                globalAlpha = <opacity>
-                drawImage(gem.svg, <box>)
+                globalAlpha = 0.75
+                drawImage(copy of gem.svg, 0, -11.2)
                 restore()
                 """
 
-            Examples:
-                | does      | ms   | middle                | opacity | box                |
-                | floats up | 1190 | 16, 4.800000000000001 | 0.75    | -16, -16, 32, 32   |
-                | ripples   | 1120 | 16, 16                | 0.5     | -12, -12, 24, 24   |
+        Scenario: A picture ripples on a canvas
+            Given I draw a 2 by 1 scene
+                | picture | at  | does    |
+                | gem.svg | 0,0 | ripples |
+            And the frame at 1000 ms has been drawn
+            Then the frame at 1120 ms should draw
+                """
+                clearRect(0, 0, 64, 32)
+                save()
+                translate(16, 16)
+                scale(0.75, 0.75)
+                globalAlpha = 0.5
+                drawImage(gem.svg, -16, -16, 32, 32)
+                restore()
+                """
 
         Scenario: A picture that blows up grows, turns and flares as it fades
             Given I draw a 1 by 1 scene
@@ -166,10 +178,11 @@ Feature: Pictures that move by themselves
                 save()
                 translate(16, 16)
                 rotate(-0.6981317007977318)
+                scale(1.225, 1.225)
                 globalAlpha = 0.75
                 shadowColor = #fff6c2
                 shadowBlur = 9.600000000000001
-                drawImage(gem.svg, -19.6, -19.6, 39.2, 39.2)
+                drawImage(copy of gem.svg, -16, -16)
                 restore()
                 """
 
@@ -181,7 +194,7 @@ Feature: Pictures that move by themselves
             Then the frame at 1180 ms should draw
                 """
                 clearRect(0, 0, 64, 32)
-                drawImage(gem.svg, 32, 0, 32, 32)
+                drawImage(copy of gem.svg, 32, 0)
                 """
             And no animation frame should be waiting
 
@@ -195,7 +208,8 @@ Feature: Pictures that move by themselves
                 clearRect(0, 0, 32, 32)
                 save()
                 translate(16, 15.2)
-                drawImage(gem.svg, -15.44, -15.44, 30.88, 30.88)
+                scale(0.965, 0.965)
+                drawImage(copy of gem.svg, -16, -16)
                 restore()
                 """
             And an animation frame should be waiting

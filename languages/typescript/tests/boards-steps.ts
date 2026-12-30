@@ -51,6 +51,20 @@ const formatMotion = (
   return `${getSource(image)}: ${values.join(", ")} in ${String(duration)} ms${wait}`;
 };
 
+/**
+ * Has a canvas that a picture is copied to go by that picture in the drawing log, and by where the
+ * picture lies in it when that is not its corner: `copy of tube.svg from 0.5,0`.
+ */
+const nameCopy = (canvas: HTMLCanvasElement): void => {
+  const drawImage = (image: { readonly label: string }, ...numbers: number[]): void => {
+    // Where to and how large come last, after the part of the image when only a part is drawn.
+    const [x, y] = numbers.slice(-4);
+    const inset = x === 0 && y === 0 ? "" : ` from ${String(x)},${String(y)}`;
+    Object.assign(canvas, { label: `copy of ${image.label}${inset}` });
+  };
+  Object.assign(canvas, { getContext: () => ({ drawImage }) });
+};
+
 /** Lets what waits on a file that was read at once go on. */
 const settle = async (): Promise<void> => {
   await new Promise((resolve) => {
@@ -93,6 +107,7 @@ Given("pictures load at once", function (this: LibraryWorld) {
   page.createElement = (name: string) => {
     const element = createElement(name);
     if (name === "img") this.pictures.push(element as HTMLImageElement);
+    if (name === "canvas") nameCopy(element as HTMLCanvasElement);
     return element;
   };
 });
