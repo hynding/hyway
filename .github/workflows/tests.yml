@@ -107,6 +107,7 @@ jobs:
           npm ci --ignore-scripts
           (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json)
           (cd games && npm install --ignore-scripts)
+          (cd tools/editor && npm ci --ignore-scripts)
 
       - name: Lint rule scenarios (@lint)
         run: npm run test:lint-rules
@@ -117,6 +118,10 @@ jobs:
       - name: Type check game UIs
         working-directory: ./games
         run: for ui in */ui; do npx tsc -p "$ui"; done
+
+      - name: Type check the editor
+        working-directory: ./tools/editor
+        run: npm run typecheck
 
   # The written-out files of the games that have hyway files, byte for byte. Their code is in both
   # languages, so a pull request that touches either one runs it.
@@ -186,6 +191,32 @@ jobs:
       - name: Game scenarios (@rust) with coverage
         working-directory: ./games
         run: cargo llvm-cov --workspace --fail-under-lines 95
+
+  # The page that edits hyway files, in a browser.
+  editor:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Build the library and the editor
+        run: |
+          (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json --force)
+          cd tools/editor
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Editor scenarios (@editor)
+        working-directory: ./tools/editor
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          npm test
 
   # Every game on its TypeScript and Rust engines at once, directly and in a browser.
   parity:

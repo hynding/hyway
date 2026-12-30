@@ -32,6 +32,10 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 - A yes or no is `Providing yes or no` and `type: yes or no`, never `boolean`.
 - A field with more than a type goes on one line in braces when the line fits in 80 columns and no value holds a comma; otherwise one key per indented line. `npm run hyway -- format` picks the layout, and writes the current words for those in the grammar's "Earlier words" table, which the build does not read. It also unquotes choice words, writes `width` for `width of options` and `remove` for a `take` from a list, wherever the whole game says that is safe.
 
+## Trying a change out
+
+The editor (`/editor/` on the site, `tools/editor` here) shows a game's problems at their lines and every file it writes while you type, with nothing installed. It checks what `hyway build` checks; `npm run hyway -- build` still has to write the files you commit.
+
 ## What is checked
 
 - `npm run hyway -- format --check` fails when a `.hyway` file is not as `npm run hyway -- format` writes it. It leaves whatever it does not know as it is, and in a page it does not choose between a drawing's endings after commas and on lines of their own: lay those out by hand.
@@ -90,7 +94,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 - Never write into `languages/typescript` or `languages/rust` from a `.hyway` file's point of view: a wrapping describes, it does not replace.
 - Do not invent syntax. If the grammar cannot say something, write it the closest legal way, add the gap to "Open points" in `docs/hyway/grammar.md`, and say so in your report.
-- When the grammar does gain a word or a mark, add it to the site's highlighter (`site/scripts/lib/hyway-grammar.mjs`) in the same pull request.
+- When the grammar does gain a word or a mark, add it to the highlighter that the site and the editor share (`tools/editor/highlighting/hywayGrammar.mjs`), and a word that begins a sentence to what the editor offers (`SENTENCE_WORDS` in `core/hyway/getHywaySuggestions.ts`), in the same pull request.
 - Do not bend a `.hyway` file to make the written code faster. The writer is where that is solved, for every game: add the cost and when it will be dealt with to `docs/hyway/optimization.md`. A change to the writer for speed says what it gained on `tools/benchmark`. In a wrapping, say `taking _input_ as impl IntoIterator<Item = ...>` where the Rust export goes through a list once, so that callers need not collect one.
 - When you change code that a `.hyway` file describes, change the file in the same pull request, and the other way round.
 - Before a pull request is ready for review, update whatever describes the change: `docs/hyway/`, `AGENTS.md`, the READMEs and the skills.

@@ -1,0 +1,69 @@
+<div class="editor" id="editor" aria-busy="true">
+  <header class="editor-bar">
+    <h1>Editor</h1>
+    <label class="editor-game"
+      >Game
+      <select id="game"></select
+    ></label>
+    <button class="button button--ghost" type="button" id="format">Format</button>
+    <button
+      class="button"
+      type="button"
+      id="changes"
+      aria-expanded="false"
+      aria-controls="changes-panel"
+    >
+      Changes <span id="changes-count">0</span>
+    </button>
+    <p id="status" class="editor-status" role="status">Loading the toolchain…</p>
+  </header>
+  <section id="changes-panel" class="editor-changes" aria-label="Changes" hidden>
+    <p>
+      Changes stay in this browser until you undo them. To propose them, copy a file, open it on
+      GitHub, paste, and choose “Create a new branch and start a pull request”. Then run
+      <code id="build-command"></code> on that branch, so that its written-out files follow.
+    </p>
+    <ul id="changes-list"></ul>
+  </section>
+  <nav class="editor-files" aria-label="Files of the game">
+    <h2>Files</h2>
+    <ul id="files"></ul>
+    <form id="new-topic">
+      <label for="topic-name">New topic</label>
+      <input
+        id="topic-name"
+        name="name"
+        required
+        pattern="[a-z][a-z0-9 ]*"
+        title="Lowercase words with spaces"
+        autocomplete="off"
+      />
+      <button class="button button--ghost" type="submit">Add</button>
+    </form>
+    <h2>In this file</h2>
+    <ul id="outline"></ul>
+  </nav>
+  <section class="editor-writing" aria-label="hyway file">
+    <h2 id="path"></h2>
+    <p id="outdated" class="editor-note" hidden>
+      The project’s file has changed since you began. Undo your changes to see the new one.
+    </p>
+    <div id="writing"></div>
+    <section id="problems" class="editor-problems" aria-label="Problems" hidden>
+      <h2 id="problems-title"></h2>
+      <ul id="problems-list"></ul>
+    </section>
+  </section>
+  <section class="editor-written" aria-label="Written-out files">
+    <div class="editor-written__bar">
+      <h2>Writes out</h2>
+      <label class="editor-choice">
+        <span class="visually-hidden">Written-out file</span
+        ><select id="written"></select>
+      </label>
+    </div>
+    <p id="written-note" class="editor-note"></p>
+    <img id="written-picture" alt="" hidden />
+    <pre id="written-code" tabindex="0"><code></code></pre>
+  </section>
+</div>

@@ -4,12 +4,14 @@ const NAV = [
   { id: "features", label: "Features", href: "features/" },
   { id: "languages", label: "Languages", href: "languages/" },
   { id: "games", label: "Games", href: "games/" },
+  { id: "editor", label: "Editor", href: "editor/" },
   { id: "docs", label: "Docs", href: "docs/" },
 ];
 
 const themeBootstrap = `try{var t=localStorage.getItem("hyway-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
-export function page({ title, description, active = "", body, wide = false }) {
+/** A page of the site. `width` is `wide` or `full` for one that needs more room; `head` adds to its head. */
+export function page({ title, description, active = "", body, width = "", head = "" }) {
   const full = title === "hyway" ? "hyway" : `${title} · hyway`;
   return `<!doctype html>
 <html lang="en">
@@ -24,6 +26,7 @@ export function page({ title, description, active = "", body, wide = false }) {
 <link rel="stylesheet" href="${url("assets/site.css")}">
 <script>${themeBootstrap}</script>
 <script src="${url("assets/site.js")}" defer></script>
+${head}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -41,7 +44,7 @@ ${NAV.map((n) => `        <li><a href="${url(n.href)}"${n.id === active ? ' aria
     </div>
   </div>
 </header>
-<main id="main" class="container${wide ? " container--wide" : ""}">
+<main id="main" class="container${width ? ` container--${width}` : ""}">
 ${body}
 </main>
 <footer class="site-footer">

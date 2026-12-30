@@ -1,0 +1,7 @@
+default:
+  tags: "@editor"
+  paths:
+    - "../../features/tools/**/*.feature"
+  import:
+    - "steps/**/*.mjs"
+  parallel: 3

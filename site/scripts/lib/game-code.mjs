@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
+import { editorUrl } from "./editor.mjs";
 import { highlight } from "./highlight.mjs";
 import { esc, read, repoRel, repoRoot, slug, sourceUrl, walk } from "./util.mjs";
 
@@ -98,13 +99,17 @@ const getFileLabel = (path) =>
     .replace(/^src\//, "")
     .replace(/^tests\/cucumber\//, "tests/");
 
+/** A way to change a hyway file in the browser. */
+const editLink = ({ path, language }) =>
+  language === "hyway" ? ` · <a href="${editorUrl(path)}">Edit</a>` : "";
+
 function fileView(tab, file, isFirst) {
   const id = `${tab.id}-${slug(getFileLabel(file.path))}`;
   const label = getFileLabel(file.path);
   return {
     button: `<button class="file-button" type="button" data-file="${id}" aria-pressed="${isFirst}">${esc(label)}</button>`,
     view: `<section class="code-file" id="${id}" data-file-view aria-label="${esc(label)}"${isFirst ? "" : " hidden"}>
-<header class="code-file__header"><a href="${sourceUrl(file.path)}">${esc(file.path)}</a><span>${file.lines} lines</span></header>
+<header class="code-file__header"><a href="${sourceUrl(file.path)}">${esc(file.path)}</a><span>${file.lines} lines${editLink(file)}</span></header>
 <pre tabindex="0"><code>${highlight(file.text, file.language)}</code></pre>
 </section>`,
   };

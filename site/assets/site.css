@@ -245,6 +245,9 @@ blockquote {
 .container--wide {
   width: min(100% - 2 * var(--space-5), var(--content-width-wide));
 }
+.container--full {
+  width: 100%;
+}
 .skip-link {
   position: absolute;
   left: -999px;

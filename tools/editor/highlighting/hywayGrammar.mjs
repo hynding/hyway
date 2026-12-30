@@ -1,4 +1,4 @@
-// A TextMate grammar for .hyway files, used by the site's highlighter. The format is described in
+// A TextMate grammar for .hyway files, used by the site and the editor. The format is described in
 // docs/hyway/grammar.md: Markdown whose blocks indented by four spaces are what the toolchain reads.
 
 const INLINE_PATTERNS = [
