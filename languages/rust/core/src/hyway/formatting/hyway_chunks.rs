@@ -52,7 +52,7 @@ fn chunk_kind(text: &str, &Context { item_kind, section }: &Context) -> ChunkKin
     let is_item = !item_kind.is_empty();
     match section {
         "Steps" => ChunkKind::Steps,
-        "Layout" | "Engine" | "Page" | "Pictures" => ChunkKind::Settings,
+        "Layout" | "Engine" | "Page" | "Pictures" | "Look" => ChunkKind::Settings,
         "Board" => ChunkKind::Logic,
         _ if is_item && text.split('\n').next().is_some_and(is_native) => ChunkKind::Native,
         _ if SCENARIO_STARTS.iter().any(|start| text.starts_with(start)) => ChunkKind::Scenario,

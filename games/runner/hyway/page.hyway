@@ -105,6 +105,14 @@ over screen covers it.
         defeated: 2
     projectile: 24 wide, 12 high
 
+## Look
+
+    layout: over the board
+    page: white
+    buttons: on black at 0.35
+    overlay: on black at 0.45
+    guide: on black at 0.45
+
 ## Board
 
 The view, back to front: what scrolls past, slower the further away it is, then the obstacles, the

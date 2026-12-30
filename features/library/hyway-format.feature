@@ -432,6 +432,10 @@ Feature: Formatting hyway files
                     lamp: 60 wide, 80 high, 2 frames
                       Off: 0
 
+                ## Look
+
+                      page: on #000000
+
                 ## Board
 
                     Let _size_ be a grid size with width: 2, height
@@ -457,6 +461,10 @@ Feature: Formatting hyway files
 
                     lamp: 60 wide, 80 high, 2 frames
                         Off: 0
+
+                ## Look
+
+                    page: on #000000
 
                 ## Board
 

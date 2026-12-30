@@ -22,6 +22,21 @@ What the player sees, and what each key and button does.
 
 The largest tile with a picture of its own; the ones above it share one.
 
+## Look
+
+    colours:
+        frame: #bbada0
+        button: #8f7a66
+    page: #776e65 on #faf8ef, at most 480 wide
+    title: 48 tall
+    numbers: #eee4da on frame, 12 tall, capitals, centred, 6 round, 6 by 12 inside
+    values: white, 20 tall, under their labels
+    buttons: on button
+    board: on frame, 10 round
+    overlay: on #eee4da at 0.8
+    overlay text: 32 tall
+    overlay button: #f9f6f2 on button
+
 ## Board
 
 A tile is known by its id, so it slides to its new cell; a merge draws a new tile, which pops in.

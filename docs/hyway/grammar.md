@@ -932,6 +932,42 @@ draw tile {grid item of tiles seen, spot} at spot, 0.86 wide
 - `, scrolling by <number>` repeats a picture across the whole board and moves it that many cells to the left. Land further away scrolls by less.
 - What lies past the edge of a board with a scrolling picture is cut off.
 
+**`## Look`** says what the page looks like, and the build writes `ui/styles.css` from it. What every page with such parts looks like is known already (the parts lie one under the other, the board as wide as they are, the overlay over it), so a look holds only what is the game's own. Ice slide's, in part:
+
+```text
+## Look
+
+    colours:
+        night: #0f1d2b
+        panel: #18324a
+        ice: #5fd0e6
+    layout: numbers under the title
+    page: #cfe6f5 on from #1c3a55 to night, in Trebuchet MS, at most 480 wide
+    numbers: on panel, 12 tall, capitals, spaced, 8 round, 6 by 10 inside
+    buttons: on panel, lined #2c5577, 8 round, 8 inside
+    buttons when hovered: lined ice
+```
+
+- `colours:` gives colours names of the game's own. A colour is one of those names, `white`, `black`, `#4a752c` or `#fff`, and `<colour> at 0.45` lets what lies under it through.
+- `layout:` is `numbers under the title`, `settings beside the board` (under it on a narrow screen) or `over the board` (the board as wide as the window, the rest on top of it). Left out, the parts lie one under the other.
+- Every other line is a part and what is said of it, with commas between. The parts are `page`, `header`, `title`, `numbers`, `values` (the numbers themselves), `buttons`, `links`, `answer`, `board`, `message`, `controls`, `settings`, `fields`, `settings button`, `help`, `overlay`, `overlay text`, `overlay button` and `guide` (its cards).
+- `<part> when hovered` says it for while the pointer is on the part, and `board when status is <word>` for while the game's `status` is that word.
+
+| Phrase | What it says |
+| --- | --- |
+| `<colour>`, `on <colour>`, `<colour> on <colour>` | The colour of the text, of what is behind it, or of both |
+| `on from <colour> to <colour>` | What is behind runs from one colour, at the middle of the top edge, into the other |
+| `in <font>` | The font, with Helvetica or Arial where a player does not have it |
+| `<number> tall`, `bold`, `capitals`, `spaced`, `centred` | The text: its size in pixels, its weight, its case, room between its letters, its place |
+| `<number> round`, `<number> round at the top` | How round the corners are |
+| `<number> inside`, `<number> by <number> inside` | The room between the edge and what is in it, above and below by left and right |
+| `<number> apart`, `<number> wide`, `at most <number> wide` | The room between the things in it, and its width |
+| `lined <colour>`, `ringed <colour>` | A thin line round it, or a thick one outside its edge |
+| `shaded`, `faded to <number>` | A shadow under it, or how much of it shows, from 0 to 1 |
+| `stretched`, `under their labels` | `controls` that share the whole width, and `values` on a line of their own |
+
+A part, state, layout, phrase or colour that is none of these is refused by name. A page with no `## Look` keeps its hand-written `ui/styles.css`.
+
 ## Game files
 
 `game.hyway` holds what every topic shares:
@@ -1007,7 +1043,7 @@ The field of anything but the options is yours to shorten.
 - One blank line around headings and blocks.
 - A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
 
-What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. Under `## Page` and `## Pictures` it sets the levels and keeps the words, and `## Board` is laid out as logic is. Whether what a drawing does follows a comma or stands on lines of its own is the writer's choice. A file whose front matter names another version of the format is not touched.
+What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. Under `## Page`, `## Pictures` and `## Look` it sets the levels and keeps the words, and `## Board` is laid out as logic is. Whether what a drawing does follows a comma or stands on lines of its own is the writer's choice. A file whose front matter names another version of the format is not touched.
 
 ## What is written out so far
 
@@ -1061,11 +1097,12 @@ A choice word's `about` is not written yet.
 - **What the engines share** is `ui/engine.ts`, which `getHywayEngineTypesCode` writes: `Snapshot`, one value per line of `shows` in the game's own type under the field's `about` with a list as `readonly`, and `Engine`, a `snapshot` method and one method per line of `does` under the item's description. A function under `does` is a method that gives its value (`hint(): Direction | null`).
 - **Imports** are the names the written code uses, as elsewhere. An engine reaches the game at `../typescript/src/index.ts` and what the engines share at `./engine.ts`; no hyway file says so yet.
 
-**A game's page** is written by `getHywayPageFiles` from `## Page` and `## Board`, in seven files. `features/library/hyway-page.feature` and the other `hyway-page-*.feature` files hold the scenarios.
+**A game's page** is written by `getHywayPageFiles` from `## Page`, `## Board`, `## Pictures` and `## Look`, in eight files. `features/library/hyway-page.feature` and the other `hyway-page-*.feature` files hold the scenarios.
 
 - **`ui/page.ts`** holds what is the game's own, and is the same for both boards and both languages' engines: the page's own constants and functions, which take a `Snapshot` where the game's take its state; `getOverlay(snapshot)`, a case per word of the choice, which takes the engine too when a row has a button; `getScene(snapshot)`, the board as a list of sprites (`{ url, at, turn, id, isPoppingIn, isFadingOut }` and the like, a field per ending) and how long a slide takes, written as any TypeScript logic is but reading `snapshot` in place of the state, and taking the engine too when a picture is pressed; and `getPage(engine)`, a `GamePage` with a function for each number shown, picture, button, question, play, setting, key, tick and leaving. Lines the page file leaves out are left out here. A game whose engine shows a choice called `status` has it in the page's `data-status`, for the styles. A page that keeps something has `Kept`, what it keeps, `View`, a snapshot together with that, which stands in place of `Snapshot` everywhere, and `report`, which every action goes through. A page with settings takes `createEngine` in place of an engine, and makes one for each game; `readSettings(form)` gives the options, and Rust's `rust.ts` starts a TypeScript game with them first, whose refusal can be shown where Rust's would end the module. A page with a state of its own has `View` too, holding its fields, its options, the engine, a snapshot and what is being played, and `Change`, through which every action gives the next one. Each of the page's transitions is a function from one `View` to the next, `playNext` takes in the event that has played and starts the one after it, and a sprite has a list of `motions`, of which the board plays the first that holds. What `## Pictures` says is a constant `PICTURES`, from which a drawing takes its picture's `url`, `size` and, with `getPosedFrame`, its `frame`. The file is exempt from the lint rules on numbers, complexity and length, since the board's measures and drawings are read in `page.hyway`. A text is a string, or a template where it holds values; Rust has none yet, but as the message of a refusal, so an item of a game cannot provide one.
+- **`ui/styles.css`** is written when the page file has a `## Look`: the look's colours as custom properties (`--old-gold`), the styles every page with such parts has (`BASE_STYLES`, only for the parts this page has), those of its layout, and a rule per line of the look, in the look's order. Both boards share it, and `hyway.yaml` names the formatter that lays it out.
 - **`ui/dom-elements/` and `ui/dom-canvas/`** differ only in the board they make (`createElementBoard`, `createCanvasBoard`). `index.html` holds the title, a place per number shown, a button per line of `buttons`, the board and, under it, the message, a button per line of `controls` and the form of `settings`; `typescript.ts` and `rust.ts` make the engine from the game's default options, changed by the page's `address` where it has one, or from those the page asks for, and hand it to `startGamePage`.
-- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers, keeps the clock, and calls for the next step once the pictures of the last have moved. The boards compare each scene with the one before it, and move, grow, drop and fade the pictures between them.
+- **What runs a page** is `startGamePage` in `hyway/web`: it takes one snapshot after each action, hands it to the board, the texts, the pictures and the overlay, shows answers, keeps the clock, and calls for the next step once the pictures of the last have moved. The boards compare each scene with the one before it, and move, grow, drop and fade the pictures between them. The canvas board draws a picture that it draws alike more than once from a copy in pixels.
 
 **A game's test runners** are written by `getHywayRunnerCode`: Rust's `tests/cucumber/main.rs`, which takes in the parsing module, the one step file (`mod steps { mod game; }`, so the steps folder has no `mod.rs`) and the world, and runs the scenarios tagged `rust` in `features/games/<title>`, failing on a skipped step; and TypeScript's `cucumber.yaml`, which names the same folder, the `@typescript` tag and every file of `tests/`. The folder is the game's title in lowercase with hyphens for anything that is not a letter or a digit.
 

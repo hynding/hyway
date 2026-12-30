@@ -26,6 +26,7 @@ export type * from "./HywayFile.js";
 export type * from "./HywayItem.js";
 export type * from "./HywayLanguage.js";
 export type * from "./HywayLibraryExport.js";
+export type * from "./HywayLook.js";
 export type * from "./HywayPage.js";
 export type * from "./HywayPageButton.js";
 export type * from "./HywayPicture.js";
