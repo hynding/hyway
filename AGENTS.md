@@ -49,7 +49,7 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 - `docs:`, `test:`, `chore:`, `ci:`, `build:`, `style:`: no release
 - Any other message releases a patch.
 
-**Major version cap.** A package with `maxMajor` in `tools/release/packages.json` never releases past that major: a breaking change bumps the minor version instead, and tags above the cap are ignored. npm `hyway` is held at major 1 (`"maxMajor": 1`) until a package by another author depends on it; then raise `maxMajor` (or remove it) and the next breaking change releases 2.0.0. While capped, still mark breaking changes with `!` so the history shows them. A manifest set above the cap fails the release.
+**Major version cap.** A package with `maxMajor` in `tools/release/packages.json` never releases past that major: a breaking change bumps the minor version instead, and tags above the cap are ignored. npm `hyway` and the crate `hyway-core` are held at major 1 (`"maxMajor": 1`) until a package by another author depends on them; then raise `maxMajor` (or remove it) and the next breaking change releases 2.0.0. While capped, still mark breaking changes with `!` so the history shows them. A manifest set above the cap fails the release.
 
 A new language's package goes in `tools/release/packages.json`, with an ecosystem module if it is a new one (see `tools/release/README.md`).
 
