@@ -30,6 +30,15 @@ fn parse_action(name: &str) -> Option<Action> {
     }
 }
 
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Ready => 0.0,
+        Status::Playing => 1.0,
+        Status::Paused => 2.0,
+        Status::Lost => 3.0,
+    }
+}
+
 fn obstacle_kind_place(each: ObstacleKind) -> f64 {
     match each {
         ObstacleKind::Hurdle => 0.0,
@@ -44,6 +53,23 @@ fn push_rect(flat: &mut Vec<f64>, each: Rect) {
     flat.push(f64::from(each.y));
     flat.push(f64::from(each.width));
     flat.push(f64::from(each.height));
+}
+
+fn movement_place(each: Movement) -> f64 {
+    match each {
+        Movement::Running => 0.0,
+        Movement::Jumping => 1.0,
+        Movement::Falling => 2.0,
+        Movement::Sliding => 3.0,
+    }
+}
+
+fn attack_place(each: Attack) -> f64 {
+    match each {
+        Attack::None => 0.0,
+        Attack::Shooting => 1.0,
+        Attack::Kicking => 2.0,
+    }
 }
 
 fn push_obstacle(flat: &mut Vec<f64>, each: Obstacle) {
@@ -85,125 +111,32 @@ impl Game {
         }
     }
 
-    /// `"ready"`, `"playing"`, `"paused"` or `"lost"`.
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `status`, `death cause`, `death ticks`, `distance`, `speed`, `level`, `score`, `player body`, `movement`, `movement ticks`, `attack`, `attack ticks`, `obstacles`, `projectiles`.
     #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Ready => "ready",
-            Status::Playing => "playing",
-            Status::Paused => "paused",
-            Status::Lost => "lost",
-        }
-        .to_string()
-    }
-
-    /// `"hurdle"`, `"beam"`, `"drone"` or `"brute"`, or `undefined` when there is none. What hit the player.
-    #[must_use]
-    pub fn death_cause(&self) -> Option<String> {
-        self.state.death_cause.map(|each| {
-            match each {
-                ObstacleKind::Hurdle => "hurdle",
-                ObstacleKind::Beam => "beam",
-                ObstacleKind::Drone => "drone",
-                ObstacleKind::Brute => "brute",
-            }
-            .to_string()
-        })
-    }
-
-    /// Ticks since the player was hit; drives the death animation.
-    #[must_use]
-    pub fn death_ticks(&self) -> i32 {
-        self.state.death_ticks
-    }
-
-    /// World units scrolled so far.
-    #[must_use]
-    pub fn distance(&self) -> i32 {
-        self.state.distance
-    }
-
-    /// World units scrolled per tick; rises each level up to `max speed`.
-    #[must_use]
-    pub fn speed(&self) -> i32 {
-        self.state.speed()
-    }
-
-    /// The level of difficulty: one per `level distance` run.
-    #[must_use]
-    pub fn level(&self) -> i32 {
-        self.state.level()
-    }
-
-    /// Points for the distance run and for each defeated obstacle.
-    #[must_use]
-    pub fn score(&self) -> i32 {
-        self.state.score()
-    }
-
-    /// `[x, y, width, height]`. The player's hit box, lower in a slide.
-    #[must_use]
-    pub fn player_body(&self) -> Vec<i32> {
-        vec![
-            self.state.player_body().x,
-            self.state.player_body().y,
-            self.state.player_body().width,
-            self.state.player_body().height,
-        ]
-    }
-
-    /// `"running"`, `"jumping"`, `"falling"` or `"sliding"`.
-    #[must_use]
-    pub fn movement(&self) -> String {
-        match self.state.movement {
-            Movement::Running => "running",
-            Movement::Jumping => "jumping",
-            Movement::Falling => "falling",
-            Movement::Sliding => "sliding",
-        }
-        .to_string()
-    }
-
-    /// Ticks since `movement` last changed; drives animation.
-    #[must_use]
-    pub fn movement_ticks(&self) -> i32 {
-        self.state.movement_ticks
-    }
-
-    /// `"none"`, `"shooting"` or `"kicking"`.
-    #[must_use]
-    pub fn attack(&self) -> String {
-        match self.state.attack {
-            Attack::None => "none",
-            Attack::Shooting => "shooting",
-            Attack::Kicking => "kicking",
-        }
-        .to_string()
-    }
-
-    /// Ticks since `attack` started.
-    #[must_use]
-    pub fn attack_ticks(&self) -> i32 {
-        self.state.attack_ticks
-    }
-
-    /// As one flat array, each list after its length.
-    #[must_use]
-    pub fn obstacles(&self) -> Vec<f64> {
-        let shown = &self.state.obstacles;
+    pub fn snapshot(&self) -> Vec<f64> {
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        push_each(flat, shown, push_obstacle);
-        numbers
-    }
-
-    /// As one flat array, each list after its length.
-    #[must_use]
-    pub fn projectiles(&self) -> Vec<f64> {
-        let shown = &self.state.projectiles;
-        let mut numbers = Vec::new();
-        let flat = &mut numbers;
-        push_each(flat, shown, push_projectile);
+        flat.push(status_place(self.state.status));
+        if let Some(each) = self.state.death_cause {
+            flat.push(1.0);
+            flat.push(obstacle_kind_place(each));
+        } else {
+            flat.push(0.0);
+        }
+        flat.push(f64::from(self.state.death_ticks));
+        flat.push(f64::from(self.state.distance));
+        flat.push(f64::from(self.state.speed()));
+        flat.push(f64::from(self.state.level()));
+        flat.push(f64::from(self.state.score()));
+        push_rect(flat, self.state.player_body());
+        flat.push(movement_place(self.state.movement));
+        flat.push(f64::from(self.state.movement_ticks));
+        flat.push(attack_place(self.state.attack));
+        flat.push(f64::from(self.state.attack_ticks));
+        push_each(flat, &self.state.obstacles, push_obstacle);
+        push_each(flat, &self.state.projectiles, push_projectile);
         numbers
     }
 

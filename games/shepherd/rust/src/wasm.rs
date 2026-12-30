@@ -100,61 +100,24 @@ impl Game {
         }
     }
 
-    /// As one flat array, each list after its length. Every critter known to be in a pen, in the order they arrived.
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `pens`, `critter`, `round`, `rounds`, `player score`, `shepherd score`, `status`.
     #[must_use]
-    pub fn pens(&self) -> Vec<f64> {
-        let shown = &self.state.pens;
+    pub fn snapshot(&self) -> Vec<f64> {
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(flat_usize(shown.len()));
-        for each in shown {
+        flat.push(flat_usize(self.state.pens.len()));
+        for each in &self.state.pens {
             push_critter(flat, each);
         }
+        push_critter(flat, &self.state.critter);
+        flat.push(flat_usize(self.state.round));
+        flat.push(flat_usize(self.options.rounds));
+        flat.push(flat_usize(self.state.player_score));
+        flat.push(flat_usize(self.state.shepherd_score));
+        flat.push(status_place(self.state.status));
         numbers
-    }
-
-    /// As one flat array, each list after its length. The critter waiting to be sorted.
-    #[must_use]
-    pub fn critter(&self) -> Vec<f64> {
-        let shown = &self.state.critter;
-        let mut numbers = Vec::new();
-        let flat = &mut numbers;
-        push_critter(flat, shown);
-        numbers
-    }
-
-    /// The round being played, from 1 up to the rounds option.
-    #[must_use]
-    pub fn round(&self) -> usize {
-        self.state.round
-    }
-
-    /// Critters to sort before the game ends, 1 to 50.
-    #[must_use]
-    pub fn rounds(&self) -> usize {
-        self.options.rounds
-    }
-
-    #[must_use]
-    pub fn player_score(&self) -> usize {
-        self.state.player_score
-    }
-
-    #[must_use]
-    pub fn shepherd_score(&self) -> usize {
-        self.state.shepherd_score
-    }
-
-    /// `"playing"`, `"won"`, `"lost"` or `"tied"`.
-    #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Playing => "playing",
-            Status::Won => "won",
-            Status::Lost => "lost",
-            Status::Tied => "tied",
-        }
-        .to_string()
     }
 
     /// Sorts the waiting critter as `choice`, asks the shepherd for its guess, scores both, then

@@ -43,6 +43,20 @@ What sifting a list while it is made and lending in place of cloning gained, mea
 | Queue sort: `solution` | 25921 | 21560 | 63459 | 50133 |
 | Match tile group: `swap` | 9193 | 6144 | 32664 | 34262 |
 
+What a renderer waits for when it asks the Rust game for a snapshot, WebAssembly and `ui/engine-rust.ts` together, measured on Node 22 on 2026-12-30 with a middle one of seven rounds, the lower of two runs. Before, each value crossed on its own:
+
+| Snapshot of | Before | Now |
+| --- | --- | --- |
+| Snake | 2688 | 2064 |
+| Ice slide | 7469 | 2102 |
+| 2048 | 2463 | 2218 |
+| Runner | 3492 | 2059 |
+| Queue sort | 3895 | 2235 |
+| Match tile group | 17648 | 11700 |
+| Shepherd | 12848 | 5626 |
+
+About 1700 of each is JavaScript copying one array out of WebAssembly's memory, however short it is, so a value more or less in the snapshot costs next to nothing.
+
 Stage 3, measured the same way on 2026-12-26:
 
 | Call | TypeScript before | TypeScript now |
@@ -78,8 +92,6 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 
 | Cost | Where it shows | Instead |
 | --- | --- | --- |
-| A snapshot copies every list | `snapshot()` | Read-only lists that need no copy |
-| Rust's `food` crosses as a list to read one point, and a choice as a new text each time | `ui/engine-rust.ts`, `rust/src/wasm.rs` | One flat array per snapshot, with a choice as its place among its words, as events already cross |
 | A renderer asks for two snapshots per tick and draws everything again | `ui/app.ts` and `ui/dom-*` of the two games whose pages are written by hand | A page written by hyway |
 | A function of the page's own is worked out again wherever it stands: `rows` and `columns` once per queue | `getScene` in Queue sort's `ui/page.ts` | What takes no inputs and reads only the snapshot is worked out once per scene |
 | A board's scene is worked out whole for each change, the floor that never changes too | `getScene` in `ui/page.ts` | What reads nothing that changes is worked out once per game. On the elements board only the comparing is left to save, on the canvas the drawing too |
@@ -116,6 +128,8 @@ Try them again if a game keeps a state of many more fields, or searches lists of
 
 ## Done
 
+- **A snapshot crosses from Rust as one flat array.** The bindings had a method per value, and each list, shape and choice was an array or a text of its own to copy out of WebAssembly's memory. `snapshot()` now lays them all out one after another, as events are, and the engine reads them back in the same order.
+- **A snapshot lends the game's lists.** The engine over TypeScript copied every list for every snapshot. A state is never changed once it is made, so the renderer now reads the state's own lists, and `Snapshot` marks them `readonly` so that it cannot change them.
 - **A list is sifted while it is made.** Lists of which each is made from the one before it and read nowhere else are one loop in TypeScript, and one chain of iterators in Rust that nothing collects on the way. A search in a run of numbers no longer lists them. Queue sort's solver tried each pair of queues, kept them all, and went through them again to find the few that pour.
 - **Rust lends a field and hands over a list.** `let cells be cells of lane` borrows where it cloned, which was a third of Match tile group's `swap`; what a call has just made gives up its items; and a list that nothing reads later is moved into the one it is joined to.
 - **A written page takes one snapshot per change, and the elements board touches only what changed.** Snake's page read two snapshots a tick and built every picture of the board anew. `startGamePage` takes one after each action and hands it to everything that shows it, and `createElementBoard` compares each picture with the one before it and leaves an image that is the same alone. 2048, Ice slide, Queue sort and Shepherd gain the same, and their moving pictures on the elements board are left to the browser's own animations.

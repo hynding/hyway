@@ -16,11 +16,11 @@ export interface Snapshot {
   /** Kinds of tile, 3 to 8. */
   tileKinds: number;
   /** The kind of each tile, from 0 up, in rows from the top; full between moves. */
-  tiles: number[][];
+  tiles: readonly number[][];
   /** The side whose new tiles reach each cell, in rows from the top. */
-  cellSides: Side[][];
+  cellSides: readonly Side[][];
   /** The next tile of each lane, in the order of `lanes`. */
-  incoming: WaitingTile[];
+  incoming: readonly WaitingTile[];
   score: number;
   /** What is left of the move limit, if any. */
   movesLeft: number | null;

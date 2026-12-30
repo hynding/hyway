@@ -19,7 +19,7 @@ export function getFlatRead(
   }
   if (typeNames.isList(type)) {
     const item = getFlatRead(game, typeNames.getItem(type), getTypeName);
-    return `Array.from({ length: ${NEXT} }, () => ${item})`;
+    return `getCountedItems(${NEXT}, () => ${item})`;
   }
   if (typeNames.isNumber(type)) return NEXT;
   if (type === typeNames.yesOrNo) return `${NEXT} === 1`;

@@ -1,4 +1,4 @@
-import { getRequiredItem } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type { GameStatus, GridPoint, Tile } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
@@ -8,6 +8,8 @@ type Next = () => number;
 const getGridPoint = (next: Next): GridPoint => ({ x: next(), y: next() });
 
 const getTile = (next: Next): Tile => ({ id: next(), value: next(), at: getGridPoint(next) });
+
+const STATUS_WORDS: readonly GameStatus[] = ["playing", "won", "lost"];
 
 /** The value `read` makes of a flat array's numbers. */
 const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
@@ -20,12 +22,7 @@ const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): V
 
 /** Shape of the wasm-bindgen `Game2048` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  width(): number;
-  height(): number;
-  tiles(): Float64Array;
-  score(): number;
-  best(): number;
-  status(): string;
+  snapshot(): Float64Array;
   apply_move(direction: string): void;
   restart(): void;
   continue_game(): void;
@@ -34,16 +31,15 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      width: game.width(),
-      height: game.height(),
-      tiles: getFlatValue(game.tiles(), (next) =>
-        Array.from({ length: next() }, () => getTile(next)),
-      ),
-      score: game.score(),
-      best: game.best(),
-      status: game.status() as GameStatus,
-    }),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        width: next(),
+        height: next(),
+        tiles: getCountedItems(next(), () => getTile(next)),
+        score: next(),
+        best: next(),
+        status: getRequiredItem(STATUS_WORDS, next()),
+      })),
     move: (direction) => {
       game.apply_move(direction);
     },
