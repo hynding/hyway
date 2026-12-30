@@ -454,7 +454,7 @@ Feature: Formatting hyway files
 
                     title: Lamp
                     overlay:
-                        | status | text  |
+                        | status | text                       |
                         | out    | Dark: relight with a match |
 
                 ## Pictures
@@ -475,6 +475,75 @@ Feature: Formatting hyway files
                             named: Lamp with a wick, lit: {glow of spot}
                             pressed: light with spot
                 """
+
+        Scenario: A game's pictures, with their icons, inks and tables
+            When I format the hyway file "games/lamp/hyway/pictures.hyway":
+                """
+                # Lamp pictures
+
+                ## Icons
+
+                      white: restart, pause
+
+                ## Inks
+
+                      wick: lined #333333, 2 thick
+
+                ## lamp {state} (&)
+
+                It hangs from its hook.
+
+                      |state|colour|
+                      | on | #ffd166 at 0.9 |
+                      | burnt out → | |
+
+                      60 wide, 80 high
+                      each _side_ in 10, 50
+                        together
+
+                          Circle at {side} across, 30 down, 8 round, filled {colour}
+                      path M0 0L10  10Z, wick
+                """
+            Then the formatted hyway should be:
+                """
+                # Lamp pictures
+
+                ## Icons
+
+                    white: restart, pause
+
+                ## Inks
+
+                    wick: lined #333333, 2 thick
+
+                ## lamp {state} (&)
+
+                It hangs from its hook.
+
+                    | state       | colour         |
+                    | on          | #ffd166 at 0.9 |
+                    | burnt out → |                |
+
+                    60 wide, 80 high
+                    each _side_ in 10, 50
+                        together
+                            Circle at {side} across, 30 down, 8 round, filled {colour}
+                    path M0 0L10  10Z, wick
+                """
+
+        Scenario: A table with a row of more or fewer cells is kept
+            When I format the hyway file "games/lamp/hyway/pictures.hyway":
+                """
+                # Lamp pictures
+
+                ## lamp {state} (&)
+
+                    | state | colour |
+                    | on | #ffd166 | bright |
+
+                    60 wide, 80 high
+                """
+            Then the hyway file should be as it was
 
     Rule: What hyway does not know is kept
 

@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's pictures
 
     A game's `pictures.hyway` draws the pictures its pages show, a few words to a shape. Each is
@@ -275,6 +275,7 @@ Feature: The hyway language's pictures
                 | a size its kind has not      | circle, 3 round, 4 wide           | hyway cannot draw "circle, 3 round, 4 wide"         |
                 | a colour that is none        | circle, 3 round, filled lilac     | hyway cannot draw "circle, 3 round, filled lilac"   |
                 | a phrase that means nothing  | circle, 3 round, wobbly           | hyway cannot draw "circle, 3 round, wobbly"         |
+                | a picture drawn in itself    | pond at 3 across                  | hyway cannot draw "pond at 3 across"                |
 
         Scenario Outline: <what>
             Given the hyway topic:
@@ -305,7 +306,6 @@ Feature: The hyway language's pictures
                 | a round with too few values         | restart | pond         | each _x_, _y_ in 1 2, 3  | circle, {x} round | hyway cannot give "3" to "_x_, _y_" in a picture      |
                 | a shape beside frames               | restart | pond         | frame                    | blob            | hyway cannot draw "blob"                                |
 
-    @rust
     Rule: What a game's pictures are is no scenario of the game
 
         Scenario: pictures are left out of the feature

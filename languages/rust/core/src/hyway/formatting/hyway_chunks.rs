@@ -16,6 +16,9 @@ const SENTENCE_WORDS: [&str; 13] = [
 ];
 const OTHERWISE: &str = "otherwise";
 const TEXT_MARK: &str = "\"\"\"";
+const PICTURE: &str = "&";
+/// The kinds in which a blank line before deeper lines says nothing, and is left out.
+const JOINED: [ChunkKind; 2] = [ChunkKind::Logic, ChunkKind::Settings];
 
 /// Whether the text starts with a language's name in bold on a line of its own.
 fn is_native(first_line: &str) -> bool {
@@ -52,8 +55,11 @@ fn chunk_kind(text: &str, &Context { item_kind, section }: &Context) -> ChunkKin
     let is_item = !item_kind.is_empty();
     match section {
         "Steps" => ChunkKind::Steps,
-        "Layout" | "Engine" | "Page" | "Pictures" | "Look" => ChunkKind::Settings,
+        "Layout" | "Engine" | "Page" | "Pictures" | "Look" | "Icons" | "Inks" => {
+            ChunkKind::Settings
+        }
         "Board" => ChunkKind::Logic,
+        _ if item_kind == PICTURE => ChunkKind::Settings,
         _ if is_item && text.split('\n').next().is_some_and(is_native) => ChunkKind::Native,
         _ if SCENARIO_STARTS.iter().any(|start| text.starts_with(start)) => ChunkKind::Scenario,
         _ if is_item => item_chunk_kind(text, item_kind),
@@ -66,7 +72,7 @@ fn is_continued(latest: &Chunk, text: &str) -> bool {
     let is_indented = text.starts_with(char::is_whitespace);
     match latest.kind {
         ChunkKind::Native => true,
-        ChunkKind::Logic => is_indented,
+        ChunkKind::Logic | ChunkKind::Settings => is_indented,
         ChunkKind::Scenario => {
             let marks = latest.text.split('\n');
             let marks = marks.filter(|line| line.trim_start_matches(' ').starts_with(TEXT_MARK));
@@ -103,8 +109,8 @@ pub fn hyway_chunks(block: &str, context: &Context) -> Vec<Chunk> {
             is_continued(latest, text) || (is_logic && latest.kind == ChunkKind::Logic)
         });
         if let Some(latest) = latest {
-            let is_logic = latest.kind == ChunkKind::Logic;
-            latest.text.push_str(if is_logic { "\n" } else { gap });
+            let is_joined = JOINED.contains(&latest.kind);
+            latest.text.push_str(if is_joined { "\n" } else { gap });
             latest.text.push_str(text);
         } else {
             let text = text.to_owned();

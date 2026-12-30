@@ -152,6 +152,7 @@ pub fn type_of(scope: &Scope, expression: &HywayExpression) -> Written {
             type_of(scope, value)
         }
         E::Range { .. } => Ok(type_names::list(type_names::COUNT)),
+        E::Playing { .. } => Ok(type_names::COUNT.to_owned()),
         E::Each { list, .. }
         | E::Carried { list, .. }
         | E::Found { list, .. }

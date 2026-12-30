@@ -4,7 +4,7 @@ use crate::hyway::HywayItem;
 
 /// Every item of a game and of the wrappings, by phrase. An item given later takes the place of
 /// one of the same phrase.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Items {
     items: Vec<HywayItem>,
     places: BTreeMap<String, usize>,

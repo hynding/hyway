@@ -27,8 +27,12 @@ const SECTIONS: Readonly<Record<string, ChunkKind>> = {
   Page: "settings",
   Pictures: "settings",
   Look: "settings",
+  Icons: "settings",
+  Inks: "settings",
   Board: "logic",
 };
+/** The kinds in which a blank line before deeper lines says nothing, and is left out. */
+const JOINED: ReadonlySet<ChunkKind> = new Set<ChunkKind>(["logic", "settings"]);
 
 const getItemChunkKind = (text: string, itemKind: string): ChunkKind => {
   if (WRAPS.test(text)) return "wraps";
@@ -42,6 +46,7 @@ const getItemChunkKind = (text: string, itemKind: string): ChunkKind => {
 const getChunkKind = (text: string, { itemKind, section }: Context): ChunkKind => {
   const known = SECTIONS[section];
   if (known !== undefined) return known;
+  if (itemKind === hywayKinds.picture) return "settings";
   if (itemKind !== "" && NATIVE.test(text)) return "native";
   if (SCENARIO.test(text)) return "scenario";
   return itemKind === "" ? "unknown" : getItemChunkKind(text, itemKind);
@@ -50,7 +55,7 @@ const getChunkKind = (text: string, { itemKind, section }: Context): ChunkKind =
 /** Whether `text` goes on with the chunk before it, whatever it would be alone. */
 const isContinued = (latest: HywayChunk, text: string): boolean => {
   if (latest.kind === "native") return true;
-  if (latest.kind !== "scenario") return latest.kind === "logic" && INDENTED.test(text);
+  if (latest.kind !== "scenario") return JOINED.has(latest.kind) && INDENTED.test(text);
   const isTextOpen = (latest.text.match(TEXT_MARK) ?? []).length % 2 === 1;
   return isTextOpen || INDENTED.test(text);
 };
@@ -71,7 +76,7 @@ export function getHywayChunks(block: string, context: Context): HywayChunk[] {
     const latest = chunks.at(-1);
     const kind = getChunkKind(text, context);
     if (latest !== undefined && isContinued(latest, text)) {
-      const joint = latest.kind === "logic" ? "\n" : gap;
+      const joint = JOINED.has(latest.kind) ? "\n" : gap;
       chunks[chunks.length - 1] = { ...latest, text: `${latest.text}${joint}${text}` };
     } else if (latest?.kind === "logic" && kind === "logic") {
       chunks[chunks.length - 1] = { kind, text: `${latest.text}\n${text}` };

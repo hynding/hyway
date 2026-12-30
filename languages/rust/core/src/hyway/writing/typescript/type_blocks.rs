@@ -1,5 +1,5 @@
 use super::{doc_lines, ExpressionWriter, DEFAULT_RESULT, INDENT, RESULT};
-use crate::hyway::writing::constants::{constants, Constant};
+use crate::hyway::writing::constants::{constants, own_constants, Constant};
 use crate::hyway::writing::default_expressions::default_expressions;
 use crate::hyway::writing::item_kinds::{CHOICE, EVENTS, OPTIONS, SHAPE, STATE};
 use crate::hyway::writing::sentences::is_eventful;
@@ -29,6 +29,20 @@ pub fn type_blocks(game: &Game, expressions: &ExpressionWriter) -> Written<Vec<S
         blocks.extend(writer.item_blocks(item)?);
     }
     Ok(blocks.into_iter().map(|lines| lines.join("\n")).collect())
+}
+
+/// Each constant among a page's own `items` as its lines.
+pub fn constant_blocks(
+    expressions: &ExpressionWriter,
+    items: &[HywayItem],
+) -> Written<Vec<String>> {
+    let game = expressions.scope.game;
+    let writer = TypeWriter { game, expressions };
+    let constants = own_constants(game, items)?;
+    let blocks = constants
+        .iter()
+        .map(|constant| Ok(writer.constant_lines(constant)?.join("\n")));
+    blocks.collect()
 }
 
 impl TypeWriter<'_> {

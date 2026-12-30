@@ -1,6 +1,6 @@
 use super::captures::{captures, Part};
 use super::guard::{guard, GUARD_WORDS};
-use super::{parsed_expression, parsed_pairs, parsed_refusal};
+use super::{parsed_drawing, parsed_expression, parsed_pairs, parsed_refusal};
 use crate::hyway::{HywayExpression, HywaySentence, HywaySentenceKind};
 use Part::{Is, Longest, LongestWithout, Shortest};
 
@@ -102,6 +102,7 @@ pub fn parsed_sentence(line: &str) -> HywaySentence {
         guard: guarded.map(|[_, words, condition]| guard(words, condition)),
         kind: change(text)
             .or_else(|| action(text))
+            .or_else(|| parsed_drawing(text).map(|drawing| Kind::Draw(Box::new(drawing))))
             .unwrap_or(Kind::Unknown),
     }
 }

@@ -1,3 +1,4 @@
+use super::board::drawing_code;
 use super::item_writer::ItemWriter;
 use super::text_code;
 use crate::hyway::writing::item_kinds::{is_creation, is_stateful, provided_type};
@@ -22,6 +23,10 @@ impl ItemWriter<'_, '_> {
                 "hyway cannot read this sentence yet: \"{}\"",
                 sentence.text
             ))),
+            Kind::Draw(drawing) => {
+                let drawn = (sentence, &**drawing);
+                Ok(vec![drawing_code(&self.expressions, self.page, drawn)?])
+            }
             _ if !self.is_stepped() => Err(self.stray(sentence)),
             Kind::Stop => Ok(vec![format!("return {};", self.result())]),
             Kind::Do { phrase, inputs } => self.do_statements(phrase, inputs),

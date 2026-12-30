@@ -1,12 +1,13 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use super::board::{picture_path, pose_name, sized_picture};
 use super::{operand, text_code};
 use crate::hyway::maps::{mapped_item_name, mapped_operation, mapped_type};
 use crate::hyway::writing::bound_types::taken_types;
 use crate::hyway::writing::call_inputs::{call_inputs, CallInput};
 use crate::hyway::writing::choice_word::choice_word;
-use crate::hyway::writing::item_kinds::{is_constant, is_written_item};
+use crate::hyway::writing::item_kinds::{is_constant, is_written_item, CHOICE};
 use crate::hyway::writing::local_words::local_words;
 use crate::hyway::writing::reference::{field_type, reference, Owner};
 use crate::hyway::writing::rule_shape::rule_shape;
@@ -65,6 +66,13 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         mapped_type(type_name, &game.map.types, &|inner| self.type_name(inner))
             .or_else(|| game.names.get(type_name).cloned())
             .unwrap_or_else(|| game.map.naming.type_name.name(type_name))
+    }
+
+    /// The type of what a function is handed or gives, whose lists are for reading alone on a page.
+    pub fn handed_type(&self, type_name: &str) -> String {
+        let is_readonly = self.scope.game.is_shown() && type_names::is_list(type_name);
+        let readonly = if is_readonly { "readonly " } else { "" };
+        format!("{readonly}{}", self.type_name(type_name))
     }
 
     /// The name of the function a game's own item is written as.
@@ -152,6 +160,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
                 Ok(format!("{{ ...{}, {pairs} }}", self.value(value, "")?))
             }
             E::Text(parts) => self.text(parts),
+            E::Playing { pose, picture } => self.pose_length(pose, picture),
             E::None(_)
             | E::Without { .. }
             | E::Followed { .. }
@@ -238,7 +247,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
     }
 
     /// A text with its values in place, those of a list with a space between them; one that is
-    /// another text or a list and nothing else is that alone.
+    /// another text, a choice's word or a list and nothing else is that alone.
     fn text(&self, parts: &[HywayTextPart]) -> Written {
         let part = |held: &HywayExpression| {
             let value = self.value(held, "")?;
@@ -251,11 +260,20 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         };
         if let [HywayTextPart::Held(only)] = parts {
             let type_name = type_of(self.scope, only)?;
-            if type_name == type_names::TEXT || type_names::is_list(&type_name) {
+            let item = self.scope.game.items.get(&type_name);
+            let is_word = item.is_some_and(|item| item.kind == CHOICE);
+            if is_word || type_name == type_names::TEXT || type_names::is_list(&type_name) {
                 return part(only);
             }
         }
         text_code(parts, part)
+    }
+
+    /// How many ticks a pose of one of the page's pictures plays for.
+    fn pose_length(&self, pose: &HywayExpression, picture: &str) -> Written {
+        let sized = sized_picture(self.scope.game, picture)?;
+        let said = pose_name(self, pose, &[sized])?;
+        Ok(format!("getPoseTicks({}, {said})", picture_path(picture)))
     }
 
     /// The keys of an object of a type, one for each pair.

@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's pages
 
     A page file says what a player sees and does (`## Page`) and what the board shows (`## Board`).

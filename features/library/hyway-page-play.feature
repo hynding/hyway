@@ -1,4 +1,4 @@
-@typescript
+@typescript @rust
 Feature: The hyway language's pages that are pressed and talk back
 
     Pictures may lie between a board's cells, be pressed, be named and draw the eye. A page may keep
