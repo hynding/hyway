@@ -37,8 +37,9 @@ interface Rule {
  * them, or nothing (`first clear in events`), a number rounded to a whole one (`nearest whole of
  * share`) or written with so many decimals (`share to 2 places`), a new value of a type
  * (`a grid point with x -> 1, y -> 2`), a value with some of its fields changed
- * (`level with gems -> found`), an empty list (`no directions`) and a text with the values in its
- * braces in their places (`"{moves} slides"`).
+ * (`level with gems -> found`), an empty list (`no directions`), a text with the values in its
+ * braces in their places (`"{moves} slides"`) and the ticks a pose of a picture plays for once
+ * (`length of "falling" in player`).
  */
 export type HywayExpression =
   | { readonly kind: "name"; readonly name: string }
@@ -117,4 +118,5 @@ export type HywayExpression =
       readonly pairs: readonly Pair[];
     }
   | { readonly kind: "none"; readonly plural: string }
-  | { readonly kind: "text"; readonly parts: readonly (string | HywayExpression)[] };
+  | { readonly kind: "text"; readonly parts: readonly (string | HywayExpression)[] }
+  | { readonly kind: "playing"; readonly pose: HywayExpression; readonly picture: string };

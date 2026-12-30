@@ -15,11 +15,14 @@ import { getCallInputs } from "./getCallInputs.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
+import { getPicturePath } from "./getPicturePath.js";
 import { getReadNames } from "./getReadNames.js";
 import { getRuleShape } from "./getRuleShape.js";
+import { getSizedPicture } from "./getSizedPicture.js";
 import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptOperand } from "./getTypeScriptOperand.js";
+import { getTypeScriptPose } from "./getTypeScriptPose.js";
 import { getTypeScriptText } from "./getTypeScriptText.js";
 import type { HywayScope } from "./HywayScope.js";
 import { isStateless } from "./isStateless.js";
@@ -36,6 +39,8 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 const SLICES = { first: "1", last: "0, -1" };
 /** The methods that say whether a condition holds for some or all of a list's items. */
 const SEARCHES = { any: "some", every: "every" };
+/** The kind of a choice, whose words are texts in TypeScript. */
+const CHOICE = "|";
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
 /** The parts of a list that may be nothing: nothing when it is, and an item when it has none. */
@@ -148,7 +153,15 @@ export class TypeScriptExpressions {
       with: (expression) => this.getChanged(expression),
       none: () => "[]",
       text: (expression) => this.getText(expression),
+      playing: (expression) => this.getPoseLength(expression),
     };
+  }
+
+  /** How many ticks a pose of one of the page's pictures plays for. */
+  private getPoseLength({ pose, picture }: Of<"playing">): string {
+    const sized = getSizedPicture(this.scope, picture);
+    const said = getTypeScriptPose({ scope: this.scope, expressions: this }, pose, [sized]);
+    return `getPoseTicks(${getPicturePath(picture)}, ${said})`;
   }
 
   /** The lesser or greater of two numbers. */
@@ -166,7 +179,7 @@ export class TypeScriptExpressions {
 
   /**
    * A text with its values in place, those of a list with a space between them; one that is
-   * another text or a list and nothing else is that alone.
+   * another text, a choice's word or a list and nothing else is that alone.
    */
   private getText({ parts }: Of<"text">): string {
     const getPart = (expression: HywayExpression, type: string): string => {
@@ -176,7 +189,8 @@ export class TypeScriptExpressions {
     const [only] = parts;
     if (parts.length === 1 && typeof only === "object") {
       const type = getTypeOf(this.scope, only);
-      if (type === typeNames.text || typeNames.isList(type)) return getPart(only, "");
+      const isWord = this.scope.items.get(type)?.kind === CHOICE;
+      if (isWord || type === typeNames.text || typeNames.isList(type)) return getPart(only, "");
     }
     return getTypeScriptText(parts, getPart);
   }

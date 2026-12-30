@@ -13,21 +13,30 @@ const SLIDING = "sliding";
 /** The other endings that are no more than their words. */
 const PLAIN: ReadonlyMap<string, Ending> = new Map<string, Ending>([
   ["centred", { isCentred: true }],
+  ["standing", { isStanding: true }],
   ["popping in", { isPoppingIn: true }],
   ["dropping in", { isDroppingIn: true }],
   ["fading out", { isFadingOut: true }],
 ]);
 
 /** The endings that begin with these words, and what the rest of each says. */
-const SAYING: readonly (readonly [start: RegExp, read: (rest: string) => Ending])[] = [
-  [/^turned to (.+)$/, (rest) => ({ turn: getParsedExpression(rest) })],
-  [/^sliding as (.+)$/, (rest) => ({ id: getParsedExpression(rest) })],
-  [/^with (.+)$/, (rest) => ({ blanks: getParsedPairs(rest) })],
-  [/^pressed: +(.+)$/, (rest) => ({ pressed: getParsedAction(rest) })],
-  [/^named: +(.+)$/, (rest) => ({ named: getTextParts(rest, getParsedExpression) })],
-  [/^shaking when (.+)$/, (rest) => ({ shaking: getParsedExpression(rest) })],
-  [/^glowing when (.+)$/, (rest) => ({ glowing: getParsedExpression(rest) })],
-];
+const SAYING: readonly (readonly [start: RegExp, read: (rest: string, more: string) => Ending])[] =
+  [
+    [
+      /^posed: +(.+), for (.+)$/,
+      (pose, ticks) => ({
+        posed: { pose: getParsedExpression(pose), ticks: getParsedExpression(ticks) },
+      }),
+    ],
+    [/^scrolling by (.+)$/, (rest) => ({ scrolledBy: getParsedExpression(rest) })],
+    [/^turned to (.+)$/, (rest) => ({ turn: getParsedExpression(rest) })],
+    [/^sliding as (.+)$/, (rest) => ({ id: getParsedExpression(rest) })],
+    [/^with (.+)$/, (rest) => ({ blanks: getParsedPairs(rest) })],
+    [/^pressed: +(.+)$/, (rest) => ({ pressed: getParsedAction(rest) })],
+    [/^named: +(.+)$/, (rest) => ({ named: getTextParts(rest, getParsedExpression) })],
+    [/^shaking when (.+)$/, (rest) => ({ shaking: getParsedExpression(rest) })],
+    [/^glowing when (.+)$/, (rest) => ({ glowing: getParsedExpression(rest) })],
+  ];
 
 /**
  * What one ending says of a `draw` sentence, such as `centred` or `pressed: select queue with
@@ -38,8 +47,8 @@ export function findDrawingEnding(text: string, { picture }: HywayDrawing): Endi
   const plain = PLAIN.get(text);
   if (plain !== undefined) return plain;
   for (const [start, read] of SAYING) {
-    const [rest] = getCaptures(start, text) ?? [];
-    if (rest !== undefined) return read(rest);
+    const [rest, more = ""] = getCaptures(start, text) ?? [];
+    if (rest !== undefined) return read(rest, more);
   }
   return null;
 }
