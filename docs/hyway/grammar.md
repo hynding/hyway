@@ -825,7 +825,7 @@ A topic file's title and first paragraph are the feature's name and description.
 
 ## Earlier words
 
-These are read as the words that replaced them, and `hyway format` rewrites them.
+`hyway format` writes the words that replaced these. Format a file that uses them before building it: the build reads only today's words.
 
 | Accepted | Written by `hyway format` |
 | --- | --- |
@@ -841,23 +841,26 @@ These are read as the words that replaced them, and `hyway format` rewrites them
 | A label under a heading that already says it (`Shape:` under `(*)`, `Steps` under `## Steps`) | Nothing |
 | `## coin value (=)` with a `Value: 5` block | `## coin value = 5` |
 | `Where _direction_ is *direction*`, `status: status` | `Where _direction_`, `status` |
-| A quoted choice word that clashes with no name | The bare word |
-| `<field> of <thing>` where the field's name is the only one in scope | The bare field |
-| `take <item> from <list>` | `remove <item> from <list>` |
 | `boolean` | `yes or no` |
 | Front matter that repeats the project's version or the file's place (`hyway: 1`, `kind: function`) | Nothing; a wrapping's kind moves to its title |
 | A field in braces that is too long, or a short one on indented lines | The layout its length calls for |
 
+Three more take knowing what is in scope, which `hyway format` does not look at yet, so change them by hand: a quoted choice word that clashes with no name (the bare word), `<field> of <thing>` where nothing else in scope has that field (the bare field), and `take <item> from <list>` (`remove <item> from <list>`).
+
 ## Formatting
 
-`hyway format` will enforce these; write them by hand until it exists.
+`npm run hyway -- format` writes every hyway file of the project, wrappings and games, this way, and `npm run hyway -- format snake` those of one game. With `--check` it writes nothing, lists the files that differ and fails when there are any; the checks on a pull request run it. `features/library/hyway-format.feature` holds the scenarios.
 
 - The title first, then the description. Front matter, where a file needs it, goes before the title.
-- An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, fields or choice words, `Wraps`, native code. Then the file's layout, steps, scenarios and notes.
+- An item's blocks in this order: `Where`, `Providing`, `But refuses`, `Then`, fields or choice words, `Wraps`, steps, scenarios. Native code follows, since it runs to the end of its block. Blocks with prose between them keep their order.
+- A file's items, then `## Layout`, `## Engine`, `## Steps`, `## Scenarios` and `## Notes`. A file with any other section that is not an item, such as a page, keeps the order it has.
 - `Where` through `Then` are one block with no blank lines inside it.
+- Every type after `Where` and `Providing` has its stars (`list of *grid point* or nothing`).
 - Blocks are indented four spaces, and each level inside a block four more.
 - One blank line around headings and blocks.
 - A field is on one line in braces when it fits in 80 columns and no value holds a comma, and on indented lines otherwise.
+
+What the formatter does not know it keeps as it is: prose, fenced code, native code, texts between `"""` in a scenario, and any block or line it cannot tell the meaning of. The blocks under `## Page` and `## Board` are kept too for now, while what a page may say is still growing. A file whose front matter names another version of the format is not touched.
 
 ## What is written out so far
 

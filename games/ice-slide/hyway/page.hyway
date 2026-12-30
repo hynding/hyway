@@ -25,7 +25,7 @@ What the player sees, and what each key and button does.
 
 What the hint button says.
 
-    Where _direction_ is *direction or nothing*
+    Where _direction_ is *direction* or nothing
     Providing *text*
     Then give "No solution from here: restart" when direction is nothing
     give "Try {direction}"

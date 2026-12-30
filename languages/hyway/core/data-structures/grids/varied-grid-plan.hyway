@@ -3,8 +3,12 @@
 What a random varied grid is made of.
 
     size: grid size
-    kinds: { type: count, about: "The numbers to fill it with: 0 up to this one, which is not among them." }
-    boxes: { type: list of grid size, about: The boxes that may not hold one number in every cell. }
+    kinds:
+        type: count
+        about: "The numbers to fill it with: 0 up to this one, which is not among them."
+    boxes:
+        type: list of grid size
+        about: The boxes that may not hold one number in every cell.
 
     Wraps
         In typescript, VariedGridPlan from hyway/core
