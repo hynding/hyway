@@ -1,6 +1,6 @@
 use super::sentence_parts::{introduced_names, without_names};
+use crate::hyway::named_words::{is_word, named_rests};
 use crate::hyway::writing::expressions::inner_expressions;
-use crate::hyway::writing::used_imports::{is_word, named_rests};
 use crate::hyway::writing::Game;
 use crate::hyway::{
     HywayExpression, HywaySentenceKind, HywayStep, HywayStepLine, HywayStepLineKind as Line,

@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
 use super::{item_code, type_blocks, ExpressionWriter, DEQUE, LANGUAGE, SELF};
+use crate::hyway::named_words::is_named_in;
 use crate::hyway::writing::ordered_topics::written_items;
 use crate::hyway::writing::scope::Scope;
-use crate::hyway::writing::used_imports::{is_named_in, used_imports, UsedImport};
+use crate::hyway::writing::used_imports::{used_imports, UsedImport};
 use crate::hyway::writing::{Game, Written};
 
 /// One `use` line per module the uses come from, in the order of the modules. `keyword` is `use`,
