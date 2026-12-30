@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::numbers::{converted, digits};
-use super::{flowing_names, snake_name, Numbers, Ownership, DEQUE, LANGUAGE};
+use super::{flowing_names, snake_name, variant, Numbers, Ownership, DEQUE, LANGUAGE};
 use crate::hyway::maps::{mapped_item_name, mapped_type};
 use crate::hyway::writing::choice_word::choice_word;
 use crate::hyway::writing::item_kinds::is_constant;
@@ -14,7 +14,6 @@ use crate::hyway::writing::{found, refusal, Written};
 use crate::hyway::{
     type_names, HywayCall, HywayExpression, HywayGuardWord, HywayInput, HywayItem, HywayPair,
 };
-use crate::patterns::naming_conventions::pascal_case;
 use HywayExpression as E;
 
 /// Writes hyway expressions as Rust.
@@ -109,9 +108,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
     /// The variant a word of the choice called `choice` is written as; `None` for anything else.
     fn choice_value(&self, expression: &HywayExpression, choice: &str) -> Option<String> {
         let word = choice_word(self.scope, expression, choice)?;
-        let own = word.keys.get(LANGUAGE).cloned();
-        let variant = own.unwrap_or_else(|| pascal_case(&word.name));
-        Some(format!("{}::{variant}", self.type_name(choice)))
+        Some(format!("{}::{}", self.type_name(choice), variant(word)))
     }
 
     /// A value where a type is expected ("" expects none): one of the type's choice words, or any

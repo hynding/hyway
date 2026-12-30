@@ -1,8 +1,9 @@
 use cucumber::gherkin::Step;
 use cucumber::{then, when};
 use hyway_core::hyway::{
-    hyway_feature_text, hyway_file_code, hyway_item_code, hyway_parsing_code, hyway_runner_code,
-    hyway_steps_code, hyway_world_code, HywayError,
+    hyway_bindings_code, hyway_engine_code, hyway_engine_types_code, hyway_feature_text,
+    hyway_file_code, hyway_item_code, hyway_parsing_code, hyway_runner_code, hyway_steps_code,
+    hyway_world_code, HywayError,
 };
 
 use super::parsing::{file_text, parse_language, parse_sources};
@@ -19,9 +20,13 @@ fn file_code(world: &CoreWorld, language: &str) -> Result<String, HywayError> {
     hyway_file_code(&parse_sources(&world.hyway), parse_language(language))
 }
 
-/// The part of a game's tests a scenario names, written in the language.
+/// The part of a game's tests or adapters a scenario names, written in the language.
 fn test_part(world: &CoreWorld, part: &str, language: &str) -> Result<String, HywayError> {
     let write = match part {
+        "engine" => hyway_engine_code,
+        // What the engines share is TypeScript's alone, as the bindings are Rust's.
+        "interface" => |sources: &_, _| hyway_engine_types_code(sources),
+        "bindings" => |sources: &_, _| hyway_bindings_code(sources),
         "steps" => hyway_steps_code,
         "parsing" => hyway_parsing_code,
         "world" => hyway_world_code,

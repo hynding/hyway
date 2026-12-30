@@ -2,6 +2,7 @@ mod block;
 mod change_entry;
 mod conditions;
 mod doc_lines;
+pub mod engine;
 mod expression_writer;
 mod file_code;
 mod import_lines;

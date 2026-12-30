@@ -1,8 +1,11 @@
+mod hyway_bindings_code;
 mod hyway_branch;
 mod hyway_call;
 mod hyway_comparison;
 mod hyway_engine;
+mod hyway_engine_code;
 mod hyway_engine_name;
+mod hyway_engine_types_code;
 mod hyway_error;
 mod hyway_export;
 mod hyway_expression;
@@ -40,11 +43,14 @@ mod parsing;
 mod type_names;
 mod writing;
 
+pub use hyway_bindings_code::hyway_bindings_code;
 pub use hyway_branch::HywayBranch;
 pub use hyway_call::HywayCall;
 pub use hyway_comparison::HywayComparison;
 pub use hyway_engine::HywayEngine;
+pub use hyway_engine_code::hyway_engine_code;
 pub use hyway_engine_name::HywayEngineName;
+pub use hyway_engine_types_code::hyway_engine_types_code;
 pub use hyway_error::HywayError;
 pub use hyway_export::HywayExport;
 pub use hyway_expression::HywayExpression;

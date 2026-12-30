@@ -3,6 +3,7 @@ mod changes;
 mod conditions;
 mod declaration;
 mod derives;
+pub mod engine;
 mod expression_writer;
 mod file_code;
 mod flowing_names;
@@ -22,6 +23,7 @@ mod state_sentences;
 pub mod steps;
 mod taken_iterator;
 mod type_blocks;
+mod variant;
 mod worked_numbers;
 
 pub use file_code::file_code;
@@ -39,6 +41,7 @@ use panics_section::panics_section;
 use snake_name::snake_name;
 use taken_iterator::is_taking_iterator;
 use type_blocks::type_blocks;
+use variant::variant;
 
 const INDENT: &str = "    ";
 /// What this language's own words stand under in a hyway file.

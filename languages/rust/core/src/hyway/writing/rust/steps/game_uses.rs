@@ -16,20 +16,27 @@ pub fn use_line(module: &str, names: impl IntoIterator<Item = String>) -> Option
     }
 }
 
-/// The `use` lines for what written test `code` names of the game and of the wrapped exports: the
-/// game's types from its crate (`game_<title>`), then each export that is not a type from its own
-/// module.
-pub fn game_uses(game: &Game, code: &str, type_name: &dyn Fn(&str) -> String) -> Vec<String> {
+/// The `use` lines for the wrapped exports written `code` names: each one that is not a type, from
+/// its own module.
+pub fn export_uses(game: &Game, code: &str, type_name: &dyn Fn(&str) -> String) -> Vec<String> {
     let mut modules: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for used in used_imports(game, code, type_name) {
         if !used.is_type {
             modules.entry(used.module).or_default().push(used.name);
         }
     }
+    let modules = modules.into_iter();
+    modules
+        .filter_map(|(module, names)| use_line(&module, names))
+        .collect()
+}
+
+/// The `use` lines for what written test `code` names of the game and of the wrapped exports: the
+/// game's types from its crate (`game_<title>`), then the exports.
+pub fn game_uses(game: &Game, code: &str, type_name: &dyn Fn(&str) -> String) -> Vec<String> {
     let own = format!("game_{}", joined_words(&game.file.title, '_'));
     let own = use_line(&own, game_type_names(game, code, type_name));
-    let exports = modules.into_iter();
     own.into_iter()
-        .chain(exports.filter_map(|(module, names)| use_line(&module, names)))
+        .chain(export_uses(game, code, type_name))
         .collect()
 }
