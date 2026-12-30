@@ -9,7 +9,11 @@
 use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{Direction, GameState, Options, Status};
+use crate::{Direction, GameState, Options, Point, Status};
+
+fn flat_usize(each: usize) -> f64 {
+    f64::from(u32::try_from(each).expect("the number fits in a u32"))
+}
 
 fn parse_direction(name: &str) -> Option<Direction> {
     match name {
@@ -18,6 +22,30 @@ fn parse_direction(name: &str) -> Option<Direction> {
         "left" => Some(Direction::Left),
         "right" => Some(Direction::Right),
         _ => None,
+    }
+}
+
+fn push_grid_point(flat: &mut Vec<f64>, each: Point) {
+    flat.push(f64::from(each.x));
+    flat.push(f64::from(each.y));
+}
+
+fn direction_place(each: Direction) -> f64 {
+    match each {
+        Direction::Up => 0.0,
+        Direction::Down => 1.0,
+        Direction::Left => 2.0,
+        Direction::Right => 3.0,
+    }
+}
+
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Ready => 0.0,
+        Status::Playing => 1.0,
+        Status::Paused => 2.0,
+        Status::Won => 3.0,
+        Status::Lost => 4.0,
     }
 }
 
@@ -48,68 +76,30 @@ impl Game {
         }
     }
 
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `width`, `height`, `snake`, `food`, `direction`, `score`, `status`, `interval ms`.
     #[must_use]
-    pub fn width(&self) -> i32 {
-        self.options.width
-    }
-
-    #[must_use]
-    pub fn height(&self) -> i32 {
-        self.options.height
-    }
-
-    /// Flat `[x, y, ...]`. Head first.
-    #[must_use]
-    pub fn snake(&self) -> Vec<i32> {
-        self.state
-            .snake
-            .iter()
-            .flat_map(|each| [each.x, each.y])
-            .collect()
-    }
-
-    /// `[x, y]`, or empty when there is none.
-    #[must_use]
-    pub fn food(&self) -> Vec<i32> {
-        self.state
-            .food
-            .map_or_else(Vec::new, |each| vec![each.x, each.y])
-    }
-
-    /// `"up"`, `"down"`, `"left"` or `"right"`.
-    #[must_use]
-    pub fn direction(&self) -> String {
-        match self.state.direction {
-            Direction::Up => "up",
-            Direction::Down => "down",
-            Direction::Left => "left",
-            Direction::Right => "right",
+    pub fn snapshot(&self) -> Vec<f64> {
+        let mut numbers = Vec::new();
+        let flat = &mut numbers;
+        flat.push(f64::from(self.options.width));
+        flat.push(f64::from(self.options.height));
+        flat.push(flat_usize(self.state.snake.len()));
+        for each in &self.state.snake {
+            push_grid_point(flat, *each);
         }
-        .to_string()
-    }
-
-    #[must_use]
-    pub fn score(&self) -> u32 {
-        self.state.score
-    }
-
-    /// `"ready"`, `"playing"`, `"paused"`, `"won"` or `"lost"`.
-    #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Ready => "ready",
-            Status::Playing => "playing",
-            Status::Paused => "paused",
-            Status::Won => "won",
-            Status::Lost => "lost",
+        if let Some(each) = self.state.food {
+            flat.push(1.0);
+            push_grid_point(flat, each);
+        } else {
+            flat.push(0.0);
         }
-        .to_string()
-    }
-
-    /// Milliseconds between ticks; speeds up as food is eaten.
-    #[must_use]
-    pub fn interval_ms(&self) -> u32 {
-        self.state.tick_interval_ms()
+        flat.push(direction_place(self.state.direction));
+        flat.push(f64::from(self.state.score));
+        flat.push(status_place(self.state.status));
+        flat.push(f64::from(self.state.tick_interval_ms()));
+        numbers
     }
 
     /// Queue a direction change. Reversals and repeats (relative to the last

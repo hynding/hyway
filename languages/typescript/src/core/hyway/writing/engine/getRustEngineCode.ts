@@ -1,5 +1,4 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { getFound } from "../getFound.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustExpressions } from "../RustExpressions.js";
 import { getGameScope } from "../steps/getGameScope.js";
@@ -25,18 +24,7 @@ const GAME_MODULE = "../typescript/src/index.ts";
 const ENGINE_MODULE = "./engine.ts";
 const LIBRARY = "hyway/core";
 /** The library's readers the written code may call. */
-const LIBRARY_NAMES = ["getRequiredItem", "getRequiredItems"];
-/** The typed array wasm-bindgen hands a `Vec` of each number type over as. */
-const TYPED_ARRAYS: Readonly<Record<string, string>> = {
-  i8: "Int8Array",
-  u8: "Uint8Array",
-  i16: "Int16Array",
-  u16: "Uint16Array",
-  i32: "Int32Array",
-  u32: "Uint32Array",
-  f32: "Float32Array",
-  f64: "Float64Array",
-};
+const LIBRARY_NAMES = ["getCountedItems", "getRequiredItem"];
 /** What events and nested values cross in: the one number type that holds every other. */
 const FLAT_ARRAY = "Float64Array";
 const RETURNED: Readonly<Record<string, string>> = { bool: "boolean", String: "string" };
@@ -50,16 +38,12 @@ interface Writing {
   readonly shows: RustBindingShows;
 }
 
-/** The name of the function that reads a flat array as a list of the shape. */
+/** The name of the function that reads a flat array as a list of the events. */
 const getReaderName = (type: string): string => `get${type}List`;
 
 /** What a method of the Rust class gives, as TypeScript sees it. */
 const getReturned = ({ shows }: Writing, shown: HywayShown): string => {
   if (shown.kind === "flat") return FLAT_ARRAY;
-  if (shown.shape !== "") {
-    const numbers = shows.getNumberType(shown);
-    return getFound(TYPED_ARRAYS[numbers], `a typed array of ${numbers} for "${shown.name}"`);
-  }
   const returned = RETURNED[shows.getPresentType(shown)] ?? "number";
   return typeNames.isOptional(shown.type) ? `${returned} | undefined` : returned;
 };
@@ -71,16 +55,12 @@ const getShownValue = (writing: Writing, shown: HywayShown): string => {
   if (shown.kind === "flat") {
     return `getFlatValue(${call}, (next) => ${getFlatRead(game, shown.type, getTypeName)})`;
   }
-  const list = `${getReaderName(getTypeName(shown.shape))}(${call})`;
   const word = getTypeName(typeNames.getPresent(shown.type));
   const values = {
     plain: call,
     optionalPlain: `${call} ?? null`,
     choice: `${call} as ${word}`,
     optionalChoice: `(${call} as ${word} | undefined) ?? null`,
-    shape: `getRequiredItem(${list}, 0)`,
-    shapes: list,
-    optionalShape: `${list}[0] ?? null`,
   };
   return values[shown.kind];
 };
@@ -101,36 +81,7 @@ const getDoneLines = (writing: Writing, done: HywayDone): string[] => {
   return done.isAnswering ? [`${start} ${call},`] : [`${start} {`, `${call};`, "},"];
 };
 
-/** The highest number the repo's code uses without a name. */
-const MAX_BARE_NUMBER = 2;
-
-const toConstantName = (phrase: string): string => phrase.toUpperCase().replaceAll(" ", "_");
-
-/** One function per shape the engine shows, which reads a flat array as a list of it. */
-const getReaderBlocks = (writing: Writing): string[][] => {
-  const { shows, asked } = writing.plan;
-  const flat = [...shows, ...asked].filter((shown) => shown.shape !== "");
-  return [...new Map(flat.map((shown) => [shown.shape, shown])).values()].flatMap((shown) => {
-    const { shape } = shown;
-    const { fields } = getFound(writing.game.items.get(shape), `an item called "${shape}"`);
-    const type = writing.getTypeName(shape);
-    const members = fields.map(({ name }) => toCamelCase(name)).join(", ");
-    const isNamed = fields.length > MAX_BARE_NUMBER;
-    const size = isNamed ? `${toConstantName(shape)}_SIZE` : String(fields.length);
-    const named = [`/** Numbers a ${shape} takes. */`, `const ${size} = ${fields.length};`];
-    const reader = [
-      `/** The ${shape}s a flat \`[${members}, ...]\` array holds. */`,
-      `const ${getReaderName(type)} = (flat: ${getReturned(writing, shown)}): ${type}[] =>`,
-      `Array.from({ length: flat.length / ${size} }, (_, index) => {`,
-      `const [${members}] = getRequiredItems(flat, index * ${size}, ${size});`,
-      `return { ${members} };`,
-      "});",
-    ];
-    return isNamed ? [named, reader] : [reader];
-  });
-};
-
-/** The bound class as an interface: a method per value it shows and per thing it does. */
+/** The bound class as an interface: its snapshot, and a method per thing it does or works out. */
 const getShapeLines = (writing: Writing): string[] => {
   const className = getGameClassName(writing.game.file.title);
   const getGivenLine = (shown: HywayShown): string =>
@@ -138,7 +89,7 @@ const getShapeLines = (writing: Writing): string[] => {
   return [
     `/** Shape of the wasm-bindgen \`${className}\` class (see \`rust/src/wasm.rs\`). */`,
     "export interface RustGame {",
-    ...writing.plan.shows.map(getGivenLine),
+    `snapshot(): ${FLAT_ARRAY};`,
     ...writing.plan.does.map((done) => {
       const taken = getFlatInputs(done).map(
         ({ name, input }) =>
@@ -183,11 +134,13 @@ export function getRustEngineCode(game: HywayGame, bound: HywayGame): string {
     "/** The Rust game as an engine: its flat values turned back into the game's own. */",
     "export function createRustEngine(game: RustGame): Engine {",
     "return {",
-    "snapshot: (): Snapshot => ({",
+    "snapshot: (): Snapshot =>",
+    "getFlatValue(game.snapshot(), (next) => ({",
     ...writing.plan.shows.map(
-      (shown) => `${toCamelCase(shown.name)}: ${getShownValue(writing, shown)},`,
+      (shown) =>
+        `${toCamelCase(shown.name)}: ${getFlatRead(game, shown.type, writing.getTypeName)},`,
     ),
-    "}),",
+    "})),",
     ...writing.plan.does.flatMap((done) => getDoneLines(writing, done)),
     ...writing.plan.asked.map(
       (shown) => `${toCamelCase(shown.name)}: () => ${getShownValue(writing, shown)},`,
@@ -197,7 +150,6 @@ export function getRustEngineCode(game: HywayGame, bound: HywayGame): string {
   ];
   const { reported } = writing.plan;
   const code = [
-    ...getReaderBlocks(writing),
     ...getFlatReaderBlocks(game, writing.plan, writing.getTypeName),
     ...(reported === null ? [] : getEventReaderBlocks(game, reported, writing.getTypeName)),
     getShapeLines(writing),

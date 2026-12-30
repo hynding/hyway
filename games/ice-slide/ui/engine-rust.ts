@@ -1,24 +1,26 @@
-import { getRequiredItem, getRequiredItems } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type { Direction, GameStatus, GridPoint } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
-/** The grid points a flat `[x, y, ...]` array holds. */
-const getGridPointList = (flat: Int32Array): GridPoint[] =>
-  Array.from({ length: flat.length / 2 }, (_, index) => {
-    const [x, y] = getRequiredItems(flat, index * 2, 2);
-    return { x, y };
+/** Gives a flat array's numbers one after another. */
+type Next = () => number;
+
+const getGridPoint = (next: Next): GridPoint => ({ x: next(), y: next() });
+
+const STATUS_WORDS: readonly GameStatus[] = ["playing", "won"];
+
+/** The value `read` makes of a flat array's numbers. */
+const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+  let index = 0;
+  return read(() => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
   });
+};
 
 /** Shape of the wasm-bindgen `IceSlideGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  width(): number;
-  height(): number;
-  rocks(): Int32Array;
-  gems(): Int32Array;
-  piece(): Int32Array;
-  moves(): number;
-  par(): number | undefined;
-  status(): string;
+  snapshot(): Float64Array;
   slide(direction: string): void;
   restart(): void;
   new_level(): void;
@@ -28,16 +30,17 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      width: game.width(),
-      height: game.height(),
-      rocks: getGridPointList(game.rocks()),
-      gems: getGridPointList(game.gems()),
-      piece: getRequiredItem(getGridPointList(game.piece()), 0),
-      moves: game.moves(),
-      par: game.par() ?? null,
-      status: game.status() as GameStatus,
-    }),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        width: next(),
+        height: next(),
+        rocks: getCountedItems(next(), () => getGridPoint(next)),
+        gems: getCountedItems(next(), () => getGridPoint(next)),
+        piece: getGridPoint(next),
+        moves: next(),
+        par: next() === 0 ? null : next(),
+        status: getRequiredItem(STATUS_WORDS, next()),
+      })),
     slide: (direction) => {
       game.slide(direction);
     },

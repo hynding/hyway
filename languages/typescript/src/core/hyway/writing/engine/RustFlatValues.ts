@@ -39,6 +39,8 @@ interface FlatValue {
   readonly isBorrowed: boolean;
   /** The number type its numbers are kept in, where its field says so. */
   readonly kept?: string | undefined;
+  /** Whether it is a list that Rust keeps in a deque, which is no slice. */
+  readonly isDeque?: boolean;
 }
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
@@ -125,13 +127,13 @@ export class RustFlatValues {
   private getListLines(value: FlatValue): string[] {
     const type = typeNames.getItem(value.type);
     const isShape = this.game.items.get(type)?.kind === SHAPE;
-    if (isShape && this.isCopied(type)) {
+    if (isShape && this.isCopied(type) && value.isDeque !== true) {
       return [`${PUSH_EACH}(flat, ${this.getBorrowed(value)}, push_${toSnakeCase(type)});`];
     }
     return [
       `flat.push(${this.getNumber(`${value.path}.len()`, "usize")});`,
       `for ${EACH} in ${this.getBorrowed(value)} {`,
-      ...this.getPushLines({ ...value, type, path: EACH, isBorrowed: true }),
+      ...this.getPushLines({ ...value, type, path: EACH, isBorrowed: true, isDeque: false }),
       "}",
     ];
   }

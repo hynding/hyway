@@ -80,6 +80,13 @@ fn push_waiting_tile(flat: &mut Vec<f64>, each: WaitingTile) {
     flat.push(flat_usize(each.tile));
 }
 
+fn status_place(each: Status) -> f64 {
+    match each {
+        Status::Playing => 0.0,
+        Status::Over => 1.0,
+    }
+}
+
 fn push_event(flat: &mut Vec<f64>, event: &Event) {
     match event {
         Event::Swap { pair } => {
@@ -172,97 +179,46 @@ impl Game {
         }
     }
 
-    /// Columns, 3 to 16.
+    /// All that a renderer reads, as one flat array: a list after its length, a choice as its place
+    /// among its words, and what may be nothing after a 1 or as a 0. In order:
+    /// `width`, `height`, `tile kinds`, `tiles`, `cell sides`, `incoming`, `score`, `moves left`, `status`, `over reason`.
     #[must_use]
-    pub fn width(&self) -> usize {
-        self.options.width
-    }
-
-    /// Rows, 3 to 16.
-    #[must_use]
-    pub fn height(&self) -> usize {
-        self.options.height
-    }
-
-    /// Kinds of tile, 3 to 8.
-    #[must_use]
-    pub fn tile_kinds(&self) -> usize {
-        self.options.tile_kinds
-    }
-
-    /// As one flat array, each list after its length. The kind of each tile, from 0 up, in rows from the top; full between moves.
-    #[must_use]
-    pub fn tiles(&self) -> Vec<f64> {
-        let shown = &self.state.tiles;
+    pub fn snapshot(&self) -> Vec<f64> {
         let mut numbers = Vec::new();
         let flat = &mut numbers;
-        flat.push(flat_usize(shown.len()));
-        for each in shown {
+        flat.push(flat_usize(self.options.width));
+        flat.push(flat_usize(self.options.height));
+        flat.push(flat_usize(self.options.tile_kinds));
+        flat.push(flat_usize(self.state.tiles.len()));
+        for each in &self.state.tiles {
             flat.push(flat_usize(each.len()));
             for each in each {
                 flat.push(flat_usize(*each));
             }
         }
-        numbers
-    }
-
-    /// As one flat array, each list after its length. The side whose new tiles reach each cell, in rows from the top.
-    #[must_use]
-    pub fn cell_sides(&self) -> Vec<f64> {
-        let shown = &self.state.cell_sides();
-        let mut numbers = Vec::new();
-        let flat = &mut numbers;
-        flat.push(flat_usize(shown.len()));
-        for each in shown {
+        flat.push(flat_usize(self.state.cell_sides().len()));
+        for each in &self.state.cell_sides() {
             flat.push(flat_usize(each.len()));
             for each in each {
                 flat.push(side_place(*each));
             }
         }
-        numbers
-    }
-
-    /// As one flat array, each list after its length. The next tile of each lane, in the order of `lanes`.
-    #[must_use]
-    pub fn incoming(&self) -> Vec<f64> {
-        let shown = &self.state.waiting_tiles();
-        let mut numbers = Vec::new();
-        let flat = &mut numbers;
-        push_each(flat, shown, push_waiting_tile);
-        numbers
-    }
-
-    #[must_use]
-    pub fn score(&self) -> usize {
-        self.state.score
-    }
-
-    /// `undefined` when there is none. What is left of the move limit, if any.
-    #[must_use]
-    pub fn moves_left(&self) -> Option<usize> {
-        self.state.moves_left
-    }
-
-    /// `"playing"` or `"over"`.
-    #[must_use]
-    pub fn status(&self) -> String {
-        match self.state.status {
-            Status::Playing => "playing",
-            Status::Over => "over",
+        push_each(flat, &self.state.waiting_tiles(), push_waiting_tile);
+        flat.push(flat_usize(self.state.score));
+        if let Some(each) = self.state.moves_left {
+            flat.push(1.0);
+            flat.push(flat_usize(each));
+        } else {
+            flat.push(0.0);
         }
-        .to_string()
-    }
-
-    /// `"movesSpent"` or `"stuck"`, or `undefined` when there is none.
-    #[must_use]
-    pub fn over_reason(&self) -> Option<String> {
-        self.state.over_reason.map(|each| {
-            match each {
-                OverReason::MovesSpent => "movesSpent",
-                OverReason::Stuck => "stuck",
-            }
-            .to_string()
-        })
+        flat.push(status_place(self.state.status));
+        if let Some(each) = self.state.over_reason {
+            flat.push(1.0);
+            flat.push(over_reason_place(each));
+        } else {
+            flat.push(0.0);
+        }
+        numbers
     }
 
     /// Swaps two neighbouring tiles. A swap that lines up a match clears it, refills from the sides

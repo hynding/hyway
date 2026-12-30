@@ -1,0 +1,13 @@
+{
+  "name": "hyway-parity",
+  "private": true,
+  "description": "Plays every game on its TypeScript and Rust engines at once, directly and in a browser, and compares them.",
+  "type": "module",
+  "scripts": {
+    "test": "cucumber-js"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "playwright": "1.63.0"
+  }
+}

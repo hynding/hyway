@@ -5,7 +5,7 @@ export interface Snapshot {
   width: number;
   height: number;
   /** Head first. */
-  snake: Point[];
+  snake: readonly Point[];
   food: Point | null;
   direction: Direction;
   score: number;

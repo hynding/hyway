@@ -32,8 +32,8 @@ export interface Snapshot {
   attack: Attack;
   /** Ticks since `attack` started. */
   attackTicks: number;
-  obstacles: Obstacle[];
-  projectiles: Projectile[];
+  obstacles: readonly Obstacle[];
+  projectiles: readonly Projectile[];
 }
 
 /** What a renderer drives: implemented over the TypeScript game and over the Rust one. */

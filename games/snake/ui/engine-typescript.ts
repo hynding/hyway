@@ -15,7 +15,7 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
     snapshot: (): Snapshot => ({
       width: state.options.width,
       height: state.options.height,
-      snake: [...state.snake],
+      snake: state.snake,
       food: state.food,
       direction: state.direction,
       score: state.score,

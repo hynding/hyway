@@ -5,7 +5,7 @@ export interface Snapshot {
   /** Items one queue holds. */
   queueSize: number;
   /** The items in each queue, bottom first. An item is its kind, from 1 up. */
-  queues: number[][];
+  queues: readonly number[][];
   /** The queue whose top run is picked up, if any. */
   selected: number | null;
   moves: number;

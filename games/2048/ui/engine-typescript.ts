@@ -9,7 +9,7 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
     snapshot: (): Snapshot => ({
       width: state.options.size,
       height: state.options.size,
-      tiles: [...state.tiles],
+      tiles: state.tiles,
       score: state.score,
       best: state.best,
       status: state.status,

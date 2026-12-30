@@ -66,6 +66,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - A change that makes written-out code do more work than careful hand-written code is listed in `docs/hyway/optimization.md` with when it will be dealt with, and one made for speed gives its numbers from `tools/benchmark` before and after.
 - Short forms are used and safe: no label a heading already says, no `And` after `Then`, and no bare field name or choice word that two things in scope could answer to.
 - Code and the `.hyway` file that describes it changed together, and `npm run hyway -- build --check` passes: a written-out file is never edited by hand.
+- A new game, or a new option, action or button of one, is played by `tools/parity` too (its README says where), and its scenarios (`@parity`) pass: both engines and their pages must be impossible to tell apart.
 
 ### Tests
 - New behavior and bug fixes have tests; each test checks one behavior and is named by it.

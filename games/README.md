@@ -17,6 +17,8 @@ npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:ma
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
+`tools/parity` plays every game on both engines at once, in both renderers, and fails CI when a player could tell them apart.
+
 ## Runner
 
 An infinite runner in a wide 2.4:1 view (close to the 2.39:1 cinema ratio). The stage spans the page width with no bars; the site embeds it in a frame of the same ratio.

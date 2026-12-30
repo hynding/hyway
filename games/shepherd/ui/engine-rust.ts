@@ -1,4 +1,4 @@
-import { getRequiredItem } from "hyway/core";
+import { getCountedItems, getRequiredItem } from "hyway/core";
 import type { Critter, GameEvent, GameStatus, Kind } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
@@ -10,7 +10,7 @@ const KIND_WORDS: readonly Kind[] = ["left", "right", "stray"];
 const STATUS_WORDS: readonly GameStatus[] = ["playing", "won", "lost", "tied"];
 
 const getCritter = (next: Next): Critter => ({
-  look: Array.from({ length: next() }, () => next()),
+  look: getCountedItems(next(), () => next()),
   kind: getRequiredItem(KIND_WORDS, next()),
 });
 
@@ -50,13 +50,7 @@ const getGameEventList = (flat: Float64Array): GameEvent[] => {
 
 /** Shape of the wasm-bindgen `ShepherdGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
-  pens(): Float64Array;
-  critter(): Float64Array;
-  round(): number;
-  rounds(): number;
-  player_score(): number;
-  shepherd_score(): number;
-  status(): string;
+  snapshot(): Float64Array;
   sort(choice: string): Float64Array;
   restart(): void;
 }
@@ -64,17 +58,16 @@ export interface RustGame {
 /** The Rust game as an engine: its flat values turned back into the game's own. */
 export function createRustEngine(game: RustGame): Engine {
   return {
-    snapshot: (): Snapshot => ({
-      pens: getFlatValue(game.pens(), (next) =>
-        Array.from({ length: next() }, () => getCritter(next)),
-      ),
-      critter: getFlatValue(game.critter(), (next) => getCritter(next)),
-      round: game.round(),
-      rounds: game.rounds(),
-      playerScore: game.player_score(),
-      shepherdScore: game.shepherd_score(),
-      status: game.status() as GameStatus,
-    }),
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        pens: getCountedItems(next(), () => getCritter(next)),
+        critter: getCritter(next),
+        round: next(),
+        rounds: next(),
+        playerScore: next(),
+        shepherdScore: next(),
+        status: getRequiredItem(STATUS_WORDS, next()),
+      })),
     sort: (choice) => getGameEventList(game.sort(choice)),
     restart: () => {
       game.restart();
