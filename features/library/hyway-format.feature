@@ -413,9 +413,64 @@ Feature: Formatting hyway files
                             | a |
                 ```
 
+    Rule: A page's blocks are laid out as the others are
+
+        Scenario: What the player sees, its pictures and its board
+            When I format the hyway file "games/lamp/hyway/page.hyway":
+                """
+                # Lamp page
+
+                ## Page
+
+                      title: Lamp
+                      overlay:
+                        | status | text  |
+                        | out    | Dark: relight with a match |
+
+                ## Pictures
+
+                    lamp: 60 wide, 80 high, 2 frames
+                      Off: 0
+
+                ## Board
+
+                    Let _size_ be a grid size with width: 2, height
+
+                    And each _spot_ in spots
+                      Draw lamp at spot, 2 wide
+                        with high: 2, line: glow of spot
+                        named: Lamp with a wick, lit: {glow of spot}
+                        pressed: light with spot
+                """
+            Then the formatted hyway should be:
+                """
+                # Lamp page
+
+                ## Page
+
+                    title: Lamp
+                    overlay:
+                        | status | text  |
+                        | out    | Dark: relight with a match |
+
+                ## Pictures
+
+                    lamp: 60 wide, 80 high, 2 frames
+                        Off: 0
+
+                ## Board
+
+                    Then let _size_ be a grid size with width -> 2, height
+                    each _spot_ in spots
+                        draw lamp at spot, 2 wide
+                            with high -> 2, line -> glow of spot
+                            named: Lamp with a wick, lit: {glow of spot}
+                            pressed: light with spot
+                """
+
     Rule: What hyway does not know is kept
 
-        Scenario: Native code, prose, pages and blocks under other headings
+        Scenario: Native code, prose and blocks under other headings
             When I format the hyway file "games/lamp/hyway/glowing.hyway":
                 """
                 # Lamp glowing
@@ -439,14 +494,10 @@ Feature: Formatting hyway files
                     Whenever it is late
                       set level to 0
 
-                ## Board
-
-                    Then Draw lamp at spot
-                      wobbling: a lot
-
                 ## Ideas
 
                       Let it glow
+                        And: a lot
                 """
             Then the hyway file should be as it was
 

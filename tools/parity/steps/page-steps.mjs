@@ -8,15 +8,25 @@ import { playPages } from "../src/playPages.mjs";
 const SEED = Date.UTC(2030, 0, 1);
 const PLAYER_SEED = 1;
 
+/** Opens a game's page on each engine, with `settings` in its address after the engine. */
+async function openPages(world, { game, renderer, settings }) {
+  const opened = ["typescript", "rust"].map((engine) => {
+    const path = `${game}/ui/${renderer}/index.html?engine=${engine}${settings}`;
+    return openGamePage(world.browser, { address: world.getAddress(path), seed: SEED });
+  });
+  Object.assign(world, { game, opened: await Promise.all(opened) });
+}
+
 Given("the {string} page of {string} on both engines", async function (renderer, game) {
-  this.game = game;
-  this.opened = await Promise.all(
-    ["typescript", "rust"].map((engine) => {
-      const path = `${game}/ui/${renderer}/index.html?engine=${engine}`;
-      return openGamePage(this.browser, { address: this.getAddress(path), seed: SEED });
-    }),
-  );
+  await openPages(this, { game, renderer, settings: "" });
 });
+
+Given(
+  "the {string} page of {string} on both engines with the settings {string}",
+  async function (renderer, game, settings) {
+    await openPages(this, { game, renderer, settings: `&${settings}` });
+  },
+);
 
 When("{int} random plays are made on both", async function (count) {
   const pages = this.opened.map(({ page }) => page);
@@ -30,6 +40,10 @@ Then("both pages should show the same after each play", function () {
 
 Then("the board should have shown at least {int} views", function (least) {
   assert.ok(this.played.views.size >= least, `it showed ${this.played.views.size}`);
+});
+
+Then("the score should have been above 0", function () {
+  assert.ok(this.played.best > 0);
 });
 
 Then("neither page should report an error", function () {
