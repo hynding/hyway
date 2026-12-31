@@ -19,4 +19,4 @@ Two vectors one after the other: a place moved by a step.
 
 ## Notes
 
-The step is `native`: hyway has no way to say `about` yet.
+The step is `native`: hyway says `is about` of numbers only, and the step takes three values.

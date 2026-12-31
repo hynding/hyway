@@ -120,9 +120,11 @@ impl TypeWriter<'_> {
         ];
         for field in &item.fields {
             let item_type = type_names::item(&field.type_name);
+            let written = field.keys.get(LANGUAGE).map(String::as_str);
+            let wanted = self.expressions.numbers.kept(item_type, written);
             let values: Written<Vec<_>> = default_expressions(field)?
                 .iter()
-                .map(|value| self.expressions.given(value, item_type, ""))
+                .map(|value| self.expressions.given(value, item_type, &wanted))
                 .collect();
             let mut value = values?.join(", ");
             if type_names::is_list(&field.type_name) {

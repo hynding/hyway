@@ -35,4 +35,4 @@ A velocity after it hits a flat surface that faces along `normal`, a vector of a
 
 ## Notes
 
-The step is `native`: hyway has no way to say `about` yet.
+The step is `native`: hyway says `is about` of numbers only, and the step takes three values.

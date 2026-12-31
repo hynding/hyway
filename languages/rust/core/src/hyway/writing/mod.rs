@@ -20,7 +20,7 @@ mod kept_parts;
 mod local_words;
 pub mod look;
 mod narrowed_name;
-mod opposite_order;
+mod nearness;
 mod ordered_topics;
 pub mod pictures;
 mod reference;
@@ -47,6 +47,7 @@ mod type_of;
 )]
 pub mod typescript;
 mod used_imports;
+mod written_order;
 
 pub use game::Game;
 pub use steps::feature_path;

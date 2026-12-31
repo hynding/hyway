@@ -14,7 +14,7 @@ The arithmetic mean of the values, summed in order.
 
     Steps
         Then the mean of _values_ should be about _mean_
-            native
+            expect mean of values is about mean
         Then the mean of _values_ should fail with _message_
             expect mean of values refuses with message
 
@@ -29,7 +29,3 @@ The arithmetic mean of the values, summed in order.
 
     Scenario: the mean of no values fails
         Then the mean of "" should fail with "values must not be empty"
-
-## Notes
-
-The first step is `native`: hyway has no way to say `about` yet.

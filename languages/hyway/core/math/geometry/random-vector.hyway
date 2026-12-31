@@ -29,4 +29,4 @@ A random vector at most `max length` long, every place in that circle as likely 
 
 ## Notes
 
-The steps are `native`: a fixed random has no wrapping yet, and hyway has no way to say `about`.
+The steps are `native`: a fixed random has no wrapping yet, and hyway says `is about` of numbers only.

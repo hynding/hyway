@@ -2,6 +2,7 @@ import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getMappedOperation } from "../maps/getMappedOperation.js";
 import { findStateOperation } from "./findStateOperation.js";
+import { getNearness } from "./getNearness.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
@@ -49,8 +50,14 @@ export class TypeScriptConditions {
 
   private getOrder(expression: Of<"compare">, word: GuardWord): string {
     const { operator } = expression;
-    const written = word === "unless" ? getOppositeOrder(operator) : operator;
-    return `${this.getValue(expression.left, "")} ${written} ${this.getValue(expression.right, "")}`;
+    const left = this.getValue(expression.left, "");
+    const right = this.getValue(expression.right, "");
+    if (operator === "is about") {
+      const taken = expression.right.kind === "math" ? `(${right})` : right;
+      const distance = `Math.abs(${left} - ${taken})`;
+      return getNearness(this.scope, expression.left, { distance, word });
+    }
+    return `${left} ${word === "unless" ? getOppositeOrder(operator) : operator} ${right}`;
   }
 
   /**

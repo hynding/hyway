@@ -3,7 +3,6 @@ import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getCaptures } from "../parsing/getCaptures.js";
 import { findCreation } from "./findCreation.js";
-import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getDoneItem } from "./getDoneItem.js";
 import { getFound } from "./getFound.js";
@@ -20,6 +19,7 @@ import { itemKinds } from "./itemKinds.js";
 import { RustChanges } from "./RustChanges.js";
 import { RustExpressions } from "./RustExpressions.js";
 import { RustLoops } from "./RustLoops.js";
+import { RustNarrowing } from "./RustNarrowing.js";
 import { typeNames } from "./typeNames.js";
 
 type Guard = NonNullable<HywaySentence["guard"]>;
@@ -56,6 +56,7 @@ export class RustWriter {
   private readonly expressions: RustExpressions;
   private readonly changes: RustChanges;
   private readonly loops: RustLoops;
+  private readonly narrowing: RustNarrowing;
 
   constructor(scope: HywayScope) {
     this.scope = scope;
@@ -67,6 +68,7 @@ export class RustWriter {
         ? new RustExpressions(scope, SELF, `${SELF}.${OPTIONS}`)
         : new RustExpressions(scope, NEW_STATE, OPTIONS);
     this.changes = new RustChanges(this.expressions);
+    this.narrowing = new RustNarrowing(this.expressions);
     this.loops = new RustLoops(this.expressions, {
       getBlockLines: (sentences, depth) => this.getBlockLines(sentences, depth),
       getDeclaration: (sentence) => getRustDeclaration(this.expressions, sentence),
@@ -207,28 +209,31 @@ export class RustWriter {
   }
 
   private getBlockLines(sentences: readonly HywaySentence[], depth: number): string[] {
-    return sentences.flatMap((sentence, index) => {
-      const narrowed = findNarrowedName(this.scope, sentence);
-      const names = getNamesReadIn(sentences.slice(index + 1));
-      const lines = this.expressions.ownership.withReadAfter(names, () =>
-        this.getSentenceLines(sentence, depth),
-      );
-      if (narrowed !== null) {
-        const type = this.scope.locals.get(narrowed) ?? "";
-        this.scope.locals.set(narrowed, typeNames.getPresent(type));
-      }
-      return lines;
-    });
+    return this.narrowing.withBlock(() =>
+      sentences.flatMap((sentence, index) => {
+        const names = getNamesReadIn(sentences.slice(index + 1));
+        const narrowed = this.narrowing.find(sentence, names);
+        const lines = this.expressions.ownership.withReadAfter(names, () =>
+          this.getSentenceLines(sentence, narrowed, depth),
+        );
+        if (narrowed !== null) this.narrowing.keep(narrowed);
+        return lines;
+      }),
+    );
   }
 
-  private getSentenceLines(sentence: HywaySentence, depth: number): string[] {
+  /** One sentence, which may leave a name (`narrowed`) holding what is there. */
+  private getSentenceLines(
+    sentence: HywaySentence,
+    narrowed: string | null,
+    depth: number,
+  ): string[] {
     const indent = INDENT.repeat(depth);
-    if (sentence.kind === "when") return this.getWhenLines(sentence, depth);
+    if (sentence.kind === "when") return this.getWhenLines(sentence, narrowed, depth);
     if (sentence.kind === "each") return this.loops.getLines(sentence, depth);
     if (!this.isTransition && STATE_KINDS.has(sentence.kind)) {
       throw new RangeError(`hyway cannot write "${sentence.text}" in "${this.scope.item.phrase}"`);
     }
-    const narrowed = findNarrowedName(this.scope, sentence);
     // What a refusal with a guard asserts says when it refuses, so nothing stands around it.
     if (sentence.kind === "refuse" && narrowed === null) {
       return [`${indent}${this.getRefusal(sentence, sentence.guard)}`];
@@ -236,7 +241,7 @@ export class RustWriter {
     const statements = this.getStatements(sentence);
     if (sentence.guard === null) return statements.map((statement) => `${indent}${statement}`);
     const inner = statements.map((statement) => `${indent}${INDENT}${statement}`);
-    if (narrowed !== null) return this.getPresentLines(narrowed, inner, depth);
+    if (narrowed !== null) return this.narrowing.getLines(narrowed, inner, indent);
     const { condition, word } = sentence.guard;
     return [
       `${indent}if ${this.expressions.getCondition(condition, word)} {`,
@@ -245,26 +250,20 @@ export class RustWriter {
     ];
   }
 
-  /** The name holding what is there from here on, and what is done first when nothing is. */
-  private getPresentLines(narrowed: string, inner: readonly string[], depth: number): string[] {
-    const indent = INDENT.repeat(depth);
-    const name = this.expressions.getPath(narrowed);
-    // Nothing given for nothing is what `?` says, which Clippy asks for.
-    const isPassedOn = inner.length === 1 && inner[0]?.trim() === "return None;";
-    if (isPassedOn) return [`${indent}let ${name} = ${name}?;`];
-    return [`${indent}let Some(${name}) = ${name} else {`, ...inner, `${indent}};`];
-  }
-
   /**
    * A `when` block as an `if` chain. A block that leaves when a name is nothing is a
    * `let ... else`, which leaves the name holding what is there.
    */
-  private getWhenLines(sentence: Sentence<"when">, depth: number): string[] {
+  private getWhenLines(
+    sentence: Sentence<"when">,
+    narrowed: string | null,
+    depth: number,
+  ): string[] {
     const indent = INDENT.repeat(depth);
-    const narrowed = findNarrowedName(this.scope, sentence);
     const [only] = sentence.branches;
     if (narrowed !== null && only !== undefined) {
-      return this.getPresentLines(narrowed, this.getBlockLines(only.sentences, depth + 1), depth);
+      const inner = this.getBlockLines(only.sentences, depth + 1);
+      return this.narrowing.getLines(narrowed, inner, indent);
     }
     const lines = sentence.branches.flatMap((branch, index) => {
       const condition =

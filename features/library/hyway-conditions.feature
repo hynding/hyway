@@ -129,6 +129,147 @@ Feature: Conditions in a hyway file
                 }
             """
 
+    Rule: Numbers that are about the same, and counts that are multiples of another
+
+        Background:
+            Given the hyway game:
+                """
+                # Kiln
+
+                ## options (*)
+
+                    glow: { type: number, default: 8.0 }
+                    steps: { type: list of number, default: "1, 2.5" }
+                    shelves: { type: count, default: 4 }
+
+                ## kiln state ($)
+
+                    options
+                    heat: number
+                    pots: count
+                    spare: count or nothing
+                    marks: list of count or nothing
+                """
+
+        Scenario Outline: <condition> in <language>
+            Given the hyway topic:
+                """
+                # Kiln asking
+
+                ## fine (?)
+
+                    Then give <condition>
+                """
+            When I write the hyway item "fine" in <language>
+            Then the written text should hold:
+                """
+                <text>
+                """
+
+            Examples:
+                | condition                                 | language   | text                                                                        |
+                | heat is about glow                        | typescript | return Math.abs(state.heat - state.options.glow) < 0.001;                   |
+                | heat is about glow                        | rust       | (self.heat - self.options.glow).abs() < 0.001                               |
+                | heat is about 3                           | rust       | (self.heat - 3.0).abs() < 0.001                                             |
+                | not heat is about glow - 1                | typescript | return Math.abs(state.heat - (state.options.glow - 1)) >= 0.001;            |
+                | not heat is about glow - 1                | rust       | (self.heat - (self.options.glow - 1.0)).abs() >= 0.001                      |
+                | pots modulo shelves is 0                  | typescript | return state.pots % state.options.shelves === 0;                            |
+                | pots modulo shelves is 0                  | rust       | self.pots.is_multiple_of(self.options.shelves)                              |
+                | pots modulo shelves is not 0              | rust       | !self.pots.is_multiple_of(self.options.shelves)                             |
+                | pots modulo shelves is 1                  | rust       | self.pots % self.options.shelves == 1                                       |
+
+        Scenario Outline: only a number may be about another, in <language>
+            Given the hyway topic:
+                """
+                # Kiln asking
+
+                ## fine (?)
+
+                    Then give pots is about 3
+                """
+            Then writing the hyway item "fine" in <language> should fail with 'hyway can say "is about" only of a number, and this is count'
+
+            Examples:
+                | language   |
+                | typescript |
+                | rust       |
+
+        Scenario: a field of the state that is there for the rest of its block has a name there in rust
+            Given the hyway topic:
+                """
+                # Kiln counting
+
+                ## total (%)
+
+                    Providing *count*
+                    Then give pots when spare is nothing
+                    give pots + spare
+
+                ## marked (%)
+
+                    Providing *count* or nothing
+                    Then give nothing when marks is nothing
+                    give length of marks
+
+                ## left (%)
+
+                    Providing *count*
+                    Then when pots > 3
+                        when marks is nothing
+                            give 0
+                        give length of marks
+                    give 1 when marks is nothing
+                    give 2
+                """
+            When I write the hyway item "total" in rust
+            Then the written text should be:
+                """
+                    #[must_use]
+                    pub fn total(&self) -> usize {
+                        let Some(spare) = self.spare else {
+                            return self.pots;
+                        };
+                        self.pots + spare
+                    }
+                """
+            When I write the hyway item "marked" in rust
+            Then the written text should be:
+                """
+                    #[must_use]
+                    pub fn marked(&self) -> Option<usize> {
+                        let marks = self.marks.as_ref()?;
+                        Some(marks.len())
+                    }
+                """
+            When I write the hyway item "left" in rust
+            Then the written text should be:
+                """
+                    #[must_use]
+                    pub fn left(&self) -> usize {
+                        if self.pots > 3 {
+                            let Some(marks) = &self.marks else {
+                                return 0;
+                            };
+                            return marks.len();
+                        }
+                        if self.marks.is_none() {
+                            return 1;
+                        }
+                        2
+                    }
+                """
+
+        Scenario: a whole default of a number has a point in rust
+            When I write the hyway file in rust
+            Then the written text should hold:
+                """
+                glow: 8.0,
+                """
+            And the written text should hold:
+                """
+                steps: vec![1.0, 2.5],
+                """
+
     Rule: Whether a condition holds for any or every item of a list
 
         Scenario Outline: <condition> in <language>

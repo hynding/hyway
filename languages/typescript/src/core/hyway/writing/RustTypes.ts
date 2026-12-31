@@ -100,8 +100,10 @@ export class RustTypes {
   private getDefaultLines(item: HywayItem): string[] {
     const values = item.fields.map((field) => {
       const isList = typeNames.isList(field.type);
+      const itemType = typeNames.getItem(field.type);
+      const wanted = this.expressions.numbers.getKept(itemType, field.keys.rust);
       const values = getDefaultExpressions(field)
-        .map((value) => this.expressions.getGiven(value, typeNames.getItem(field.type), ""))
+        .map((value) => this.expressions.getGiven(value, itemType, wanted))
         .join(", ");
       return `${VALUE_INDENT}${toSnakeCase(field.name)}: ${isList ? `vec![${values}]` : values},`;
     });

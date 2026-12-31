@@ -11,7 +11,7 @@ How long a vector is. The distance between two places is the length of their `ve
 
     Steps
         Then the length of the vector _vector_ should be about _expected_
-            native
+            expect vector length of vector is about expected
 
     Scenario Outline: the length of a vector is the straight way to it
         Then the length of the vector "<vector>" should be about <length>
@@ -20,7 +20,3 @@ How long a vector is. The distance between two places is the length of their `ve
             | vector | length |
             | 3,-4   | 5      |
             | 0,0    | 0      |
-
-## Notes
-
-The step is `native`: hyway has no way to say `about` yet.

@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{written_steps, Parsing, CUCUMBER, GAME_MODULE};
+use crate::hyway::writing::constants::public_constant_names;
 use crate::hyway::writing::item_kinds::{is_written_item, is_written_kind};
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::steps::{block_text, is_mentioned, world_name, GameSteps, WrittenStep};
@@ -42,7 +43,8 @@ pub fn steps_code(game: &Game) -> Written {
         .items
         .iter()
         .filter(|item| is_written_kind(item) && is_written_item(item) && !item.is_private)
-        .map(|item| expressions.item_name(item));
+        .map(|item| expressions.item_name(item))
+        .chain(public_constant_names(game));
     let steps = &steps;
     let parsing = Parsing { steps, expressions };
     let parsing = parsing.entries().into_iter().map(|entry| entry.name);

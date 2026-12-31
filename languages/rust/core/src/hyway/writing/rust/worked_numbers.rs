@@ -7,7 +7,7 @@ use HywayExpression as E;
 
 /// Whether Rust code is one term, which a method can be called on as it stands: it does not start
 /// with a minus and has no space outside its parentheses and braces.
-fn is_one_term(code: &str) -> bool {
+pub(super) fn is_one_term(code: &str) -> bool {
     let mut depth = 0;
     !code.starts_with('-')
         && code.chars().all(|character| {

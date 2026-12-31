@@ -33,4 +33,4 @@ A vector that points the same way and is at most `max length` long: a speed held
 
 ## Notes
 
-The steps are `native`: hyway has no way to say `about` yet, and the second takes three values.
+The steps are `native`: hyway says `is about` of numbers only, and each step takes three values.

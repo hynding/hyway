@@ -25,4 +25,4 @@ A vector made `scale` times as long; one below 0 turns it around.
 
 ## Notes
 
-The step is `native`: hyway has no way to say `about` yet.
+The step is `native`: hyway says `is about` of numbers only, and the step takes three values.

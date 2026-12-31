@@ -1,9 +1,10 @@
 use super::ExpressionWriter;
 use crate::hyway::maps::mapped_operation;
 use crate::hyway::writing::joined_conditions::joined_conditions;
-use crate::hyway::writing::opposite_order::opposite_order;
+use crate::hyway::writing::nearness::{nearness, taken_side};
 use crate::hyway::writing::state_operation::state_operation;
 use crate::hyway::writing::type_of::type_of;
+use crate::hyway::writing::written_order::written_order;
 use crate::hyway::writing::Written;
 use crate::hyway::{type_names, HywayExpression, HywayGuardWord};
 use HywayExpression as E;
@@ -21,13 +22,12 @@ impl<'g> ExpressionWriter<'_, 'g> {
                 left,
                 right,
             } => {
-                let order = if is_negated {
-                    opposite_order(*operator)
-                } else {
-                    *operator
-                };
-                let (left, right) = (self.value(left, "")?, self.value(right, "")?);
-                Ok(format!("{left} {} {right}", order.symbol()))
+                let (value, other) = (self.value(left, "")?, self.value(right, "")?);
+                if let Some(order) = written_order(*operator, word) {
+                    return Ok(format!("{value} {order} {other}"));
+                }
+                let distance = format!("Math.abs({value} - {})", taken_side(right, other));
+                nearness(self.scope, left, (&distance, word))
             }
             E::Has { list, item } => Ok(format!("{not}{}", self.search(list, item)?)),
             E::Not(value) if is_negated => self.condition(value, HywayGuardWord::When),

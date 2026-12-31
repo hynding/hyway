@@ -1,6 +1,6 @@
 import type { HywayExpression } from "../HywayExpression.js";
 
-type Order = Extract<HywayExpression, { kind: "compare" }>["operator"];
+type Order = Exclude<Extract<HywayExpression, { kind: "compare" }>["operator"], "is about">;
 
 const OPPOSITES: Readonly<Record<Order, Order>> = { "<": ">=", "<=": ">", ">": "<=", ">=": "<" };
 

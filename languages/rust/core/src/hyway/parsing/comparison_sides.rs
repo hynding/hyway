@@ -8,7 +8,7 @@ pub enum Comparator {
     IsNot,
     /// `is`
     Is,
-    /// `<`, `<=`, `>` or `>=`
+    /// `<`, `<=`, `>`, `>=` or `is about`
     Order(HywayComparison),
     /// `has`
     Has,
@@ -22,8 +22,9 @@ pub struct ComparisonSides<'t> {
 }
 
 /// The comparators in the order they are looked for, a longer one before one it starts with.
-const COMPARATORS: [(&str, Comparator); 7] = [
+const COMPARATORS: [(&str, Comparator); 8] = [
     (" is not ", Comparator::IsNot),
+    (" is about ", Comparator::Order(HywayComparison::About)),
     (" is ", Comparator::Is),
     (" <= ", Comparator::Order(HywayComparison::AtMost)),
     (" < ", Comparator::Order(HywayComparison::Less)),

@@ -215,17 +215,22 @@ export class RustStepLines {
 
   private getEach(line: Line<"each">): string[] {
     const { scope } = this.plan;
-    const { numbers } = this.expressions;
+    const { lists, numbers, ownership } = this.expressions;
     const { list } = line;
-    scope.locals.set(line.name, typeNames.getItem(getTypeOf(scope, list)));
+    const itemType = typeNames.getItem(getTypeOf(scope, list));
+    scope.locals.set(line.name, itemType);
     numbers.locals.set(line.name, numbers.getItemType(list));
+    // A list of the state stays there, so its items are lent.
+    const isLent = ownership.isCloned(list) && !ownership.isBorrowed(list);
+    if (isLent && !lists.isCopied(list)) ownership.lent.add(line.name);
     const items =
       list.kind === "range"
         ? `${this.expressions.getValue(list.from, "")}..${this.expressions.getValue(list.to, "")}`
-        : this.expressions.getValue(list, "");
+        : `${isLent ? "&" : ""}${this.expressions.getValue(list, "")}`;
     const inner = this.getLines(line.lines);
     const name = toSnakeCase(line.name);
-    return [`for ${isMentioned(inner.join("\n"), name) ? name : "_"} in ${items} {`, ...inner, "}"];
+    const item = `${isLent && lists.isCopied(list) ? "&" : ""}${name}`;
+    return [`for ${isMentioned(inner.join("\n"), name) ? item : "_"} in ${items} {`, ...inner, "}"];
   }
 
   /** `name is not nothing`: from here on the step reads the name as the value that is there. */

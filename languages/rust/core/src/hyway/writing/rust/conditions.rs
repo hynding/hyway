@@ -1,13 +1,21 @@
+use super::worked_numbers::is_one_term;
 use super::ExpressionWriter;
 use crate::hyway::maps::mapped_operation;
 use crate::hyway::writing::choice_word::choice_word;
 use crate::hyway::writing::joined_conditions::joined_conditions;
-use crate::hyway::writing::opposite_order::opposite_order;
+use crate::hyway::writing::nearness::{nearness, taken_side};
 use crate::hyway::writing::state_operation::state_operation;
 use crate::hyway::writing::type_of::type_of;
+use crate::hyway::writing::written_order::written_order;
 use crate::hyway::writing::Written;
-use crate::hyway::{type_names, HywayComparison as Order, HywayExpression, HywayGuardWord};
+use crate::hyway::{
+    type_names, HywayComparison as Order, HywayExpression, HywayGuardWord,
+    HywayMathOperator as Operator,
+};
 use HywayExpression as E;
+
+/// The number a count is a multiple of another when their `modulo` is.
+const NO_REST: &str = "0";
 
 /// One comparison of two values.
 type Sides<'e> = (&'e HywayExpression, &'e HywayExpression);
@@ -59,14 +67,13 @@ impl ExpressionWriter<'_, '_> {
                 left,
                 right,
             } => {
-                let order = if is_negated {
-                    opposite_order(*operator)
-                } else {
-                    *operator
-                };
                 let value = self.fitted(left, "", "")?;
-                let right = self.right_side((left, right), "")?;
-                Ok(format!("{value} {} {right}", order.symbol()))
+                let other = self.right_side((left, right), "")?;
+                if let Some(order) = written_order(*operator, word) {
+                    return Ok(format!("{value} {order} {other}"));
+                }
+                let distance = format!("({value} - {}).abs()", taken_side(right, other));
+                nearness(self.scope, left, (&distance, word))
             }
             E::Has { list, item } => Ok(format!("{not}{}", self.search(list, item)?)),
             E::Not(value) => self.condition(value, opposite_word(word)),
@@ -160,12 +167,44 @@ impl ExpressionWriter<'_, '_> {
         Ok(format!("{not}matches!({value}, {})", words.join(" | ")))
     }
 
+    /// `a modulo b is 0` as Rust asks it of a number that is never below zero, which Clippy wants;
+    /// `None` for any other comparison.
+    fn multiple(&self, (rest, none): Sides, word: HywayGuardWord) -> Written<Option<String>> {
+        let E::Math {
+            operator: Operator::Modulo,
+            left,
+            right,
+        } = rest
+        else {
+            return Ok(None);
+        };
+        let kept = self.numbers.natural(left)?;
+        if !matches!(none, E::Number(text) if text == NO_REST) || !kept.starts_with('u') {
+            return Ok(None);
+        }
+        let value = self.fitted(left, "", "")?;
+        let value = if is_one_term(&value) {
+            value
+        } else {
+            format!("({value})")
+        };
+        let not = match word {
+            HywayGuardWord::When => "",
+            HywayGuardWord::Unless => "!",
+        };
+        let divisor = self.fitted(right, "", &kept)?;
+        Ok(Some(format!("{not}{value}.is_multiple_of({divisor})")))
+    }
+
     /// Two values compared; when only one side may be nothing, the other is wrapped to meet it.
     fn comparison(&self, (left, right): Sides, word: HywayGuardWord) -> Written {
         if let Some(operation) = state_operation(self.scope, right, word)? {
             let value = &*self.fitted(left, "", "")?;
             let codes = [("value", value), ("list", value)];
             return Ok(mapped_operation(&self.scope.game.map, operation, &codes));
+        }
+        if let Some(multiple) = self.multiple((left, right), word)? {
+            return Ok(multiple);
         }
         let operator = match word {
             HywayGuardWord::When => "==",

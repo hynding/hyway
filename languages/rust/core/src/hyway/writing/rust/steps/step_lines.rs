@@ -279,19 +279,33 @@ impl<'e, 's, 'g> StepLines<'e, 's, 'g> {
         lines: &[HywayStepLine],
     ) -> Written<Vec<String>> {
         let scope = &self.plan.scope;
-        let numbers = &self.expressions.numbers;
-        scope.set_local(name, type_names::item(&type_of(scope, list)?));
+        let ExpressionWriter {
+            numbers, ownership, ..
+        } = &self.expressions;
+        let list_type = type_of(scope, list)?;
+        scope.set_local(name, type_names::item(&list_type));
         numbers.set_local(name, numbers.item_type(list)?);
+        // A list of the state stays there, so its items are lent.
+        let is_lent = ownership.is_cloned(list)? && !ownership.is_borrowed(list);
+        let is_item_copied = ownership.is_copied(type_names::item(&list_type));
+        if is_lent && !is_item_copied {
+            ownership.lend(name);
+        }
         let items = if let HywayExpression::Range { from, to } = list {
             let from = self.expressions.value(from, "")?;
             format!("{from}..{}", self.expressions.value(to, "")?)
         } else {
-            self.expressions.value(list, "")?
+            let items = self.expressions.value(list, "")?;
+            format!("{}{items}", if is_lent { "&" } else { "" })
         };
         let inner = self.lines(lines)?;
         let name = snake_name(name);
         let is_read = is_mentioned(&inner.join("\n"), &name);
-        let name = if is_read { &name } else { UNREAD };
+        let name = match (is_read, is_lent && is_item_copied) {
+            (false, _) => UNREAD.to_owned(),
+            (true, true) => format!("&{name}"),
+            (true, false) => name,
+        };
         let mut written = vec![format!("for {name} in {items} {{")];
         written.extend(inner);
         written.push("}".to_owned());

@@ -44,6 +44,12 @@ fn table_values(item: &HywayItem) -> Written<Vec<HywayExpression>> {
     rows.iter().map(value).collect()
 }
 
+/// The constants a game hands to its callers, its steps among them, by the names it gives them.
+pub fn public_constant_names(game: &Game) -> impl Iterator<Item = String> + '_ {
+    let constants = game.file.items.iter().filter(|item| is_constant(item));
+    constants.map(|item| game.map.naming.constant.name(&item.phrase))
+}
+
 /// The constants among a file's own `items`, which it keeps to itself.
 pub fn own_constants<'g>(
     game: &Game,
