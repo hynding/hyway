@@ -1,0 +1,22 @@
+# vector sum (%)
+
+Two vectors one after the other: a place moved by a step.
+
+    Where _vector_
+    And _other vector_ is *vector*
+    Providing *vector*
+
+    Wraps
+        In typescript, getVectorSum from hyway/core
+        In rust, vector_sum from hyway_core::math::geometry
+
+    Steps
+        Then the sum of the vectors _vector_ and _other vector_ should be about _expected_
+            native
+
+    Scenario: the sum of two vectors is one after the other
+        Then the sum of the vectors "1.5,2" and "3,-1" should be about "4.5,1"
+
+## Notes
+
+The step is `native`: hyway has no way to say `about` yet.

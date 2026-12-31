@@ -76,6 +76,9 @@ A shared function has one **canonical name**: a short English phrase naming what
 | equal run, equal runs | `EqualRun`, `getEqualRuns` | `EqualRun`, `equal_runs` | matches |
 | rect | `Rect` | `Rect` | matches |
 | rect overlapping | `isRectOverlapping` | `is_rect_overlapping` | matches |
+| vector | `Vector` | `Vector` | matches (its numbers may be fractions; `GridPoint` holds whole ones) |
+| vector sum, vector difference, vector length | `getVectorSum`, `getVectorDifference`, `getVectorLength` | `vector_sum`, `vector_difference`, `vector_length` | matches |
+| scaled vector, limited vector, bounced vector, random vector | `getScaledVector`, `getLimitedVector`, `getBouncedVector`, `getRandomVector` | `scaled_vector`, `limited_vector`, `bounced_vector`, `random_vector` | matches |
 | json value, json options | `JsonValue`, `JsonOptions` | `JsonValue` (enum), `JsonOptions` | matches |
 | yaml options, yaml error | `YamlOptions`, `YamlError` | `YamlOptions`, `YamlError` | matches; an unlimited line width is `lineWidth: -1` in TS and `line_width: None` in Rust |
 | parsed yaml, yaml text | `getParsedYaml`, `getYamlText` | `parsed_yaml`, `yaml_text` | matches (TS throws `YamlError`, Rust returns `Result`) |
