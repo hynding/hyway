@@ -1,4 +1,4 @@
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import type { PicturePaints } from "./PicturePaints.js";
 
 const PAINTED = /^(filled|lined) (.+)$/;
@@ -15,7 +15,7 @@ const PHRASES: readonly (readonly [phrase: RegExp, attributes: string])[] = [
 
 /** The attributes that say how a shape is painted; null for a phrase that says nothing of that. */
 export function findPaintAttributes(phrase: string, paints: PicturePaints): string | null {
-  const [way = "", text = ""] = getCaptures(PAINTED, phrase) ?? [];
+  const [way = "", text = ""] = getPlainCaptures(PAINTED, phrase) ?? [];
   const paint = way === "" ? null : paints.findPaint(text);
   if (paint !== null) return `${PAINTED_AS[way] ?? ""}="${paint}"`;
   const [pattern, attributes] = PHRASES.find(([known]) => known.test(phrase)) ?? [];

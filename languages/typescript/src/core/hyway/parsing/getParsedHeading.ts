@@ -1,5 +1,5 @@
 import type { HywayItem } from "../HywayItem.js";
-import { getCaptures } from "./getCaptures.js";
+import { getPlainCaptures } from "./getPlainCaptures.js";
 import { getNumberType } from "./getNumberType.js";
 
 type Heading = Pick<HywayItem, "phrase" | "kind" | "isPrivate" | "value" | "provides">;
@@ -15,12 +15,12 @@ const CONSTANT = "=";
 
 /** Reads a heading that says what a constant stands for; null for any other heading. */
 const findConstant = (text: string): Heading | null => {
-  const [phrase = "", value = ""] = getCaptures(CONSTANT_HEADING, text) ?? [];
+  const [phrase = "", value = ""] = getPlainCaptures(CONSTANT_HEADING, text) ?? [];
   if (phrase !== "") {
     const provides = getNumberType(value);
     return { phrase, kind: CONSTANT, isPrivate: false, value, provides };
   }
-  const [table = "", list = ""] = getCaptures(TABLE_HEADING, text) ?? [];
+  const [table = "", list = ""] = getPlainCaptures(TABLE_HEADING, text) ?? [];
   if (table === "") return null;
   const provides = list.replace(TYPE_MARK, "");
   return { phrase: table, kind: CONSTANT, isPrivate: false, value: null, provides };
@@ -30,6 +30,6 @@ const findConstant = (text: string): Heading | null => {
 export function getParsedHeading(text: string): Heading {
   const constant = findConstant(text);
   if (constant !== null) return constant;
-  const [phrase = text, privacy = "", kind = ""] = getCaptures(KIND_HEADING, text) ?? [];
+  const [phrase = text, privacy = "", kind = ""] = getPlainCaptures(KIND_HEADING, text) ?? [];
   return { phrase, kind, isPrivate: privacy !== "", value: null, provides: null };
 }

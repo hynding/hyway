@@ -13,9 +13,11 @@ import { findReference } from "./findReference.js";
 import { getFound } from "./getFound.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
+import { getRustOperand } from "./getRustOperand.js";
+import { getTerm } from "./getTerm.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
-import { isOneRustTerm } from "./isOneRustTerm.js";
+import { isCollected } from "./isCollected.js";
 import { itemKinds } from "./itemKinds.js";
 import { RustCalls } from "./RustCalls.js";
 import { RustConditions } from "./RustConditions.js";
@@ -31,6 +33,9 @@ type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind:
 const getRefusing = (what: string) => (): never => {
   throw new RangeError(`hyway cannot write ${what}`);
 };
+
+/** How the code of a list made item by item ends. */
+const COLLECTED = /\.collect\(\)$/;
 
 const PAGE_ONLY = {
   text: getRefusing("a text in rust yet, but as the message of a refusal"),
@@ -107,6 +112,16 @@ export class RustExpressions {
     return getHandledExpression(expression, this.handlers);
   }
 
+  /**
+   * A value that a method is called on, a part is taken of or a sign stands before. A list made
+   * item by item then says what it is collected into, as nothing it is given to does.
+   */
+  getReceiver(expression: HywayExpression): string {
+    const code = this.getValue(expression, "");
+    if (!isCollected(expression)) return getTerm(code);
+    return code.replace(COLLECTED, ".collect::<Vec<_>>()");
+  }
+
   private getHandlers(): ExpressionHandlers<string> {
     const getCondition = (expression: HywayExpression): string =>
       this.getCondition(expression, "when");
@@ -129,7 +144,7 @@ export class RustExpressions {
       has: getCondition,
       search: (expression) => this.lists.getQuantity(expression),
       math: (expression) => this.getMath(expression, this.numbers.getNatural(expression)),
-      negate: (expression) => `-${this.getValue(expression.value, "")}`,
+      negate: (expression) => `-${this.getReceiver(expression.value)}`,
       pick: (expression) => this.getPick(expression, this.numbers.getNatural(expression)),
       range: () => {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
@@ -184,8 +199,14 @@ export class RustExpressions {
     const natural = this.numbers.getNatural(expression);
     const target = wanted === "" ? natural : wanted;
     if (expression.kind === "number") return this.numbers.getDigits(expression.text, target);
-    if (natural === "") return this.getValue(expression, type);
-    if (expression.kind === "negate") return `-${this.getFitted(expression.value, type, target)}`;
+    if (natural === "") {
+      // Numbers written in digits are of the type that is wanted, also where one is chosen.
+      const fitted = wanted === "" ? null : this.findMixed(expression, wanted);
+      return fitted ?? this.getValue(expression, type);
+    }
+    if (expression.kind === "negate") {
+      return `-${getTerm(this.getFitted(expression.value, type, target))}`;
+    }
     const mixed = this.numbers.isMixed(expression) ? this.findMixed(expression, target) : null;
     return mixed ?? this.numbers.getConverted(this.getValue(expression, type), natural, target);
   }
@@ -199,15 +220,15 @@ export class RustExpressions {
 
   /** The side of a sum, product or pick as a `target`; sides of one type stay in it. */
   private getSide(whole: Of<"math" | "pick">, side: HywayExpression, target: string): string {
-    const isFitted = side.kind === "number" || this.numbers.isMixed(whole);
+    // Digits have no number type of their own, also where one of two is chosen.
+    const isFitted = this.numbers.getNatural(side) === "" || this.numbers.isMixed(whole);
     return this.getFitted(side, "", isFitted ? target : "");
   }
 
   /** The lesser or greater of two numbers, as a method of the left one. */
   private getPick(expression: Of<"pick">, target: string): string {
-    const left = this.getSide(expression, expression.left, target);
+    const a = getTerm(this.getSide(expression, expression.left, target));
     const b = this.getSide(expression, expression.right, target);
-    const a = isOneRustTerm(left) ? left : `(${left})`;
     return getMappedOperation(this.scope.map, `${expression.end} of {a} and {b}`, { a, b });
   }
 
@@ -217,8 +238,9 @@ export class RustExpressions {
    */
   private getMath(expression: Of<"math">, target: string): string {
     const { operator } = expression;
-    const left = this.getSide(expression, expression.left, target);
-    const right = this.getSide(expression, expression.right, target);
+    const [left = "", right = ""] = [expression.left, expression.right].map((side) =>
+      getRustOperand(this.getSide(expression, side, target), expression, side),
+    );
     if (operator !== "divided down by" && operator !== "modulo") {
       return `${left} ${operator} ${right}`;
     }

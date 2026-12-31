@@ -22,10 +22,8 @@ A random place in the arena for something of a size, nothing when it is too near
     Where _radius_ is *number*
     And _random_
     Providing *vector* or nothing
-    Then let _offset_ be random vector of arena radius - radius, random
-    let _place_ be vector sum of middle, offset
-    let _way there_ be vector difference of place, player
-    give nothing when vector length of way there < clear distance
+    Then let _place_ be vector sum of middle, (random vector of arena radius - radius, random)
+    give nothing when vector length of (vector difference of place, player) < clear distance
     give place
 
 ## free place (~%)
@@ -60,8 +58,7 @@ What the spot is worth now.
 Collects the spot when the player touches it.
 
     Where _random_
-    Then let _way there_ be vector difference of spot, player
-    stop when vector length of way there >= player radius + spot radius
+    Then stop when vector length of (vector difference of spot, player) >= player radius + spot radius
     emit collect with at -> spot, worth
     add worth to score
     add 1 to collected

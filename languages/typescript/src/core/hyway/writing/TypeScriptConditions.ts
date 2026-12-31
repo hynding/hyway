@@ -1,11 +1,15 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getMappedOperation } from "../maps/getMappedOperation.js";
+import { findEmptySearch } from "./findEmptySearch.js";
 import { findStateOperation } from "./findStateOperation.js";
+import { getCompared } from "./getCompared.js";
 import { getNearness } from "./getNearness.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
+import { getTerm } from "./getTerm.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isJoinedApart } from "./isJoinedApart.js";
 import { typeNames } from "./typeNames.js";
 import type { TypeScriptParts } from "./TypeScriptParts.js";
 
@@ -45,13 +49,14 @@ export class TypeScriptConditions {
     if (expression.kind === "or" || expression.kind === "and") {
       return this.getJoined(expression, word);
     }
-    return `${not}${this.getValue(expression, "")}`;
+    const value = this.getValue(expression, "");
+    return isNegated ? `!${getTerm(value)}` : value;
   }
 
   private getOrder(expression: Of<"compare">, word: GuardWord): string {
     const { operator } = expression;
-    const left = this.getValue(expression.left, "");
-    const right = this.getValue(expression.right, "");
+    const left = this.getSide(expression.left, "");
+    const right = this.getSide(expression.right, "");
     if (operator === "is about") {
       const taken = expression.right.kind === "math" ? `(${right})` : right;
       const distance = `Math.abs(${left} - ${taken})`;
@@ -60,17 +65,23 @@ export class TypeScriptConditions {
     return `${left} ${word === "unless" ? getOppositeOrder(operator) : operator} ${right}`;
   }
 
+  /** One side of a comparison, where a hyway type is expected; "" expects none. */
+  private getSide(expression: HywayExpression, type: string): string {
+    return getCompared(this.getValue(expression, type), expression);
+  }
+
   /**
    * Conditions joined by `&&` or `||`; not (a or b) is written as (not a) and (not b), the
    * way the games do.
    */
   private getJoined(expression: Of<"and" | "or">, word: GuardWord): string {
     const isAnd = (expression.kind === "and") === (word === "when");
-    const other = expression.kind === "and" ? "or" : "and";
     return expression.terms
       .map((term) => {
         const written = this.getCondition(term, word);
-        return term.kind === other ? `(${written})` : written;
+        return term.kind === "choose" || isJoinedApart(expression, term, word)
+          ? `(${written})`
+          : written;
       })
       .join(isAnd ? " && " : " || ");
   }
@@ -87,16 +98,18 @@ export class TypeScriptConditions {
     const isFound = equality === null ? `${EACH} === ${sought}` : `${equality}(${EACH}, ${sought})`;
     const partSearch = this.parts.findSearch(list, isFound);
     if (partSearch !== null) return partSearch;
-    const items = this.getValue(list, "");
+    const items = getTerm(this.getValue(list, ""));
     if (equality === null) return `${items}.includes(${sought})`;
     return `${items}.some((${EACH}) => ${isFound})`;
   }
 
   /** `is nothing` and `is empty` as the map writes them; null for any other comparison. */
   private findStateCheck(expression: Of<"is">, word: GuardWord): string | null {
+    const search = findEmptySearch(expression);
+    if (search !== null) return this.getCondition(search, word === "when" ? "unless" : "when");
     const operation = findStateOperation(this.scope, expression, word);
     if (operation === null) return null;
-    const value = this.getValue(expression.left, "");
+    const value = getTerm(this.getValue(expression.left, ""));
     return getMappedOperation(this.scope.map, operation, { value, list: value });
   }
 
@@ -105,8 +118,8 @@ export class TypeScriptConditions {
     if (check !== null) return check;
     const leftType = getTypeOf(this.scope, expression.left);
     const rightType = getTypeOf(this.scope, expression.right);
-    const left = this.getValue(expression.left, "");
-    const right = this.getValue(expression.right, leftType);
+    const left = this.getSide(expression.left, "");
+    const right = this.getSide(expression.right, leftType);
     const equality = this.findEquality(leftType);
     const isSame = equality === null ? `${left} === ${right}` : `${equality}(${left}, ${right})`;
     const present = this.findPresenceCheck({ left, leftType, right, rightType });

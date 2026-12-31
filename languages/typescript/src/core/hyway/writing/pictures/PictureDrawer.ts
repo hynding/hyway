@@ -1,5 +1,5 @@
 import type { HywayArtwork } from "../../HywayArtwork.js";
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import { getEscapedHtml } from "../page/getEscapedHtml.js";
 import { findPaintAttributes } from "./findPaintAttributes.js";
 import { getPictureLines } from "./getPictureLines.js";
@@ -43,7 +43,7 @@ export class PictureDrawer {
 
   private getRepeated({ text, inner }: PictureLine): string[] {
     const shape = getPictureShape(text, this.names);
-    const repeat = shape.says.map((phrase) => getCaptures(TIMES, phrase));
+    const repeat = shape.says.map((phrase) => getPlainCaptures(TIMES, phrase));
     const [count = "", across = "", down = ""] = repeat.find((found) => found !== null) ?? [];
     const once = { ...shape, says: shape.says.filter((_, index) => repeat[index] === null) };
     const elements = this.getElement(once, inner);

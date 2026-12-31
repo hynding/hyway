@@ -1,7 +1,7 @@
 use super::look_colour;
 use crate::hyway::named_words::is_word;
 use crate::hyway::page::HywayLookColour;
-use crate::hyway::parsing::{captured_parts, captures, Part};
+use crate::hyway::parsing::{plain_captured_parts, plain_captures, Part};
 use crate::hyway::writing::{refusal, Written};
 use Part::{Every, Is, Longest};
 
@@ -44,7 +44,7 @@ const PHRASES: [(&[Part], &str); 16] = [
 fn plain_declaration(phrase: &str) -> Option<String> {
     let mut phrases = PHRASES.iter();
     phrases.find_map(|(pattern, declaration)| {
-        let numbers = captured_parts(pattern, phrase)?;
+        let numbers = plain_captured_parts(pattern, phrase)?;
         let numbers = numbers.iter().enumerate();
         Some(
             numbers.fold((*declaration).to_owned(), |written, (place, number)| {
@@ -71,7 +71,7 @@ fn font_declaration(phrase: &str) -> Option<String> {
 
 /// What a part lies on: a colour, or one that runs into another from the middle of its top edge.
 fn paint(colours: &[HywayLookColour], text: &str) -> Option<String> {
-    let run = captures(&[Is("from "), Longest, Is(" to "), Longest], text);
+    let run = plain_captures(&[Is("from "), Longest, Is(" to "), Longest], text);
     let Some([from, to]) = run else {
         return look_colour(colours, text);
     };
@@ -83,7 +83,7 @@ fn paint(colours: &[HywayLookColour], text: &str) -> Option<String> {
 
 /// What `white on #4a752c`, `white` or `on black at 0.45` comes to.
 fn painted_declarations(colours: &[HywayLookColour], phrase: &str) -> Option<String> {
-    let both = captures(&[Longest, Is(" on "), Longest], phrase);
+    let both = plain_captures(&[Longest, Is(" on "), Longest], phrase);
     let (ink, ground) = match (both, phrase.strip_prefix("on ")) {
         (Some([ink, ground]), _) => (Some(ink), Some(ground)),
         (None, Some(ground)) => (None, Some(ground)),

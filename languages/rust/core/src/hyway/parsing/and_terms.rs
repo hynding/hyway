@@ -1,4 +1,4 @@
-use super::word_start;
+use super::{masked, word_start};
 
 const AND: &str = " and ";
 const PICKS: [&str; 2] = ["smaller of ", "larger of "];
@@ -14,14 +14,15 @@ fn pick_end(text: &str, limit: usize) -> Option<usize> {
 }
 
 /// The parts of `text` between its `and`s. The `and` of `smaller of a and b` joins two numbers,
-/// not two conditions, so it parts nothing.
+/// not two conditions, so it parts nothing, and neither does one in parentheses.
 pub fn and_terms(text: &str) -> Vec<String> {
+    let read = masked(text);
     let mut terms = Vec::new();
     let mut start = 0;
     let mut place = 0;
     let mut open_picks = 0;
-    while let Some(and) = text[place..].find(AND) {
-        if let Some(end) = pick_end(&text[place..], and) {
+    while let Some(and) = read[place..].find(AND) {
+        if let Some(end) = pick_end(&read[place..], and) {
             open_picks += 1;
             place += end;
             continue;

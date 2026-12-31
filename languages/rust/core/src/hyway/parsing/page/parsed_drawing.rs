@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use super::is_drawing_ending_read;
 use crate::hyway::page::{HywayDrawing, HywayDrawingTrait};
 use crate::hyway::parsing::captures::{captured_parts, captures, Part};
-use crate::hyway::parsing::{parsed_expression, text_parts};
+use crate::hyway::parsing::{masked, parsed_expression, text_parts};
 use crate::hyway::{HywayExpression, HywayPair};
 use Part::{Is, Longest, LongestWithout, Shortest};
 
@@ -42,11 +42,12 @@ fn is_ending_start(text: &str) -> bool {
 
 /// What stands before the first ending of `text`, and the endings.
 fn place_and_endings(text: &str) -> (&str, Vec<&str>) {
+    let read = masked(text);
     let mut parts = Vec::new();
     let mut start = 0;
-    for (comma, _) in text.match_indices(COMMA) {
+    for (comma, _) in read.match_indices(COMMA) {
         let next = comma + COMMA.len();
-        if is_ending_start(&text[next..]) {
+        if is_ending_start(&read[next..]) {
             parts.push(&text[start..comma]);
             start = next;
         }

@@ -1,5 +1,5 @@
 import type { HywayExport } from "../HywayExport.js";
-import { getCaptures } from "./getCaptures.js";
+import { getPlainCaptures } from "./getPlainCaptures.js";
 
 type Wraps = Map<string, HywayExport>;
 
@@ -26,7 +26,7 @@ const getExport = (name: string, module: string): HywayExport => ({
 
 /** Reads `In language, export from module`; the language it names, or null for another line. */
 const readExport = (wraps: Wraps, line: string): string | null => {
-  const [language = "", name = "", module = ""] = getCaptures(REACHED, line) ?? [];
+  const [language = "", name = "", module = ""] = getPlainCaptures(REACHED, line) ?? [];
   if (language === "") return null;
   wraps.set(language, getExport(name, module));
   return language;
@@ -37,7 +37,7 @@ const readExport = (wraps: Wraps, line: string): string | null => {
  * names, or null for another line.
  */
 const readOwnType = (wraps: Wraps, line: string): string | null => {
-  const [language = "", writtenAs = ""] = getCaptures(OWN_TYPE, line) ?? [];
+  const [language = "", writtenAs = ""] = getPlainCaptures(OWN_TYPE, line) ?? [];
   if (language === "") return null;
   wraps.set(language, { ...getExport("", ""), writtenAs });
   return language;
@@ -48,7 +48,7 @@ const readOwnType = (wraps: Wraps, line: string): string | null => {
  * import; the language it names, or null for another line.
  */
 const readOwnCall = (wraps: Wraps, line: string): string | null => {
-  const [language = "", calledAs = ""] = getCaptures(OWN_CALL, line) ?? [];
+  const [language = "", calledAs = ""] = getPlainCaptures(OWN_CALL, line) ?? [];
   if (language === "") return null;
   wraps.set(language, { ...getExport("", ""), calledAs });
   return language;
@@ -56,22 +56,22 @@ const readOwnCall = (wraps: Wraps, line: string): string | null => {
 
 /** Reads `written as type` onto the export of the language named last. */
 const readWrittenAs = (wraps: Wraps, language: string, line: string): void => {
-  const [writtenAs = ""] = getCaptures(WRITTEN_AS, line) ?? [];
+  const [writtenAs = ""] = getPlainCaptures(WRITTEN_AS, line) ?? [];
   const wrapped = wraps.get(language);
   if (writtenAs !== "" && wrapped !== undefined) wraps.set(language, { ...wrapped, writtenAs });
 };
 
 /** Reads `In language, equal by export from module` onto that language's export. */
 const readEquality = (wraps: Wraps, line: string): void => {
-  const [language = "", equalBy = ""] = getCaptures(EQUAL_BY, line) ?? [];
+  const [language = "", equalBy = ""] = getPlainCaptures(EQUAL_BY, line) ?? [];
   const wrapped = wraps.get(language);
   if (wrapped !== undefined) wraps.set(language, { ...wrapped, equalBy });
 };
 
 /** Reads `called as code` and `providing type` onto the export of the language named last. */
 const readCall = (wraps: Wraps, language: string, line: string): void => {
-  const [calledAs = ""] = getCaptures(CALLED_AS, line) ?? [];
-  const [provides = ""] = getCaptures(PROVIDING, line) ?? [];
+  const [calledAs = ""] = getPlainCaptures(CALLED_AS, line) ?? [];
+  const [provides = ""] = getPlainCaptures(PROVIDING, line) ?? [];
   const wrapped = wraps.get(language);
   if (wrapped === undefined) return;
   if (calledAs !== "") wraps.set(language, { ...wrapped, calledAs });
@@ -80,7 +80,7 @@ const readCall = (wraps: Wraps, language: string, line: string): void => {
 
 /** Reads `taking _input_ as type` onto the export of the language named last. */
 const readTaking = (wraps: Wraps, language: string, line: string): void => {
-  const [input = "", type = ""] = getCaptures(TAKING, line) ?? [];
+  const [input = "", type = ""] = getPlainCaptures(TAKING, line) ?? [];
   const wrapped = wraps.get(language);
   if (input === "" || wrapped === undefined) return;
   wraps.set(language, { ...wrapped, taking: { ...wrapped.taking, [input]: type } });
@@ -88,7 +88,7 @@ const readTaking = (wraps: Wraps, language: string, line: string): void => {
 
 /** Reads `also importing name from module` onto the export of the language named last. */
 const readAlsoImported = (wraps: Wraps, language: string, line: string): void => {
-  const [name = "", module = ""] = getCaptures(ALSO_IMPORTING, line) ?? [];
+  const [name = "", module = ""] = getPlainCaptures(ALSO_IMPORTING, line) ?? [];
   const wrapped = wraps.get(language);
   if (name === "" || wrapped === undefined) return;
   wraps.set(language, { ...wrapped, alsoImported: [...wrapped.alsoImported, { name, module }] });

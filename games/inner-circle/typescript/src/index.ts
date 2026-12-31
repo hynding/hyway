@@ -209,30 +209,32 @@ export function headTo(state: GameState, place: Vector): GameState {
 
 /** The velocity the player would have if it could change at once. */
 function getWantedVelocity(state: GameState): Vector {
-  const steered = getScaledVector(state.heading, state.options.playerSpeed);
-  if (state.target === null) return getLimitedVector(steered, state.options.playerSpeed);
-  const wayLeft = getVectorDifference(state.target, state.player);
-  const braked = getScaledVector(wayLeft, BRAKING_SHARE);
+  if (state.target === null) {
+    return getLimitedVector(
+      getScaledVector(state.heading, state.options.playerSpeed),
+      state.options.playerSpeed,
+    );
+  }
+  const braked = getScaledVector(getVectorDifference(state.target, state.player), BRAKING_SHARE);
   return getLimitedVector(braked, state.options.playerSpeed);
 }
 
 /** Moves the player by a tick, as fast as its grip and the arena let it. */
 function movePlayer(state: GameState): GameState {
   let game = state;
-  const wantedChange = getVectorDifference(getWantedVelocity(game), game.velocity);
-  const change = getLimitedVector(wantedChange, GRIP);
+  const change = getLimitedVector(
+    getVectorDifference(getWantedVelocity(game), game.velocity),
+    GRIP,
+  );
   game = { ...game, velocity: getVectorSum(game.velocity, change) };
-  const nextPlace = getVectorSum(game.player, game.velocity);
-  game = { ...game, player: getKeptPlace(nextPlace, PLAYER_RADIUS) };
+  game = { ...game, player: getKeptPlace(getVectorSum(game.player, game.velocity), PLAYER_RADIUS) };
   return game;
 }
 
 /** A random place in the arena for something of a size, nothing when it is too near the player. */
 function getTriedPlace(state: GameState, radius: number, random: Rng): Vector | null {
-  const offset = getRandomVector(ARENA_RADIUS - radius, random);
-  const place = getVectorSum(getMiddle(), offset);
-  const wayThere = getVectorDifference(place, state.player);
-  if (getVectorLength(wayThere) < CLEAR_DISTANCE) return null;
+  const place = getVectorSum(getMiddle(), getRandomVector(ARENA_RADIUS - radius, random));
+  if (getVectorLength(getVectorDifference(place, state.player)) < CLEAR_DISTANCE) return null;
   return place;
 }
 
@@ -257,8 +259,9 @@ export function getWorth(state: GameState): number {
 function collectSpot(state: GameState, random: Rng): TickResult {
   const events: GameEvent[] = [];
   let game = state;
-  const wayThere = getVectorDifference(game.spot, game.player);
-  if (getVectorLength(wayThere) >= PLAYER_RADIUS + SPOT_RADIUS) return { state: game, events };
+  if (getVectorLength(getVectorDifference(game.spot, game.player)) >= PLAYER_RADIUS + SPOT_RADIUS) {
+    return { state: game, events };
+  }
   events.push({ type: "collect", at: game.spot, worth: getWorth(game) });
   game = { ...game, score: game.score + getWorth(game), collected: game.collected + 1 };
   game = placeSpot(game, random);
@@ -281,8 +284,7 @@ function addBall(state: GameState, random: Rng): TickResult {
   const events: GameEvent[] = [];
   let game = state;
   const place = getFreePlace(game, BALL_RADIUS, random);
-  const wayThere = getVectorDifference(game.player, place);
-  const speed = getLimitedVector(wayThere, game.nextBallSpeed);
+  const speed = getLimitedVector(getVectorDifference(game.player, place), game.nextBallSpeed);
   game = {
     ...game,
     balls: [...game.balls, { id: game.nextId, at: place, velocity: speed, ticks: 0 }],
@@ -299,8 +301,7 @@ function addBall(state: GameState, random: Rng): TickResult {
 /** The place nearest to `place` where something of a size is whole in the arena. */
 function getKeptPlace(place: Vector, radius: number): Vector {
   const offset = getVectorDifference(place, getMiddle());
-  const keptOffset = getLimitedVector(offset, ARENA_RADIUS - radius);
-  return getVectorSum(getMiddle(), keptOffset);
+  return getVectorSum(getMiddle(), getLimitedVector(offset, ARENA_RADIUS - radius));
 }
 
 /** Whether a ball has stood still for long enough. */
@@ -311,36 +312,31 @@ function isMoving(ball: Ball): boolean {
 /** Whether two balls touch, of which the other is another one that moves. */
 function isMeeting(ball: Ball, other: Ball): boolean {
   if (other.id === ball.id || !isMoving(other)) return false;
-  const wayThere = getVectorDifference(ball.at, other.at);
-  return getVectorLength(wayThere) < BALL_RADIUS + BALL_RADIUS;
+  return getVectorLength(getVectorDifference(ball.at, other.at)) < BALL_RADIUS + BALL_RADIUS;
 }
 
 /** A ball's velocity after the wall and the first other ball it touches. */
 function getBouncedVelocity(state: GameState, ball: Ball): Vector {
   const inward = getVectorDifference(getMiddle(), ball.at);
   const isAtWall = getVectorLength(inward) >= ARENA_RADIUS - BALL_RADIUS;
-  const heldIn = getBouncedVector(ball.velocity, inward);
-  const offWall = isAtWall ? heldIn : ball.velocity;
+  const offWall = isAtWall ? getBouncedVector(ball.velocity, inward) : ball.velocity;
   const met = state.balls.filter((other) => isMeeting(ball, other));
   if (met.length === 0) return offWall;
-  const apart = getVectorDifference(ball.at, getRequiredItem(met, 0).at);
-  return getBouncedVector(offWall, apart);
+  return getBouncedVector(offWall, getVectorDifference(ball.at, getRequiredItem(met, 0).at));
 }
 
 /** A ball one tick later. */
 function getMovedBall(state: GameState, ball: Ball): Ball {
   if (!isMoving(ball)) return { ...ball, ticks: ball.ticks + 1 };
   const speed = getBouncedVelocity(state, ball);
-  const nextPlace = getVectorSum(ball.at, speed);
-  const at = getKeptPlace(nextPlace, BALL_RADIUS);
+  const at = getKeptPlace(getVectorSum(ball.at, speed), BALL_RADIUS);
   return { ...ball, at, velocity: speed, ticks: ball.ticks + 1 };
 }
 
 /** Whether a ball that moves touches the player. */
 function isTouchingPlayer(state: GameState, ball: Ball): boolean {
   if (!isMoving(ball)) return false;
-  const wayThere = getVectorDifference(ball.at, state.player);
-  return getVectorLength(wayThere) < BALL_RADIUS + PLAYER_RADIUS;
+  return getVectorLength(getVectorDifference(ball.at, state.player)) < BALL_RADIUS + PLAYER_RADIUS;
 }
 
 /** Advances the game by one tick; in any status but playing it does nothing. */

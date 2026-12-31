@@ -1,3 +1,5 @@
+use super::masked;
+
 /// One part of what a line may say. Every part but `Is` is captured. A part that may take more or
 /// fewer characters starts with as many as its name says and gives way until the rest fits.
 #[derive(Debug, Clone, Copy)]
@@ -68,8 +70,12 @@ impl Part<'_> {
     }
 }
 
-/// Whether `pattern` fits all of `text`, with what its parts capture added to `captured`.
-fn is_fitting<'t>(pattern: &[Part], text: &'t str, captured: &mut Vec<&'t str>) -> bool {
+/// Where a capture starts and ends, as how much of the text is left there.
+type Place = (usize, usize);
+
+/// Whether `pattern` fits all of `text`, with the places of what its parts capture added to
+/// `captured`.
+fn is_fitting(pattern: &[Part], text: &str, captured: &mut Vec<Place>) -> bool {
     let Some((part, rest)) = pattern.split_first() else {
         return text.is_empty();
     };
@@ -77,28 +83,54 @@ fn is_fitting<'t>(pattern: &[Part], text: &'t str, captured: &mut Vec<&'t str>) 
     part.ends(text).into_iter().any(|end| {
         captured.truncate(count);
         if !matches!(part, Part::Is(_)) {
-            captured.push(&text[..end]);
+            captured.push((text.len(), text.len() - end));
         }
         is_fitting(rest, &text[end..], captured)
     })
 }
 
-/// What the parts of `pattern` capture when they fit all of `text`; `None` when they do not.
-pub fn captured_parts<'t>(pattern: &[Part], text: &'t str) -> Option<Vec<&'t str>> {
+/// What stands in `text` where the parts of `pattern` capture when they fit all of `read`, which is
+/// as long as `text`; `None` when they do not.
+fn captured_in<'t>(pattern: &[Part], read: &str, text: &'t str) -> Option<Vec<&'t str>> {
     let mut captured = Vec::new();
-    is_fitting(pattern, text, &mut captured).then_some(captured)
+    is_fitting(pattern, read, &mut captured).then(|| {
+        captured
+            .into_iter()
+            .map(|(start, end)| &text[text.len() - start..text.len() - end])
+            .collect()
+    })
 }
 
-/// `captured_parts` for a caller that names each of them: as many as the pattern has parts other
-/// than `Is`.
+/// The captures of a pattern by name: as many as it has parts other than `Is`.
+fn named<const COUNT: usize>(captured: Vec<&str>) -> [&str; COUNT] {
+    captured
+        .try_into()
+        .expect("the caller names every capture of its pattern")
+}
+
+/// What the parts of `pattern` capture when they fit all of `text`; `None` when they do not.
+pub fn plain_captured_parts<'t>(pattern: &[Part], text: &'t str) -> Option<Vec<&'t str>> {
+    captured_in(pattern, text, text)
+}
+
+/// `plain_captured_parts` for a caller that names each of them.
+pub fn plain_captures<'t, const COUNT: usize>(
+    pattern: &[Part],
+    text: &'t str,
+) -> Option<[&'t str; COUNT]> {
+    plain_captured_parts(pattern, text).map(named)
+}
+
+/// `plain_captured_parts` for a text that may hold parentheses: what is in them is hidden from the
+/// pattern, so that a word it looks for is not found in there, and is captured as it stands.
+pub fn captured_parts<'t>(pattern: &[Part], text: &'t str) -> Option<Vec<&'t str>> {
+    captured_in(pattern, &masked(text), text)
+}
+
+/// `captured_parts` for a caller that names each of them.
 pub fn captures<'t, const COUNT: usize>(
     pattern: &[Part],
     text: &'t str,
 ) -> Option<[&'t str; COUNT]> {
-    let captured = captured_parts(pattern, text)?;
-    Some(
-        captured
-            .try_into()
-            .expect("the caller names every capture of its pattern"),
-    )
+    captured_parts(pattern, text).map(named)
 }

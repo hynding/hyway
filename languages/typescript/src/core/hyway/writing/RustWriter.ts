@@ -1,7 +1,7 @@
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
 import type { HywayItem } from "../HywayItem.js";
 import type { HywaySentence } from "../HywaySentence.js";
-import { getCaptures } from "../parsing/getCaptures.js";
+import { getPlainCaptures } from "../parsing/getPlainCaptures.js";
 import { findCreation } from "./findCreation.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getDoneItem } from "./getDoneItem.js";
@@ -204,7 +204,7 @@ export class RustWriter {
 
   /** The lines with a last `return value;` as the bare value, and a last bare `return;` dropped. */
   private getEndedLines(lines: readonly string[]): string[] {
-    const [indent = "", value = ""] = getCaptures(RETURN, lines.at(-1) ?? "") ?? [];
+    const [indent = "", value = ""] = getPlainCaptures(RETURN, lines.at(-1) ?? "") ?? [];
     if (indent !== INDENT.repeat(BODY_DEPTH)) return [...lines];
     return [...lines.slice(0, -1), ...(value === "" ? [] : [`${indent}${value}`])];
   }

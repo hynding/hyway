@@ -55,7 +55,7 @@ impl Expectations<'_, '_, '_> {
         let form = self.steps.form(type_names::item(&list_type))?;
         let writer = parsing_names::writer(&form.base, form.kind);
         let items = parsing_names::items(&form, &self.expressions.ownership);
-        let list = self.expressions.value(list, "")?;
+        let list = self.expressions.receiver(list)?;
         let sought = self.expressions.value(item, "")?;
         Ok(format!(
             "{list}{items}.any(|each| {writer}(each) == {sought})"

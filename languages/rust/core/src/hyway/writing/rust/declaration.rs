@@ -1,20 +1,7 @@
-use super::ExpressionWriter;
+use super::{is_collected, ExpressionWriter};
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::Written;
 use crate::hyway::HywayExpression;
-use HywayExpression as E;
-
-/// Whether the value is a list made item by item.
-fn is_collected(value: &HywayExpression) -> bool {
-    matches!(
-        value,
-        E::Each { .. }
-            | E::Carried { .. }
-            | E::Those { .. }
-            | E::Without { .. }
-            | E::Followed { .. }
-    )
-}
 
 impl ExpressionWriter<'_, '_> {
     /// A `let` as Rust. The name holds its value's type, and its number type, from here on.

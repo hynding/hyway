@@ -48,7 +48,7 @@ export class RustLoops {
       const [from, to] = [list.from, list.to].map((end) => this.expressions.getValue(end, ""));
       return [`${item} in ${from ?? ""}..${to ?? ""}`, inner];
     }
-    const items = ownership.getBorrowed(this.expressions.getValue(list, ""), list);
+    const items = ownership.getBorrowed(this.expressions.getReceiver(list), list);
     return [`${lists.isCopied(list) ? "&" : ""}${item} in ${items}`, inner];
   }
 

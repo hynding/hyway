@@ -1,4 +1,5 @@
 use super::{snake_name, ExpressionWriter};
+use crate::hyway::writing::terms::term;
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::Written;
 use crate::hyway::{type_names, HywayExpression, HywayGuardWord, HywayListEnd};
@@ -27,7 +28,7 @@ impl ExpressionWriter<'_, '_> {
     /// Whether a list holds an item.
     pub(super) fn search(&self, list: &HywayExpression, item: &HywayExpression) -> Written {
         let list_type = type_of(self.scope, list)?;
-        let searched = self.value(item, type_names::item(&list_type))?;
+        let searched = term(self.value(item, type_names::item(&list_type))?);
         if let E::Name(name) = list {
             if let Some(field) = self.list_starts.get(name) {
                 let (path, length) = (self.path(field)?, length_name(name));
@@ -36,7 +37,7 @@ impl ExpressionWriter<'_, '_> {
                 ));
             }
         }
-        Ok(format!("{}.contains(&{searched})", self.value(list, "")?))
+        Ok(format!("{}.contains(&{searched})", self.receiver(list)?))
     }
 
     /// The field called `field` set to an item, `first`, followed by what it held, or by the start

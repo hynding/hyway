@@ -17,7 +17,7 @@ impl ExpressionWriter<'_, '_> {
                     HywayListEnd::First => "1",
                     HywayListEnd::Last => "0, -1",
                 };
-                Ok(format!("{}.slice({taken})", self.value(list, "")?))
+                Ok(format!("{}.slice({taken})", self.receiver(list)?))
             }
             E::Followed { first, rest } => self.followed(first, rest),
             E::Range { .. } => Err(Self::run_refusal("as the list of an \"each\"")),
@@ -50,13 +50,13 @@ impl ExpressionWriter<'_, '_> {
         match expression {
             E::Carried { field, event, list } => {
                 let (list, event, field) =
-                    (self.value(list, "")?, camel_case(event), camel_case(field));
+                    (self.receiver(list)?, camel_case(event), camel_case(field));
                 Ok(format!(
                     "{list}.flatMap((event) => (event.type === \"{event}\" ? [event.{field}] : []))"
                 ))
             }
             E::Found { event, list } => {
-                let (list, event) = (self.value(list, "")?, camel_case(event));
+                let (list, event) = (self.receiver(list)?, camel_case(event));
                 Ok(format!(
                     "{list}.find((event) => event.type === \"{event}\") ?? null"
                 ))
@@ -84,7 +84,7 @@ impl ExpressionWriter<'_, '_> {
         if let E::Range { from, to } = list {
             return self.numbered((from, to), &taken, &made);
         }
-        let list = self.value(list, "")?;
+        let list = self.receiver(list)?;
         Ok(format!("{list}.map(({taken}) => {made})"))
     }
 
@@ -118,7 +118,7 @@ impl ExpressionWriter<'_, '_> {
         let items = if let E::Range { from, to } = list {
             self.numbered((from, to), &path, &path)?
         } else {
-            self.value(list, "")?
+            self.receiver(list)?
         };
         Ok(format!("{items}.{method}(({path}) => {held})"))
     }

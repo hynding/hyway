@@ -6,3 +6,13 @@ pub enum HywayGuardWord {
     /// The condition must not hold.
     Unless,
 }
+
+impl HywayGuardWord {
+    /// The word that asks for the opposite.
+    pub(crate) fn opposite(self) -> Self {
+        match self {
+            Self::When => Self::Unless,
+            Self::Unless => Self::When,
+        }
+    }
+}

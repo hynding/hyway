@@ -3,8 +3,10 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { findParsedDrawing } from "./findParsedDrawing.js";
 import { findParsedRefusal } from "./findParsedRefusal.js";
 import { getCaptures } from "./getCaptures.js";
+import { getMasked } from "./getMasked.js";
 import { getParsedExpression } from "./getParsedExpression.js";
 import { getParsedPairs } from "./getParsedPairs.js";
+import { getParts } from "./getParts.js";
 
 /** Each kind of sentence without its text and guard. */
 type Body<Sentence = HywaySentence> = Sentence extends unknown
@@ -23,7 +25,7 @@ const STOP = "stop";
 const LET = /^let _([^_]+)_ be (.+)$/;
 const DO = /^do (.+?)(?: with (.+))?$/;
 const EMIT = /^emit (.+?)(?: with (.+))?$/;
-const SEPARATOR = ", ";
+const SEPARATOR = /, /g;
 
 const getExpressions = (pattern: RegExp, text: string): HywayExpression[] | null =>
   getCaptures(pattern, text)?.map(getParsedExpression) ?? null;
@@ -43,8 +45,9 @@ const findChange = (text: string): Body | null => {
   return null;
 };
 
-/** The parts of a list written with commas; none when the text is empty. */
-const getParts = (text: string): string[] => (text === "" ? [] : text.split(SEPARATOR));
+/** The values of a list written with commas; none when the text is empty. */
+const getValues = (text: string): HywayExpression[] =>
+  text === "" ? [] : getParts(text, SEPARATOR).map(getParsedExpression);
 
 const findLet = (text: string): Body | null => {
   const [name = "", value = ""] = getCaptures(LET, text) ?? [];
@@ -54,7 +57,7 @@ const findLet = (text: string): Body | null => {
 const findDo = (text: string): Body | null => {
   const [phrase = "", inputs = ""] = getCaptures(DO, text) ?? [];
   if (phrase === "") return null;
-  return { kind: "do", phrase, inputs: getParts(inputs).map(getParsedExpression) };
+  return { kind: "do", phrase, inputs: getValues(inputs) };
 };
 
 const findEmit = (text: string): Body | null => {
@@ -74,7 +77,7 @@ const findAction = (text: string): Body | null =>
     : (findLet(text) ?? findDo(text) ?? findEmit(text) ?? findDraw(text));
 
 const getGuardedSentence = (line: string): HywaySentence => {
-  const guarded = line.includes(OTHERWISE) ? null : getCaptures(GUARDED, line);
+  const guarded = getMasked(line).includes(OTHERWISE) ? null : getCaptures(GUARDED, line);
   const [text = line, word = "", condition = ""] = guarded ?? [];
   const body = findChange(text) ?? findAction(text) ?? { kind: "unknown" };
   if (word !== "when" && word !== "unless") return { ...body, text: line, guard: null };

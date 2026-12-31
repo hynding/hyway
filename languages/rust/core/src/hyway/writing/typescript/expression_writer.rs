@@ -7,12 +7,16 @@ use crate::hyway::maps::{mapped_item_name, mapped_operation, mapped_type};
 use crate::hyway::writing::bound_types::taken_types;
 use crate::hyway::writing::call_inputs::{call_inputs, CallInput};
 use crate::hyway::writing::choice_word::choice_word;
+use crate::hyway::writing::filled_call::{filled_call, Filling};
 use crate::hyway::writing::item_kinds::{is_constant, is_written_item, CHOICE};
 use crate::hyway::writing::local_words::local_words;
+use crate::hyway::writing::math_side::MathSide;
+use crate::hyway::writing::reference::is_path;
 use crate::hyway::writing::reference::{field_type, reference, Owner};
 use crate::hyway::writing::rule_shape::rule_shape;
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::stateless::is_stateless;
+use crate::hyway::writing::terms::{is_one_term, term};
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::{found, refusal, Written};
 use crate::hyway::{
@@ -157,7 +161,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             E::Make { type_name, pairs } => Ok(format!("{{ {} }}", self.pairs(type_name, pairs)?)),
             E::With { value, pairs } => {
                 let pairs = self.pairs(&type_of(self.scope, expression)?, pairs)?;
-                Ok(format!("{{ ...{}, {pairs} }}", self.value(value, "")?))
+                Ok(format!("{{ ...{}, {pairs} }}", self.receiver(value)?))
             }
             E::Text(parts) => self.text(parts),
             E::Playing { pose, picture } => self.pose_length(pose, picture),
@@ -182,6 +186,11 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         }
     }
 
+    /// A value that a method is called on, a part is taken of or a sign stands before.
+    pub fn receiver(&self, expression: &HywayExpression) -> Written {
+        Ok(term(self.value(expression, "")?))
+    }
+
     /// One of two values, by whether a condition holds.
     fn choice(
         &self,
@@ -203,7 +212,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
                 left,
                 right,
             } => self.math(*operator, left, right),
-            E::Negate(value) => Ok(format!("-{}", self.value(value, "")?)),
+            E::Negate(value) => Ok(format!("-{}", self.receiver(value)?)),
             E::Pick { end, left, right } => {
                 let operation = match end {
                     HywayPick::Smaller => "smaller of {a} and {b}",
@@ -219,7 +228,9 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             E::Places { value, places } => {
                 let number = self.value(value, "")?;
                 Ok(match **value {
-                    E::Name(_) | E::Call(_) => format!("{number}.toFixed({places})"),
+                    E::Name(_) | E::Call(_) if is_one_term(&number) => {
+                        format!("{number}.toFixed({places})")
+                    }
                     _ => format!("({number}).toFixed({places})"),
                 })
             }
@@ -233,8 +244,15 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         left: &HywayExpression,
         right: &HywayExpression,
     ) -> Written {
-        let a = operand(self.value(left, "")?, left, operator);
-        let b = operand(self.value(right, "")?, right, operator);
+        let [a, b] = [(left, false), (right, true)].map(|(value, is_right)| {
+            let side = MathSide {
+                operator,
+                value,
+                is_right,
+            };
+            Written::Ok(operand(self.value(value, "")?, side))
+        });
+        let (a, b) = (a?, b?);
         let words = operator.words();
         Ok(match operator {
             HywayMathOperator::DividedDownBy | HywayMathOperator::Modulo => mapped_operation(
@@ -253,7 +271,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             let value = self.value(held, "")?;
             let is_list = type_names::is_list(&type_of(self.scope, held)?);
             Ok(if is_list {
-                format!("{value}.join(\" \")")
+                format!("{}.join(\" \")", term(value))
             } else {
                 value
             })
@@ -360,7 +378,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         let [owner] = inputs else {
             return Ok(None);
         };
-        let value = self.value(owner, "")?;
+        let value = self.receiver(owner)?;
         let owner_type = type_of(self.scope, owner)?;
         // A part of a list that may be nothing is nothing when it is, and when it has no such item.
         let is_optional = type_names::is_optional(&owner_type);
@@ -369,7 +387,11 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             "last" if is_optional => Some(format!("{value}?.at(-1) ?? null")),
             "length" if is_optional => Some(format!("{value}?.length ?? null")),
             "first" => Some(format!("getRequiredItem({value}, 0)")),
-            "last" => Some(format!("getRequiredItem({value}, {value}.length - 1)")),
+            "last" if is_path(self.scope, owner)? => {
+                Some(format!("getRequiredItem({value}, {value}.length - 1)"))
+            }
+            // A list that is made here is made once.
+            "last" => Some(format!("getRequiredItem({value}.slice(-1), 0)")),
             "length" => Some(format!("{value}.length")),
             _ => field_type(self.scope, &owner_type, phrase)
                 .map(|_| format!("{value}.{}", camel_case(phrase))),
@@ -399,11 +421,17 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         let Some(called_as) = &export.called_as else {
             return Ok(format!("{}({})", export.name, values.join(", ")));
         };
-        let names = item.inputs.iter().map(|input| format!("_{}_", input.name));
-        let mut values = values.into_iter();
-        Ok(names.fold(called_as.clone(), |written, name| {
-            written.replace(&name, &values.next().unwrap_or_default())
-        }))
+        let fillings: Vec<_> = item
+            .inputs
+            .iter()
+            .zip(values)
+            .map(|(input, value)| Filling {
+                name: &input.name,
+                value,
+                is_borrowed: false,
+            })
+            .collect();
+        Ok(filled_call(called_as, &fillings))
     }
 
     /// A refusal of what cannot be written of a run of whole numbers.

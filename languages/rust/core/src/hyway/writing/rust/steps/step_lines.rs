@@ -295,7 +295,7 @@ impl<'e, 's, 'g> StepLines<'e, 's, 'g> {
             let from = self.expressions.value(from, "")?;
             format!("{from}..{}", self.expressions.value(to, "")?)
         } else {
-            let items = self.expressions.value(list, "")?;
+            let items = self.expressions.receiver(list)?;
             format!("{}{items}", if is_lent { "&" } else { "" })
         };
         let inner = self.lines(lines)?;

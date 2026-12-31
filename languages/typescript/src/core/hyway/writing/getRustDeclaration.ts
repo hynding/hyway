@@ -1,18 +1,10 @@
 import type { HywaySentence } from "../HywaySentence.js";
 import { getTypeOf } from "./getTypeOf.js";
+import { isCollected } from "./isCollected.js";
 import type { RustExpressions } from "./RustExpressions.js";
 import { typeNames } from "./typeNames.js";
 
 type Let = Extract<HywaySentence, { kind: "let" }>;
-
-/** The values that are lists made item by item. */
-const COLLECTED_KINDS: ReadonlySet<string> = new Set([
-  "each",
-  "carried",
-  "those",
-  "without",
-  "followed",
-]);
 
 /** The value a name is given: a borrow of an item that stays in its list, or a value of its own. */
 const getNamedValue = (expressions: RustExpressions, { name, value }: Let): string => {
@@ -36,6 +28,6 @@ export function getRustDeclaration(expressions: RustExpressions, sentence: Let):
   scope.locals.set(name, type);
   if (unmade !== null) return unmade;
   // A list made item by item does not say what it is collected into, so the name says it.
-  const kept = COLLECTED_KINDS.has(value.kind) ? ": Vec<_>" : "";
+  const kept = isCollected(value) ? ": Vec<_>" : "";
   return `let ${expressions.getPath(name)}${kept} = ${written};`;
 }

@@ -16,8 +16,7 @@ Brings a ball into the arena, clear of the player, a little faster than the last
 
     Where _random_
     Then let _place_ be free place of ball radius, random
-    let _way there_ be vector difference of player, place
-    let _speed_ be limited vector of way there, next ball speed
+    let _speed_ be limited vector of (vector difference of player, place), next ball speed
     add a ball with id -> next id, at -> place, velocity -> speed, ticks -> 0 to balls
     emit arrive with ball id -> next id, at -> place
     add ball speed step to next ball speed
@@ -31,8 +30,7 @@ The place nearest to `place` where something of a size is whole in the arena.
     And _radius_ is *number*
     Providing *vector*
     Then let _offset_ be vector difference of place, middle
-    let _kept offset_ be limited vector of offset, arena radius - radius
-    give vector sum of middle, kept offset
+    give vector sum of middle, (limited vector of offset, arena radius - radius)
 
 ## moving (~?)
 
@@ -48,8 +46,7 @@ Whether two balls touch, of which the other is another one that moves.
     Where _ball_
     And _other_ is *ball*
     Then give no when id of other is id of ball or not moving of other
-    let _way there_ be vector difference of at of ball, at of other
-    give vector length of way there < ball radius + ball radius
+    give vector length of (vector difference of at of ball, at of other) < ball radius + ball radius
 
 ## bounced velocity (~%)
 
@@ -59,12 +56,10 @@ A ball's velocity after the wall and the first other ball it touches.
     Providing *vector*
     Then let _inward_ be vector difference of middle, at of ball
     let _at wall_ be vector length of inward >= arena radius - ball radius
-    let _held in_ be bounced vector of velocity of ball, inward
-    let _off wall_ be held in when at wall, otherwise velocity of ball
+    let _off wall_ be (bounced vector of velocity of ball, inward) when at wall, otherwise velocity of ball
     let _met_ be those _other_ in balls where meeting of ball, other
     give off wall when met is empty
-    let _apart_ be vector difference of at of ball, at of first of met
-    give bounced vector of off wall, apart
+    give bounced vector of off wall, (vector difference of at of ball, at of first of met)
 
 ## moved ball (~%)
 
@@ -74,8 +69,7 @@ A ball one tick later.
     Providing *ball*
     Then give ball with ticks -> ticks of ball + 1 unless moving of ball
     let _speed_ be bounced velocity of ball
-    let _next place_ be vector sum of at of ball, speed
-    let _at_ be kept place of next place, ball radius
+    let _at_ be kept place of (vector sum of at of ball, speed), ball radius
     give ball with at, velocity -> speed, ticks -> ticks of ball + 1
 
 ## touching player (~?)
@@ -84,8 +78,7 @@ Whether a ball that moves touches the player.
 
     Where _ball_
     Then give no unless moving of ball
-    let _way there_ be vector difference of at of ball, player
-    give vector length of way there < ball radius + player radius
+    give vector length of (vector difference of at of ball, player) < ball radius + player radius
 
 ## Scenarios
 

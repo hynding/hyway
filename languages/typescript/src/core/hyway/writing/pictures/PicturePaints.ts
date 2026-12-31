@@ -1,4 +1,4 @@
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import { findLookColour } from "../look/findLookColour.js";
 
 const NO_NAMES = { colours: [] };
@@ -26,7 +26,7 @@ const findColours = (texts: readonly string[]): string[] | null => {
 
 /** Colours that run into one another, spread evenly from the first to the last. */
 const findRun = (text: string): ((id: string) => string) | null => {
-  const [way = "", ...said] = getCaptures(RUN, text) ?? [];
+  const [way = "", ...said] = getPlainCaptures(RUN, text) ?? [];
   const [tag, ends] = RUNS[way] ?? [];
   const colours = findColours(said.filter((colour) => colour !== ""));
   if (tag === undefined || ends === undefined || colours === null) return null;
@@ -39,7 +39,7 @@ const findRun = (text: string): ((id: string) => string) | null => {
 
 /** Slanted stripes of two colours, each as wide as `every` says. */
 const findStripes = (text: string): ((id: string) => string) | null => {
-  const [one = "", other = "", width = ""] = getCaptures(STRIPES, text) ?? [];
+  const [one = "", other = "", width = ""] = getPlainCaptures(STRIPES, text) ?? [];
   const colours = findColours([one, other]);
   if (width === "" || colours === null) return null;
   const both = String(Number(width) * 2);

@@ -1,6 +1,6 @@
 use super::captures::{captures, Part};
 use super::guard::{guard, GUARD_WORDS};
-use super::{parsed_drawing, parsed_expression, parsed_pairs, parsed_refusal};
+use super::{masked, parsed_drawing, parsed_expression, parsed_pairs, parsed_refusal, parts};
 use crate::hyway::{HywayExpression, HywaySentence, HywaySentenceKind};
 use Part::{Is, Longest, LongestWithout, Shortest};
 
@@ -56,7 +56,10 @@ fn values(text: &str) -> Vec<HywayExpression> {
     if text.is_empty() {
         return Vec::new();
     }
-    text.split(", ").map(parsed_expression).collect()
+    parts(text, ", ")
+        .into_iter()
+        .map(parsed_expression)
+        .collect()
 }
 
 /// Reads `stop`, `let`, `do` and `emit`.
@@ -83,7 +86,7 @@ fn action(text: &str) -> Option<Kind> {
 /// The sentence before a trailing `when` or `unless`, that word and its condition. A condition
 /// holds no text, so a `when` before a closing quote is a word of the text.
 fn guarded_parts(line: &str) -> Option<[&str; 3]> {
-    if line.contains(OTHERWISE) {
+    if masked(line).contains(OTHERWISE) {
         return None;
     }
     captures(&[Longest, GUARD_WORDS, LongestWithout("\"")], line)

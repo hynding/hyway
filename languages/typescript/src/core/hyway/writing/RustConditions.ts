@@ -2,12 +2,16 @@ import type { HywayExpression } from "../HywayExpression.js";
 import type { HywaySentence } from "../HywaySentence.js";
 import { getMappedOperation } from "../maps/getMappedOperation.js";
 import { findChoiceWord } from "./findChoiceWord.js";
+import { findEmptySearch } from "./findEmptySearch.js";
 import { findStateOperation } from "./findStateOperation.js";
+import { getCompared } from "./getCompared.js";
 import { getNearness } from "./getNearness.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
+import { getTerm } from "./getTerm.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
-import { isOneRustTerm } from "./isOneRustTerm.js";
+import { isJoinedApart } from "./isJoinedApart.js";
+import { isOneTerm } from "./isOneTerm.js";
 import type { RustLists } from "./RustLists.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import { typeNames } from "./typeNames.js";
@@ -22,6 +26,8 @@ interface Expressions {
   readonly lists: RustLists;
   /** Writes a value where a hyway type and a Rust number type are expected; "" expects neither. */
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
+  /** Writes a value that a method is called on. */
+  getReceiver(expression: HywayExpression): string;
 }
 
 /** How a range ends that a value is inside of when it is `<=` or `<` its end. */
@@ -32,6 +38,9 @@ const RANGES: Readonly<Partial<Record<Of<"compare">["operator"], string>>> = {
 
 /** What `modulo` gives where a count is a multiple of another. */
 const NO_REST = "0";
+
+/** What turns a term around, which binds tighter than what joins conditions. */
+const OPPOSITE = /^!/;
 
 const isSame = (left: HywayExpression, right: HywayExpression): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
@@ -47,19 +56,20 @@ export class RustConditions {
   }
 
   getCondition(expression: HywayExpression, word: GuardWord): string {
-    const isNegated = word === "unless";
-    const not = isNegated ? "!" : "";
+    if (expression.kind === "not") {
+      return this.getCondition(expression.value, word === "unless" ? "when" : "unless");
+    }
     if (expression.kind === "is") return this.getComparison(expression, word);
     if (expression.kind === "compare") return this.getOrder(expression, word);
     if (expression.kind === "and") return this.getAllOf(expression, word);
-    if (expression.kind === "has") return `${not}${this.expressions.lists.getSearch(expression)}`;
-    if (expression.kind === "not") {
-      return this.getCondition(expression.value, isNegated ? "when" : "unless");
-    }
     if (expression.kind === "or") {
       return this.findRange(expression, word) ?? this.getAnyOf(expression, word);
     }
-    return `${not}${this.getValue(expression, "")}`;
+    const value =
+      expression.kind === "has"
+        ? this.expressions.lists.getSearch(expression)
+        : this.getValue(expression, "");
+    return word === "unless" ? `!${getTerm(value)}` : value;
   }
 
   private getAllOf(expression: Of<"and">, word: GuardWord): string {
@@ -70,15 +80,23 @@ export class RustConditions {
     return this.expressions.getFitted(expression, type, "");
   }
 
+  /** The left side of a comparison. */
+  private getLeftSide({ left }: Of<"is" | "compare">): string {
+    return getCompared(this.getValue(left, ""), left);
+  }
+
   /** The right side of a comparison, as the Rust number type its left side is kept in. */
   private getRightSide(expression: Of<"is" | "compare">, type: string): string {
     const wanted = this.expressions.numbers.getNatural(expression.left);
-    return this.expressions.getFitted(expression.right, type, wanted);
+    return getCompared(
+      this.expressions.getFitted(expression.right, type, wanted),
+      expression.right,
+    );
   }
 
   private getOrder(expression: Of<"compare">, word: GuardWord): string {
     const { operator } = expression;
-    const left = this.getValue(expression.left, "");
+    const left = this.getLeftSide(expression);
     const right = this.getRightSide(expression, "");
     if (operator === "is about") {
       const taken = expression.right.kind === "math" ? `(${right})` : right;
@@ -95,7 +113,7 @@ export class RustConditions {
     const isOutside = below.operator === "<" && above.operator === ">";
     if (!isOutside || !isSame(below.left, above.left)) return null;
     const range = `(${this.getRightSide(below, "")}..=${this.getRightSide(above, "")})`;
-    const inside = `${range}.contains(&${this.getValue(below.left, "")})`;
+    const inside = `${range}.contains(&${getTerm(this.getValue(below.left, ""))})`;
     return word === "unless" ? inside : `!${inside}`;
   }
 
@@ -108,18 +126,18 @@ export class RustConditions {
       return null;
     }
     const ends = `(${this.getRightSide(above, "")}${range}${this.getRightSide(below, "")})`;
-    const inside = `${ends}.contains(&${this.getValue(above.left, "")})`;
+    const inside = `${ends}.contains(&${getTerm(this.getValue(above.left, ""))})`;
     return word === "unless" ? `!${inside}` : inside;
   }
 
   /** Conditions joined by `&&` or `||`; not (a or b) is written as (not a) and (not b). */
   private getJoined(expression: Of<"and" | "or">, word: GuardWord): string {
     const isAnd = (expression.kind === "and") === (word === "when");
-    const other = expression.kind === "and" ? "or" : "and";
     return expression.terms
       .map((term) => {
         const written = this.getCondition(term, word);
-        return term.kind === other ? `(${written})` : written;
+        const isApart = term.kind === "choose" || isJoinedApart(expression, term, word);
+        return isApart && !isOneTerm(written.replace(OPPOSITE, "")) ? `(${written})` : written;
       })
       .join(isAnd ? " && " : " || ");
   }
@@ -145,9 +163,11 @@ export class RustConditions {
 
   /** `is nothing` and `is empty` as the map writes them; null for any other comparison. */
   private findStateCheck(expression: Of<"is">, word: GuardWord): string | null {
+    const search = findEmptySearch(expression);
+    if (search !== null) return this.getCondition(search, word === "when" ? "unless" : "when");
     const operation = findStateOperation(this.scope, expression, word);
     if (operation === null) return null;
-    const value = this.getValue(expression.left, "");
+    const value = this.expressions.getReceiver(expression.left);
     return getMappedOperation(this.scope.map, operation, { value, list: value });
   }
 
@@ -159,8 +179,7 @@ export class RustConditions {
     if (rest.kind !== "math" || rest.operator !== "modulo") return null;
     const kept = this.expressions.numbers.getNatural(rest.left);
     if (none.kind !== "number" || none.text !== NO_REST || !kept.startsWith("u")) return null;
-    const left = this.getValue(rest.left, "");
-    const value = isOneRustTerm(left) ? left : `(${left})`;
+    const value = getTerm(this.getValue(rest.left, ""));
     const divisor = this.expressions.getFitted(rest.right, "", kept);
     return `${word === "unless" ? "!" : ""}${value}.is_multiple_of(${divisor})`;
   }
@@ -172,7 +191,7 @@ export class RustConditions {
     const operator = word === "unless" ? "!=" : "==";
     const leftType = getTypeOf(this.scope, expression.left);
     const rightType = getTypeOf(this.scope, expression.right);
-    const left = this.getValue(expression.left, "");
+    const left = this.getLeftSide(expression);
     const right = this.getRightSide(expression, leftType);
     const isLeftOptional = typeNames.isOptional(leftType);
     if (isLeftOptional === typeNames.isOptional(rightType)) return `${left} ${operator} ${right}`;

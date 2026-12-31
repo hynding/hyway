@@ -5,13 +5,14 @@ const PANICS: readonly (readonly [RegExp, string])[] = [
     /::try_from\(.*\.expect\("the number fits/,
     "When a number does not fit in the type it is turned into.",
   ],
+  [/\.expect\("the list has an item"\)/, "When a list whose last item it reads is empty."],
 ];
 const HEADING = ["# Panics", ""];
 
 /**
  * The `# Panics` section of a Rust method's documentation, as doc comment lines that follow
- * its `description`: empty unless one of the method's `lines` refuses an input or turns a
- * number into a type that may not hold it.
+ * its `description`: empty unless one of the method's `lines` refuses an input turns a
+ * number into a type that may not hold it, or reads the last item of a list it makes.
  */
 export function getRustPanicsSection(
   lines: readonly string[],

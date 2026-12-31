@@ -48,7 +48,7 @@ impl ItemWriter<'_, '_> {
             let (from, to) = (expressions.value(from, "")?, expressions.value(to, "")?);
             return Ok((format!("{item} in {from}..{to}"), inner));
         }
-        let items = expressions.value(list, "")?;
+        let items = expressions.receiver(list)?;
         let items = expressions.ownership.borrowed(items, list);
         let taken = if expressions.is_list_copied(list)? {
             "&"

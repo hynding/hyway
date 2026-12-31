@@ -1,4 +1,4 @@
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import { getPictureRefusal } from "./getPictureRefusal.js";
 import type { PictureShape } from "./PictureShape.js";
 
@@ -27,15 +27,15 @@ const isPlainKind = (word: string): word is "box" | "circle" | "oval" | "togethe
   word === "box" || word === "circle" || word === "oval" || word === "together";
 
 const findPart = (text: string, parts: ReadonlySet<string>): Start | null => {
-  const [subject = "", rest = ""] = getCaptures(PART, text) ?? [];
+  const [subject = "", rest = ""] = getPlainCaptures(PART, text) ?? [];
   return parts.has(subject) ? { kind: "part", subject, rest } : null;
 };
 
 const findStart = (text: string, parts: ReadonlySet<string>): Start | null => {
-  const [plain = "", place = ""] = getCaptures(PLAIN, text) ?? [];
+  const [plain = "", place = ""] = getPlainCaptures(PLAIN, text) ?? [];
   if (isPlainKind(plain)) return { kind: plain, subject: "", rest: place };
   for (const [kind, pattern] of HOLDING) {
-    const [subject, rest = ""] = getCaptures(pattern, text) ?? [];
+    const [subject, rest = ""] = getPlainCaptures(pattern, text) ?? [];
     if (subject !== undefined) return { kind, subject, rest };
   }
   return findPart(text, parts);
@@ -54,7 +54,7 @@ export function getPictureShape(line: string, { parts, inks }: Names): PictureSh
     const ink = inks[phrase];
     return ink === undefined ? [phrase] : ink.split(SEPARATOR);
   });
-  const read = phrases.map((phrase) => getCaptures(MEASURE, phrase));
+  const read = phrases.map((phrase) => getPlainCaptures(MEASURE, phrase));
   return {
     kind: start.kind,
     subject: start.subject,

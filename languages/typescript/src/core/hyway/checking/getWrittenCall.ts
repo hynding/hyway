@@ -1,5 +1,5 @@
 import type { HywayExport } from "../HywayExport.js";
-import { getCaptures } from "../parsing/getCaptures.js";
+import { getPlainCaptures } from "../parsing/getPlainCaptures.js";
 import { getTopLevelParts } from "./getTopLevelParts.js";
 
 /** How a wrapping calls its export: by which name, and with which of its inputs, borrowed or whole. */
@@ -23,10 +23,10 @@ export function getWrittenCall(
   if (calledAs === null) {
     return { path: name, inputs: inputs.map((input) => ({ name: input, isBorrowed: false })) };
   }
-  const [path = "", handed = ""] = getCaptures(CALL, calledAs) ?? [];
+  const [path = "", handed = ""] = getPlainCaptures(CALL, calledAs) ?? [];
   const parts = getTopLevelParts(handed, ",").filter((part) => part !== "");
   const read = parts.flatMap((part) => {
-    const [borrow = "", input = ""] = getCaptures(INPUT, part) ?? [];
+    const [borrow = "", input = ""] = getPlainCaptures(INPUT, part) ?? [];
     return input === "" ? [] : [{ name: input, isBorrowed: borrow !== "" }];
   });
   return path === "" || read.length < parts.length ? null : { path, inputs: read };

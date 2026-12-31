@@ -1,5 +1,5 @@
 import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js";
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 
 const BOARD = "board";
 const HOVERED = "hovered";
@@ -38,7 +38,7 @@ export function getLookSelector(name: string, state: string): string {
   if (selector === undefined) throw new RangeError(`hyway cannot find "${name}" in a page's look`);
   if (state === "") return selector;
   if (state === HOVERED) return `${selector}:hover`;
-  const [status = ""] = getCaptures(IN_STATUS, state) ?? [];
+  const [status = ""] = getPlainCaptures(IN_STATUS, state) ?? [];
   if (name !== BOARD || status === "") {
     throw new RangeError(`hyway cannot tell when "${name}" is "${state}" in a page's look`);
   }

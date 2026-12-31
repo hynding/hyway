@@ -3,7 +3,7 @@ use super::item_kinds::provided_type;
 use super::scope::Scope;
 use super::type_of::type_of;
 use super::Written;
-use crate::hyway::parsing::{captured_parts, Part};
+use crate::hyway::parsing::{plain_captured_parts, Part};
 use crate::hyway::{type_names, HywayExpression, HywayItem, HywayRule};
 
 /// The types of a call: of each of its inputs in order, and of what it provides.
@@ -31,7 +31,7 @@ fn binding(expected: &str, actual: &str) -> Option<(String, String)> {
         pattern.extend([Part::Is(words), Part::Longest]);
     }
     pattern.pop();
-    let bound = captured_parts(&pattern, actual)?;
+    let bound = plain_captured_parts(&pattern, actual)?;
     Some((placeholder.to_owned(), (*bound.first()?).to_owned()))
 }
 

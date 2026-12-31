@@ -1,5 +1,5 @@
 use super::captures::{captures, Part};
-use super::parsed_expression;
+use super::{parsed_expression, parts};
 use crate::hyway::HywayPair;
 
 const PAIR: [Part; 3] = [Part::Shortest, Part::Is(" -> "), Part::Longest];
@@ -9,7 +9,8 @@ pub fn parsed_pairs(text: &str) -> Vec<HywayPair> {
     if text.is_empty() {
         return Vec::new();
     }
-    text.split(", ")
+    parts(text, ", ")
+        .into_iter()
         .map(|pair| {
             let [name, value] = captures(&PAIR, pair).unwrap_or([pair, pair]);
             HywayPair {

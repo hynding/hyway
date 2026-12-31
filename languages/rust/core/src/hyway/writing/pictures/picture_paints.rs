@@ -1,6 +1,6 @@
 use super::{amount, is_blank};
 use crate::data_formats::json::number_text;
-use crate::hyway::parsing::{captures, Part};
+use crate::hyway::parsing::{plain_captures, Part};
 use crate::hyway::writing::look::look_colour;
 use Part::{Every, Is, Longest, Shortest};
 
@@ -54,14 +54,14 @@ fn colour(text: &str) -> Option<String> {
 fn run_definition(text: &str, id: &str) -> Option<String> {
     let (way, said) = text.split_once(" from ")?;
     let (_, tag, ends) = RUNS.iter().find(|(known, ..)| *known == way)?;
-    let through = captures(
+    let through = plain_captures(
         &[Shortest, Is(" through "), Longest, Is(" to "), Longest],
         said,
     );
     let said = if let Some([first, middle, last]) = through {
         vec![("0", first), ("0.5", middle), ("1", last)]
     } else {
-        let [first, last] = captures(&[Shortest, Is(" to "), Longest], said)?;
+        let [first, last] = plain_captures(&[Shortest, Is(" to "), Longest], said)?;
         vec![("0", first), ("1", last)]
     };
     let stops = said.into_iter().map(|(offset, text)| {
@@ -84,7 +84,7 @@ fn stripes_definition(text: &str, id: &str) -> Option<String> {
         Is(" every "),
         Every(|c| c.is_ascii_digit() || c == '.'),
     ];
-    let [one, other, width] = captures(&pattern, text)?;
+    let [one, other, width] = plain_captures(&pattern, text)?;
     let (one, other) = (colour(one)?, colour(other)?);
     let both = number_text(amount(width) * 2.0);
     let next = number_text(amount(width));
