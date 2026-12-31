@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
+import { addChangelogSection } from "../src/addChangelogSection.mjs";
 import { bumpVersion } from "../src/bumpVersion.mjs";
 import { ecosystems } from "../src/ecosystems/index.mjs";
 import { getBumpLevel } from "../src/getBumpLevel.mjs";
+import { getChangelogSection } from "../src/getChangelogSection.mjs";
 import { getCommitBumpLevel } from "../src/getCommitBumpLevel.mjs";
 import { getLatestTag } from "../src/getLatestTag.mjs";
 import { getTagPrefix } from "../src/getTagPrefix.mjs";
@@ -178,4 +180,30 @@ Then("the Cargo manifest should contain {string}", function (expected) {
 
 Then("the Cargo.lock should be", function (expected) {
   assert.equal(this.text, expected);
+});
+
+// Changelog
+
+Given("the commit", function (message) {
+  this.messages = [...(this.messages ?? []), message];
+});
+
+Given("the changelog", function (text) {
+  this.changelog = text;
+});
+
+When("the changelog section of {string} on {string} is written", function (version, date) {
+  this.section = getChangelogSection({ version, date, messages: this.messages ?? [] });
+});
+
+When("this section is added to it", function (section) {
+  this.changelog = addChangelogSection(this.changelog, section);
+});
+
+Then("the changelog section should be", function (expected) {
+  assert.equal(this.section, expected);
+});
+
+Then("the changelog should be", function (expected) {
+  assert.equal(this.changelog.trimEnd(), expected);
 });

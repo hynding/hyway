@@ -5,6 +5,8 @@ A collection of common functions I use in my projects
 
 `npm install hyway`
 
+What changed in each version, and what to change when you upgrade: [CHANGELOG.md](https://github.com/hynding/hyway/blob/master/languages/typescript/CHANGELOG.md).
+
 ## Usage
 
 ### Core

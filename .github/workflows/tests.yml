@@ -88,6 +88,12 @@ jobs:
           npm install
           npm test --workspaces
 
+      - name: Release tool scenarios (@release)
+        working-directory: ./tools/release
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
   typescript-lint:
     needs: changes
     if: needs.changes.outputs.typescript == 'true'

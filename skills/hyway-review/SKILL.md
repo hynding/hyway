@@ -76,6 +76,7 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Files live in the right context and are named per `docs/naming.md` (one export per file, named after it).
 - Lint, format, typecheck, tests and coverage pass (AGENTS.md, Linting and Coverage); no new entries in `eslint-suppressions.json`, and every Rust `#[expect]` has a real reason. CI workflow changes are least-privilege and pinned.
 - No secrets or generated artifacts committed.
+- Commits that touch a released package are conventional commits whose subjects make sense to someone who uses it, and a breaking one names the changed exports and their replacements in a `BREAKING CHANGE:` footer: the release copies both into the changelog. The pull request adds no changelog section itself.
 
 ## Output format
 ```

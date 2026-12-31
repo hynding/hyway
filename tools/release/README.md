@@ -1,6 +1,6 @@
 # Release tool
 
-Bumps and tags every changed hyway package on each push to master and, via `.github/workflows/release.yml`, stages npm `hyway` for approval. Dependency-free; cucumber is a dev dependency for its scenarios in `features/release-versioning.feature` (tag `@release`).
+Bumps and tags every changed hyway package on each push to master, writes its changelog and, via `.github/workflows/release.yml`, stages npm `hyway` for approval. Dependency-free; cucumber is a dev dependency for its scenarios in `features/release-versioning.feature` and `features/release-changelog.feature` (tag `@release`).
 
 ## How a version is picked
 
@@ -33,6 +33,22 @@ Raise or remove `maxMajor` to let the next breaking change start a new major ver
 
 The tool rewrites the manifest and every tracked lockfile that points at the package (`games/package-lock.json`, `games/Cargo.lock`, ...). The workflow then commits `chore(release): ... [skip ci]`, runs the tests, pushes the commit and tags together, and stages the npm package.
 
+## Changelog
+
+A package with `"changelog": "<file>"` in `packages.json` gets a section in that file for each release, in the release commit. npm `hyway` has one, `languages/typescript/CHANGELOG.md`, and packs it. The file must already exist and be tracked.
+
+| Commit | Listed under |
+| --- | --- |
+| `feat!: ...` or a `BREAKING CHANGE:` footer | Breaking changes, with the footer's text |
+| `feat:` | Added |
+| `fix:` | Fixed |
+| `perf:` | Faster |
+| `refactor:`, `revert:`, or any message that is not a conventional commit | Changed |
+| a type that asks for no release (`docs:`, `test:`, `chore:`, ...) | nowhere |
+
+- **No pull request writes a section**, so branches never conflict over the file. What a reader sees is the commit's subject and its breaking footer, which ends at a blank line.
+- **Corrections by hand are kept**: the tool only puts a new section above the newest one, and leaves a version that already has a section alone. To say more about a release, edit its section afterwards with a `docs:` commit; npm shows the edit from the next version on.
+
 ## Publishing to npm
 
 Each new version of `hyway` is staged (`npm stage publish`): it waits, unseen by others, until the package's owner approves it.
@@ -54,5 +70,5 @@ node tools/release/release.mjs                # from the repo root: bump what ch
 
 ## Adding a package or a language
 
-- **Another package in a supported ecosystem** (npm, cargo): add an entry to `packages.json` with `name`, `ecosystem`, `path` (the folder with the manifest) and `paths` (what counts as a change; defaults to `path`).
+- **Another package in a supported ecosystem** (npm, cargo): add an entry to `packages.json` with `name`, `ecosystem`, `path` (the folder with the manifest) and `paths` (what counts as a change; defaults to `path`). Add `changelog` to give it one (see Changelog).
 - **A new ecosystem**: add `src/ecosystems/<ecosystem>.mjs` exporting an object with `manifest`, `lockfile`, `readVersion(text)`, `writeVersion(text, version)` and `updateLockfile(text, { name, lockDir, packageDir, version })`, register it in `src/ecosystems/index.mjs`, add scenarios for it, then add the package to `packages.json` and its test and publish steps to `release.yml`.
