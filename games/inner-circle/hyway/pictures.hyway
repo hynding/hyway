@@ -39,6 +39,20 @@ Where the player was sent.
     32 wide, 32 high
     circle at 16 across, 16 down, 16 round, filled #ffd77a
 
+## spot ring (&)
+
+What spreads out where a spot was collected.
+
+    144 wide, 144 high
+    circle at 72 across, 72 down, 66 round, filled #ffb629 at 0.2, lined #ffd77a, 8 thick
+
+## collected worth (&)
+
+What the spot was worth, which the page fills in.
+
+    120 wide, 60 high
+    text "+{worth}" at 60 across, 30 down, 52 tall, bold, filled #ffd77a, lined #0d2329, 3 thick
+
 ## ball {number} (&)
 
 The balls to dodge, which take turns in colour.

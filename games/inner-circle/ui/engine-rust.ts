@@ -1,13 +1,13 @@
 import { getCountedItems, getRequiredItem } from "hyway/core";
-import type { Ball, GameStatus, Vector } from "../typescript/src/index.ts";
+import type { Ball, GameEvent, GameStatus, Vector } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
 
 /** Gives a flat array's numbers one after another. */
 type Next = () => number;
 
-const STATUS_WORDS: readonly GameStatus[] = ["ready", "playing", "paused", "lost"];
-
 const getVector = (next: Next): Vector => ({ x: next(), y: next() });
+
+const STATUS_WORDS: readonly GameStatus[] = ["ready", "playing", "paused", "lost"];
 
 const getBall = (next: Next): Ball => ({
   id: next(),
@@ -25,14 +25,33 @@ const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): V
   });
 };
 
+/** Reads what each event carries, in the order the game lists its events. */
+const EVENT_READERS: readonly ((next: Next) => GameEvent)[] = [
+  (next) => ({ type: "collect", at: getVector(next), worth: next() }),
+  (next) => ({ type: "arrive", ballId: next(), at: getVector(next) }),
+  (next) => ({ type: "lose", ballId: next() }),
+];
+
+/** The events a flat array holds: each one's place in the list above, then what it carries. */
+const getGameEventList = (flat: Float64Array): GameEvent[] => {
+  let index = 0;
+  const next: Next = () => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
+  };
+  const events: GameEvent[] = [];
+  while (index < flat.length) events.push(getRequiredItem(EVENT_READERS, next())(next));
+  return events;
+};
+
 /** Shape of the wasm-bindgen `InnerCircleGame` class (see `rust/src/wasm.rs`). */
 export interface RustGame {
   snapshot(): Float64Array;
   steer(wayX: number, wayY: number): void;
   head_to(placeX: number, placeY: number): void;
   toggle_pause(): void;
-  tick(): void;
-  restart(): void;
+  tick(): Float64Array;
+  restart(): Float64Array;
 }
 
 /** The Rust game as an engine: its flat values turned back into the game's own. */
@@ -58,11 +77,7 @@ export function createRustEngine(game: RustGame): Engine {
     togglePause: () => {
       game.toggle_pause();
     },
-    tick: () => {
-      game.tick();
-    },
-    restart: () => {
-      game.restart();
-    },
+    tick: () => getGameEventList(game.tick()),
+    restart: () => getGameEventList(game.restart()),
   };
 }

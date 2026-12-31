@@ -72,6 +72,9 @@ How wide the light in the spot is, which goes out as the spot loses its worth.
 
 ## Board
 
+A spot that is collected spreads out where it lay, and what it was worth rises from there. Both are
+drawn once, and stay until they have moved while the game goes on.
+
     Then draw arena at 0 across, 0 down, 1000 wide
     draw spot at x of spot across, y of spot down, 2 * spot radius wide
         centred
@@ -87,3 +90,13 @@ How wide the light in the spot is, which goes out as the spot loses its worth.
     when target is not nothing
         draw target at x of target across, y of target down, 44 wide
             centred
+    let _found_ be first collect in events
+    when found is not nothing
+        let _place_ be at of found
+        draw spot ring at x of place across, y of place down, 9 * spot radius wide, once
+            centred
+            rippling
+        draw collected worth at x of place across, y of place down, 120 wide, 60 high, once
+            with worth -> worth of found
+            centred
+            floating up

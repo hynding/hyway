@@ -26,10 +26,14 @@ export function createTypeScriptEngine(options: Options, random: Rng): Engine {
       state = togglePause(state);
     },
     tick() {
-      state = tick(state, random).state;
+      const result = tick(state, random);
+      state = result.state;
+      return result.events;
     },
     restart() {
-      state = newGame(options, random).state;
+      const result = newGame(options, random);
+      state = result.state;
+      return result.events;
     },
   };
 }

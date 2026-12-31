@@ -4,7 +4,7 @@
 use hyway_core::math::random::SeededRng;
 use wasm_bindgen::prelude::*;
 
-use crate::{Ball, GameState, Options, Status, Vector};
+use crate::{Ball, Event, GameState, Options, Status, Vector};
 
 fn flat_usize(each: usize) -> f64 {
     f64::from(u32::try_from(each).expect("the number fits in a u32"))
@@ -18,6 +18,11 @@ fn push_each<T: Copy>(flat: &mut Vec<f64>, items: &[T], push: fn(&mut Vec<f64>, 
     }
 }
 
+fn push_vector(flat: &mut Vec<f64>, each: Vector) {
+    flat.push(each.x);
+    flat.push(each.y);
+}
+
 fn status_place(each: Status) -> f64 {
     match each {
         Status::Ready => 0.0,
@@ -27,16 +32,38 @@ fn status_place(each: Status) -> f64 {
     }
 }
 
-fn push_vector(flat: &mut Vec<f64>, each: Vector) {
-    flat.push(each.x);
-    flat.push(each.y);
-}
-
 fn push_ball(flat: &mut Vec<f64>, each: Ball) {
     flat.push(flat_usize(each.id));
     push_vector(flat, each.at);
     push_vector(flat, each.velocity);
     flat.push(flat_usize(each.ticks));
+}
+
+fn push_event(flat: &mut Vec<f64>, event: &Event) {
+    match event {
+        Event::Collect { at, worth } => {
+            flat.push(0.0);
+            push_vector(flat, *at);
+            flat.push(flat_usize(*worth));
+        }
+        Event::Arrive { ball_id, at } => {
+            flat.push(1.0);
+            flat.push(flat_usize(*ball_id));
+            push_vector(flat, *at);
+        }
+        Event::Lose { ball_id } => {
+            flat.extend([2.0, flat_usize(*ball_id)]);
+        }
+    }
+}
+
+/// Each event as its place among the game's events, then what it carries.
+fn flat_events(events: &[Event]) -> Vec<f64> {
+    let mut flat = Vec::new();
+    for event in events {
+        push_event(&mut flat, event);
+    }
+    flat
 }
 
 #[wasm_bindgen(js_name = InnerCircleGame)]
@@ -108,12 +135,13 @@ impl Game {
     }
 
     /// Advances the game by one tick; in any status but playing it does nothing.
-    pub fn tick(&mut self) {
-        self.state.tick(&mut self.rng);
+    pub fn tick(&mut self) -> Vec<f64> {
+        flat_events(&self.state.tick(&mut self.rng))
     }
 
-    pub fn restart(&mut self) {
-        let (state, _) = GameState::new(self.options, &mut self.rng);
+    pub fn restart(&mut self) -> Vec<f64> {
+        let (state, events) = GameState::new(self.options, &mut self.rng);
         self.state = state;
+        flat_events(&events)
     }
 }

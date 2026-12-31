@@ -1,4 +1,4 @@
-import type { Ball, GameStatus, Vector } from "../typescript/src/index.ts";
+import type { Ball, GameEvent, GameStatus, Vector } from "../typescript/src/index.ts";
 
 /** What a renderer reads from a game, whichever language runs it. */
 export interface Snapshot {
@@ -30,6 +30,6 @@ export interface Engine {
   /** Pauses a game that is being played, or resumes a paused one. */
   togglePause(): void;
   /** Advances the game by one tick; in any status but playing it does nothing. */
-  tick(): void;
-  restart(): void;
+  tick(): GameEvent[];
+  restart(): GameEvent[];
 }

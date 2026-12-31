@@ -126,6 +126,7 @@ What a renderer reads from a game and does to it, the same over each language's 
 
     options: starting balls, max balls
     random: seeded random
+    reports: events
     shows:
         status
         player
