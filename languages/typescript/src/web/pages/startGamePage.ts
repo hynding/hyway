@@ -1,4 +1,4 @@
-import type { Direction } from "../../core/index.js";
+import type { Direction, Vector } from "../../core/index.js";
 import type { Board } from "../boards/Board.js";
 import type { BoardScene } from "../boards/BoardScene.js";
 import type { BoardSprite } from "../boards/BoardSprite.js";
@@ -37,11 +37,21 @@ const getActing = (sprite: BoardSprite, act: Act): BoardSprite => {
   return press === undefined && swipe === undefined ? sprite : { ...sprite, ...acting };
 };
 
-/** The scene with all that the player does to its pictures done through `act`. */
-const getActedThrough = (scene: BoardScene, act: Act): BoardScene => ({
-  ...scene,
-  sprites: scene.sprites.map((sprite) => getActing(sprite, act)),
-});
+/** The scene with all that the player does to it and its pictures done through `act`. */
+const getActedThrough = (scene: BoardScene, act: Act): BoardScene => {
+  const { point } = scene;
+  return {
+    ...scene,
+    sprites: scene.sprites.map((sprite) => getActing(sprite, act)),
+    ...(point && {
+      point: (at: Vector) => {
+        act(() => {
+          point(at);
+        });
+      },
+    }),
+  };
+};
 
 /** Shows what a page says of a snapshot beside the board and its answers. */
 const showSnapshot = <Snapshot>(page: GamePage<Snapshot>, snapshot: Snapshot): void => {

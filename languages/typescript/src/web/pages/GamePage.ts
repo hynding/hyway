@@ -1,4 +1,4 @@
-import type { Direction } from "../../core/index.js";
+import type { Direction, Vector } from "../../core/index.js";
 import type { BoardScene } from "../boards/BoardScene.js";
 import type { PageClock } from "./PageClock.js";
 import type { PageOverlay } from "./PageOverlay.js";
@@ -11,7 +11,7 @@ import type { PageSettings } from "./PageSettings.js";
  */
 export interface GamePage<Snapshot> {
   getSnapshot(): Snapshot;
-  /** What the board shows. A picture's `press` is an action like that of a button. */
+  /** What the board shows. A picture's `press` and the scene's `point` are actions, as a button's. */
   getScene(snapshot: Snapshot): BoardScene;
   /** The text of elements, by their ids. */
   getTexts(snapshot: Snapshot): Readonly<Record<string, string>>;
@@ -55,7 +55,12 @@ export interface GamePage<Snapshot> {
   }[];
   /** What the arrow keys, WASD and swipes do. */
   onDirection?(direction: Direction, snapshot: Snapshot): void;
-  /** Whether pictures of the board hear swipes, so that `onDirection` hears only keys. */
+  /**
+   * What the arrow keys and WASD do as they are held and let go of: `held` is where they point
+   * together, -1, 0 or 1 across and down. It is told each time that changes.
+   */
+  onHeldArrows?(held: Vector, snapshot: Snapshot): void;
+  /** Whether the board hears swipes or pointing, so that `onDirection` hears only keys. */
   readonly isBoardSwiped?: boolean;
   /** The game's clock, for a game that has one. */
   readonly clock?: PageClock<Snapshot>;

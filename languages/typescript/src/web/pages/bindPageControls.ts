@@ -1,5 +1,6 @@
 import { getRequiredElement } from "../dom-helpers/getRequiredElement.js";
 import { bindDirectionInput } from "../input/bindDirectionInput.js";
+import { bindHeldArrows } from "../input/bindHeldArrows.js";
 import { bindPageLeave } from "../input/bindPageLeave.js";
 import { bindPageSettings } from "./bindPageSettings.js";
 import type { GamePage } from "./GamePage.js";
@@ -55,6 +56,17 @@ const bindDirections = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands):
   );
 };
 
+const bindArrows = <Snapshot>(page: GamePage<Snapshot>, { act }: PageHands): void => {
+  if (page.onHeldArrows === undefined) return;
+  bindHeldArrows(
+    window,
+    (held) => {
+      act(() => page.onHeldArrows?.(held, page.getSnapshot()));
+    },
+    isTypedIn,
+  );
+};
+
 /** Listens for everything the player may do on the page beside pressing the board. */
 export const bindPageControls = <Snapshot>(page: GamePage<Snapshot>, hands: PageHands): void => {
   const { act } = hands;
@@ -67,6 +79,7 @@ export const bindPageControls = <Snapshot>(page: GamePage<Snapshot>, hands: Page
   if (page.settings !== undefined) bindPageSettings(page.settings, act);
   bindKeys(page, hands);
   bindDirections(page, hands);
+  bindArrows(page, hands);
   bindPageLeave(window, () => {
     act(() => page.onLeave?.(page.getSnapshot()));
   });

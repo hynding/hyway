@@ -55,9 +55,11 @@ impl<'p> PageWriter<'p> {
         self.plan.has_picture(|drawing| drawing.swiped.is_some())
     }
 
-    /// Whether a press of a picture on the board or a swipe from it does something.
-    pub(super) fn has_doing_picture(&self) -> bool {
-        self.plan
-            .has_picture(|drawing| drawing.pressed.is_some() || drawing.swiped.is_some())
+    /// Whether what the player does on the board, or to a picture there, does something.
+    pub(super) fn is_acting_board(&self) -> bool {
+        self.plan.page.pointing.is_some()
+            || self
+                .plan
+                .has_picture(|drawing| drawing.pressed.is_some() || drawing.swiped.is_some())
     }
 }

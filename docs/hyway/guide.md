@@ -231,6 +231,8 @@ Pictures can move too. Ice slide's piece slides at 45 milliseconds a cell, and a
 
 Nor do they have to fill cells. Queue sort draws its tubes between them, `at 0.55 across, 1.3 down, 1.25 wide`, and what such a picture does stands on lines under it: `pressed: select queue with place`, `named: Queue {place + 1}`, `shaking when rejected`. Buttons with words on them are `controls`, and options the player may choose are `settings`. Its `page.hyway` and Shepherd's show them all.
 
+A game may also be steered freely rather than cell by cell. `arrows held: steer` under `keys` hands it the way the arrow keys point for as long as they are held, and `pointing: head to` the place on the board under the mouse or finger, both as a vector.
+
 And the board may be a world that moves past. Runner's `## Pictures` says which frames of a picture make each pose, and its board stands figures on the ground in them, over land that scrolls more slowly the further away it is:
 
 ```text

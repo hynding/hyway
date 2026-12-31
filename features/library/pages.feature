@@ -100,6 +100,17 @@ Feature: Game pages
             | element | shows |
             | answer  |       |
 
+    Scenario: A game may be steered by the arrows held and by pointing at the board
+        Given the page of a game that shows where it is steered
+        When the keys "+ArrowRight +ArrowUp" go down and up
+        Then the page should show
+            | element | shows      |
+            | count   | steer 1,-1 |
+        When the player points at "3,4" on the page's board
+        Then the page should show
+            | element | shows     |
+            | count   | go to 3,4 |
+
     Scenario: A picture that stays is not loaded again
         Given I count the pictures loaded
         When I press the key "ArrowUp"

@@ -8,9 +8,9 @@ import { TypeScriptWriter } from "../TypeScriptWriter.js";
 import { getActionStatement } from "./getActionStatement.js";
 import { getPageHands } from "./getPageHands.js";
 import { getSnapshotType } from "./getSnapshotType.js";
-import { hasPressedPicture } from "./hasPressedPicture.js";
-import { hasSwipedPicture } from "./hasSwipedPicture.js";
+import { getGuardedStatement } from "./getGuardedStatement.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+import { isActingBoard } from "./isActingBoard.js";
 
 /** The sentences a board may hold, beside the blocks they stand in. */
 const DRAWING_KINDS: ReadonlySet<string> = new Set(["let", "draw", "unknown"]);
@@ -76,6 +76,13 @@ const getSlideEntry = ({ page, expressions }: HywayPagePlan): string => {
   return `, getSlideMs: ${expressions.getCondition(condition, "when")} ? ${slide} : null`;
 };
 
+/** What the player's pointing at the board does, among what `getScene` returns. */
+const getPointEntry = (plan: HywayPagePlan): string => {
+  const { pointing } = plan.page;
+  if (pointing === null) return "";
+  return `, point: (at) => { ${getGuardedStatement(plan, pointing, { at: "vector" })} }`;
+};
+
 /**
  * The function that gives a snapshot's scene, from the game's `## Board`, below how long a slide
  * takes. Throws a RangeError for a sentence that does more than draw, for a picture that moves on
@@ -85,8 +92,7 @@ const getSlideEntry = ({ page, expressions }: HywayPagePlan): string => {
 export function getSceneLines(plan: HywayPagePlan): string[] {
   refuseWrongBoard(plan);
   const { kept, view, page } = plan;
-  const isHanded = hasPressedPicture(plan) || hasSwipedPicture(plan);
-  const hands = isHanded ? `, ${getPageHands(plan).taken}` : "";
+  const hands = isActingBoard(plan) ? `, ${getPageHands(plan).taken}` : "";
   const getPress = (action: HywayAction): string => getActionStatement(plan, action);
   const isReading = view !== null || (kept !== null && kept.eventType !== "");
   const moment = isReading ? ", moment: snapshot.events" : "";
@@ -97,7 +103,7 @@ export function getSceneLines(plan: HywayPagePlan): string[] {
     `function getScene(snapshot: ${getSnapshotType(plan)}${hands}): BoardScene {`,
     "  const sprites: BoardSprite[] = [];",
     ...new TypeScriptWriter({ ...plan.scope, getPress }).writeSentences(),
-    `  return { size: ${getSize(plan)}${margin}, sprites${getSlideEntry(plan)}${moment} };`,
+    `  return { size: ${getSize(plan)}${margin}, sprites${getSlideEntry(plan)}${moment}${getPointEntry(plan)} };`,
     "}",
   ];
 }

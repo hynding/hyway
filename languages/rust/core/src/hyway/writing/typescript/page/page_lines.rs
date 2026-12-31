@@ -56,12 +56,12 @@ impl PageWriter<'_> {
             "getSnapshot: () => engine.snapshot(),"
         };
         let mut lines = vec![snapshot.to_owned()];
-        lines.push(if self.has_doing_picture() {
+        lines.push(if self.is_acting_board() {
             self.handed_entry("getScene")
         } else {
             "getScene,".to_owned()
         });
-        if self.has_swiped_picture() {
+        if self.plan.page.pointing.is_some() || self.has_swiped_picture() {
             lines.push("isBoardSwiped: true,".to_owned());
         }
         lines

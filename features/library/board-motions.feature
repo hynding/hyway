@@ -82,6 +82,47 @@ Feature: Pictures that move by themselves
                 | down swipes                          | 150,150 | 160,190 | swipe down  |
                 | from what hears none does nothing    | 450,250 | 380,250 |             |
 
+    Rule: The player may point at a board, with cells around it too
+
+        Scenario Outline: A drag on <kind> points at every place it comes to
+            Given <kind> in "<board>"
+            And I draw a 4 by 2 scene that hears where the player points
+            When I drag from "150,150" to "600,250" on the board "<board>"
+            Then the page should have heard "0.5,0.5, 5,1.5"
+            And the page should leave touches of the board "<board>" alone
+
+            Examples:
+                | kind             | board |
+                | an element board | board |
+                | a canvas board   | drawn |
+
+        Scenario Outline: <what> points at nothing
+            Given a canvas board in "drawn"
+            And I draw a 4 by 2 scene that hears where the player points
+            When the pointer comes down on the board "drawn" with <what>
+            Then the page should have heard ""
+
+            Examples:
+                | what             |
+                | the right button |
+                | a second finger  |
+
+        Scenario: A mouse that moves without its button points at nothing
+            Given a canvas board in "drawn"
+            And I draw a 4 by 2 scene that hears where the player points
+            When I drag from "150,150" to "150,150" on the board "drawn"
+            And the pointer moves over the page to "300,250"
+            Then the page should have heard "0.5,0.5, 0.5,0.5"
+
+        Scenario: Pointing does what the latest scene says
+            Given a canvas board in "drawn"
+            And I draw a 4 by 2 scene that hears where the player points
+            And I draw a 4 by 2 scene
+                | picture | at  |
+                | gem.svg | 0,0 |
+            When I drag from "150,150" to "300,250" on the board "drawn"
+            Then the page should have heard ""
+
     Rule: A canvas board draws a motion frame by frame
 
         Background:

@@ -34,6 +34,9 @@ const OVERLAY: &str = ".overlay { position: absolute; inset: 0; display: flex; f
 .overlay img { width: 64px; height: 64px; }
 .overlay p { margin: 0; font-size: 24px; font-weight: 700; }
 .overlay button { padding: 10px 18px; font-size: 16px; }";
+const POINTING: &str = "/* The player points at the board through what covers it. */
+.overlay { pointer-events: none; }
+.overlay button { pointer-events: auto; }";
 const GUIDE: &str = ".guide { display: flex; align-items: stretch; gap: 16px; margin: 8px 0; padding: 0; list-style: none; }
 .guide[hidden] { display: none; }
 .guide li { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 120px; padding: 10px; border-radius: 8px; font-size: 14px; }
@@ -59,6 +62,7 @@ pub fn base_styles(plan: &PagePlan) -> Vec<String> {
             plan.has_picture(|drawing| drawing.pressed.is_some()),
         ),
         (OVERLAY, page.overlay.is_some()),
+        (POINTING, page.pointing.is_some() && page.overlay.is_some()),
         (GUIDE, page.guide.is_some()),
     ];
     let had = parts.into_iter().filter(|(_, is_had)| *is_had);

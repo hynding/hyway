@@ -2,7 +2,7 @@ import type { Board } from "./Board.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import { BoardStage } from "./BoardStage.js";
 import type { BoardView } from "./BoardView.js";
-import { bindBoardSwipes } from "./bindBoardSwipes.js";
+import { bindBoardDrags } from "./bindBoardDrags.js";
 import { createScenePainter } from "./createScenePainter.js";
 import { getBoardPoint } from "./getBoardPoint.js";
 import { getBoardView } from "./getBoardView.js";
@@ -12,13 +12,16 @@ import { setBoardStyle } from "./setBoardStyle.js";
 const isMovable = ({ change, isShaking, isGlowing, motion }: BoardPicture): boolean =>
   change.kind !== "placed" || isShaking || isGlowing || motion !== null;
 
-/** Has the pictures of `stage` hear swipes on `canvas`, and clicks once those are told apart. */
+/**
+ * Has the scene hear where the player points on `canvas`, and the pictures of `stage` swipes, and
+ * clicks once those are told apart.
+ */
 const bindHands = (
   canvas: HTMLCanvasElement,
   stage: BoardStage,
   getView: () => BoardView,
 ): void => {
-  bindBoardSwipes(canvas, stage, getView);
+  bindBoardDrags(canvas, stage, getView);
   canvas.addEventListener("click", (event) => {
     stage.findPressAt(getBoardPoint(canvas, getView(), event))?.();
   });

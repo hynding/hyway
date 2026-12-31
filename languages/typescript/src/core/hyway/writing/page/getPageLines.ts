@@ -13,8 +13,8 @@ import { getQuestionLines } from "./getQuestionLines.js";
 import { getSettingLines } from "./getSettingLines.js";
 import { getShownLines } from "./getShownLines.js";
 import { getSnapshotType } from "./getSnapshotType.js";
-import { hasPressedPicture } from "./hasPressedPicture.js";
 import { hasSwipedPicture } from "./hasSwipedPicture.js";
+import { isActingBoard } from "./isActingBoard.js";
 
 const getButtonLines = (plan: HywayPagePlan): string[] => {
   const { buttons, controls } = plan.page;
@@ -43,10 +43,8 @@ const getHandedEntry = (plan: HywayPagePlan, name: string): string =>
   `${name}: (snapshot) => ${name}(snapshot, ${getPageHands(plan).given}),`;
 
 const getSceneEntries = (plan: HywayPagePlan): string[] => [
-  hasPressedPicture(plan) || hasSwipedPicture(plan)
-    ? getHandedEntry(plan, "getScene")
-    : "getScene,",
-  ...(hasSwipedPicture(plan) ? ["isBoardSwiped: true,"] : []),
+  isActingBoard(plan) ? getHandedEntry(plan, "getScene") : "getScene,",
+  ...(plan.page.pointing !== null || hasSwipedPicture(plan) ? ["isBoardSwiped: true,"] : []),
 ];
 
 const getSnapshotEntry = ({ kept, view }: HywayPagePlan): string => {
