@@ -12,6 +12,10 @@ Feature: The hyway language's pages that are steered and pointed at
 
             A boat on a lake.
 
+            ## boat radius = 2
+
+            ## width = 90
+
             ## options (*)
 
                 speed: { type: count, default: 3 }
@@ -117,6 +121,65 @@ Feature: The hyway language's pages that are steered and pointed at
             | what                    | said                                      | code                                                                                                   |
             | steer                   | arrows held: steer                        | onHeldArrows: (held) => { engine.steer(held); },                                                       |
             | steer under a condition | arrows held: steer unless status is moored | onHeldArrows: (held, snapshot) => { if (snapshot.status !== "moored") engine.steer(held); },          |
+
+    Scenario: a page uses the constants of its game, and its own in place of those named alike
+        Given the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+
+            ## width = 40
+
+            ## height = 20
+
+            ## Board
+
+                Then draw boat at x of place across, y of place down, 2 * boat radius wide
+            """
+        When I write the page file "ui/page.ts" of the game "boat"
+        Then the written text should hold:
+            """
+            import { BOAT_RADIUS } from "../typescript/src/index.ts";
+            """
+        And the written text should hold:
+            """
+            size: 2 * BOAT_RADIUS
+            """
+        And the written text should hold:
+            """
+            const WIDTH = 40;
+            """
+
+    Scenario: a page does not use the constants a topic keeps to itself
+        Given the hyway topic:
+            """
+            # Boat sailing
+
+            ## sail height = 6
+            """
+        And the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+
+            ## width = 40
+
+            ## height = 20
+
+            ## Board
+
+                Then draw boat at 0 across, 0 down, sail height wide
+            """
+        Then writing the page of the game "boat" should fail with:
+            """
+            hyway cannot find the name "sail height"
+            """
 
     Scenario: the player points at the board through what covers it, but for its button
         Given the hyway topic:

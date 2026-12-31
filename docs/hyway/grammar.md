@@ -722,7 +722,7 @@ A game's page is what the player sees around the board and what each key and but
 
 Only `title` is needed. An action is a line of the engine's `does` and a value or a condition reads a line of its `shows`, so a page can neither say nor do what the engine does not hand over; anything else fails by name. An action that takes values says them, `sort with left`, but for `arrows`, which has the direction to give, and `arrows held` and `pointing`, which have a vector. Two labels may not come to the same name on the page: `← Left pen` is `left pen`, without its symbols.
 
-**A page's own items** stand beside `## Page` and `## Board`: constants, functions and predicates that read what the engine shows. They are the page's alone, so the game cannot call them, nor they the game's. Ice slide's page words its result and its hint with them:
+**A page's own items** stand beside `## Page` and `## Board`: constants, functions and predicates that read what the engine shows. They are the page's alone, so the game cannot call them. A page may use the constants of `game.hyway` (`2 * ball radius wide`) and the game's functions that read no state; a topic keeps its constants to itself, and an item of the page stands in place of the game's by the same name. Ice slide's page words its result and its hint with them:
 
 ```text
 ## Page

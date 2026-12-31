@@ -1,7 +1,7 @@
 import { getTypeScriptImportLines } from "../getTypeScriptImportLines.js";
 import { getUsedImports } from "../getUsedImports.js";
 import { getGameTypeNames } from "../steps/getGameTypeNames.js";
-import { getGameFunctionNames } from "./getGameFunctionNames.js";
+import { getGameValueNames } from "./getGameValueNames.js";
 import { getKeptLines } from "./getKeptLines.js";
 import { getOverlayLines } from "./getOverlayLines.js";
 import { getPageItemBlocks } from "./getPageItemBlocks.js";
@@ -27,17 +27,17 @@ const PAGE_TYPES = [
 const DEFAULTS = "DEFAULT_OPTIONS";
 
 /**
- * What the page imports of the game: `types`, the functions it calls, and the options a page with
- * settings starts with.
+ * What the page imports of the game: `types`, the constants and functions it `uses`, and the options
+ * a page with settings starts with.
  */
 const getGameImportLines = (
   types: readonly string[],
-  called: readonly string[],
+  uses: readonly string[],
   code: string,
 ): string[] => {
-  const values = [...(code.includes(DEFAULTS) ? [DEFAULTS] : []), ...called];
+  const values = [...(code.includes(DEFAULTS) ? [DEFAULTS] : []), ...uses];
   if (values.length > 0) {
-    const names = [...values, ...types.map((name) => `type ${name}`)];
+    const names = [...values,...types.map((name) => `type ${name}`)];
     return [`import { ${names.join(", ")} } from "${GAME_MODULE}";`];
   }
   return types.length === 0 ? [] : [`import type { ${types.join(", ")} } from "${GAME_MODULE}";`];
@@ -68,7 +68,7 @@ const getImportLines = (plan: HywayPagePlan, code: string): string[] => {
     ...getTypeScriptImportLines(values, "import"),
     ...getTypeScriptImportLines(types, "import type"),
     getPageImportLine(code),
-    ...getGameImportLines(fromGame, getGameFunctionNames(plan, code), code),
+    ...getGameImportLines(fromGame, getGameValueNames(plan, code), code),
     `import type { Engine, Snapshot } from "${ENGINE_MODULE}";`,
   ];
 };

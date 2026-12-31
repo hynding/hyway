@@ -95,14 +95,16 @@ impl Beside<'_, '_> {
     }
 }
 
-/// Whether a page may name an item of its game: a type, a wrapping, or a function for all to call
-/// that reads no state, since a page has only a snapshot to work with.
+/// Whether a page may name an item of its game: a type, a wrapping, a constant of the game file, or
+/// a function for all to call that reads no state, since a page has only a snapshot to work with.
 fn is_usable(game: &Game, item: &HywayItem) -> bool {
     if !item.wraps.is_empty() {
         return true;
     }
-    let is_open = !is_written_kind(item) || (!item.is_private && is_stateless(game, item));
-    !is_constant(item) && is_open
+    if is_constant(item) {
+        return game.file.items.contains(item);
+    }
+    !is_written_kind(item) || (!item.is_private && is_stateless(game, item))
 }
 
 /// The game as its page `file` reads it: its state is what the engine shows and what the page has
