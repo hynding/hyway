@@ -62,7 +62,7 @@ It writes only the files that differ, and none of a game's until all of them hav
 
 With `--check` it writes nothing, lists the files that are not as the hyway files say and fails when there are any. The checks on a pull request run it, so a game's committed files are byte for byte what its hyway files write. `features/library/hyway-build.feature` holds the scenarios.
 
-The same can be seen before anything is built: the editor (`tools/editor`, `/editor/` on the site) writes a game out in the browser as its files are typed, and lists what stops it, each problem at its line. It then plays the game and runs its scenarios, so a step that no `## Steps` block gives a meaning is a problem there too. `getHywayGameReport` finds them, and `features/library/hyway-editing.feature` holds the scenarios.
+The same can be seen before anything is built: the editor (`tools/editor`, `/editor/` on the site) writes a game out in the browser as its files are typed, and lists what stops it, each problem at its line. It then plays the game and runs its scenarios, so a step that no `## Steps` block gives a meaning is a problem there too. The VS Code extension (`tools/vscode`) lists the same problems of the toolchain there, without playing the game. `getHywayGameReport` finds them, and `features/library/hyway-editing.feature` holds the scenarios.
 
 ### Front matter
 

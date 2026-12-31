@@ -1,0 +1,6 @@
+default:
+  tags: "@vscode"
+  paths:
+    - "../../features/tools/**/*.feature"
+  import:
+    - "steps/**/*.mjs"

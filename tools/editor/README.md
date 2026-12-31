@@ -37,7 +37,7 @@ The scenarios are in `features/tools/editor.feature` (tag `@editor`). They use t
 | `src/toolchain/` | the toolchain in a worker, so that writing a game out never holds up typing, and the messages between the two |
 | `src/writing/` | the text being written ([CodeMirror](https://codemirror.net)): colours, offers, marks |
 | `src/view/` | the lists, the problems, the changes and the written-out files |
-| `highlighting/` | the grammar for `.hyway` files and the theme, shared with the site |
+| `highlighting/` | the grammar for `.hyway` files, shared with the site and the VS Code extension, and the theme, shared with the site |
 | `scripts/` | the build: esbuild, and the hyway files, wrappings and maps of the repository in `project.json` |
 | `src/play/` | the written-out files made loadable: types taken out ([sucrase](https://github.com/alangpierce/sucrase)), imports turned to `library/`, all put in the browser's cache, and the service worker that answers for them |
 | `src/scenarios/` | asking for the scenarios and placing what fails in the hyway files |
@@ -52,4 +52,4 @@ A game is written out again once typing rests for 200 ms, and never twice at onc
 - Rust is shown as it was written, not laid out: rustfmt does not run in a browser.
 - Rust is not compiled, so only the TypeScript game plays and only its scenarios run. TypeScript's types are not checked either: what only they would find shows when the game runs, or in CI.
 - Wrappings and language maps are read, not edited: checking them takes the libraries' sources.
-- Items as forms and scenarios as tables, a VS Code extension and a language server, which the plan also names.
+- Items as forms and scenarios as tables, which the plan also names. In VS Code, use the extension in `tools/vscode`.

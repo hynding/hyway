@@ -114,6 +114,7 @@ jobs:
           (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json)
           (cd games && npm install --ignore-scripts)
           (cd tools/editor && npm ci --ignore-scripts)
+          (cd tools/vscode && npm ci --ignore-scripts)
 
       - name: Lint rule scenarios (@lint)
         run: npm run test:lint-rules
@@ -127,6 +128,10 @@ jobs:
 
       - name: Type check the editor
         working-directory: ./tools/editor
+        run: npm run typecheck
+
+      - name: Type check the VS Code extension
+        working-directory: ./tools/vscode
         run: npm run typecheck
 
   # The written-out files of the games that have hyway files, byte for byte. Their code is in both
@@ -226,6 +231,36 @@ jobs:
         run: |
           npx playwright install --with-deps --only-shell chromium
           npm test
+
+  # The VS Code extension, installed from its file in the newest VS Code and the oldest it supports.
+  vscode:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [stable, 1.101.0]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Build the library and package the extension
+        run: |
+          (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json --force)
+          cd tools/vscode
+          npm ci --ignore-scripts
+          npm run package
+
+      - name: Extension scenarios (@vscode)
+        working-directory: ./tools/vscode
+        env:
+          VSCODE_VERSION: ${{ matrix.version }}
+        run: xvfb-run -a npm test
 
   # Every game on its TypeScript and Rust engines at once, directly and in a browser.
   parity:
