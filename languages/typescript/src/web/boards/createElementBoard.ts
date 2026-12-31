@@ -3,8 +3,7 @@ import type { BoardPicture } from "./BoardPicture.js";
 import type { BoardScene } from "./BoardScene.js";
 import { BoardStage } from "./BoardStage.js";
 import type { BoardView } from "./BoardView.js";
-import { bindBoardPointing } from "./bindBoardPointing.js";
-import { bindBoardSwipes } from "./bindBoardSwipes.js";
+import { bindBoardDrags } from "./bindBoardDrags.js";
 import { createPictureFiller } from "./createPictureFiller.js";
 import { getBoardView } from "./getBoardView.js";
 import { PlacedImage } from "./PlacedImage.js";
@@ -54,10 +53,8 @@ export const createElementBoard = (root: HTMLElement): Board => {
   const stage = new BoardStage();
   let images = new Map<number, PlacedImage>();
   let view: BoardView = { width: 1, height: 1, margin: 0 };
-  let point: BoardScene["point"];
   root.replaceChildren();
-  bindBoardSwipes(root, stage, () => view);
-  bindBoardPointing(root, () => ({ point, view }));
+  bindBoardDrags(root, stage, () => view);
 
   const getUrl = createPictureFiller(() => {
     for (const placed of images.values()) {
@@ -75,7 +72,6 @@ export const createElementBoard = (root: HTMLElement): Board => {
   return {
     draw(scene) {
       view = getBoardView(scene);
-      point = scene.point;
       shapeBoard(root, scene, view);
       const shape = { view, cellPixels: root.clientWidth / view.width };
       const placed = stage

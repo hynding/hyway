@@ -60,9 +60,9 @@ When("the keys {string} go down and up", function (this: LibraryWorld, keys: str
   const { window } = getPresent(this.dom, "the HTML");
   for (const [key] of keys.matchAll(/\S+/g)) {
     const type = key.startsWith("+") ? "keydown" : "keyup";
-    const ctrlKey = key.includes("Control");
+    const modifiers = { ctrlKey: key.includes("Control") };
     const code = key.replace("Control+", "").slice(1);
-    window.dispatchEvent(new window.KeyboardEvent(type, { code, ctrlKey }));
+    window.dispatchEvent(new window.KeyboardEvent(type, { code, ...modifiers }));
   }
 });
 

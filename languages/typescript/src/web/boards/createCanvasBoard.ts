@@ -2,9 +2,7 @@ import type { Board } from "./Board.js";
 import type { BoardPicture } from "./BoardPicture.js";
 import { BoardStage } from "./BoardStage.js";
 import type { BoardView } from "./BoardView.js";
-import type { BoardScene } from "./BoardScene.js";
-import { bindBoardPointing } from "./bindBoardPointing.js";
-import { bindBoardSwipes } from "./bindBoardSwipes.js";
+import { bindBoardDrags } from "./bindBoardDrags.js";
 import { createScenePainter } from "./createScenePainter.js";
 import { getBoardPoint } from "./getBoardPoint.js";
 import { getBoardView } from "./getBoardView.js";
@@ -14,13 +12,16 @@ import { setBoardStyle } from "./setBoardStyle.js";
 const isMovable = ({ change, isShaking, isGlowing, motion }: BoardPicture): boolean =>
   change.kind !== "placed" || isShaking || isGlowing || motion !== null;
 
-/** Has the pictures of `stage` hear swipes on `canvas`, and clicks once those are told apart. */
+/**
+ * Has the scene hear where the player points on `canvas`, and the pictures of `stage` swipes, and
+ * clicks once those are told apart.
+ */
 const bindHands = (
   canvas: HTMLCanvasElement,
   stage: BoardStage,
   getView: () => BoardView,
 ): void => {
-  bindBoardSwipes(canvas, stage, getView);
+  bindBoardDrags(canvas, stage, getView);
   canvas.addEventListener("click", (event) => {
     stage.findPressAt(getBoardPoint(canvas, getView(), event))?.();
   });
@@ -34,7 +35,6 @@ const bindHands = (
 export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
   const stage = new BoardStage();
   let view: BoardView = { width: 1, height: 1, margin: 0 };
-  let point: BoardScene["point"];
   let pictures: readonly BoardPicture[] = [];
   /** When each picture that moves began to: the first frame after its scene, null until then. */
   let starts = new Map<BoardPicture, number | null>();
@@ -66,12 +66,10 @@ export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
   };
 
   bindHands(canvas, stage, () => view);
-  bindBoardPointing(canvas, () => ({ point, view }));
 
   return {
     draw(scene) {
       view = getBoardView(scene);
-      point = scene.point;
       setBoardStyle(canvas, scene, view);
       pictures = stage.show(scene);
       const moving = pictures.filter(isMovable);
