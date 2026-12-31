@@ -37,7 +37,7 @@ const getGameImportLines = (
 ): string[] => {
   const values = [...(code.includes(DEFAULTS) ? [DEFAULTS] : []), ...uses];
   if (values.length > 0) {
-    const names = [...values,...types.map((name) => `type ${name}`)];
+    const names = [...values, ...types.map((name) => `type ${name}`)];
     return [`import { ${names.join(", ")} } from "${GAME_MODULE}";`];
   }
   return types.length === 0 ? [] : [`import type { ${types.join(", ")} } from "${GAME_MODULE}";`];
