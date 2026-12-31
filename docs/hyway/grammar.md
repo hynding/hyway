@@ -625,6 +625,8 @@ In a wrapping, which has no such heading, the block starts with a `Steps` line a
 | `where _name_ is list of *<shape>* from the table` | For a table whose header row names the shape's fields, in any order: a value per row |
 | `native` | Each language's step code binds this sentence by hand, because hyway cannot say it |
 
+**Every step of a scenario needs its meaning here.** A build refuses one that has none, by its word and what it says (`hyway cannot find the step "Then the score should be ten"`): a sentence no step has, a word where a number goes, a text without its quotes. The word counts, since Rust's cucumber goes by it: a step written under `When` does not answer to `Given`, and `And`, `But` and `*` stand for the word before them. A step of an outline is asked about with each row of its examples. A step's sentence is a cucumber expression, so `tile(s)` may leave the `s` out and `is/are` is either word. A game with no `## Steps` is not asked, as its tests are written by hand. `features/library/hyway-step-mistakes.feature` covers it.
+
 A step has at most two placeholders, since its Rust function takes the world too and a function takes at most three. A position is one of them, written with a pattern: `where _start_ is *grid point* written "x,y"`.
 
 A name never holds an underscore, so placeholders may touch the text around them: `_width_x_height_` is `_width_`, an `x`, then `_height_`, and matches `4x4`.

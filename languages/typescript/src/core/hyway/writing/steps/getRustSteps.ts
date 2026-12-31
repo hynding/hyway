@@ -1,15 +1,14 @@
 import type { HywayStep } from "../../HywayStep.js";
 import type { HywayGame } from "../HywayGame.js";
 import { RustOwnership } from "../RustOwnership.js";
-import { typeNames } from "../typeNames.js";
 import { getGameScope } from "./getGameScope.js";
+import { getCucumberExpression } from "./getCucumberExpression.js";
 import { getKeptNames } from "./getKeptNames.js";
 import { getRustKeptType } from "./getRustKeptType.js";
 import { getStepBody } from "./getStepBody.js";
 import { getStepPlan } from "./getStepPlan.js";
 import { getWorldName } from "./getWorldName.js";
 import { getWrittenForm } from "./getWrittenForm.js";
-import type { HywayPlaceholder } from "./HywayPlaceholder.js";
 import type { HywayWrittenStep } from "./HywayWrittenStep.js";
 import { isMentioned } from "./isMentioned.js";
 import { isTableLine } from "./isTableLine.js";
@@ -18,7 +17,6 @@ import { RustStepLines } from "./RustStepLines.js";
 
 type WorldNames = Parameters<typeof getStepBody>[1];
 
-const PLACEHOLDER = /_([^_]+)_/g;
 const NOT_A_WORD = /[^a-z0-9]+/g;
 const EDGE_UNDERSCORES = /^_+|_+$/g;
 const EVENTS = "events";
@@ -30,16 +28,6 @@ const NEVER = "\n";
 const NEW_GAME = "world.state = ";
 
 const toSnakeCase = (phrase: string): string => phrase.replaceAll(" ", "_");
-const isWhole = (type: string): boolean => typeNames.isNumber(type) && type !== typeNames.number;
-
-/** The sentence as a cucumber expression: a whole number, a number or a text per placeholder. */
-const getExpression = (sentence: string, placeholders: readonly HywayPlaceholder[]): string =>
-  sentence.replace(PLACEHOLDER, (_, name: string) => {
-    const type = placeholders.find((candidate) => candidate.name === name)?.type ?? "";
-    if (isWhole(type)) return "{int}";
-    return type === typeNames.number ? "{float}" : "{string}";
-  });
-
 /** The step's function is named after its sentence, placeholders and all. */
 const getFunctionName = (sentence: string): string =>
   sentence.toLowerCase().replace(NOT_A_WORD, "_").replace(EDGE_UNDERSCORES, "");
@@ -89,7 +77,7 @@ const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
     start: NEW_GAME,
     line: `let ${GAME} = world.state.${borrow}().expect("no game: add a step that creates a new game");`,
   };
-  const expression = getExpression(step.sentence, plan.placeholders);
+  const expression = getCucumberExpression(step.sentence, plan.placeholders);
   const word = step.word.toLowerCase();
   const body = [...reads, ...getStepBody(lines, [...getWorldNames(game), borrowed])];
   // A step that only makes something and looks at it takes the world, as every step does, unnamed.

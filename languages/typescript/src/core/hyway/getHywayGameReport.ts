@@ -8,6 +8,7 @@ import { getItemProblems } from "./reporting/getItemProblems.js";
 import { getPictureProblems } from "./reporting/getPictureProblems.js";
 import { getPlacedProblem } from "./reporting/getPlacedProblem.js";
 import { getReadingProblems } from "./reporting/getReadingProblems.js";
+import { getStepProblems } from "./reporting/getStepProblems.js";
 import { isHywayProblem } from "./reporting/isHywayProblem.js";
 
 const GAME_FILE = "game.hyway";
@@ -20,7 +21,11 @@ const getWritingProblems = (
   error: Error,
 ): HywayProblem[] => {
   const own = files.filter(({ path }) => !DRAWN.has(getHywayPlace(path)));
-  const problems = [...getItemProblems(own, sources), ...getPictureProblems(files)];
+  const problems = [
+    ...getItemProblems(own, sources),
+    ...getPictureProblems(files),
+    ...getStepProblems(files.slice(1), sources),
+  ];
   return problems.length > 0 ? problems : [getPlacedProblem(error.message, files)];
 };
 
@@ -28,7 +33,8 @@ const getWritingProblems = (
  * The files that the hyway `files` of the game in `folder` (`games/snake`) write, as
  * `getHywayGameFiles` gives them, or, when they cannot be written, every problem that can be
  * told apart, each at its line: the sentences no reader knows, then one for each item that
- * cannot be written and each picture that is shown and not drawn, then whatever else stops the game. `library` is what the game may call,
+ * cannot be written, each picture that is shown and not drawn and each step of a scenario that has
+ * no meaning, then whatever else stops the game. `library` is what the game may call,
  * with each language's map.
  */
 export function getHywayGameReport(
