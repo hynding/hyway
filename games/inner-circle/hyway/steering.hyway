@@ -37,21 +37,17 @@ Sends the player to a place. It starts a new game.
 The velocity the player would have if it could change at once.
 
     Providing *vector*
-    Then let _steered_ be scaled vector of heading, player speed
-    give limited vector of steered, player speed when target is nothing
-    let _way left_ be vector difference of target, player
-    let _braked_ be scaled vector of way left, braking share
+    Then give limited vector of (scaled vector of heading, player speed), player speed when target is nothing
+    let _braked_ be scaled vector of (vector difference of target, player), braking share
     give limited vector of braked, player speed
 
 ## move player (~#)
 
 Moves the player by a tick, as fast as its grip and the arena let it.
 
-    Then let _wanted change_ be vector difference of wanted velocity, velocity
-    let _change_ be limited vector of wanted change, grip
+    Then let _change_ be limited vector of (vector difference of wanted velocity, velocity), grip
     set velocity to vector sum of velocity, change
-    let _next place_ be vector sum of player, velocity
-    set player to kept place of next place, player radius
+    set player to kept place of (vector sum of player, velocity), player radius
 
 ## Scenarios
 

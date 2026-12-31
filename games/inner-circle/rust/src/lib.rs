@@ -228,30 +228,30 @@ impl GameState {
 
     /// The velocity the player would have if it could change at once.
     fn wanted_velocity(&self) -> Vector {
-        let steered = scaled_vector(self.heading, self.options.player_speed);
         let Some(target) = self.target else {
-            return limited_vector(steered, self.options.player_speed);
+            return limited_vector(
+                scaled_vector(self.heading, self.options.player_speed),
+                self.options.player_speed,
+            );
         };
-        let way_left = vector_difference(target, self.player);
-        let braked = scaled_vector(way_left, BRAKING_SHARE);
+        let braked = scaled_vector(vector_difference(target, self.player), BRAKING_SHARE);
         limited_vector(braked, self.options.player_speed)
     }
 
     /// Moves the player by a tick, as fast as its grip and the arena let it.
     fn move_player(&mut self) {
-        let wanted_change = vector_difference(self.wanted_velocity(), self.velocity);
-        let change = limited_vector(wanted_change, GRIP);
+        let change = limited_vector(
+            vector_difference(self.wanted_velocity(), self.velocity),
+            GRIP,
+        );
         self.velocity = vector_sum(self.velocity, change);
-        let next_place = vector_sum(self.player, self.velocity);
-        self.player = Self::kept_place(next_place, PLAYER_RADIUS);
+        self.player = Self::kept_place(vector_sum(self.player, self.velocity), PLAYER_RADIUS);
     }
 
     /// A random place in the arena for something of a size, nothing when it is too near the player.
     fn tried_place(&self, radius: f64, random: &mut impl Rng) -> Option<Vector> {
-        let offset = random_vector(ARENA_RADIUS - radius, random);
-        let place = vector_sum(Self::middle(), offset);
-        let way_there = vector_difference(place, self.player);
-        if vector_length(way_there) < CLEAR_DISTANCE {
+        let place = vector_sum(Self::middle(), random_vector(ARENA_RADIUS - radius, random));
+        if vector_length(vector_difference(place, self.player)) < CLEAR_DISTANCE {
             return None;
         }
         Some(place)
@@ -291,8 +291,7 @@ impl GameState {
     /// Collects the spot when the player touches it.
     fn collect_spot(&mut self, random: &mut impl Rng) -> Vec<Event> {
         let mut events = Vec::new();
-        let way_there = vector_difference(self.spot, self.player);
-        if vector_length(way_there) >= PLAYER_RADIUS + SPOT_RADIUS {
+        if vector_length(vector_difference(self.spot, self.player)) >= PLAYER_RADIUS + SPOT_RADIUS {
             return events;
         }
         events.push(Event::Collect {
@@ -324,8 +323,7 @@ impl GameState {
     fn add_ball(&mut self, random: &mut impl Rng) -> Vec<Event> {
         let mut events = Vec::new();
         let place = self.free_place(BALL_RADIUS, random);
-        let way_there = vector_difference(self.player, place);
-        let speed = limited_vector(way_there, self.next_ball_speed);
+        let speed = limited_vector(vector_difference(self.player, place), self.next_ball_speed);
         self.balls.push(Ball {
             id: self.next_id,
             at: place,
@@ -344,8 +342,10 @@ impl GameState {
     /// The place nearest to `place` where something of a size is whole in the arena.
     fn kept_place(place: Vector, radius: f64) -> Vector {
         let offset = vector_difference(place, Self::middle());
-        let kept_offset = limited_vector(offset, ARENA_RADIUS - radius);
-        vector_sum(Self::middle(), kept_offset)
+        vector_sum(
+            Self::middle(),
+            limited_vector(offset, ARENA_RADIUS - radius),
+        )
     }
 
     /// Whether a ball has stood still for long enough.
@@ -358,16 +358,18 @@ impl GameState {
         if other.id == ball.id || !Self::is_moving(other) {
             return false;
         }
-        let way_there = vector_difference(ball.at, other.at);
-        vector_length(way_there) < BALL_RADIUS + BALL_RADIUS
+        vector_length(vector_difference(ball.at, other.at)) < BALL_RADIUS + BALL_RADIUS
     }
 
     /// A ball's velocity after the wall and the first other ball it touches.
     fn bounced_velocity(&self, ball: Ball) -> Vector {
         let inward = vector_difference(Self::middle(), ball.at);
         let is_at_wall = vector_length(inward) >= ARENA_RADIUS - BALL_RADIUS;
-        let held_in = bounced_vector(ball.velocity, inward);
-        let off_wall = if is_at_wall { held_in } else { ball.velocity };
+        let off_wall = if is_at_wall {
+            bounced_vector(ball.velocity, inward)
+        } else {
+            ball.velocity
+        };
         let met: Vec<_> = self
             .balls
             .iter()
@@ -377,8 +379,7 @@ impl GameState {
         if met.is_empty() {
             return off_wall;
         }
-        let apart = vector_difference(ball.at, met[0].at);
-        bounced_vector(off_wall, apart)
+        bounced_vector(off_wall, vector_difference(ball.at, met[0].at))
     }
 
     /// A ball one tick later.
@@ -390,8 +391,7 @@ impl GameState {
             };
         }
         let speed = self.bounced_velocity(ball);
-        let next_place = vector_sum(ball.at, speed);
-        let at = Self::kept_place(next_place, BALL_RADIUS);
+        let at = Self::kept_place(vector_sum(ball.at, speed), BALL_RADIUS);
         Ball {
             at,
             velocity: speed,
@@ -405,8 +405,7 @@ impl GameState {
         if !Self::is_moving(ball) {
             return false;
         }
-        let way_there = vector_difference(ball.at, self.player);
-        vector_length(way_there) < BALL_RADIUS + PLAYER_RADIUS
+        vector_length(vector_difference(ball.at, self.player)) < BALL_RADIUS + PLAYER_RADIUS
     }
 
     /// Advances the game by one tick; in any status but playing it does nothing.
