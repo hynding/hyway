@@ -154,6 +154,8 @@ Game logic is functional in TypeScript (`move(state, ...)` returns a new state) 
 | queue sort: can pour, queue complete, solution | `canPour`, `isQueueComplete`, `getSolution` | `can_pour`, `is_queue_complete`, `solution` | matches |
 | shepherd: new game, from pens, sort | `newGame(options, random)`, `fromPens`, `sort` | `GameState::new(options, random)`, `GameState::from_pens`, `sort` | matches (constructor idiom for the first two) |
 | shepherd: herd, pen count | `getHerd`, `getPenCount` | `GameState::herd`, `pen_count` | matches |
+| inner circle: new game | `newGame(options, random)` | `GameState::new(options, random)` | idiom (constructor) |
+| inner circle: steer, head to, worth | `steer`, `headTo`, `getWorth` | `steer`, `head_to`, `worth` | matches |
 | ice slide: new game | `newGame(options, random)` | `GameState::new(options, random)` | idiom (constructor) |
 | ice slide: slide, restart, from grid, grid | `slide`, `restart`, `fromGrid`, `getGrid` (return a new state) | `slide`, `restart`, `GameState::from_grid`, `grid` (change the state) | matches; Rust's `slide` returns only the events, and an empty list means nothing moved |
 | ice slide: solution, hint | `getSolution(state)`, `getHint(state)` | `solution`, `hint` (methods) | matches |

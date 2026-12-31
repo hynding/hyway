@@ -1,0 +1,18 @@
+# Inner circle movement
+
+One tick moves the player and the balls, and then settles who touches what.
+
+## tick (#)
+
+Advances the game by one tick; in any status but playing it does nothing.
+
+    Where _random_
+    Then stop unless status is playing
+    do move player
+    set balls to each _ball_ in balls as moved ball of ball
+    add 1 to spot ticks
+    let _touchers_ be those _ball_ in balls where touching player of ball
+    when touchers is not empty
+        do lose with first of touchers
+        stop
+    do collect spot with random

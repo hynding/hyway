@@ -1,0 +1,139 @@
+# Inner circle balls
+
+The balls to dodge. A new one stands still for a moment, then heads for where the player was when it
+came in, and from there on bounces off the wall and the other balls without ever slowing down.
+
+## middle (%)
+
+The middle of the arena.
+
+    Providing *vector*
+    Then give a vector with x -> arena radius, y -> arena radius
+
+## add ball (~#)
+
+Brings a ball into the arena, clear of the player, a little faster than the last.
+
+    Where _random_
+    Then let _place_ be free place of ball radius, random
+    let _way there_ be vector difference of player, place
+    let _speed_ be limited vector of way there, next ball speed
+    add a ball with id -> next id, at -> place, velocity -> speed, ticks -> 0 to balls
+    emit arrive with ball id -> next id, at -> place
+    add ball speed step to next ball speed
+    add 1 to next id
+
+## kept place (~%)
+
+The place nearest to `place` where something of a size is whole in the arena.
+
+    Where _place_ is *vector*
+    And _radius_ is *number*
+    Providing *vector*
+    Then let _offset_ be vector difference of place, middle
+    let _kept offset_ be limited vector of offset, arena radius - radius
+    give vector sum of middle, kept offset
+
+## moving (~?)
+
+Whether a ball has stood still for long enough.
+
+    Where _ball_
+    Then give ticks of ball >= arriving ticks
+
+## meeting (~?)
+
+Whether two balls touch, of which the other is another one that moves.
+
+    Where _ball_
+    And _other_ is *ball*
+    Then give no when id of other is id of ball or not moving of other
+    let _way there_ be vector difference of at of ball, at of other
+    give vector length of way there < ball radius + ball radius
+
+## bounced velocity (~%)
+
+A ball's velocity after the wall and the first other ball it touches.
+
+    Where _ball_
+    Providing *vector*
+    Then let _inward_ be vector difference of middle, at of ball
+    let _at wall_ be vector length of inward >= arena radius - ball radius
+    let _held in_ be bounced vector of velocity of ball, inward
+    let _off wall_ be held in when at wall, otherwise velocity of ball
+    let _met_ be those _other_ in balls where meeting of ball, other
+    give off wall when met is empty
+    let _apart_ be vector difference of at of ball, at of first of met
+    give bounced vector of off wall, apart
+
+## moved ball (~%)
+
+A ball one tick later.
+
+    Where _ball_
+    Providing *ball*
+    Then give ball with ticks -> ticks of ball + 1 unless moving of ball
+    let _speed_ be bounced velocity of ball
+    let _next place_ be vector sum of at of ball, speed
+    let _at_ be kept place of next place, ball radius
+    give ball with at, velocity -> speed, ticks -> ticks of ball + 1
+
+## touching player (~?)
+
+Whether a ball that moves touches the player.
+
+    Where _ball_
+    Then give no unless moving of ball
+    let _way there_ be vector difference of at of ball, player
+    give vector length of way there < ball radius + player radius
+
+## Scenarios
+
+    Background:
+        Given the options
+            | starting balls | 0 |
+        And a new game
+        And the spot is at "500,100"
+
+    Scenario: a ball goes straight on
+        Given a ball at "200,500" moving "3,4"
+        When I head to "500,500"
+        And the game ticks 2 times
+        Then ball 0 should be about at "206,508"
+
+    Scenario: a ball bounces off the wall
+        Given a ball at "500,969" moving "0,5"
+        When I head to "500,500"
+        And the game ticks
+        Then ball 0 should be about at "500,972"
+        When the game ticks
+        Then ball 0 should be about at "500,967"
+
+    Scenario: two balls bounce off one another
+        Given a ball at "200,200" moving "5,0"
+        And a ball at "260,200" moving "-5,0"
+        When I head to "500,500"
+        And the game ticks
+        Then ball 0 should be about at "205,200"
+        And ball 1 should be about at "255,200"
+        When the game ticks
+        Then ball 0 should be about at "200,200"
+        And ball 1 should be about at "260,200"
+
+    Scenario: a new ball stands still for a second, and then heads for the player
+        Given the options
+            | starting balls | 1 |
+        And a new game
+        When I head to "500,500"
+        And the game ticks 60 times
+        Then the status should be "playing"
+        When the game ticks 200 times
+        Then the status should be "lost"
+
+    Scenario: a crowded arena keeps everything in
+        Given the options
+            | starting balls | 10 |
+        And a new game
+        When I head to "30,500"
+        And the game ticks 300 times
+        Then everything should be in the arena

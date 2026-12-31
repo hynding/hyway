@@ -20,6 +20,7 @@ Feature: Engine parity
         | ice-slide        | 30    | 120     | playing, won                 |
         | queue-sort       | 60    | 150     | playing, solved, stuck       |
         | shepherd         | 20    | 60      | playing, won, lost, tied     |
+        | inner-circle     | 40    | 1000    | ready, playing, paused, lost |
 
   Rule: a game's pages show the same
 
@@ -46,6 +47,8 @@ Feature: Engine parity
         | queue-sort       | dom-canvas   | 40    | 10    |
         | shepherd         | dom-elements | 40    | 15    |
         | shepherd         | dom-canvas   | 40    | 15    |
+        | inner-circle     | dom-elements | 60    | 30    |
+        | inner-circle     | dom-canvas   | 60    | 30    |
 
     Scenario Outline: match-tile-group clears tiles alike in <renderer> with <settings>
       Given the "<renderer>" page of "match-tile-group" on both engines with the settings "<settings>"

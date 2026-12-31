@@ -2,6 +2,7 @@
 
 mod game_2048;
 mod ice_slide;
+mod inner_circle;
 mod match_tile_group;
 mod queue_sort;
 mod run;
@@ -21,6 +22,7 @@ pub fn runs() -> Vec<Run> {
         queue_sort::runs(),
         match_tile_group::runs(),
         shepherd::runs(),
+        inner_circle::runs(),
     ]
     .into_iter()
     .flatten()

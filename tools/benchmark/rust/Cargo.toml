@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 game-2048 = { path = "../../../games/2048/rust" }
 game-ice-slide = { path = "../../../games/ice-slide/rust" }
+game-inner-circle = { path = "../../../games/inner-circle/rust" }
 game-match-tile-group = { path = "../../../games/match-tile-group/rust" }
 game-queue-sort = { path = "../../../games/queue-sort/rust" }
 game-runner = { path = "../../../games/runner/rust" }

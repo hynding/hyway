@@ -1,6 +1,6 @@
 # hyway grammar
 
-The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`). The files are in `languages/hyway/` and `games/<game>/hyway/`, and `hyway build` writes all seven games from them (see "Building").
+The reference for `.hyway` files. Read `guide.md` first for the tour. This is version 1 of the format (`hyway: 1` in the project's `hyway.yaml`). The files are in `languages/hyway/` and `games/<game>/hyway/`, and `hyway build` writes all eight games from them (see "Building").
 
 ## A file
 
@@ -1140,7 +1140,7 @@ What the formatter does not know it keeps as it is: prose, fenced code, native c
 
 ## What is written out so far
 
-All seven games are written from their hyway files: their logic, features, tests, test runners and engine adapters, in both languages. Snake came first, as a test of the syntax against code that was there already: `getHywayFileCode` in the TypeScript library (`hyway/core`) reads `games/snake/hyway` and the wrappings and writes `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs` as they stand, layout aside (see "A whole file" below). `getHywayFeatureText` and `getHywayItemCode` write the parts:
+All eight games are written from their hyway files: their logic, features, tests, test runners and engine adapters, in both languages. Inner circle is the only one that was never anything else. Snake came first, as a test of the syntax against code that was there already: `getHywayFileCode` in the TypeScript library (`hyway/core`) reads `games/snake/hyway` and the wrappings and writes `games/snake/typescript/src/index.ts` and `games/snake/rust/src/lib.rs` as they stand, layout aside (see "A whole file" below). `getHywayFeatureText` and `getHywayItemCode` write the parts:
 
 - all four of snake's feature files (`steering`, `movement`, `eating`, `collisions`), whole and byte for byte;
 - from `steering.hyway`: `setDirection` / `set_direction`;

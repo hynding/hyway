@@ -154,4 +154,20 @@ export const ENGINE_PLAYERS = {
       return ["sort", choice];
     },
   },
+  "inner-circle": {
+    rustClass: "InnerCircleGame",
+    getOptions: (random) => {
+      const startingBalls = integer(random, 0, 6);
+      return { startingBalls, maxBalls: integer(random, startingBalls, 10) };
+    },
+    getRustInputs: ({ startingBalls, maxBalls }) => [startingBalls, maxBalls],
+    getAction: (random, { status, spot }) => {
+      if (status === "lost" && isLikely(random, 0.1)) return ["restart"];
+      if (isLikely(random, status === "paused" ? 0.3 : 0.005)) return ["togglePause"];
+      if (isLikely(random, 0.05)) return ["headTo", spot];
+      if (isLikely(random, 0.01)) return ["headTo", { x: random() * 1000, y: random() * 1000 }];
+      if (isLikely(random, 0.01)) return ["steer", { x: random() * 2 - 1, y: random() * 2 - 1 }];
+      return ["tick"];
+    },
+  },
 };

@@ -1,0 +1,89 @@
+# Inner circle page
+
+What the player sees, and how the player's ball is steered: by keys that are held, or to where a
+mouse or a finger points.
+
+## Page
+
+    title: Inner circle
+    shows:
+        Score: score
+        Spots: collected
+        Worth: worth
+    buttons:
+        pause: toggle pause, shown as icon play when status is paused
+        restart: restart
+    keys:
+        arrows held: steer
+        space: toggle pause
+        enter: restart when status is lost
+    pointing: head to
+    ticks: ticks per second each second while status is playing
+    leaving: toggle pause when status is playing
+    address: starting balls, max balls
+    help: Steer with the arrow keys or W A S D, or hold a mouse button or a finger where the ball should go. A spot is worth less the longer it waits, and every third one lets another ball in.
+    overlay:
+        | status | picture    | text                    | detail                                         | button              |
+        | ready  |            | Steer or point to start | Collect the spots and dodge the coloured balls |                     |
+        | paused | icon pause | Paused                  | Press space to go on                           | Go on: toggle pause |
+        | lost   | icon skull | A ball got you          | {collected} spots, {score} points              | Play again: restart |
+
+## width = 1000
+
+## height = 1000
+
+## ball colours = 4
+
+How many pictures of a ball there are.
+
+## ball shown (%)
+
+How much of a ball shows: it comes in faint, and is there in full once it can harm the player.
+
+    Where _ball_
+    Providing *number*
+    Then give 1 when ticks of ball >= arriving ticks
+    give 0.2 + 0.8 * ticks of ball / arriving ticks
+
+## light width (%)
+
+How wide the light in the spot is, which goes out as the spot loses its worth.
+
+    Providing *number*
+    Then give 2 * spot radius * worth / most worth
+
+## Look
+
+    colours:
+        ink: #0d2329
+        felt: #17424a
+        cream: #f6ead2
+        marigold: #ffb629
+    layout: numbers under the title
+    page: cream on ink, in Trebuchet MS, at most 640 wide
+    title: 28 tall
+    numbers: 13 tall
+    values: 22 tall, marigold
+    buttons: on felt, 8 round
+    buttons when hovered: ringed cream
+    overlay: on ink at 0.55, 999 round
+    overlay button: ink on marigold, 8 round, bold
+    help: centred
+
+## Board
+
+    Then draw arena at 0 across, 0 down, 1000 wide
+    draw spot at x of spot across, y of spot down, 2 * spot radius wide
+        centred
+    draw spot light at x of spot across, y of spot down, light width wide
+        centred
+    draw player at x of player across, y of player down, 2 * player radius wide
+        centred
+    each _ball_ in balls
+        let _place_ be at of ball
+        draw ball {id of ball modulo ball colours} at x of place across, y of place down, 2 * ball radius wide
+            centred
+            faded to ball shown of ball
+    when target is not nothing
+        draw target at x of target across, y of target down, 44 wide
+            centred

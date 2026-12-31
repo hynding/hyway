@@ -1,0 +1,68 @@
+import { getCountedItems, getRequiredItem } from "hyway/core";
+import type { Ball, GameStatus, Vector } from "../typescript/src/index.ts";
+import type { Engine, Snapshot } from "./engine.ts";
+
+/** Gives a flat array's numbers one after another. */
+type Next = () => number;
+
+const STATUS_WORDS: readonly GameStatus[] = ["ready", "playing", "paused", "lost"];
+
+const getVector = (next: Next): Vector => ({ x: next(), y: next() });
+
+const getBall = (next: Next): Ball => ({
+  id: next(),
+  at: getVector(next),
+  velocity: getVector(next),
+  ticks: next(),
+});
+
+/** The value `read` makes of a flat array's numbers. */
+const getFlatValue = <Value>(flat: Float64Array, read: (next: Next) => Value): Value => {
+  let index = 0;
+  return read(() => {
+    index += 1;
+    return getRequiredItem(flat, index - 1);
+  });
+};
+
+/** Shape of the wasm-bindgen `InnerCircleGame` class (see `rust/src/wasm.rs`). */
+export interface RustGame {
+  snapshot(): Float64Array;
+  steer(wayX: number, wayY: number): void;
+  head_to(placeX: number, placeY: number): void;
+  toggle_pause(): void;
+  tick(): void;
+  restart(): void;
+}
+
+/** The Rust game as an engine: its flat values turned back into the game's own. */
+export function createRustEngine(game: RustGame): Engine {
+  return {
+    snapshot: (): Snapshot =>
+      getFlatValue(game.snapshot(), (next) => ({
+        status: getRequiredItem(STATUS_WORDS, next()),
+        player: getVector(next),
+        target: next() === 0 ? null : getVector(next),
+        spot: getVector(next),
+        worth: next(),
+        balls: getCountedItems(next(), () => getBall(next)),
+        collected: next(),
+        score: next(),
+      })),
+    steer: (way) => {
+      game.steer(way.x, way.y);
+    },
+    headTo: (place) => {
+      game.head_to(place.x, place.y);
+    },
+    togglePause: () => {
+      game.toggle_pause();
+    },
+    tick: () => {
+      game.tick();
+    },
+    restart: () => {
+      game.restart();
+    },
+  };
+}

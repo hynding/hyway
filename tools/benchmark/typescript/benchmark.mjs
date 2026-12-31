@@ -1,6 +1,7 @@
 import { getNanoseconds } from "./getNanoseconds.mjs";
 import { game2048Runs } from "./runs/game2048Runs.mjs";
 import { iceSlideRuns } from "./runs/iceSlideRuns.mjs";
+import { innerCircleRuns } from "./runs/innerCircleRuns.mjs";
 import { matchTileGroupRuns } from "./runs/matchTileGroupRuns.mjs";
 import { queueSortRuns } from "./runs/queueSortRuns.mjs";
 import { runnerRuns } from "./runs/runnerRuns.mjs";
@@ -15,6 +16,7 @@ const RUNS = [
   ...queueSortRuns,
   ...matchTileGroupRuns,
   ...shepherdRuns,
+  ...innerCircleRuns,
 ];
 
 /** Only the lines that begin with this are measured; without it, all of them. */

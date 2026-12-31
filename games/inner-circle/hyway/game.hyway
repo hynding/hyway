@@ -1,0 +1,210 @@
+# Inner circle
+
+Steer a ball in a round arena, collect the spots and dodge the balls that bounce about. Tick-based,
+pure and UI-agnostic: the host calls `tick` 60 times a second, says where to go with `steer` or
+`head to`, and renders the resulting state. Places are vectors on a square view that the arena
+fills, counted from its top left corner with y growing downward; speeds are view units per tick.
+
+## ticks per second = 60
+
+How often the host calls `tick`.
+
+## arena radius = 500.0
+
+How far the arena reaches from its middle. The view is twice as wide and as high.
+
+## player radius = 30.0
+
+The size of the player's ball.
+
+## ball radius = 28.0
+
+The size of the balls to dodge.
+
+## spot radius = 16.0
+
+The size of a spot.
+
+## most worth = 10
+
+What a spot is worth as it turns up.
+
+## arriving ticks = 60
+
+How long a new ball stands still and harms nobody before it starts to move.
+
+## options (*)
+
+    player speed:
+        type: number
+        default: 8.0
+        about: "The player's highest speed, in view units per tick."
+    ball speed:
+        type: number
+        default: 4.0
+        about: "The first ball's speed, in view units per tick."
+    ball speed step:
+        type: number
+        default: 0.25
+        about: How much faster each new ball is than the one before.
+    starting balls: { type: count, default: 2, about: Balls in a new game. }
+    max balls: { type: count, default: 10, about: The most balls at once. }
+    spots per ball:
+        type: count
+        default: 3
+        about: Spots collected for each new ball.
+
+## status (|)
+
+    ready: A new game that waits for the player to move.
+    playing: Everything moves on every tick.
+    paused: Ticks do nothing until the game is resumed.
+    lost: A ball touched the player.
+
+## ball (@)
+
+One of the balls to dodge.
+
+    id: count
+    at: { type: vector, about: Its middle. }
+    velocity: { type: vector, about: How far it goes in a tick. }
+    ticks: { type: count, about: Ticks since it came into the arena. }
+
+## event (!)
+
+    collect:
+        at: vector
+        worth: count
+    arrive:
+        ball id: count
+        at: vector
+    lose:
+        ball id: count
+
+## game state ($)
+
+    options
+    status
+    player: { type: vector, about: The middle of the player's ball. }
+    velocity: { type: vector, about: How far the player goes in a tick. }
+    heading:
+        type: vector
+        about: "The way the player is steered, of length 0 when it is not."
+    target:
+        type: vector or nothing
+        about: Where the player was sent; nothing once it is steered.
+    spot: { type: vector, about: The middle of the spot to collect. }
+    spot ticks: { type: count, about: Ticks since the spot turned up. }
+    balls: list of ball
+    next ball speed: { type: number, about: The speed of the next new ball. }
+    collected: { type: count, about: Spots collected so far. }
+    score: count
+    next id: count
+
+## Layout
+
+    topics: status, steering, spots, balls, movement
+    typescript:
+        module: index
+        names:
+            status: GameStatus
+            event: GameEvent
+            random: Rng
+            result: TickResult
+    rust:
+        module: lib
+        features:
+            wasm: wasm
+        names:
+            event: Event
+            random: "&mut impl Rng"
+            new game: new
+
+## Engine
+
+What a renderer reads from a game and does to it, the same over each language's game.
+
+    options: starting balls, max balls
+    random: seeded random
+    shows:
+        status
+        player
+        target
+        spot
+        worth
+        balls
+        collected
+        score
+    does:
+        steer
+        head to
+        toggle pause
+        tick
+        restart: new game
+
+## Steps
+
+    Given the options
+        fill options from the table
+    Given a new game
+        let _random_ be seeded random of 1
+        do new game with options, random
+    Given the player is at _at_
+        where _at_ is *vector* written "x,y"
+        set player to at
+    Given the spot is at _at_
+        where _at_ is *vector* written "x,y"
+        set spot to at
+    Given a ball at _at_ moving _velocity_
+        where _at_ is *vector* written "x,y"
+        where _velocity_ is *vector* written "x,y"
+        add a ball with id -> next id, at, velocity, ticks -> arriving ticks to balls
+        add 1 to next id
+    Given the spot has waited _waited_ ticks
+        set spot ticks to waited
+    When I steer _way_
+        where _way_ is *vector* written "x,y"
+        do steer with way
+    When I head to _place_
+        where _place_ is *vector* written "x,y"
+        do head to with place
+    When I toggle pause
+        do toggle pause
+    When the game ticks
+        do tick with random
+    When the game ticks _times_ times
+        each _turn_ in 0 up to times
+            do tick with random
+    Then a new game should fail with _message_
+        expect new game with options, seeded random of 0 refuses with message
+    Then the status should be _expected_
+        expect status is expected
+    Then the player should be about at _across_,_down_
+        expect x of player is about across
+        expect y of player is about down
+    Then ball _place_ should be about at _expected_
+        where _expected_ is *vector* written "x,y"
+        let _found_ be required item of balls, place
+        let _found place_ be at of found
+        expect x of found place is about x of expected
+        expect y of found place is about y of expected
+    Then the number of balls should be _expected_
+        expect length of balls is expected
+    Then the spots collected should be _expected_
+        expect collected is expected
+    Then the score should be _expected_
+        expect score is expected
+    Then the events should be _expected_
+        expect events is expected
+    Then the events should include _expected_
+        expect events has expected
+    Then there should be no events
+        expect events is empty
+    Then everything should be in the arena
+        let _player offset_ be vector difference of player, middle
+        expect vector length of player offset < arena radius
+        let _spot offset_ be vector difference of spot, middle
+        expect vector length of spot offset < arena radius
+        each _ball_ in balls
+            let _ball offset_ be vector difference of at of ball, middle
+            expect vector length of ball offset < arena radius

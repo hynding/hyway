@@ -1,0 +1,107 @@
+# Inner circle steering
+
+The player goes the way it is steered for as long as it is, or to the place it was sent to. It
+gathers speed and slows down over a few ticks, and never leaves the arena.
+
+## grip = 0.8
+
+How much the player's speed can change in a tick.
+
+## braking share = 0.12
+
+The share of the way left that the player covers in a tick as it reaches the place it was sent to.
+
+## steer (#)
+
+Steers the player along `way` until it is steered otherwise, and no longer when its length is 0.
+Steering starts a new game, and forgets where the player was sent.
+
+    Where _way_ is *vector*
+    Then stop when status is lost
+    set heading to way
+    stop when vector length of way is 0
+    set target to nothing
+    set status to playing when status is ready
+
+## head to (#)
+
+Sends the player to a place. It starts a new game.
+
+    Where _place_ is *vector*
+    Then stop unless status is ready or status is playing
+    set target to place
+    set status to playing
+
+## wanted velocity (~%)
+
+The velocity the player would have if it could change at once.
+
+    Providing *vector*
+    Then let _steered_ be scaled vector of heading, player speed
+    give limited vector of steered, player speed when target is nothing
+    let _way left_ be vector difference of target, player
+    let _braked_ be scaled vector of way left, braking share
+    give limited vector of braked, player speed
+
+## move player (~#)
+
+Moves the player by a tick, as fast as its grip and the arena let it.
+
+    Then let _wanted change_ be vector difference of wanted velocity, velocity
+    let _change_ be limited vector of wanted change, grip
+    set velocity to vector sum of velocity, change
+    let _next place_ be vector sum of player, velocity
+    set player to kept place of next place, player radius
+
+## Scenarios
+
+    Background:
+        Given the options
+            | starting balls | 0 |
+        And a new game
+
+    Scenario: steering starts the game and moves the player faster and faster
+        When I steer "1,0"
+        Then the status should be "playing"
+        When the game ticks
+        Then the player should be about at 500.8,500
+        When the game ticks
+        Then the player should be about at 502.4,500
+
+    Scenario: letting go before the game has started does not start it
+        When I steer "0,0"
+        Then the status should be "ready"
+
+    Scenario: a player that is no longer steered slows down and stops
+        When I steer "1,0"
+        And the game ticks 2 times
+        And I steer "0,0"
+        And the game ticks 10 times
+        Then the player should be about at 503.2,500
+
+    Scenario: steering aslant is no faster than steering straight
+        When I steer "1,1"
+        And the game ticks
+        Then the player should be about at 500.566,500.566
+
+    Scenario: the player goes where it was sent and stays there
+        When I head to "600,420"
+        Then the status should be "playing"
+        When the game ticks 120 times
+        Then the player should be about at 600,420
+
+    Scenario: steering forgets where the player was sent
+        When I head to "100,500"
+        And I steer "1,0"
+        And the game ticks
+        Then the player should be about at 500.8,500
+
+    Scenario: the wall holds the player back
+        When I steer "0,-1"
+        And the game ticks 120 times
+        Then the player should be about at 500,30
+
+    Scenario: a player sent out of the arena goes no further than its wall
+        When I head to "1000,500"
+        And the game ticks 120 times
+        Then the player should be about at 970,500

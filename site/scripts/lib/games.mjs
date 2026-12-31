@@ -14,6 +14,7 @@ const GAME_NAMES = {
   "ice-slide": "Ice slide",
   "queue-sort": "Queue sort",
   shepherd: "Shepherd",
+  "inner-circle": "Inner circle",
 };
 /**
  * Games whose page is wider than tall: their frame spans the page at this aspect ratio instead of
