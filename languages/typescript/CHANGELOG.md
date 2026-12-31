@@ -5,6 +5,12 @@ What changed in each version of the npm package `hyway`, newest first. The relea
 - **Not every version is on npm.** Versions wait there for approval and usually only the newest is approved, so when you upgrade, read every section after the version you have. [npm lists](https://www.npmjs.com/package/hyway?activeTab=versions) the ones you can install.
 - **Minor versions can break.** While hyway is held on 1.x, breaking changes come in minor versions, under "Breaking changes". Pin with `~` rather than `^` if you want to pick when to take them.
 
+## 1.47.0 (2026-12-31)
+
+### Added
+
+- vectors that add, limit, bounce and turn up at random in both libraries
+
 ## 1.46.0 (2026-12-30)
 
 The first version on npm since 1.2.0; it holds everything from 1.3.0 on.
