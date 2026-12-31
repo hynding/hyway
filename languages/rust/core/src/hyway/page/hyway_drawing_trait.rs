@@ -13,4 +13,6 @@ pub enum HywayDrawingTrait {
     DroppingIn,
     /// It fades out once it is gone.
     FadingOut,
+    /// It is drawn once for the events it shows and stays until it has moved.
+    Once,
 }

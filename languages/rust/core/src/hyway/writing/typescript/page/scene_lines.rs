@@ -1,6 +1,6 @@
 use super::actions::Handed;
 use super::PageWriter;
-use crate::hyway::page::HywayDrawingTrait;
+use crate::hyway::page::{HywayDrawing, HywayDrawingTrait};
 use crate::hyway::writing::item_kinds::is_constant;
 use crate::hyway::writing::sentences::all_sentences;
 use crate::hyway::writing::type_of::type_of;
@@ -16,6 +16,9 @@ const MOVING_TRAITS: [HywayDrawingTrait; 3] = [
     HywayDrawingTrait::DroppingIn,
     HywayDrawingTrait::FadingOut,
 ];
+
+/// The one motion that never ends.
+const ENDLESS: &str = "breathing";
 
 /// What the page has for pointing at the board.
 const PLACE: Handed = Handed {
@@ -35,7 +38,39 @@ fn is_moving(sentence: &HywaySentence) -> bool {
             .any(|said| drawing.traits.contains(said))
 }
 
+/// Whether a picture that is drawn once goes away by itself, and is only looked at meanwhile.
+fn is_passing(sentence: &HywaySentence, drawing: &HywayDrawing) -> bool {
+    let mut motions = drawing.motions.iter();
+    motions.any(|motion| motion.word != ENDLESS)
+        && drawing.pressed.is_none()
+        && drawing.swiped.is_none()
+        && !is_moving(sentence)
+}
+
 impl PageWriter<'_> {
+    fn refuse_wrong_once(&self, sentences: &[&HywaySentence]) -> Written<()> {
+        for sentence in sentences {
+            let Kind::Draw(drawing) = &sentence.kind else {
+                continue;
+            };
+            if !drawing.traits.contains(&HywayDrawingTrait::Once) {
+                continue;
+            }
+            let text = &sentence.text;
+            if !self.plan.is_reading_events() {
+                return Err(refusal(format!(
+                    "hyway cannot draw a picture once on a page that reads no events: \"{text}\""
+                )));
+            }
+            if !is_passing(sentence, drawing) {
+                return Err(refusal(format!(
+                    "hyway can draw a picture once only with a motion that ends, and nothing else that moves or presses it: \"{text}\""
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// One side of the board, `width` or `height`, as the engine shows it or the page itself says.
     fn side(&self, name: &str) -> Written {
         let is_shown = self
@@ -81,7 +116,7 @@ impl PageWriter<'_> {
                 "hyway cannot move a picture on a page that does not say how long it takes with \"moving\": \"{}\"",
                 moving.text
             ))),
-            None => Ok(()),
+            None => self.refuse_wrong_once(&sentences),
         }
     }
 
@@ -132,15 +167,11 @@ impl PageWriter<'_> {
 
     /// The function that gives a snapshot's scene, from the game's `## Board`, below how long a
     /// slide takes. Fails for a sentence that does more than draw, for a picture that moves on a
-    /// page which does not say how long, and when neither the engine shows nor the page defines the
-    /// board's `width` or `height`.
+    /// page which does not say how long, for one drawn once that nothing takes away, and when
+    /// neither the engine shows nor the page defines the board's `width` or `height`.
     pub(super) fn scene_lines(&self) -> Written<Vec<String>> {
         self.refuse_wrong_board()?;
-        let hands = if self.is_acting_board() {
-            format!(", {}", self.taken_hands())
-        } else {
-            String::new()
-        };
+        let hands = self.taken_hands(&self.plan.board_actions());
         let snapshot = self.snapshot_type();
         let mut lines = self.moving_lines();
         lines.extend([

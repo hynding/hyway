@@ -118,11 +118,7 @@ impl PageWriter<'_> {
         let choice = choice.filter(|item| item.kind == CHOICE);
         let choice = found(choice, || format!("the choice \"{field}\" to cover by"))?;
         let covers = self.cover_lines(overlay, (choice, &type_name))?;
-        let hands = if overlay.rows.iter().any(|row| row.button.is_some()) {
-            format!(", {}", self.taken_hands())
-        } else {
-            String::new()
-        };
+        let hands = self.taken_hands(&self.plan.overlay_actions());
         let snapshot = self.snapshot_type();
         let mut lines = vec![
             format!("/** What covers the board, by the {field}. */"),

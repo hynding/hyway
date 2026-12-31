@@ -26,7 +26,8 @@ export const createPageClock = <Snapshot>(
   }
   const clock = createSteadyClock(pageClock.stepMs, (times) => {
     run(() => {
-      for (let done = 0; done < times; done++) pageClock.tick();
+      if ("tickTimes" in pageClock) pageClock.tickTimes(times);
+      else for (let done = 0; done < times; done++) pageClock.tick();
     });
   });
   return (snapshot) => {

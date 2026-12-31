@@ -90,6 +90,7 @@ export const createScenePainter = (
 
   return (view, pictures) => {
     const cell = getCellPixels(canvas, view);
+    const reachPixels = cell * view.reach;
     fitCanvas(canvas, view, cell);
     painter.startPainting();
     const images = new Map<number, HTMLImageElement>();
@@ -102,7 +103,7 @@ export const createScenePainter = (
       if (scrolledBy === undefined) {
         const turn = (picture.sprite.turn ?? 0) + look.turn;
         const { x, y, width, height } = getScaled(box, cell);
-        painter.paint({ ...look, at: { x, y }, image, frame, width, height, turn, cell });
+        painter.paint({ ...look, at: { x, y }, image, frame, width, height, turn, reachPixels });
         continue;
       }
       const first = getScaled({ ...box, x: getScrolledStart(box, scrolledBy) }, cell);

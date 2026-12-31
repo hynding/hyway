@@ -11,10 +11,11 @@ const DIRECTION: &str = "direction";
 const DEGREES: &str = "direction degrees";
 
 /// What each of these says of a picture that moves, as a field of its sprite.
-const MOVING_TRAITS: [(HywayDrawingTrait, &str); 3] = [
+const MOVING_TRAITS: [(HywayDrawingTrait, &str); 4] = [
     (HywayDrawingTrait::PoppingIn, "isPoppingIn: true"),
     (HywayDrawingTrait::DroppingIn, "isDroppingIn: true"),
     (HywayDrawingTrait::FadingOut, "isFadingOut: true"),
+    (HywayDrawingTrait::Once, "isOnce: true"),
 ];
 
 impl Drawn<'_, '_, '_> {

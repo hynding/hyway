@@ -4,8 +4,8 @@ use super::page_game::{page_game, Beside};
 use super::page_kept::page_kept;
 use super::page_view::page_view;
 use super::{control_id, PageKept, PageView};
-use crate::hyway::page::{HywayDrawing, HywayPage, HywayPageButton};
-use crate::hyway::writing::engine::{engine_plan, EnginePlan, Shown};
+use crate::hyway::page::{HywayAction, HywayDrawing, HywayPage, HywayPageButton, HywayPagePace};
+use crate::hyway::writing::engine::{engine_plan, EnginePlan, Given, Shown};
 use crate::hyway::writing::item_kinds::BOARD;
 use crate::hyway::writing::sentences::all_sentences;
 use crate::hyway::writing::{found, refusal, Game, Written};
@@ -143,5 +143,42 @@ impl<'g> PagePlan<'g> {
     pub fn is_reading_events(&self) -> bool {
         let kept = self.kept.as_ref();
         self.view.is_some() || kept.is_some_and(|kept| !kept.event_type.is_empty())
+    }
+
+    /// Whether the page reads the events of a game that goes on by itself, at a steady pace. What
+    /// was reported then holds until something else is, whatever the player does meanwhile.
+    pub fn is_going_on(&self) -> bool {
+        let clock = self.page.clock.as_ref();
+        clock.is_some_and(|clock| clock.pace == HywayPagePace::Steady) && self.is_reading_events()
+    }
+
+    /// Whether what the page keeps holds after the engine does `phrase`, whatever that does: in a
+    /// game that goes on by itself, an action that never reports changes nothing of it, unless it
+    /// starts another game.
+    pub fn is_kept_over(&self, phrase: &str) -> bool {
+        let mut does = self.engine.does.iter();
+        self.is_going_on()
+            && does
+                .find(|done| done.name == phrase)
+                .is_some_and(|done| done.gives != Given::Events && !done.is_starting())
+    }
+
+    /// What the player does by pointing at the board, or by pressing or swiping a picture there.
+    pub fn board_actions(&self) -> Vec<&'g HywayAction> {
+        let pointing = self.page.pointing.iter().map(|pointing| &pointing.action);
+        let sentences = all_sentences(&self.file.board).into_iter();
+        let drawn = sentences.filter_map(|sentence| match &sentence.kind {
+            HywaySentenceKind::Draw(drawing) => Some([&drawing.pressed, &drawing.swiped]),
+            _ => None,
+        });
+        pointing.chain(drawn.flatten().flatten()).collect()
+    }
+
+    /// What the buttons of what covers the board do.
+    pub fn overlay_actions(&self) -> Vec<&'g HywayAction> {
+        let rows = self.page.overlay.iter().flat_map(|overlay| &overlay.rows);
+        rows.filter_map(|row| row.button.as_ref())
+            .map(|button| &button.action)
+            .collect()
     }
 }

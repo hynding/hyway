@@ -249,6 +249,17 @@ draw player at feet across, ground down, standing
 
 Its clock is steady, `ticks: ticks per second each second`, where snake's waits `every interval ms`.
 
+Such a game draws every frame, so what happens in one of them would be gone in the next. `once` keeps a picture on the board until its motion ends. When a spot is collected in Inner circle, a ring spreads from it and its points rise:
+
+```text
+let _found_ be first collect in events
+when found is not nothing
+    let _place_ be at of found
+    draw spot ring at x of place across, y of place down, 9 * spot radius wide, once
+        centred
+        rippling
+```
+
 Last, a game may work out in one go what a player should see bit by bit. A swap in Match tile group clears tiles, drops others and may set off a chain, and its page plays those events one at a time. It keeps a state of its own, `## view ($)`, with the board as the player has seen it so far; `steps: see each event` takes each event into it; and the pictures say what they do in the meantime:
 
 ```text

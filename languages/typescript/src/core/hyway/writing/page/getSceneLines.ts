@@ -6,14 +6,17 @@ import { itemKinds } from "../itemKinds.js";
 import { typeNames } from "../typeNames.js";
 import { TypeScriptWriter } from "../TypeScriptWriter.js";
 import { getActionStatement } from "./getActionStatement.js";
+import { getBoardActions } from "./getBoardActions.js";
 import { getPageHands } from "./getPageHands.js";
 import { getSnapshotType } from "./getSnapshotType.js";
 import { getGuardedStatement } from "./getGuardedStatement.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
-import { isActingBoard } from "./isActingBoard.js";
+import { isReadingEvents } from "./isReadingEvents.js";
 
 /** The sentences a board may hold, beside the blocks they stand in. */
 const DRAWING_KINDS: ReadonlySet<string> = new Set(["let", "draw", "unknown"]);
+/** The one motion that never ends. */
+const ENDLESS = "breathing";
 /** What a board's size is called. */
 const SIZE = ["width", "height"];
 
@@ -23,6 +26,29 @@ const isMoving = (sentence: HywaySentence): boolean =>
     sentence.shaking !== null ||
     sentence.glowing !== null ||
     [sentence.isPoppingIn, sentence.isDroppingIn, sentence.isFadingOut].includes(true));
+
+/** Whether a picture that is drawn once goes away by itself, and is only looked at meanwhile. */
+const isPassing = (sentence: HywaySentence & { kind: "draw" }): boolean =>
+  sentence.motions.some(({ word }) => word !== ENDLESS) &&
+  sentence.pressed === null &&
+  sentence.swiped === null &&
+  !isMoving(sentence);
+
+const refuseWrongOnce = (plan: HywayPagePlan, sentences: readonly HywaySentence[]): void => {
+  for (const sentence of sentences) {
+    if (sentence.kind !== "draw" || !sentence.isOnce) continue;
+    if (!isReadingEvents(plan)) {
+      throw new RangeError(
+        `hyway cannot draw a picture once on a page that reads no events: "${sentence.text}"`,
+      );
+    }
+    if (!isPassing(sentence)) {
+      throw new RangeError(
+        `hyway can draw a picture once only with a motion that ends, and nothing else that moves or presses it: "${sentence.text}"`,
+      );
+    }
+  }
+};
 
 /** How many cells the board has each way, as the engine shows it or the page itself says. */
 const getSize = ({ file, engine, scope, expressions }: HywayPagePlan): string => {
@@ -41,7 +67,8 @@ const getSize = ({ file, engine, scope, expressions }: HywayPagePlan): string =>
   return `{ ${sides.join(", ")} }`;
 };
 
-const refuseWrongBoard = ({ file, page }: HywayPagePlan): void => {
+const refuseWrongBoard = (plan: HywayPagePlan): void => {
+  const { file, page } = plan;
   const sentences = getAllSentences(file.board);
   const other = sentences.find(({ kind }) => !DRAWING_KINDS.has(kind));
   if (other !== undefined) {
@@ -53,6 +80,7 @@ const refuseWrongBoard = ({ file, page }: HywayPagePlan): void => {
       `hyway cannot move a picture on a page that does not say how long it takes with "moving": "${moving.text}"`,
     );
   }
+  refuseWrongOnce(plan, sentences);
 };
 
 /** The constant that says how long a picture moves; none for a page where none does. */
@@ -86,16 +114,15 @@ const getPointEntry = (plan: HywayPagePlan): string => {
 /**
  * The function that gives a snapshot's scene, from the game's `## Board`, below how long a slide
  * takes. Throws a RangeError for a sentence that does more than draw, for a picture that moves on
- * a page which does not say how long, and when neither the engine shows nor the page defines the
- * board's `width` or `height`.
+ * a page which does not say how long, for one drawn once that nothing takes away, and when neither
+ * the engine shows nor the page defines the board's `width` or `height`.
  */
 export function getSceneLines(plan: HywayPagePlan): string[] {
   refuseWrongBoard(plan);
-  const { kept, view, page } = plan;
-  const hands = isActingBoard(plan) ? `, ${getPageHands(plan).taken}` : "";
+  const { page } = plan;
+  const hands = getPageHands(plan, getBoardActions(plan)).taken;
   const getPress = (action: HywayAction): string => getActionStatement(plan, action);
-  const isReading = view !== null || (kept !== null && kept.eventType !== "");
-  const moment = isReading ? ", moment: snapshot.events" : "";
+  const moment = isReadingEvents(plan) ? ", moment: snapshot.events" : "";
   const margin = page.margin === "" ? "" : `, margin: ${page.margin}`;
   return [
     ...getMovingLines(plan),

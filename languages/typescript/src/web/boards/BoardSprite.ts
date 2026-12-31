@@ -55,6 +55,12 @@ export interface BoardSprite {
    * long as the scenes say so.
    */
   readonly motions?: readonly (SpriteMotion | false)[];
+  /**
+   * Whether the picture comes for one moment and goes by itself: it is put on the board as a scene
+   * of another moment is shown, and stays until its motion ends, whatever the scenes after it hold.
+   * One with no motion that ends never comes. It is only looked at, and moves in no other way.
+   */
+  readonly isOnce?: boolean;
   /** What a screen reader calls the picture; one with no name is only looked at. */
   readonly name?: string;
   /**

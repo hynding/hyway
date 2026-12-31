@@ -49,6 +49,22 @@ const getSteadyPage = (game: CountingGame, stepMs: number): GamePage<CountingGam
   },
 });
 
+/** Starts the page of a game that is ready, on a board that tells `world` whenever it is drawn. */
+const startPage = (
+  { frames, heard }: LibraryWorld,
+  getPage: (game: CountingGame) => GamePage<CountingGame>,
+): void => {
+  globalThis.cancelAnimationFrame = () => {
+    frames.length = 0;
+  };
+  const board = {
+    draw: () => {
+      heard.push("draw");
+    },
+  };
+  startGamePage(getPage({ status: "ready", count: 0 }), board);
+};
+
 /** Whether the browser still does what a key does by itself once the page has heard it. */
 const isLeftToBrowser = (world: LibraryWorld, code: string): boolean => {
   const { window } = getPresent(world.dom, "the HTML");
@@ -58,16 +74,24 @@ const isLeftToBrowser = (world: LibraryWorld, code: string): boolean => {
 Given(
   "the page of a game that keeps a steady pace of {int} ms",
   function (this: LibraryWorld, stepMs: number) {
-    const { frames, heard } = this;
-    globalThis.cancelAnimationFrame = () => {
-      frames.length = 0;
-    };
-    const board = {
-      draw: () => {
-        heard.push("draw");
+    startPage(this, (game) => getSteadyPage(game, stepMs));
+  },
+);
+
+Given(
+  "the page of a game that takes its ticks of {int} ms together",
+  function (this: LibraryWorld, stepMs: number) {
+    startPage(this, (game) => ({
+      ...getSteadyPage(game, stepMs),
+      clock: {
+        stepMs,
+        isRunning: ({ status }) => status === "playing",
+        tickTimes: (times) => {
+          game.count += times;
+          this.heard.push(`${String(times)} ticks`);
+        },
       },
-    };
-    startGamePage(getSteadyPage({ status: "ready", count: 0 }, stepMs), board);
+    }));
   },
 );
 

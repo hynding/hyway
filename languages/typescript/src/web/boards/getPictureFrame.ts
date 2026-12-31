@@ -7,10 +7,14 @@ import type { PictureFrame } from "./PictureFrame.js";
 /** Where a picture is, how large and how opaque, by the way it came to be as it is. */
 type ChangedFrame = Pick<PictureFrame, "at" | "scale" | "opacity" | "isMoving">;
 
-/** The milliseconds since a picture's latest change, and those since the page was opened. */
+/**
+ * The milliseconds since a picture's latest change and those since the page was opened, and how
+ * many cells the lengths of motions count as one.
+ */
 interface PictureTime {
   readonly elapsed: number;
   readonly now: number;
+  readonly reach: number;
 }
 
 /** How far something that takes `ms` milliseconds is, from 0 to 1. */
@@ -20,7 +24,10 @@ const getShare = (elapsed: number, ms: number): number =>
 const getBetween = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /** How a picture looks `elapsed` milliseconds after its latest change, and nothing else about it. */
-const getChangedFrame = ({ sprite, change }: BoardPicture, elapsed: number): ChangedFrame => {
+const getChangedFrame = (
+  { sprite, change }: BoardPicture,
+  { elapsed, reach }: PictureTime,
+): ChangedFrame => {
   const { at } = sprite;
   const { popMs, popScale, dropMs, dropCells, fadeMs, fadeScale } = PICTURE_MOTION;
   const still = { at, scale: 1, opacity: 1, isMoving: false };
@@ -33,7 +40,7 @@ const getChangedFrame = ({ sprite, change }: BoardPicture, elapsed: number): Cha
     }
     case "dropped": {
       const share = getShare(elapsed, dropMs);
-      const y = at.y - dropCells * (1 - share ** 2);
+      const y = at.y - dropCells * reach * (1 - share ** 2);
       return { ...still, at: { x: at.x, y }, isMoving: share < 1 };
     }
     case "slid": {
@@ -54,14 +61,15 @@ const getChangedFrame = ({ sprite, change }: BoardPicture, elapsed: number): Cha
 const getMoved = (
   { sprite, motion }: BoardPicture,
   frame: ChangedFrame,
-  { elapsed, now }: PictureTime,
+  { elapsed, now, reach }: PictureTime,
 ): Omit<PictureFrame, "glow"> => {
   const { opacity = 1 } = sprite;
   if (motion === null) {
     return { ...frame, opacity: frame.opacity * opacity, turn: 0, grey: 0, flare: 0 };
   }
   const isEndless = motion.kind === "breathing";
-  const { shift, ...look } = getMotionLook(motion, sprite.at, isEndless ? now : elapsed);
+  const place = { at: sprite.at, reach };
+  const { shift, ...look } = getMotionLook(motion, place, isEndless ? now : elapsed);
   const end = (motion.after ?? 0) + getMotionMs(motion, sprite.at);
   return {
     ...look,
@@ -77,12 +85,13 @@ const getMoved = (
  * does not start again with a scene.
  */
 export function getPictureFrame(picture: BoardPicture, time: PictureTime): PictureFrame {
-  const { elapsed } = time;
+  const { elapsed, reach } = time;
   const { shakeMs, shakeWaves, shakeCells, glowMs } = PICTURE_MOTION;
-  const frame = getMoved(picture, getChangedFrame(picture, elapsed), time);
+  const frame = getMoved(picture, getChangedFrame(picture, time), time);
   const shaken = picture.isShaking ? getShare(elapsed, shakeMs) : 1;
   const glown = picture.isGlowing ? getShare(elapsed, glowMs) : 1;
-  const shift = shaken < 1 ? Math.sin(shaken * shakeWaves * 2 * Math.PI) * shakeCells : 0;
+  const far = shakeCells * reach;
+  const shift = shaken < 1 ? Math.sin(shaken * shakeWaves * 2 * Math.PI) * far : 0;
   return {
     ...frame,
     at: { x: frame.at.x + shift, y: frame.at.y },

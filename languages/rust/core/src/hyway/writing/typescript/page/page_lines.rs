@@ -1,4 +1,5 @@
 use super::{control_id, PageView, PageWriter, DEFAULTS};
+use crate::hyway::page::HywayAction;
 use crate::hyway::writing::Written;
 use crate::patterns::naming_conventions::camel_case;
 
@@ -39,10 +40,13 @@ impl PageWriter<'_> {
         Ok(Some(format!("onLeave: ({taken}) => {{ {statement} }},")))
     }
 
-    /// The page's `name` as the function of that name, handed the engine to do something to it.
-    fn handed_entry(&self, name: &str) -> String {
-        let hands = self.given_hands();
-        format!("{name}: (snapshot) => {name}(snapshot, {hands}),")
+    /// The page's `name` as the function of that name, handed the engine where it does `actions`
+    /// to it.
+    fn handed_entry(&self, name: &str, actions: &[&HywayAction]) -> String {
+        match self.given_hands(actions) {
+            "" => format!("{name},"),
+            hands => format!("{name}: (snapshot) => {name}(snapshot{hands}),"),
+        }
     }
 
     /// What gives the page's snapshot, its scene and what covers it, but for what is shown beside
@@ -56,11 +60,7 @@ impl PageWriter<'_> {
             "getSnapshot: () => engine.snapshot(),"
         };
         let mut lines = vec![snapshot.to_owned()];
-        lines.push(if self.is_acting_board() {
-            self.handed_entry("getScene")
-        } else {
-            "getScene,".to_owned()
-        });
+        lines.push(self.handed_entry("getScene", &self.plan.board_actions()));
         if self.plan.page.pointing.is_some() || self.has_swiped_picture() {
             lines.push("isBoardSwiped: true,".to_owned());
         }
@@ -68,13 +68,8 @@ impl PageWriter<'_> {
     }
 
     fn overlay_entry(&self) -> Option<String> {
-        let overlay = self.plan.page.overlay.as_ref()?;
-        let has_button = overlay.rows.iter().any(|row| row.button.is_some());
-        Some(if has_button {
-            self.handed_entry("getOverlay")
-        } else {
-            "getOverlay,".to_owned()
-        })
+        self.plan.page.overlay.as_ref()?;
+        Some(self.handed_entry("getOverlay", &self.plan.overlay_actions()))
     }
 
     /// The head of the page's function. A page with settings makes the engine of each game itself.

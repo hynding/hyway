@@ -107,12 +107,15 @@ impl PageWriter<'_> {
     /// The `call` that does `phrase` as statements: on a page that keeps something, one that
     /// reports what happened, which takes the place of what was kept.
     pub(super) fn reported(&self, phrase: &str, call: &str) -> Written {
-        let Some(kept) = &self.plan.kept else {
+        let kept = self.plan.kept.as_ref();
+        let Some(kept) = kept.filter(|_| !self.plan.is_kept_over(phrase)) else {
             return Ok(format!("{call};"));
         };
-        let is_told =
-            !kept.event_type.is_empty() && self.engine_action(phrase)?.gives == Given::Events;
-        Ok(if is_told {
+        if kept.event_type.is_empty() {
+            return Ok(format!("{call}; report();"));
+        }
+        let done = self.engine_action(phrase)?;
+        Ok(if done.gives == Given::Events {
             format!("report({call});")
         } else {
             format!("{call}; report();")

@@ -14,8 +14,8 @@ const NO_INSET: GridPoint = { x: 0, y: 0 };
 
 /** What a picture is painted with: where it is in pixels, its part to draw, and how it looks. */
 interface PaintedPart extends PicturePart, PictureFrame {
-  /** How many pixels a cell is wide, by which its glow grows. */
-  readonly cell: number;
+  /** How many pixels the lengths of motions count as one, by which its glow grows. */
+  readonly reachPixels: number;
 }
 
 type Look = Pick<PaintedPart, "turn" | "scale" | "glow" | "flare" | "grey">;
@@ -23,15 +23,15 @@ type Look = Pick<PaintedPart, "turn" | "scale" | "glow" | "flare" | "grey">;
 /** Has what is drawn next glow, flare or be grey as the picture does. */
 const setEffects = (
   context: CanvasRenderingContext2D,
-  { glow, flare, grey, cell }: PaintedPart,
+  { glow, flare, grey, reachPixels }: PaintedPart,
 ): void => {
   if (glow !== 0) {
     context.shadowColor = PICTURE_MOTION.glowColour;
-    context.shadowBlur = PICTURE_MOTION.glowCells * cell * glow;
+    context.shadowBlur = PICTURE_MOTION.glowCells * reachPixels * glow;
   }
   if (flare !== 0) {
     context.shadowColor = SPRITE_MOTION.flareColour;
-    context.shadowBlur = SPRITE_MOTION.flareCells * cell * flare;
+    context.shadowBlur = SPRITE_MOTION.flareCells * reachPixels * flare;
   }
   if (grey !== 0) {
     const dimmed = 1 - SPRITE_MOTION.greyDimming * grey;

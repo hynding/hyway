@@ -2,11 +2,13 @@ import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js
 import type { HywayPagePlan } from "./HywayPagePlan.js";
 import type { HywayPageView } from "./HywayPageView.js";
 import { getActionStatement } from "./getActionStatement.js";
+import { getBoardActions } from "./getBoardActions.js";
 import { getClockLines } from "./getClockLines.js";
 import { getControlId } from "./getControlId.js";
 import { getGuardedStatement } from "./getGuardedStatement.js";
 import { getKeepingLines } from "./getKeepingLines.js";
 import { getKeyLines } from "./getKeyLines.js";
+import { getOverlayActions } from "./getOverlayActions.js";
 import { getPageHands } from "./getPageHands.js";
 import { getPlayLines } from "./getPlayLines.js";
 import { getQuestionLines } from "./getQuestionLines.js";
@@ -14,7 +16,6 @@ import { getSettingLines } from "./getSettingLines.js";
 import { getShownLines } from "./getShownLines.js";
 import { getSnapshotType } from "./getSnapshotType.js";
 import { hasSwipedPicture } from "./hasSwipedPicture.js";
-import { isActingBoard } from "./isActingBoard.js";
 
 const getButtonLines = (plan: HywayPagePlan): string[] => {
   const { buttons, controls } = plan.page;
@@ -38,12 +39,12 @@ const getLeavingLines = (plan: HywayPagePlan): string[] => {
   return [`onLeave: (${taken}) => { ${getGuardedStatement(plan, leaving)} },`];
 };
 
-/** The page's `name` as the function of that name, handed the engine to do something to it. */
-const getHandedEntry = (plan: HywayPagePlan, name: string): string =>
-  `${name}: (snapshot) => ${name}(snapshot, ${getPageHands(plan).given}),`;
+/** The page's `name` as the function of that name, handed the engine where it does something to it. */
+const getHandedEntry = (name: string, { given }: ReturnType<typeof getPageHands>): string =>
+  given === "" ? `${name},` : `${name}: (snapshot) => ${name}(snapshot${given}),`;
 
 const getSceneEntries = (plan: HywayPagePlan): string[] => [
-  isActingBoard(plan) ? getHandedEntry(plan, "getScene") : "getScene,",
+  getHandedEntry("getScene", getPageHands(plan, getBoardActions(plan))),
   ...(plan.page.pointing !== null || hasSwipedPicture(plan) ? ["isBoardSwiped: true,"] : []),
 ];
 
@@ -63,12 +64,10 @@ const getStepLines = ({ view }: HywayPagePlan): string[] =>
         "},",
       ];
 
-const getOverlayEntry = (plan: HywayPagePlan): string[] => {
-  const { overlay } = plan.page;
-  if (overlay === null) return [];
-  const hasButton = overlay.rows.some(({ button }) => button !== null);
-  return [hasButton ? getHandedEntry(plan, "getOverlay") : "getOverlay,"];
-};
+const getOverlayEntry = (plan: HywayPagePlan): string[] =>
+  plan.page.overlay === null
+    ? []
+    : [getHandedEntry("getOverlay", getPageHands(plan, getOverlayActions(plan)))];
 
 /** What keeps the state of a page that has one of its own, for the first game's `engine`. */
 const getViewKeepingLines = ({ start, options }: HywayPageView, engine: string): string[] => {

@@ -105,18 +105,27 @@ const LOOKS = {
   fadingIn: (_, share) => ({ ...STILL, opacity: share }),
 } satisfies Partial<Record<SpriteMotion["kind"], (at: GridPoint, share: number) => MotionLook>>;
 
+/** A look whose picture is as far from its place as on a board whose lengths count `reach` cells. */
+const getReaching = (look: MotionLook, reach: number): MotionLook =>
+  reach === 1 ? look : { ...look, shift: { x: look.shift.x * reach, y: look.shift.y * reach } };
+
 /**
  * What a motion makes of the picture `at` a cell `elapsed` milliseconds after its scene was first
- * shown. Before it begins and after it ends the picture stays as the motion starts and ends.
+ * shown. Before it begins and after it ends the picture stays as the motion starts and ends. One
+ * that goes nowhere moves the picture by its own lengths, each of `reach` cells.
  */
-export function getMotionLook(motion: SpriteMotion, at: GridPoint, elapsed: number): MotionLook {
-  if (motion.kind === "breathing") return getBreath(at, elapsed);
+export function getMotionLook(
+  motion: SpriteMotion,
+  { at, reach }: { readonly at: GridPoint; readonly reach: number },
+  elapsed: number,
+): MotionLook {
+  if (motion.kind === "breathing") return getReaching(getBreath(at, elapsed), reach);
   const running = (elapsed - (motion.after ?? 0)) / getMotionMs(motion, at);
   const share = Math.min(Math.max(running, 0), 1);
   if ("from" in motion) {
     return { ...STILL, shift: getShift(at, motion.from, getFallLeft(share)) };
   }
-  if (!("to" in motion)) return LOOKS[motion.kind](at, share);
+  if (!("to" in motion)) return getReaching(LOOKS[motion.kind](at, share), reach);
   const way =
     motion.kind === "sliding"
       ? (1 - Math.cos(Math.PI * share)) / 2

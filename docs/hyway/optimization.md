@@ -90,6 +90,7 @@ Inner circle, the first game written in hyway from the start, came after those t
 
 - **A list made only to take its first.** `let _met_ be those _other_ in balls where ...` followed by `first of met` gathers every match, since nothing says "the first of those".
 - **A function called twice in one transition.** `emit collect with worth` and `add worth to score` each work `worth` out, though nothing it reads changed in between. A `let` in the `.hyway` file avoids it, but the writer could see it.
+- **Lists of events made in every frame.** On a steady clock, `tickTimes` makes a list per tick and one of them all, though nearly every tick reports nothing. That is a few short lists 60 times a second, not measured yet. Measure it with the next steady game that reports events, and reuse one empty list if it shows.
 
 ## Tried and left out
 
@@ -131,6 +132,7 @@ Try them again if a game keeps a state of many more fields, searches lists of hu
 
 ## Done
 
+- **The canvas paints a scene once a frame.** While a picture moved by itself, a scene that a steady clock drew in the same frame was painted twice, once as it came and once for the motion. `createCanvasBoard` now leaves it to the frame that is on its way.
 - **The canvas draws a picture from a copy of it.** A browser works an SVG file out anew each time it is drawn. `createCanvasBoard` copies a picture to pixels the second time it is drawn alike, and lets go of the copy once a frame goes without it. A copy of a still picture lies as far between the pixels as the picture does, so it is as sharp as the file. Milliseconds to draw a whole scene, in Chromium without a graphics card on 2026-12-30: Match tile group 9.9 before and 1.4 now, Snake 2.6 and 1.5, Queue sort 1.8 and 0.3, Ice slide 1.4 and 0.7, Shepherd 1.2 and 0.2; a frame of Runner in play 1.3 and 0.4. 2048 takes about 0.25 either way. Match tile group's tiles breathe, so it draws a scene in every frame.
 - **Runner's written page takes less of each frame than the one people wrote, and none while nothing moves.** Measured in Chromium over 290 frames of play: the script of a frame went from 366 to 302 microseconds on the elements board and from 647 to 514 on the canvas, and the whole frame from 1.5 to 1.2 and from 8.2 to 7.1 milliseconds. Its clock stands still on the start, pause and game over screens, where the old page drew 60 times a second.
 - **A snapshot crosses from Rust as one flat array.** The bindings had a method per value, and each list, shape and choice was an array or a text of its own to copy out of WebAssembly's memory. `snapshot()` now lays them all out one after another, as events are, and the engine reads them back in the same order.

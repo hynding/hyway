@@ -1,7 +1,9 @@
 import type { HywayPage } from "../../HywayPage.js";
 import { getActionStatement } from "./getActionStatement.js";
 import { getDigits } from "./getDigits.js";
+import { getEngineAction } from "./getEngineAction.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+import { isGoingOn } from "./isGoingOn.js";
 
 type Clock = NonNullable<HywayPage["clock"]>;
 
@@ -21,18 +23,13 @@ const getWaitingLines = (
 
 /** A clock that ticks so often each second, whatever the page takes to draw. */
 const getSteadyLines = (
-  { game, expressions, kept }: HywayPagePlan,
+  { game, expressions }: HywayPagePlan,
   { amount, condition }: Clock,
 ): string[] => {
   const digits = getDigits(game, amount);
   if (digits === null) {
     throw new RangeError(
       'hyway cannot tick "each second" so often: that is no number of the game\'s',
-    );
-  }
-  if (kept !== null && kept.eventType !== "") {
-    throw new RangeError(
-      'hyway cannot tick "each second" on a page that reads events: one frame may take several ticks',
     );
   }
   const running =
@@ -42,14 +39,23 @@ const getSteadyLines = (
   return [`stepMs: ${MS_PER_SECOND} / ${digits},`, `isRunning: ${running},`];
 };
 
+/** What a tick does. One frame may take several, and what they all report is then shown at once. */
+const getTickLine = (plan: HywayPagePlan): string => {
+  const tick = getActionStatement(plan, TICK);
+  if (!isGoingOn(plan) || !getEngineAction(plan, TICK.phrase).isReporting) {
+    return `tick: () => { ${tick} },`;
+  }
+  return "tickTimes: (times) => { report(Array.from({ length: times }, () => engine.tick()).flat()); },";
+};
+
 /**
  * What ticks for the game, among what the page's function returns; none for a page without a
  * clock. Throws a RangeError for a steady clock whose pace is no number written out nor a constant
- * of the game, and for one on a page that reads events, since a frame may take several ticks.
+ * of the game.
  */
 export function getClockLines(plan: HywayPagePlan): string[] {
   const { clock } = plan.page;
   if (clock === null) return [];
   const pace = clock.pace === "steady" ? getSteadyLines(plan, clock) : getWaitingLines(plan, clock);
-  return ["clock: {", ...pace, `tick: () => { ${getActionStatement(plan, TICK)} },`, "},"];
+  return ["clock: {", ...pace, getTickLine(plan), "},"];
 }
