@@ -3,11 +3,12 @@ import type { HywayArtwork } from "./HywayArtwork.js";
 import type { HywaySources } from "./HywaySources.js";
 import type { HywayWrittenFile } from "./HywayWrittenFile.js";
 import { getParsedHyway } from "./getParsedHyway.js";
-import { getParsedRows } from "./parsing/getParsedRows.js";
 import { getFilledBlanks } from "./writing/pictures/getFilledBlanks.js";
+import { getPictureRows } from "./writing/pictures/getPictureRows.js";
 import { getPictureSvg } from "./writing/pictures/getPictureSvg.js";
 import { ICONS } from "./writing/pictures/ICONS.js";
-import { PICTURE_SIZE } from "./writing/pictures/PICTURE_SIZE.js";
+import { isTableRow } from "./writing/pictures/isTableRow.js";
+import { isWholePicture } from "./writing/pictures/isWholePicture.js";
 
 const ICON_SIZE = "24 wide, 24 high";
 
@@ -16,21 +17,11 @@ const getFile = (name: string, text: string): HywayWrittenFile => {
   return { path: `ui/svg/${toHyphenated(name)}.svg`, text };
 };
 
-/** The values of each row of the table a family of pictures starts with; one with none without. */
-const getRows = (lines: readonly string[]): Record<string, string>[] => {
-  const [names, ...rows] = getParsedRows(lines.filter((line) => line.startsWith("|")));
-  if (names === undefined) return [{}];
-  return rows.map((cells) =>
-    Object.fromEntries(names.map((name, index) => [name, cells[index] ?? ""])),
-  );
-};
-
 const getPictureFiles = (artwork: HywayArtwork): HywayWrittenFile[] =>
   artwork.pictures.flatMap(({ name, lines }) => {
-    const drawn = lines.filter((line) => !line.startsWith("|"));
-    // One that says no size is a part of others.
-    if (!PICTURE_SIZE.test(drawn[0] ?? "")) return [];
-    return getRows(lines).map((values) =>
+    if (!isWholePicture(lines)) return [];
+    const drawn = lines.filter((line) => !isTableRow(line));
+    return getPictureRows(lines).map((values) =>
       getFile(getFilledBlanks(name, values), getPictureSvg(artwork, drawn, values)),
     );
   });

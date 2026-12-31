@@ -45,6 +45,8 @@ impl ExpressionWriter<'_, '_> {
 
     /// What the events of one kind carry, or the first of them.
     fn event_form(&self, expression: &HywayExpression) -> Written {
+        // Its type is what refuses an event the game does not have, or a field that is not the event's.
+        type_of(self.scope, expression)?;
         match expression {
             E::Carried { field, event, list } => {
                 let (list, event, field) =

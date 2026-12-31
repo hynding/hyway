@@ -8,18 +8,22 @@ mod parsed_shape;
 mod picture_drawer;
 mod picture_line;
 mod picture_lines;
+mod picture_names;
 mod picture_paints;
 mod picture_shape;
 mod picture_size;
 mod picture_svg;
+mod picture_table;
 mod shape_kind;
 mod shape_outline;
 mod shape_transform;
 
 pub use filled_blanks::filled_blanks;
 pub use icon_lines::icon_lines;
+pub use picture_names::picture_names;
 pub use picture_size::PictureSize;
 pub use picture_svg::picture_svg;
+pub use picture_table::PictureTable;
 
 use amounts::{amount, is_amount, is_blank, is_place};
 use paint_attributes::paint_attributes;
