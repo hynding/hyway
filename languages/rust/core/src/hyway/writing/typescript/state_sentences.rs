@@ -1,6 +1,7 @@
 use super::board::drawing_code;
 use super::item_writer::ItemWriter;
 use super::text_code;
+use crate::hyway::writing::event_word::emitted_word;
 use crate::hyway::writing::item_kinds::{is_creation, is_stateful, provided_type};
 use crate::hyway::writing::sentences::is_eventful;
 use crate::hyway::writing::{found, refusal, Written};
@@ -30,7 +31,9 @@ impl ItemWriter<'_, '_> {
             _ if !self.is_stepped() => Err(self.stray(sentence)),
             Kind::Stop => Ok(vec![format!("return {};", self.result())]),
             Kind::Do { phrase, inputs } => self.do_statements(phrase, inputs),
-            Kind::Emit { event, pairs } => Ok(vec![self.emit_statement(event, pairs)?]),
+            Kind::Emit { event, pairs } => {
+                Ok(vec![self.emit_statement((event, pairs), &sentence.text)?])
+            }
             Kind::Add { .. } | Kind::Set { .. } | Kind::When(_) | Kind::Each { .. } => {
                 let name = &self.state_name;
                 let entry = self.entry(sentence)?.unwrap_or_default();
@@ -79,13 +82,11 @@ impl ItemWriter<'_, '_> {
         ])
     }
 
-    fn emit_statement(&self, event: &str, pairs: &[HywayPair]) -> Written {
-        let mut words = self.events()?.fields.iter();
-        let types = words.find(|word| word.name == event).map(|word| &word.keys);
+    fn emit_statement(&self, (event, pairs): (&str, &[HywayPair]), text: &str) -> Written {
+        let types = &emitted_word(self.events()?, (event, pairs), text)?.keys;
         let mut keys = vec![format!("type: \"{}\"", camel_case(event))];
         for pair in pairs {
-            let type_name = types.and_then(|types| types.get(&pair.name));
-            let type_name = type_name.map_or("", String::as_str);
+            let type_name = types.get(&pair.name).map_or("", String::as_str);
             keys.push(self.expressions.pair(&pair.name, &pair.value, type_name)?);
         }
         Ok(format!("events.push({{ {} }});", keys.join(", ")))

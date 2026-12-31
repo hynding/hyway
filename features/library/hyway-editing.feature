@@ -33,6 +33,7 @@ Feature: What an editor of hyway files is told
                 | A step's meaning          | game.hyway     | set food to a grid point with x, y                        | set foood to a grid point with x, y                      | hyway cannot find the field "foood" of the state            |
                 | A step's sentence         | game.hyway     | do start                                                  | begin                                                    | hyway cannot read this sentence yet: "begin"                |
                 | Fields that are not YAML  | game.hyway     | score: { type: count, rust: u32 }                         | score: { type: count, rust: u32 } }                      | bad indentation of a mapping entry                          |
+                | An event that is not there | movement.hyway | emit move with head -> next, tail                         | emit mve with head -> next, tail                         | hyway cannot find the event "mve"                           |
                 | A topic that is not there | game.hyway     | topics: movement, steering, eating, collisions            | topics: moving, steering, eating                         | hyway cannot find the topic "moving"                        |
 
         Scenario: Each item that cannot be written is a problem of its own
@@ -52,6 +53,16 @@ Feature: What an editor of hyway files is told
                 """
                 hyway cannot draw "circel at 68 across, 30 down, 12 round, filled white"
                 """
+
+        Scenario: Each picture that is shown and not drawn is a problem of its own
+            Given the hyway files of "games/snake"
+            And the line "draw food at food when food is not nothing" of "page.hyway" is changed to "draw fod at food when food is not nothing"
+            And the line "restart: restart" of "page.hyway" is changed to "tick: tick"
+            When I report on the game
+            Then the game's problems should be:
+                | file       | line                                      | problem                                                          |
+                | page.hyway | tick: tick                                | hyway cannot find the picture "icon tick" of the button "tick"   |
+                | page.hyway | draw fod at food when food is not nothing | hyway cannot find the picture "fod"                              |
 
         Scenario: A game with no game file
             Given the hyway files of "games/snake" without "game.hyway"

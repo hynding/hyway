@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::page::{HywayArtwork, HywayArtworkIcon, HywayArtworkPicture};
-use super::parsing::parsed_rows;
-use super::writing::pictures::{filled_blanks, icon_lines, picture_svg, PictureSize};
+use super::writing::pictures::{filled_blanks, icon_lines, picture_svg, PictureSize, PictureTable};
 use super::{parsed_hyway, HywayError, HywaySources, HywayWrittenFile};
 use crate::patterns::naming_conventions::hyphenated_case;
 
@@ -23,39 +22,16 @@ fn picture_file(name: &str, text: String) -> Result<HywayWrittenFile, HywayError
     Ok(HywayWrittenFile { path, text })
 }
 
-/// The values of each row of the table a family of pictures starts with; one with none without.
-fn rows(table: &[&str]) -> Vec<BTreeMap<String, String>> {
-    let rows = parsed_rows(table);
-    let Some((names, rows)) = rows.split_first() else {
-        return vec![BTreeMap::new()];
-    };
-    let values = |cells: &Vec<String>| {
-        let cells = cells
-            .iter()
-            .map(String::as_str)
-            .chain(std::iter::repeat(""));
-        let pairs = names.iter().zip(cells);
-        pairs
-            .map(|(name, cell)| (name.clone(), cell.to_owned()))
-            .collect()
-    };
-    rows.iter().map(values).collect()
-}
-
 /// The files of one picture, or of the family one is; none for one that says no size, which is a
 /// part of others.
 fn picture_files(artwork: &HywayArtwork, picture: &HywayArtworkPicture) -> Written {
-    let lines = picture.lines.iter().map(String::as_str);
-    let (table, drawn): (Vec<_>, Vec<_>) = lines.partition(|line| line.starts_with('|'));
-    let sized = drawn.split_first();
-    let Some((size, lines)) =
-        sized.and_then(|(first, rest)| Some((PictureSize::read(first)?, rest)))
-    else {
+    let table = PictureTable::read(picture);
+    let Some((size, lines)) = table.sized_lines() else {
         return Ok(Vec::new());
     };
-    let files = rows(&table).into_iter().map(|values| {
-        let text = picture_svg(artwork, (&size, lines), &values)?;
-        picture_file(&filled_blanks(&picture.name, &values), text)
+    let files = table.rows.iter().map(|values| {
+        let text = picture_svg(artwork, (&size, lines), values)?;
+        picture_file(&filled_blanks(&picture.name, values), text)
     });
     files.collect()
 }
