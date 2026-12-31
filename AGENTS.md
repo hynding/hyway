@@ -21,7 +21,7 @@ games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, 
 site/                           GitHub Pages generator (features, API docs, games, docs/)
 skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
-tools/release/                  automatic versioning for every package (see Versioning)
+tools/release/                  automatic versioning and changelog for every package (see Versioning)
 tools/editor/                   the page that edits hyway files, at /editor/ on the site, and the highlighting it shares with the site
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
 tools/parity/                   plays every game on its TypeScript and Rust engines at once, directly and in a browser, and compares them
@@ -49,6 +49,8 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 - `feat!: ...` or a `BREAKING CHANGE:` footer for a removal, rename or behavior change: major
 - `docs:`, `test:`, `chore:`, `ci:`, `build:`, `style:`: no release
 - Any other message releases a patch.
+
+**Changelog.** The same run adds a section for the new version to `languages/typescript/CHANGELOG.md`, which ships in the npm package, so never add one in a pull request. It lists the subject of each `feat`, `fix`, `perf`, `refactor` and free-form commit that touches the package: write that subject for someone who uses the package. A breaking commit also says in its `BREAKING CHANGE:` footer which exports changed and what to use instead, since the footer is copied too. Text already in the changelog may be corrected by hand.
 
 **Major version cap.** A package with `maxMajor` in `tools/release/packages.json` never releases past that major: a breaking change bumps the minor version instead, and tags above the cap are ignored. npm `hyway` and the crate `hyway-core` are held at major 1 (`"maxMajor": 1`) until a package by another author depends on them; then raise `maxMajor` (or remove it) and the next breaking change releases 2.0.0. While capped, still mark breaking changes with `!` so the history shows them. A manifest set above the cap fails the release.
 

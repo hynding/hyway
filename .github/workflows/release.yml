@@ -1,7 +1,7 @@
 name: Release
 
 # On every push to master: bump each package in tools/release/packages.json that changed since its
-# last release tag, commit the new versions, tag them (<name>@v<version>) and stage the npm package,
+# last release tag, commit the new versions and changelog, tag them (<name>@v<version>) and stage the npm package,
 # which goes public once its owner approves it on npmjs.com.
 # To stage after a failed stage, start it anew with "Run workflow" on master. Nothing is bumped twice.
 # Do not re-run an old run: it stages that commit's older version.

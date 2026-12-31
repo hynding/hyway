@@ -119,14 +119,7 @@ A shared function has one **canonical name**: a short English phrase naming what
 
 ### Deprecated TypeScript names
 
-Kept as aliases until the next breaking release of the `hyway` package (a minor one while it is held on 1.x, see Versioning in `AGENTS.md`); new code uses the canonical name.
-
-| Deprecated | Use |
-| --- | --- |
-| `getMergedLineArray` | `getMergedLine` |
-| `getRandomItemFromArray` | `getRandomItem` |
-| `getUnoccupiedIndicesArray` | `getUnoccupiedIndices` |
-| `getDirectionQueueArray` | `isDirectionQueueable`, then append `next` |
+None at the moment. The names removed so far, and what to use instead, are in the package's `languages/typescript/CHANGELOG.md`.
 
 Renaming an exported TypeScript name breaks users of the published `hyway` package: add the new name, keep the old one as a deprecated alias for one minor version, then remove it.
 
