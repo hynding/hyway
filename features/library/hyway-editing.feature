@@ -64,6 +64,16 @@ Feature: What an editor of hyway files is told
                 | page.hyway | tick: tick                                | hyway cannot find the picture "icon tick" of the button "tick"   |
                 | page.hyway | draw fod at food when food is not nothing | hyway cannot find the picture "fod"                              |
 
+        Scenario: Each step with no meaning is a problem of its own
+            Given the hyway files of "games/snake"
+            And the line "And the score should be 10" of "eating.hyway" is changed to "And the score should be ten"
+            And the line "Scenario: the snake moves forward one cell per tick" of "movement.hyway" is changed to "Given a snake"
+            When I report on the game
+            Then the game's problems should be:
+                | file           | line                        | problem                                                    |
+                | eating.hyway   | And the score should be ten | hyway cannot find the step "Then the score should be ten"  |
+                | movement.hyway | Given a snake               | hyway cannot find the step "Given a snake"                 |
+
         Scenario: A game with no game file
             Given the hyway files of "games/snake" without "game.hyway"
             When I report on the game

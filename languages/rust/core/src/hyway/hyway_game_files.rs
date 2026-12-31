@@ -1,4 +1,4 @@
-use super::writing::{feature_path, Game};
+use super::writing::{feature_path, refuse_unknown_steps, Game};
 use super::{
     hyway_bindings_code, hyway_engine_code, hyway_engine_types_code, hyway_feature_text,
     hyway_file_code, hyway_page_files, hyway_parsing_code, hyway_picture_files, hyway_runner_code,
@@ -91,7 +91,7 @@ fn tests(sources: &HywaySources, folder: &str) -> Written {
 /// the project's root (`games/snake`). Code is not laid out: its language's formatter does that.
 ///
 /// # Errors
-/// A `HywayError` for whatever the function that writes a file gives one for.
+/// A `HywayError` for a step of a scenario that its `## Steps` gives no meaning, and for whatever the function that writes a file gives one for.
 pub fn hyway_game_files(sources: &HywaySources, folder: &str) -> Written {
     let game = Game::new(sources, TypeScript)?;
     let mut written = features(sources, &game)?;
@@ -112,6 +112,7 @@ pub fn hyway_game_files(sources: &HywaySources, folder: &str) -> Written {
     if !game.file.steps.is_empty() {
         written.extend(tests(sources, folder)?);
     }
+    refuse_unknown_steps(&game)?;
     written.sort_by(|left, right| left.path.cmp(&right.path));
     Ok(written)
 }

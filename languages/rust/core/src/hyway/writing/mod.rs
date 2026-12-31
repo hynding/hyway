@@ -50,7 +50,7 @@ pub mod typescript;
 mod used_imports;
 
 pub use game::Game;
-pub use steps::feature_path;
+pub use steps::{feature_path, refuse_unknown_steps};
 
 use super::HywayError;
 

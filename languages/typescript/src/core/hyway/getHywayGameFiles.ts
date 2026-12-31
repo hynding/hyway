@@ -15,6 +15,7 @@ import type { HywayWrittenFile } from "./HywayWrittenFile.js";
 import { getGame } from "./writing/getGame.js";
 import type { HywayGame } from "./writing/HywayGame.js";
 import { getFeaturePath } from "./writing/steps/getFeaturePath.js";
+import { getUnknownSteps } from "./writing/steps/getUnknownSteps.js";
 
 const LANGUAGES: readonly HywayLanguage[] = ["typescript", "rust"];
 
@@ -51,7 +52,7 @@ const getTests = (sources: HywaySources): HywayWrittenFile[] => [
  * language, a feature file per topic that has scenarios, its adapters when it has an
  * `## Engine`, its page when a file has a `## Page`, the pictures a file draws, and its tests when
  * it has `## Steps`. `folder` is the game's own folder from the project's root (`games/snake`). Code is not laid out: its language's formatter does
- * that. Throws a RangeError for whatever the function that writes a file throws one for.
+ * that. Throws a RangeError for a step of a scenario that its `## Steps` gives no meaning, and for whatever the function that writes a file throws one for.
  */
 export function getHywayGameFiles(sources: HywaySources, folder: string): HywayWrittenFile[] {
   const game = getGame(sources, "typescript");
@@ -63,5 +64,7 @@ export function getHywayGameFiles(sources: HywaySources, folder: string): HywayW
     ...getHywayPictureFiles(sources),
     ...(game.file.steps.length === 0 ? [] : getTests(sources)),
   ].map(({ path, text }) => ({ path: `${folder}/${path}`, text }));
+  const [unknown] = getUnknownSteps(game, game.topics);
+  if (unknown !== undefined) throw new RangeError(unknown.message);
   return [...getFeatures(sources, game), ...own].sort((a, b) => (a.path < b.path ? -1 : 1));
 }
