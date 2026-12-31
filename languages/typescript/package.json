@@ -77,5 +77,14 @@
     "dist",
     "README.md",
     "CHANGELOG.md"
-  ]
+  ],
+  "overrides": {
+    "@cucumber/cucumber": {
+      "semver": "^7.8.6"
+    },
+    "test-exclude": {
+      "glob": "^15.0.14",
+      "minimatch": "^11.0.25"
+    }
+  }
 }

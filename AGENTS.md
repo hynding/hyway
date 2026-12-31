@@ -41,6 +41,15 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 5. **Same behavior across languages**: same canonical name (see `docs/naming.md`), same parameters and order, same defaults, same results for the same seed. Prove it with one shared cucumber scenario tagged for each language.
 6. **Don't bump versions by hand.** Pushes to master release every changed package automatically (see Versioning). Keep a renamed export as a deprecated alias for one minor version.
 
+## Dependency updates
+
+Dev dependencies get security updates from Dependabot. An update fails with `security_update_not_possible` when a package we use still asks for an older major version, or an exact version, of the one with the fix.
+
+- Update that package first, if a newer version accepts the fix.
+- Otherwise add an entry to `overrides` in the `package.json` beside the lockfile, under the package that holds the fix back (`"test-exclude": { "glob": "^15.0.14" }`), so nothing else is forced. Run `npm install`, then check with `npm ls <package>` and `npm audit` that no older copy is left in the lockfile, and run what uses it. npm keeps a nested copy that is already locked: delete its entry from the lockfile and run `npm install` again.
+- Remove an entry once the package it is under accepts the fixed version by itself.
+- `site` keeps `minimatch` 10 and has no override: typedoc 0.28 calls `matchOne`, which `minimatch` 11 removed, so the site fails to build with it. Its Dependabot update for `minimatch` fails until typedoc accepts version 11. Pull requests do not build the site, so build it yourself after changing its dependencies.
+
 ## Versioning
 
 `.github/workflows/release.yml` runs `tools/release` on every push to master. For each package in `tools/release/packages.json` (npm `hyway`, crate `hyway-core`) that changed since its last tag (`hyway@v1.2.0`), it bumps the manifest and lockfiles, commits and tags. It stages npm `hyway`, which goes public only when its owner approves the version on npmjs.com (see `tools/release/README.md`). Commit messages pick the bump, so write conventional commits:

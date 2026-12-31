@@ -78,5 +78,13 @@
     "esbuild": "^0.25.0",
     "hyway": "file:../../languages/typescript",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@cucumber/cucumber": {
+      "semver": "^7.8.6"
+    },
+    "@vscode/vsce": {
+      "minimatch": "^11.0.25"
+    }
   }
 }
