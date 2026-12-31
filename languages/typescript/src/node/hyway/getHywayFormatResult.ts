@@ -1,10 +1,10 @@
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, writeFileSync } from "fs";
 import { join } from "path";
 import { getFormattedHyway } from "../../core/hyway/getFormattedHyway.js";
 import { getFormattedHywayGame } from "../../core/hyway/getFormattedHywayGame.js";
 import type { HywayWrittenFile } from "../../core/hyway/HywayWrittenFile.js";
-import { getHywayFileNames } from "./getHywayFileNames.js";
 import type { HywayCommandResult } from "./HywayCommandResult.js";
+import { readHywayFiles } from "./readHywayFiles.js";
 
 /** The project files are in: its folder, and whether to write files or only check them. */
 interface HywayFormat {
@@ -13,12 +13,6 @@ interface HywayFormat {
 }
 
 const WRAPPINGS = "languages/hyway";
-
-const readFiles = (root: string, folder: string): HywayWrittenFile[] =>
-  getHywayFileNames(join(root, folder)).map((name) => {
-    const path = `${folder}/${name}`;
-    return { path, text: readFileSync(join(root, path), "utf8") };
-  });
 
 /** Wrappings are each read alone; the files of a game are read together. */
 const getFormattedFiles = (
@@ -30,7 +24,7 @@ const getFormattedFiles = (
     ? files.map(({ path, text }) => ({ path, text: getFormattedHyway(text, path) }))
     : getFormattedHywayGame(
         files,
-        readFiles(root, WRAPPINGS).map(({ text }) => text),
+        readHywayFiles(root, WRAPPINGS).map(({ text }) => text),
       );
 
 /**
@@ -44,7 +38,7 @@ export function getHywayFormatResult(
   { root, mode }: HywayFormat,
 ): HywayCommandResult {
   if (!existsSync(join(root, folder))) throw new RangeError("it is not there");
-  const files = readFiles(root, folder);
+  const files = readHywayFiles(root, folder);
   const texts = new Map(files.map(({ path, text }) => [path, text]));
   const changed = getFormattedFiles(files, root, folder).filter(
     ({ path, text }) => texts.get(path) !== text,

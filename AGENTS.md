@@ -23,6 +23,7 @@ skills/                         agent skills (see skills/README.md)
 docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning and changelog for every package (see Versioning)
 tools/editor/                   the page that edits hyway files, at /editor/ on the site, and the highlighting it shares with the site
+tools/vscode/                   the VS Code extension for hyway files, packed into a file to install
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
 tools/parity/                   plays every game on its TypeScript and Rust engines at once, directly and in a browser, and compares them
 tools/benchmark/                nanoseconds per call of every game, in TypeScript and Rust
@@ -199,6 +200,7 @@ hyway is also a language: `.hyway` files are Markdown whose indented blocks mix 
 - **Written-out code is meant to be as fast as careful hand-written code.** `docs/hyway/optimization.md` lists where it is not yet, what was done and when each cost goes, and `tools/benchmark` (run by hand, not in CI) measures it. Solve it in the writer, not by bending a `.hyway` file, and add a cost you find in the same pull request.
 - **The site shows a game's hyway files beside what they write**: a tab each for hyway, TypeScript, Rust and scenarios on the game's page. Its highlighter reads `tools/editor/highlighting/hywayGrammar.mjs`, as the editor's does, so a new word or mark in the language goes there too.
 - **The editor** (`tools/editor`, `/editor/` on the site) edits a game's hyway files in the browser, with their problems at their lines, phrases offered where they fit and what they write beside them; it plays the game as it is written there and runs its scenarios. What a written-out page or test newly imports must be among `tools/editor/scripts/getLibraryScripts.mjs`, and a new use of `assert` or cucumber in written-out steps in `tools/editor/src/library`. It owns no logic: what it says comes from the library (`getHywayGameReport`, `getHywayOutline`, `getHywayGlossary`, `getHywaySuggestions`, `getFormattedHywayGame`), whose scenarios are in `features/library/hyway-editing.feature`. All but the last are TypeScript only, since only a page needs them. A new sentence that can begin a line of logic, or a new kind of item, goes into the suggestions too. The page's own scenarios are in `features/tools/editor.feature` (tag `@editor`).
+- **The VS Code extension** (`tools/vscode`) shows a game's problems, offers phrases, formats, outlines and colours hyway files in VS Code, and is installed from the file `npm run package` makes there; it is not on the Marketplace. Like the editor it owns no logic: problems, phrases, outline and formatting come from the same library functions, so a new check or sentence reaches it through them, and its colours are `tools/editor/highlighting/hywayGrammar.mjs`. Its scenarios (`features/tools/vscode.feature`, tag `@vscode`) run inside VS Code.
 - **Names are canonical phrases**, written as plain lowercase words with spaces (`tick interval ms`). `languages/hyway/maps/<language>.yaml` says how each language names functions, types and constants from them, and how it writes hyway's own types, values and simplest operations.
 - **Written-out files are committed for now.** Later they will be built where they are needed, like `dist/`.
 - **Documentation moves with the change.** A pull request that changes the language, a wrapping or a convention is ready for review only when `docs/hyway/`, this file, the READMEs and the skills in `skills/` describe it.
@@ -251,6 +253,9 @@ cd tools/parity && npm install && npm test
 
 # The editor, in Chromium (see tools/editor/README.md; needs the library built)
 cd tools/editor && npm install && npm run build && npm test
+
+# The VS Code extension, in a VS Code it downloads (see tools/vscode/README.md; needs the library built)
+cd tools/vscode && npm install && npm run package && npm test
 
 # Benchmark, by hand (see tools/benchmark/README.md)
 cd tools/benchmark/typescript && npm install && npm run benchmark

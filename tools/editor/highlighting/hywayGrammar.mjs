@@ -1,5 +1,5 @@
-// A TextMate grammar for .hyway files, used by the site and the editor. The format is described in
-// docs/hyway/grammar.md: Markdown whose blocks indented by four spaces are what the toolchain reads.
+// A TextMate grammar for .hyway files, used by the site, the editor and the VS Code extension. The format
+// is described in docs/hyway/grammar.md: Markdown whose blocks indented by four spaces are what the toolchain reads.
 
 const INLINE_PATTERNS = [
   { name: "string.quoted.double.hyway", match: '"[^"]*"' },

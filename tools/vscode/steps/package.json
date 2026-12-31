@@ -1,0 +1,10 @@
+{
+  "name": "hyway-scenarios",
+  "publisher": "hynding",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An empty extension: VS Code runs tests only beside one that is being developed.",
+  "engines": {
+    "vscode": "^1.101.0"
+  }
+}

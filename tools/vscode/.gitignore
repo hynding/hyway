@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vscode-test/
+*.vsix
+# Copied from the root by the build, for the packaged extension.
+LICENSE

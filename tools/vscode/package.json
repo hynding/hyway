@@ -1,0 +1,82 @@
+{
+  "name": "hyway-language",
+  "displayName": "hyway",
+  "description": "Mistakes, suggestions, colours, an outline and formatting for .hyway files as you type.",
+  "version": "0.0.0",
+  "private": true,
+  "publisher": "hynding",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hynding/hyway.git",
+    "directory": "tools/vscode"
+  },
+  "homepage": "https://github.com/hynding/hyway/tree/master/tools/vscode#readme",
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Linters"
+  ],
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "main": "./dist/extension.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "hyway reads a project's files from disk."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "hyway",
+        "aliases": [
+          "hyway"
+        ],
+        "extensions": [
+          ".hyway"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "hyway",
+        "scopeName": "source.hyway",
+        "path": "./dist/hyway.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[hyway]": {
+        "editor.detectIndentation": false,
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4,
+        "editor.wordBasedSuggestions": "off",
+        "editor.wordWrap": "on"
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.101.0",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.25.0",
+    "hyway": "file:../../languages/typescript",
+    "typescript": "^7.0.2"
+  }
+}
