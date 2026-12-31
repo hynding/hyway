@@ -1,19 +1,19 @@
 # Games
 
-`2048`, `snake`, `runner`, `match-tile-group`, `ice-slide`, `queue-sort` and `shepherd`, each with `typescript/` and `rust/` logic and a `ui/` directory:
+`2048`, `snake`, `runner`, `match-tile-group`, `ice-slide`, `queue-sort`, `shepherd` and `inner-circle`, each with `typescript/` and `rust/` logic and a `ui/` directory:
 
 - `ui/svg/` – SVG assets shared by the TypeScript and Rust UIs.
 - `ui/dom-elements/`, `ui/dom-canvas/` – two renderers; each has `typescript.ts` and `rust.ts` (WebAssembly) entry points.
 
 Each game's `hyway/` folder holds it written in the hyway language (`game.hyway` plus one file per feature topic). Its logic, features, tests and engine adapters, its whole page (`hyway/page.hyway`) and its pictures (`hyway/pictures.hyway`) are written from there with `npm run hyway -- build` (at the repository's root) and committed; change the hyway files, never the written-out ones, since `npm run hyway -- build --check` fails in CI when they differ. See `docs/hyway/guide.md`.
 
-On the site each game's page shows its code in tabs beside the game. Snake and Runner pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
+On the site each game's page shows its code in tabs beside the game. Snake, Runner and Inner circle pause, and Queue sort's Solve stops, when the player switches to another tab of the page or of the browser (`bindPageLeave` from `hyway/web`); the other games wait for the player anyway.
 
 Build and serve (the Rust path needs `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli`):
 
 ```sh
 npm install
-npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group / build:ui:ice-slide / build:ui:queue-sort / build:ui:shepherd; add `-- --skip-wasm` for TypeScript only
+npm run build:ui:snake        # or build:ui:2048 / build:ui:runner / build:ui:match-tile-group / build:ui:ice-slide / build:ui:queue-sort / build:ui:shepherd / build:ui:inner-circle; add `-- --skip-wasm` for TypeScript only
 npx serve snake/ui            # open /dom-elements/index.html?engine=rust
 ```
 
@@ -84,3 +84,13 @@ Two herds of critters graze in two pens. Each critter has a size, a hue and some
 - The shepherd grows an isolation forest on the penned critters plus the newcomer (`getIsolationForest` / `IsolationForest::new` from hyway), and calls the newcomer a stray when its anomaly score reaches 0.58. Otherwise a random forest grown on the penned critters (`getRandomForest` / `RandomForest::new`) picks the pen.
 - A herd critter joins its pen once sorted, so the shepherd learns as the game goes on; a stray leaves.
 - After 10 rounds you win with more right answers than the shepherd, lose with fewer, or tie.
+
+## Inner circle
+
+Steer a ball in a round arena, collect the spots and dodge the coloured balls. Hold the arrow keys or W A S D, or hold a mouse button or a finger where the ball should go. It is the first game that was written in hyway from the start: nothing of it but its manifests was ever written by hand.
+
+- **Spots** lie in the arena one at a time. A new one is worth 10 and loses 1 every half second, down to 1.
+- **Balls** bounce off the wall and off each other. A new game has 2, and every third spot lets another in, a little faster than the one before, up to 10. A new ball stands still and harms nobody for its first second, while it fades in.
+- **The player** gathers speed and slows down over a few ticks, and slides along the wall.
+- `?startingBalls=5&maxBalls=8` starts games with other numbers of balls.
+- Places are vectors in a view of 1000 by 1000, and the clock is steady at 60 ticks a second.

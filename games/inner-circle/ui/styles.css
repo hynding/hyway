@@ -1,0 +1,156 @@
+:root {
+  --ink: #0d2329;
+  --felt: #17424a;
+  --cream: #f6ead2;
+  --marigold: #ffb629;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Helvetica, Arial, sans-serif;
+}
+.game {
+  margin: 0 auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h1 {
+  flex: 1;
+  margin: 0;
+}
+.score b {
+  margin-left: 4px;
+}
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.engine {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.engine a {
+  color: inherit;
+}
+.stage {
+  position: relative;
+}
+/* The board places its own pictures, whatever its size. */
+.board {
+  border-radius: inherit;
+  overflow: hidden;
+}
+canvas.board {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+header button {
+  padding: 6px;
+}
+header button img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.help {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: inherit;
+  text-align: center;
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay img {
+  width: 64px;
+  height: 64px;
+}
+.overlay p {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+.overlay button {
+  padding: 10px 18px;
+  font-size: 16px;
+}
+/* The player points at the board through what covers it. */
+.overlay {
+  pointer-events: none;
+}
+.overlay button {
+  pointer-events: auto;
+}
+/* What stands before the break shares the first row, the numbers the second. */
+header {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+header::after {
+  content: "";
+  order: 1;
+  flex-basis: 100%;
+}
+.score {
+  order: 2;
+  flex: 1;
+  text-align: center;
+}
+body {
+  color: var(--cream);
+  background: var(--ink);
+  font-family: "Trebuchet MS", Helvetica, Arial, sans-serif;
+}
+.game {
+  max-width: 640px;
+}
+h1 {
+  font-size: 28px;
+}
+.score {
+  font-size: 13px;
+}
+.score b {
+  font-size: 22px;
+  color: var(--marigold);
+}
+header button {
+  background: var(--felt);
+  border-radius: 8px;
+}
+header button:hover {
+  box-shadow: 0 0 0 3px var(--cream);
+}
+.overlay {
+  background: rgba(13, 35, 41, 0.55);
+  border-radius: 999px;
+}
+.overlay button {
+  color: var(--ink);
+  background: var(--marigold);
+  border-radius: 8px;
+  font-weight: 700;
+}
+.help {
+  text-align: center;
+}

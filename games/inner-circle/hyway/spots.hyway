@@ -1,0 +1,124 @@
+# Inner circle spots
+
+One spot lies in the arena at a time. It is worth less the longer it waits, and collecting it
+brings the next one and, every few spots, another ball.
+
+## ticks per worth = 30
+
+How long it takes a spot to lose one of its worth, down to 1.
+
+## clear distance = 250.0
+
+How far from the player spots and balls turn up.
+
+## place attempts = 30
+
+How often a place that is clear of the player is looked for.
+
+## tried place (~%)
+
+A random place in the arena for something of a size, nothing when it is too near the player.
+
+    Where _radius_ is *number*
+    And _random_
+    Providing *vector* or nothing
+    Then let _offset_ be random vector of arena radius - radius, random
+    let _place_ be vector sum of middle, offset
+    let _way there_ be vector difference of place, player
+    give nothing when vector length of way there < clear distance
+    give place
+
+## free place (~%)
+
+A random place that is clear of the player, or the middle when none turns up.
+
+    Where _radius_ is *number*
+    And _random_
+    Providing *vector*
+    Then let _place_ be retried result of place attempts
+        where attempt is tried place of radius, random
+    give middle when place is nothing
+    give place
+
+## place spot (~#)
+
+Puts a new spot in the arena.
+
+    Where _random_
+    Then set spot to free place of spot radius, random
+    set spot ticks to 0
+
+## worth (%)
+
+What the spot is worth now.
+
+    Providing *count*
+    Then give ramped number of most worth, 1, -1, spot ticks divided down by ticks per worth
+
+## collect spot (~#)
+
+Collects the spot when the player touches it.
+
+    Where _random_
+    Then let _way there_ be vector difference of spot, player
+    stop when vector length of way there >= player radius + spot radius
+    emit collect with at -> spot, worth
+    add worth to score
+    add 1 to collected
+    do place spot with random
+    stop when length of balls >= max balls
+    do add ball with random when collected modulo spots per ball is 0
+
+## Scenarios
+
+    Background:
+        Given the options
+            | starting balls | 0 |
+            | spots per ball | 2 |
+            | max balls      | 1 |
+        And a new game
+
+    Scenario: a player that touches the spot collects it
+        Given the spot is at "540,500"
+        When I steer "1,0"
+        And the game ticks
+        Then the spots collected should be 1
+        And the score should be 10
+        And the events should be "collect"
+        And everything should be in the arena
+
+    Scenario: a player beside the spot does not
+        Given the spot is at "560,500"
+        When I steer "1,0"
+        And the game ticks
+        Then the spots collected should be 0
+        And there should be no events
+
+    Scenario Outline: a spot is worth less the longer it waits, and never nothing
+        Given the spot is at "540,500"
+        And the spot has waited <waited> ticks
+        When I steer "1,0"
+        And the game ticks
+        Then the score should be <worth>
+
+        Examples:
+            | waited | worth |
+            | 28     | 10    |
+            | 29     | 9     |
+            | 5000   | 1     |
+
+    Scenario: a ball comes in every few spots, until there are as many as may be
+        Given the spot is at "540,500"
+        When I steer "1,0"
+        And the game ticks
+        Then the number of balls should be 0
+        Given the spot is at "540,500"
+        When the game ticks
+        Then the number of balls should be 1
+        And the events should be "collect,arrive"
+        Given the spot is at "540,500"
+        When the game ticks
+        Given the spot is at "540,500"
+        When the game ticks
+        Then the spots collected should be 4
+        And the number of balls should be 1

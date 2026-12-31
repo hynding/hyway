@@ -1,0 +1,53 @@
+# Inner circle pictures
+
+The arena and what is in it, each drawn as wide as it is there, and the icons.
+
+## Icons
+
+    #f6ead2: restart, pause, play, skull
+
+## arena (&)
+
+A round table of felt with a cream rim. Its edge is where the balls bounce.
+
+    1000 wide, 1000 high
+    circle at 500 across, 500 down, 500 round, filled #f6ead2
+    circle at 500 across, 500 down, 494 round, filled outwards from #23626a to #17424a
+    circle at 500 across, 500 down, 330 round, lined #f6ead2 at 0.12, 3 thick
+    circle at 500 across, 500 down, 160 round, lined #f6ead2 at 0.12, 3 thick
+
+## player (&)
+
+    60 wide, 60 high
+    circle at 30 across, 30 down, 29 round, filled glossy from white to #e9d5ac, lined #0d2329, 2 thick
+    circle at 30 across, 30 down, 9 round, filled #0d2329
+
+## target (&)
+
+Where the player was sent.
+
+    44 wide, 44 high
+    circle at 22 across, 22 down, 19 round, lined #f6ead2 at 0.7, 3 thick, dashed 8 by 7
+
+## spot (&)
+
+    32 wide, 32 high
+    circle at 16 across, 16 down, 14 round, filled #ffb629 at 0.25, lined #ffb629, 3 thick
+
+## spot light (&)
+
+    32 wide, 32 high
+    circle at 16 across, 16 down, 16 round, filled #ffd77a
+
+## ball {number} (&)
+
+The balls to dodge, which take turns in colour.
+
+    | number | light   | dark    |
+    | 0      | #ff8f70 | #d9402b |
+    | 1      | #c9a2ff | #7d4bd1 |
+    | 2      | #7fd4ff | #1f86c9 |
+    | 3      | #ff9cc8 | #cf3d82 |
+
+    56 wide, 56 high
+    circle at 28 across, 28 down, 27 round, filled glossy from {light} to {dark}, lined #0d2329, 2 thick

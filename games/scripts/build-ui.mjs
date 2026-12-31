@@ -1,4 +1,4 @@
-// Usage: node scripts/build-ui.mjs <2048|snake|runner|match-tile-group|ice-slide|queue-sort|shepherd> [--skip-wasm]
+// Usage: node scripts/build-ui.mjs <2048|snake|runner|match-tile-group|ice-slide|queue-sort|shepherd|inner-circle> [--skip-wasm]
 // Builds the Rust game to WebAssembly (needs the wasm32-unknown-unknown target and wasm-bindgen-cli),
 // then bundles every UI entry point into <game>/ui/dist.
 import { execFileSync } from "node:child_process";
@@ -16,6 +16,7 @@ const crates = {
   "ice-slide": "game_ice_slide",
   "queue-sort": "game_queue_sort",
   shepherd: "game_shepherd",
+  "inner-circle": "game_inner_circle",
 };
 if (!crates[game]) {
   console.error(

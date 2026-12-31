@@ -1,6 +1,7 @@
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const press = (id) => ({ element: id });
 const key = (code) => ({ keys: [code] });
+const hold = (...codes) => ({ held: codes });
 const set = (setting, value) => ({ setting, value });
 const BOARD = { element: "board", isAnywhere: true };
 
@@ -43,6 +44,16 @@ export const PAGE_PLAYERS = {
   },
   shepherd: {
     plays: ["ArrowLeft", "ArrowDown", "ArrowRight"].map(key).concat(press("overlay-button")),
+    wait: 400,
+  },
+  "inner-circle": {
+    plays: [
+      ...ARROWS.map((arrow) => hold(arrow)),
+      hold("ArrowUp", "ArrowRight"),
+      ...Array(5).fill(BOARD),
+      ...["Space", "Enter"].map(key),
+      ...["pause", "restart", "overlay-button", "overlay-button"].map(press),
+    ],
     wait: 400,
   },
 };

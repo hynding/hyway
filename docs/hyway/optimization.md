@@ -86,6 +86,11 @@ Stage 2 did not touch Ice slide's code nor TypeScript's plain `tick`, so what di
 
 Nothing is planned now. Stages 1 to 3 (the games' logic) and stage 4 (what is around it: snapshots, pages and boards) are done or left out, see below. A cost found later goes here.
 
+Inner circle, the first game written in hyway from the start, came after those tables. Its `tick` with every ball in the arena takes 171 ns in Rust and 812 in TypeScript (2026-12-31, a slower machine than the first table's), out of the 16 million it has. Two costs show in its written-out code, both to be taken up with the next change to the writers that a game can feel:
+
+- **A list made only to take its first.** `let _met_ be those _other_ in balls where ...` followed by `first of met` gathers every match, since nothing says "the first of those".
+- **A function called twice in one transition.** `emit collect with worth` and `add worth to score` each work `worth` out, though nothing it reads changed in between. A `let` in the `.hyway` file avoids it, but the writer could see it.
+
 ## Tried and left out
 
 Stage 3 planned these for TypeScript. Each was written by hand into snake (and the loop into Ice slide too), measured, and left out because it gained too little for what it does to the code.

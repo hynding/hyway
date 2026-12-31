@@ -26,6 +26,7 @@ Each line is the middle one of seven rounds of 200 ms. Compare a change with the
 | `match tile group: swap` | One swap that lines up a match, with whatever its refills line up |
 | `match tile group: can swap, stuck` | Whether any swap is possible on a board where none is, so that each has to be tried |
 | `shepherd: sort` | One answer of the shepherd, who grows both forests for it |
+| `inner circle: tick, 10 balls` | The average over whole games with every ball in the arena, whose player goes after each spot |
 
 The game logic is called directly. What the engines add around it (snapshots, and the way from Rust to JavaScript) is not measured here, since it needs every game built to WebAssembly; [`docs/hyway/optimization.md`](../../docs/hyway/optimization.md) holds what it took when it was last measured by hand, along with the results of this benchmark and what they led to.
 

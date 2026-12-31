@@ -1,0 +1,119 @@
+# Inner circle status
+
+The game waits until the player moves, pauses on request and ends when a ball touches the player.
+
+## new game (+)
+
+A game with the player in the middle, waiting for its first move.
+
+    Where _options_
+    And _random_
+    But refuses when player speed of options <= 0 with "player speed must be more than 0"
+    And when ball speed of options <= 0 with "ball speed must be more than 0"
+    And when ball speed step of options < 0 with "ball speed step must be at least 0"
+    And when max balls of options < starting balls of options with "max balls must be at least the starting balls"
+    And when spots per ball of options < 1 with "spots per ball must be at least 1"
+    Then let _still_ be a vector with x -> 0, y -> 0
+    set status to ready
+    set player to middle
+    set velocity to still
+    set heading to still
+    set target to nothing
+    set spot to middle
+    set spot ticks to 0
+    set balls to no balls
+    set next ball speed to ball speed of options
+    set collected to 0
+    set score to 0
+    set next id to 1
+    do place spot with random
+    each _turn_ in 0 up to starting balls of options
+        do add ball with random
+
+## toggle pause (#)
+
+Pauses a game that is being played, or resumes a paused one.
+
+    Then when status is playing
+        set status to paused
+    otherwise when status is paused
+        set status to playing
+
+## lose (~#)
+
+Ends the game.
+
+    Where _toucher_ is *ball*
+    Then set status to lost
+    emit lose with ball id -> id of toucher
+
+## Scenarios
+
+    Scenario: a new game waits for the player with a spot and the first balls
+        Given a new game
+        When the game ticks 10 times
+        Then the status should be "ready"
+        And the player should be about at 500,500
+        And the number of balls should be 2
+        And there should be no events
+        And everything should be in the arena
+
+    Scenario: a paused game does not advance
+        Given the options
+            | starting balls | 0 |
+        And a new game
+        When I steer "1,0"
+        And I toggle pause
+        And the game ticks 10 times
+        Then the status should be "paused"
+        And the player should be about at 500,500
+
+    Scenario: pausing a paused game resumes it
+        Given a new game
+        When I steer "1,0"
+        And I toggle pause
+        And I toggle pause
+        Then the status should be "playing"
+
+    Scenario: a game that has not started cannot be paused
+        Given a new game
+        When I toggle pause
+        Then the status should be "ready"
+
+    Scenario: a ball that touches the player ends the game
+        Given the options
+            | starting balls | 0 |
+        And a new game
+        And the spot is at "500,100"
+        And a ball at "562,500" moving "-5,0"
+        When I head to "500,500"
+        And the game ticks
+        Then the status should be "lost"
+        And the events should be "lose"
+
+    Scenario: a lost game stands still
+        Given the options
+            | starting balls | 0 |
+        And a new game
+        And a ball at "562,500" moving "-5,0"
+        When I head to "500,500"
+        And the game ticks
+        And I steer "1,0"
+        And I head to "100,500"
+        And the game ticks 10 times
+        Then the status should be "lost"
+        And the player should be about at 500,500
+        And there should be no events
+
+    Scenario Outline: a new game refuses options that cannot be played
+        Given the options
+            | <option> | <value> |
+        Then a new game should fail with "<message>"
+
+        Examples:
+            | option          | value | message                                       |
+            | player speed    | 0     | player speed must be more than 0              |
+            | ball speed      | 0     | ball speed must be more than 0                |
+            | ball speed step | -0.5  | ball speed step must be at least 0            |
+            | max balls       | 1     | max balls must be at least the starting balls |
+            | spots per ball  | 0     | spots per ball must be at least 1             |
