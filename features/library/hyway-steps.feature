@@ -1032,3 +1032,92 @@ Feature: The hyway language's steps
                 }
 
                 """
+
+    Rule: A step that reads the game's constants and goes through a list of its state
+
+        Background:
+            Given the hyway game:
+                """
+                # Sky
+
+                ## sky width = 90.0
+
+                How wide the sky is.
+
+                ## kite (@)
+
+                    at: number
+                    colors: list of count
+
+                ## options (*)
+
+                    breeze: { type: number, default: 2.0 }
+
+                ## sky state ($)
+
+                    options
+                    kites: list of kite
+                    heights: list of count
+
+                ## Steps
+
+                    Then every kite should be in the sky
+                        each _kite_ in kites
+                            expect at of kite < sky width
+                        each _height_ in heights
+                            expect height > 3
+                    Then the breeze should be about _expected_
+                        expect breeze is about expected
+                """
+
+        Scenario: a constant comes from the game, in typescript
+            When I write the game's steps in typescript
+            Then the written text should be:
+                """
+                import assert from "node:assert/strict";
+                import { Then } from "@cucumber/cucumber";
+                import { SKY_WIDTH } from "../src/index.ts";
+                import type { SkyWorld } from "./world.ts";
+
+                Then("every kite should be in the sky", function (this: SkyWorld) {
+                for (const kite of this.game.kites) {
+                assert.ok(kite.at < SKY_WIDTH);
+                }
+                for (const height of this.game.heights) {
+                assert.ok(height > 3);
+                }
+                });
+
+                Then("the breeze should be about {float}", function (this: SkyWorld, expected: number) {
+                assert.ok(Math.abs(this.game.options.breeze - expected) < 0.001);
+                });
+
+                """
+
+        Scenario: a constant comes from the game and its lists stay where they are, in rust
+            When I write the game's steps in rust
+            Then the written text should be:
+                """
+                use cucumber::then;
+                use game_sky::SKY_WIDTH;
+
+                use crate::world::SkyWorld;
+
+                #[then("every kite should be in the sky")]
+                fn every_kite_should_be_in_the_sky(world: &mut SkyWorld) {
+                let game = world.state.as_ref().expect("no game: add a step that creates a new game");
+                for kite in &game.kites {
+                assert!(kite.at < SKY_WIDTH);
+                }
+                for &height in &game.heights {
+                assert!(height > 3);
+                }
+                }
+
+                #[then(expr = "the breeze should be about {float}")]
+                fn the_breeze_should_be_about_expected(world: &mut SkyWorld, expected: f64) {
+                let game = world.state.as_ref().expect("no game: add a step that creates a new game");
+                assert!((game.options.breeze - expected).abs() < 0.001);
+                }
+
+                """

@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::hyway::writing::steps::{game_type_names, joined_words};
+use crate::hyway::writing::constants::public_constant_names;
+use crate::hyway::writing::steps::{game_type_names, is_mentioned, joined_words};
 use crate::hyway::writing::used_imports::used_imports;
 use crate::hyway::writing::Game;
 
@@ -32,10 +33,12 @@ pub fn export_uses(game: &Game, code: &str, type_name: &dyn Fn(&str) -> String) 
 }
 
 /// The `use` lines for what written test `code` names of the game and of the wrapped exports: the
-/// game's types from its crate (`game_<title>`), then the exports.
+/// game's types and constants from its crate (`game_<title>`), then the exports.
 pub fn game_uses(game: &Game, code: &str, type_name: &dyn Fn(&str) -> String) -> Vec<String> {
     let own = format!("game_{}", joined_words(&game.file.title, '_'));
-    let own = use_line(&own, game_type_names(game, code, type_name));
+    let constants = public_constant_names(game).filter(|name| is_mentioned(code, name));
+    let types = game_type_names(game, code, type_name).into_iter();
+    let own = use_line(&own, types.chain(constants));
     own.into_iter()
         .chain(export_uses(game, code, type_name))
         .collect()

@@ -12,6 +12,7 @@ mod list_forms;
 mod list_items;
 mod list_parts;
 mod loops;
+mod narrowing;
 mod numbers;
 mod opaque_type;
 mod ownership;

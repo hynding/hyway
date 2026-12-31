@@ -15,7 +15,7 @@ The straight-line distance between two points of any number of dimensions, each 
 
     Steps
         Then the Euclidean distance between _point_ and _other point_ should be about _distance_
-            native
+            expect euclidean distance of point, other point is about distance
         Then the Euclidean distance between _point_ and _other point_ should fail with _message_
             expect euclidean distance of point, other point refuses with message
 
@@ -31,7 +31,3 @@ The straight-line distance between two points of any number of dimensions, each 
 
     Scenario: points of different dimensions have no distance
         Then the Euclidean distance between "1,2" and "1,2,3" should fail with "points must have the same number of coordinates"
-
-## Notes
-
-The first step is `native`: hyway has no way to say `about` yet.

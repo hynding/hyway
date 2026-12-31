@@ -23,7 +23,7 @@ interface Rule {
 
 /**
  * A value in a hyway sentence: a name or word, a number, a comparison (`status is ready`,
- * `width < 4`), the opposite of a condition (`not wrap`, `status is not ready`), several
+ * `width < 4`, `speed is about 0.5`), the opposite of a condition (`not wrap`, `status is not ready`), several
  * conditions joined by `or` or by `and`, a call of another phrase or a field of a value
  * (`direction queueable of queue, turn`, `x of part`), with the rules under it, one of two values
  * (`snake when eating, otherwise body`), a search (`body has next`), a list short of one end
@@ -47,7 +47,7 @@ export type HywayExpression =
   | { readonly kind: "is"; readonly left: HywayExpression; readonly right: HywayExpression }
   | {
       readonly kind: "compare";
-      readonly operator: "<" | "<=" | ">" | ">=";
+      readonly operator: "<" | "<=" | ">" | ">=" | "is about";
       readonly left: HywayExpression;
       readonly right: HywayExpression;
     }

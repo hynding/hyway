@@ -1,9 +1,18 @@
 import { getCaptures } from "./getCaptures.js";
 
 /** The words that compare two values, a longer one before one it starts with. */
-type Comparator = "is not" | "is" | "has" | "<=" | "<" | ">=" | ">";
+type Comparator = "is not" | "is about" | "is" | "has" | "<=" | "<" | ">=" | ">";
 
-const COMPARATORS: readonly Comparator[] = ["is not", "is", "<=", "<", ">=", ">", "has"];
+const COMPARATORS: readonly Comparator[] = [
+  "is not",
+  "is about",
+  "is",
+  "<=",
+  "<",
+  ">=",
+  ">",
+  "has",
+];
 
 /** The two sides of `text` around the word that compares them, and that word; null when it has none. */
 export function getComparisonSides(

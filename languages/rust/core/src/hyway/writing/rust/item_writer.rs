@@ -6,7 +6,6 @@ use crate::hyway::writing::change::change;
 use crate::hyway::writing::creation::{creation, Creation, Start};
 use crate::hyway::writing::expressions::names_read_in;
 use crate::hyway::writing::item_kinds::{is_predicate, is_stateful, EVENTS};
-use crate::hyway::writing::narrowed_name::{narrow_name, narrowed_name};
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::sentences::{all_sentences, is_changing, is_eventful, is_leaving_block};
 use crate::hyway::writing::stateless::is_stateless;
@@ -305,21 +304,32 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
 
     /// The lines of sentences in order, each written knowing what the ones after it still read.
     fn lines_of(&self, sentences: &[&HywaySentence], depth: usize) -> Written<Vec<String>> {
+        let expressions = &self.expressions;
         let mut lines = Vec::new();
+        let mut fields = Vec::new();
         for (index, sentence) in sentences.iter().enumerate() {
             let names = names_read_in(sentences[index + 1..].iter().copied());
-            let ownership = &self.expressions.ownership;
-            lines.extend(
-                ownership.with_read_after(&names, || self.sentence_lines(sentence, depth))?,
-            );
-            narrow_name(self.scope, sentence);
+            let narrowed = expressions.narrowed(sentence, &names);
+            let write = || self.sentence_lines(sentence, narrowed, depth);
+            lines.extend(expressions.ownership.with_read_after(&names, write)?);
+            if let Some(narrowed) = narrowed {
+                fields.extend(expressions.keep_present(narrowed)?.then_some(narrowed));
+            }
+        }
+        for field in fields {
+            expressions.end_field(field);
         }
         Ok(lines)
     }
 
-    fn sentence_lines(&self, sentence: &HywaySentence, depth: usize) -> Written<Vec<String>> {
+    /// One sentence, which may leave a name (`narrowed`) holding what is there.
+    fn sentence_lines(
+        &self,
+        sentence: &HywaySentence,
+        narrowed: Option<&str>,
+        depth: usize,
+    ) -> Written<Vec<String>> {
         let indent = indentation(depth);
-        let narrowed = narrowed_name(self.scope, sentence);
         match &sentence.kind {
             Kind::When(branches) => return self.when_lines(branches, narrowed, depth),
             Kind::Each {
@@ -340,31 +350,13 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
         };
         let inner = statements.iter().map(|s| format!("{indent}{INDENT}{s}"));
         if let Some(narrowed) = narrowed {
-            return self.present_lines(narrowed, inner.collect(), depth);
+            let expressions = &self.expressions;
+            return expressions.present_lines(narrowed, inner.collect(), &indent);
         }
         let condition = self.expressions.condition(&guard.condition, guard.word)?;
         let mut lines = vec![format!("{indent}if {condition} {{")];
         lines.extend(inner);
         lines.push(format!("{indent}}}"));
-        Ok(lines)
-    }
-
-    /// The name holding what is there from here on, and what is done first when nothing is.
-    fn present_lines(
-        &self,
-        narrowed: &str,
-        inner: Vec<String>,
-        depth: usize,
-    ) -> Written<Vec<String>> {
-        let indent = indentation(depth);
-        let name = self.expressions.path(narrowed)?;
-        // Nothing given for nothing is what `?` says, which Clippy asks for.
-        if matches!(inner.as_slice(), [only] if only.trim() == "return None;") {
-            return Ok(vec![format!("{indent}let {name} = {name}?;")]);
-        }
-        let mut lines = vec![format!("{indent}let Some({name}) = {name} else {{")];
-        lines.extend(inner);
-        lines.push(format!("{indent}}};"));
         Ok(lines)
     }
 
@@ -376,11 +368,11 @@ impl<'s, 'g> ItemWriter<'s, 'g> {
         narrowed: Option<&str>,
         depth: usize,
     ) -> Written<Vec<String>> {
+        let indent = indentation(depth);
         if let (Some(narrowed), Some(only)) = (narrowed, branches.first()) {
             let inner = self.block_lines(&only.sentences, depth + 1)?;
-            return self.present_lines(narrowed, inner, depth);
+            return self.expressions.present_lines(narrowed, inner, &indent);
         }
-        let indent = indentation(depth);
         let mut lines = Vec::new();
         for (index, branch) in branches.iter().enumerate() {
             let start = if index == 0 { "" } else { "} else " };

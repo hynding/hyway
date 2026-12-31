@@ -3,9 +3,11 @@ import type { HywaySentence } from "../HywaySentence.js";
 import { getMappedOperation } from "../maps/getMappedOperation.js";
 import { findChoiceWord } from "./findChoiceWord.js";
 import { findStateOperation } from "./findStateOperation.js";
+import { getNearness } from "./getNearness.js";
 import { getOppositeOrder } from "./getOppositeOrder.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isOneRustTerm } from "./isOneRustTerm.js";
 import type { RustLists } from "./RustLists.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import { typeNames } from "./typeNames.js";
@@ -27,6 +29,9 @@ const RANGES: Readonly<Partial<Record<Of<"compare">["operator"], string>>> = {
   "<=": "..=",
   "<": "..",
 };
+
+/** What `modulo` gives where a count is a multiple of another. */
+const NO_REST = "0";
 
 const isSame = (left: HywayExpression, right: HywayExpression): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
@@ -73,8 +78,14 @@ export class RustConditions {
 
   private getOrder(expression: Of<"compare">, word: GuardWord): string {
     const { operator } = expression;
-    const written = word === "unless" ? getOppositeOrder(operator) : operator;
-    return `${this.getValue(expression.left, "")} ${written} ${this.getRightSide(expression, "")}`;
+    const left = this.getValue(expression.left, "");
+    const right = this.getRightSide(expression, "");
+    if (operator === "is about") {
+      const taken = expression.right.kind === "math" ? `(${right})` : right;
+      const distance = `(${left} - ${taken}).abs()`;
+      return getNearness(this.scope, expression.left, { distance, word });
+    }
+    return `${left} ${word === "unless" ? getOppositeOrder(operator) : operator} ${right}`;
   }
 
   /** `a < low or a > high` as the range `a` is outside of; null for any other `or`. */
@@ -140,9 +151,23 @@ export class RustConditions {
     return getMappedOperation(this.scope.map, operation, { value, list: value });
   }
 
+  /**
+   * `a modulo b is 0` as Rust asks it of a number that is never below zero, which Clippy wants;
+   * null for any other comparison.
+   */
+  private findMultiple({ left: rest, right: none }: Of<"is">, word: GuardWord): string | null {
+    if (rest.kind !== "math" || rest.operator !== "modulo") return null;
+    const kept = this.expressions.numbers.getNatural(rest.left);
+    if (none.kind !== "number" || none.text !== NO_REST || !kept.startsWith("u")) return null;
+    const left = this.getValue(rest.left, "");
+    const value = isOneRustTerm(left) ? left : `(${left})`;
+    const divisor = this.expressions.getFitted(rest.right, "", kept);
+    return `${word === "unless" ? "!" : ""}${value}.is_multiple_of(${divisor})`;
+  }
+
   /** Two values compared; when only one side may be nothing, the other is wrapped to meet it. */
   private getComparison(expression: Of<"is">, word: GuardWord): string {
-    const check = this.findStateCheck(expression, word);
+    const check = this.findStateCheck(expression, word) ?? this.findMultiple(expression, word);
     if (check !== null) return check;
     const operator = word === "unless" ? "!=" : "==";
     const leftType = getTypeOf(this.scope, expression.left);

@@ -4,6 +4,7 @@ import { isWrittenItem } from "../isWrittenItem.js";
 import { itemKinds } from "../itemKinds.js";
 import { TypeScriptExpressions } from "../TypeScriptExpressions.js";
 import { getGameScope } from "./getGameScope.js";
+import { getPublicConstantNames } from "./getPublicConstantNames.js";
 import { getTypeScriptSteps } from "./getTypeScriptSteps.js";
 import { getWorldName } from "./getWorldName.js";
 import { isMentioned } from "./isMentioned.js";
@@ -50,7 +51,7 @@ export function getTypeScriptStepsCode(game: HywayGame): string {
     ...getImport([...new Set(game.file.steps.map((step) => step.word))], CUCUMBER),
     ...(isMentioned(headers, "DataTable") ? [`import type { DataTable } from "${CUCUMBER}";`] : []),
     ...getWrappedImports(game, code),
-    ...getImport(called.filter(isUsed), GAME_MODULE),
+    ...getImport([...getPublicConstantNames(game), ...called].filter(isUsed), GAME_MODULE),
     ...getImport(parsing.filter(isUsed), "./parsing.ts"),
     `import type { ${getWorldName(game)} } from "./world.ts";`,
   ];

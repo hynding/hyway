@@ -155,6 +155,7 @@ const findComparison: Find = (text) => {
     case "<=":
     case ">":
     case ">=":
+    case "is about":
       return { kind: "compare", operator: sides.comparator, left, right };
   }
 };
