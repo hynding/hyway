@@ -8,9 +8,9 @@ use crate::hyway::page::{
 use crate::hyway::parsing::{parsed_expression, text_parts};
 use crate::hyway::{HywayError, HywayExpression, HywayGuard};
 
-const KEYS: [&str; 16] = [
+const KEYS: [&str; 17] = [
     "title", "shows", "message", "buttons", "controls", "settings", "address", "keys", "ticks",
-    "steps", "moving", "margin", "leaving", "help", "overlay", "guide",
+    "steps", "moving", "margin", "leaving", "pointing", "help", "overlay", "guide",
 ];
 /// The keys that may say when what is under them holds: `overlay unless <condition>:`.
 const GUARDED_KEYS: [&str; 2] = ["overlay", "guide"];
@@ -125,8 +125,8 @@ fn read_when_said<Said>(text: &str, read: fn(&str) -> Said) -> Option<Said> {
 /// its `buttons`, `controls` and `keys` (`name: what it does`, a key's with a trailing `when` or
 /// `unless`), its `settings`, the options its `address` may set, what it `ticks`, what its `steps`
 /// do (`<transition> each event`), `moving` (`<number> ms`, or `<number> ms a cell`, with a
-/// trailing `when`), the cells its `margin` is wide, `leaving` (what it does, with a trailing
-/// `when` or `unless`), a line of `help` and two tables, its `overlay` and its `guide`, whose keys
+/// trailing `when`), the cells its `margin` is wide, what `leaving` it and `pointing` at its board
+/// do (each with a trailing `when` or `unless`), a line of `help` and two tables, its `overlay` and its `guide`, whose keys
 /// may end in a `when` or an `unless`. Refuses a line that is none of these.
 pub fn parsed_page(text: &str) -> Result<HywayPage, HywayError> {
     let lines: Vec<&str> = text.split('\n').collect();
@@ -163,6 +163,7 @@ pub fn parsed_page(text: &str) -> Result<HywayPage, HywayError> {
         step: step(page.value("steps"))?,
         margin: page.value("margin").to_owned(),
         leaving: read_when_said(page.value("leaving"), guarded_action),
+        pointing: read_when_said(page.value("pointing"), guarded_action),
         moving: page_moving(page.value("moving"))?,
         help: page.value("help").to_owned(),
         overlay: parsed_overlay(&overlay.entry.inner, overlay.guard)?,

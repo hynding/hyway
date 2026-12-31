@@ -1,9 +1,12 @@
 import assert from "assert";
 import { type DataTable, Given, Then, When } from "@cucumber/cucumber";
+import type { Vector } from "@/core/math/geometry/Vector";
+import type { BoardScene } from "@/web/boards/BoardScene";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
 import type { GamePage } from "@/web/pages/GamePage";
 import { startGamePage } from "@/web/pages/startGamePage";
 import { keepTimers } from "./keepTimers";
+import { parsePoints } from "./parsePoints";
 import { type CountingGame, getPresent, type LibraryWorld } from "./world";
 
 /** What covers the board of the game; `playOn` is what the paused game's button does. */
@@ -69,6 +72,44 @@ Given(
     startGamePage(getCountingPage({ status: "ready", count: 0 }, delay), board);
   },
 );
+
+/** The page of a game that shows the last way it was steered or place it was sent to. */
+const getSteeredPage = (): GamePage<string> => {
+  let said = "";
+  const say = (word: string, { x, y }: Vector): void => {
+    said = `${word} ${String(x)},${String(y)}`;
+  };
+  return {
+    getSnapshot: () => said,
+    getScene: () => ({
+      size: { width: 1, height: 1 },
+      sprites: [],
+      point: (at) => {
+        say("go to", at);
+      },
+    }),
+    getTexts: (count) => ({ count }),
+    getPictures: () => ({}),
+    buttons: {},
+    keys: [],
+    onHeldArrows: (held) => {
+      say("steer", held);
+    },
+  };
+};
+
+Given("the page of a game that shows where it is steered", function (this: LibraryWorld) {
+  const draw = (scene: BoardScene): void => {
+    this.scene = scene;
+  };
+  startGamePage(getSteeredPage(), { draw });
+});
+
+When("the player points at {string} on the page's board", function (this: LibraryWorld, place) {
+  const [at] = parsePoints(place as string);
+  const { point } = getPresent(this.scene, "the scene");
+  getPresent(point, "what pointing does")(getPresent(at, "the place"));
+});
 
 When("I press the key {string}", function (this: LibraryWorld, name: string) {
   sendKey(this, name);

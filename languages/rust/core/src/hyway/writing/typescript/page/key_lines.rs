@@ -5,12 +5,19 @@ use crate::hyway::writing::{found, refusal, Written};
 
 /// The name that stands for the arrow keys, WASD and swipes at once.
 const ARROWS: &str = "arrows";
+/// The name that stands for where the arrow keys and WASD point as they are held.
+const HELD_ARROWS: &str = "arrows held";
 /// The names that stand for one arrow key, its letter and the swipe that way.
 const DIRECTIONS: [&str; 4] = ["up", "down", "left", "right"];
 /// What the page has for a key that points a way.
 const DIRECTION: Handed = Handed {
     name: "direction",
     type_name: "direction",
+};
+/// What the page has for keys that are held.
+const HELD: Handed = Handed {
+    name: "held",
+    type_name: "vector",
 };
 const KEY_CODES: [(&str, &str); 4] = [
     ("space", "Space"),
@@ -29,12 +36,25 @@ fn key_code(name: &str) -> Written {
     Ok((*code).to_owned())
 }
 
-/// What a function that takes a direction takes: the snapshot too where a key has a guard to read.
-fn taken(keys: &[&HywayPageKey]) -> &'static str {
+/// What a function that takes `handed` takes: the snapshot too where a key has a guard to read.
+fn taken(handed: Handed, keys: &[&HywayPageKey]) -> String {
+    let name = handed.name;
     if keys.iter().any(|key| key.does.guard.is_some()) {
-        "direction, snapshot"
+        format!("{name}, snapshot")
     } else {
-        "direction"
+        name.to_owned()
+    }
+}
+
+/// Refuses a page that says in more than one of these `ways` what the arrow keys do.
+fn refuse_other_arrows(ways: [&[&HywayPageKey]; 3]) -> Written<()> {
+    let mut named = ways.iter().filter_map(|keys| keys.first());
+    match (named.next(), named.next()) {
+        (Some(one), Some(other)) => Err(refusal(format!(
+            "hyway cannot have \"{}\" and \"{}\" as keys",
+            one.name, other.name
+        ))),
+        _ => Ok(()),
     }
 }
 
@@ -42,7 +62,7 @@ impl PageWriter<'_> {
     /// What each way the player may point does, for a page that names some of them.
     fn pointing_lines(&self, pointed: &[&HywayPageKey]) -> Written<Vec<String>> {
         let mut lines = vec![
-            format!("onDirection: ({}) => {{", taken(pointed)),
+            format!("onDirection: ({}) => {{", taken(DIRECTION, pointed)),
             "switch (direction) {".to_owned(),
         ];
         for key in pointed {
@@ -76,27 +96,29 @@ impl PageWriter<'_> {
     }
 
     /// What the page's keys do, and the arrow keys, their letters and swipes where it names them.
-    /// Fails for a page that names the arrows both together and one by one.
+    /// Fails for a page that names the arrows in two ways: together, held or one by one.
     pub(super) fn key_lines(&self) -> Written<Vec<String>> {
         let keys = self.plan.page.keys.iter();
         let (arrows, others): (Vec<_>, Vec<_>) = keys.partition(|key| key.name == ARROWS);
+        let is_held = |key: &&HywayPageKey| key.name == HELD_ARROWS;
+        let (held, others): (Vec<_>, Vec<_>) = others.into_iter().partition(is_held);
         let is_pointing = |key: &&HywayPageKey| DIRECTIONS.contains(&key.name.as_str());
         let (pointed, pressed): (Vec<_>, Vec<_>) = others.into_iter().partition(is_pointing);
-        if let (false, Some(first)) = (arrows.is_empty(), pointed.first()) {
-            let name = &first.name;
-            return Err(refusal(format!(
-                "hyway cannot have \"{ARROWS}\" and \"{name}\" as keys"
-            )));
-        }
+        refuse_other_arrows([&arrows, &held, &pointed])?;
         let mut lines = vec!["keys: [".to_owned()];
         for key in pressed {
             lines.push(self.press_line(key)?);
         }
         lines.push("],".to_owned());
-        for key in &arrows {
-            let statement = self.guarded_statement(&key.does, &[DIRECTION])?;
-            let taken = taken(&arrows);
-            lines.push(format!("onDirection: ({taken}) => {{ {statement} }},"));
+        for (name, handed, keys) in [
+            ("onDirection", DIRECTION, &arrows),
+            ("onHeldArrows", HELD, &held),
+        ] {
+            for key in keys {
+                let statement = self.guarded_statement(&key.does, &[handed])?;
+                let taken = taken(handed, keys);
+                lines.push(format!("{name}: ({taken}) => {{ {statement} }},"));
+            }
         }
         if !pointed.is_empty() {
             lines.extend(self.pointing_lines(&pointed)?);

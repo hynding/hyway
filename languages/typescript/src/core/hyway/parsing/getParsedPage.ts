@@ -32,6 +32,7 @@ const KEYS: ReadonlySet<string> = new Set([
   "moving",
   "margin",
   "leaving",
+  "pointing",
   "help",
   "overlay",
   "guide",
@@ -74,6 +75,9 @@ const getGuardedAction = (text: string): NonNullable<HywayPage["leaving"]> => {
   return { action: getParsedAction(said), guard };
 };
 
+const findGuardedAction = (text: string): HywayPage["leaving"] =>
+  text === "" ? null : getGuardedAction(text);
+
 const getMoving = (text: string): HywayPage["moving"] => {
   if (text === "") return null;
   const [ms = "", perCell, condition = ""] = getCaptures(MOVING, text) ?? [];
@@ -90,8 +94,8 @@ const getMoving = (text: string): HywayPage["moving"] => {
  * its `buttons`, `controls` and `keys` (`name: what it does`, a key's with a trailing `when` or
  * `unless`), its `settings`, the options its `address` may set, what it `ticks`, what its `steps` do
  * (`<transition> each event`), `moving` (`<number> ms`, or `<number> ms a cell`, with a trailing
- * `when`), the cells its `margin` is wide, `leaving` (what it does, with a trailing `when` or `unless`), a line of `help`
- * and two tables, its `overlay` and its `guide`, whose keys may end in a `when` or an `unless`.
+ * `when`), the cells its `margin` is wide, what `leaving` it and `pointing` at its board do (each
+ * with a trailing `when` or `unless`), a line of `help` and two tables, its `overlay` and its `guide`, whose keys may end in a `when` or an `unless`.
  * Throws a RangeError for a line that is none of these.
  */
 export function getParsedPage(text: string): HywayPage {
@@ -103,7 +107,6 @@ export function getParsedPage(text: string): HywayPage {
     getInner(key).map((entry) => getParsedPageButton(entry.key, entry.value));
   const message = getSaid("message").value;
   const address = getSaid("address").value;
-  const leaving = getSaid("leaving").value;
   const overlay = getSaid("overlay");
   const guide = getSaid("guide");
   return {
@@ -118,7 +121,8 @@ export function getParsedPage(text: string): HywayPage {
     clock: getParsedPageClock(getSaid("ticks").value),
     step: getStep(getSaid("steps").value),
     margin: getSaid("margin").value,
-    leaving: leaving === "" ? null : getGuardedAction(leaving),
+    leaving: findGuardedAction(getSaid("leaving").value),
+    pointing: findGuardedAction(getSaid("pointing").value),
     moving: getMoving(getSaid("moving").value),
     help: getSaid("help").value,
     overlay: getParsedOverlay(overlay.inner, overlay.guard),

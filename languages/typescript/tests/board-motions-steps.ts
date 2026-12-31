@@ -1,5 +1,6 @@
 import assert from "assert";
 import { type DataTable, Given, Then, When } from "@cucumber/cucumber";
+import type { Vector } from "@/core/math/geometry/Vector";
 import { getRequiredElement } from "@/web/dom-helpers/getRequiredElement";
 import { parsePoints } from "./parsePoints";
 import { parseSprite } from "./parseSprite";
@@ -14,11 +15,27 @@ const showBoard = (id: string): HTMLElement => {
   return Object.assign(element, { getBoundingClientRect: () => box });
 };
 
-const sendPointer = (target: EventTarget, type: string, place: string): void => {
+const toRounded = (value: number): string => String(Number(value.toFixed(3)));
+
+/** Sends the event of a mouse's main button or a first finger, unless `more` says otherwise. */
+const sendPointer = (
+  target: EventTarget,
+  type: string,
+  place: string,
+  more: { button?: number; isPrimary?: boolean } = {},
+): void => {
   const [point] = parsePoints(place);
   const { x, y } = getPresent(point, "the point");
-  const options = { bubbles: true, cancelable: true, clientX: x, clientY: y };
-  target.dispatchEvent(new window.MouseEvent(type, options));
+  const { button = 0, isPrimary = true } = more;
+  const options = { bubbles: true, cancelable: true, clientX: x, clientY: y, button };
+  const event = new window.MouseEvent(type, options);
+  target.dispatchEvent(Object.assign(event, { isPrimary }));
+};
+
+/** Pointers that come down as something else than a main button or a first finger. */
+const OTHER_POINTERS = {
+  "the right button": { button: 2 },
+  "a second finger": { isPrimary: false },
 };
 
 /** A style's values at the start, half way and at the end. */
@@ -41,6 +58,28 @@ When("I drag from {string} to {string} on the board {string}", (from, to, id: st
   sendPointer(window, "pointermove", to as string);
   sendPointer(window, "pointerup", to as string);
   sendPointer(board, "click", to as string);
+});
+
+Given(
+  "I draw a {int} by {int} scene that hears where the player points",
+  function (this: LibraryWorld, width: number, height: number) {
+    const point = ({ x, y }: Vector): void => {
+      this.heard.push(`${toRounded(x)},${toRounded(y)}`);
+    };
+    const scene = { size: { width, height }, sprites: [], margin: 1, point };
+    getPresent(this.board, "the board").draw(scene);
+  },
+);
+
+When(
+  /^the pointer comes down on the board "(.+)" with (the right button|a second finger)$/,
+  (id: string, pointer: keyof typeof OTHER_POINTERS) => {
+    sendPointer(showBoard(id), "pointerdown", "150,150", OTHER_POINTERS[pointer]);
+  },
+);
+
+When("the pointer moves over the page to {string}", (place: string) => {
+  sendPointer(window, "pointermove", place);
 });
 
 Given("the frame at {int} ms has been drawn", function (this: LibraryWorld, time: number) {

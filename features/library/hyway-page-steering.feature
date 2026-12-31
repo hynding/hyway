@@ -1,0 +1,184 @@
+@typescript @rust
+Feature: The hyway language's pages that are steered and pointed at
+
+    A page may hand its game where the arrow keys point for as long as they are held, and the place
+    on the board that the player points at with a mouse or a finger. Both are vectors.
+
+    Background:
+        Given the hyway wrappings under "languages/hyway"
+        And the hyway game:
+            """
+            # Boat
+
+            A boat on a lake.
+
+            ## options (*)
+
+                speed: { type: count, default: 3 }
+
+            ## status (|)
+
+                moored: At the pier.
+                afloat: On the water.
+
+            ## boat state ($)
+
+                options
+                status
+                heading: vector
+                place: vector
+
+            ## new boat (+)
+
+                Where _options_
+                Then set status to moored
+                set heading to x -> 0, y -> 0
+                set place to x -> 0, y -> 0
+
+            ## steer (#)
+
+                Where _way_ is *vector*
+                Then set heading to way
+
+            ## sail to (#)
+
+                Where _place_ is *vector*
+                Then set status to afloat
+
+            ## Engine
+
+                options: speed
+                shows:
+                    status
+                    place
+                does:
+                    steer
+                    sail to
+                    restart: new boat
+            """
+
+    Scenario Outline: the page has <what>
+        Given the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+                <said>
+
+            ## width = 40
+
+            ## height = 20
+
+            ## Board
+
+                Then draw boat at x of place across, y of place down
+            """
+        When I write the page file "ui/page.ts" of the game "boat"
+        Then the written text should hold:
+            """
+            <code>
+            """
+
+        Examples:
+            | what                                  | said                                        | code                                                                                                    |
+            | a place that is pointed at            | pointing: sail to                           | return { size: { width: WIDTH, height: HEIGHT }, sprites, point: (at) => { engine.sailTo(at); } };       |
+            | pointing under a condition            | pointing: sail to when status is afloat     | sprites, point: (at) => { if (snapshot.status === "afloat") engine.sailTo(at); } };                     |
+            | a scene that does something           | pointing: sail to                           | getScene: (snapshot) => getScene(snapshot, engine),                                                     |
+            | the board's touches kept from swipes  | pointing: sail to                           | isBoardSwiped: true,                                                                                    |
+
+    Scenario Outline: the arrows held <what>
+        Given the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+                keys:
+                    <said>
+
+            ## width = 40
+
+            ## height = 20
+
+            ## Board
+
+                Then draw boat at x of place across, y of place down
+            """
+        When I write the page file "ui/page.ts" of the game "boat"
+        Then the written text should hold:
+            """
+            <code>
+            """
+
+        Examples:
+            | what                    | said                                      | code                                                                                                   |
+            | steer                   | arrows held: steer                        | onHeldArrows: (held) => { engine.steer(held); },                                                       |
+            | steer under a condition | arrows held: steer unless status is moored | onHeldArrows: (held, snapshot) => { if (snapshot.status !== "moored") engine.steer(held); },          |
+
+    Scenario: the player points at the board through what covers it, but for its button
+        Given the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+                pointing: sail to
+                overlay:
+                    | status | text       |
+                    | moored | Point away |
+
+            ## width = 40
+
+            ## height = 20
+
+            ## Look
+
+                page: white
+
+            ## Board
+
+                Then draw boat at x of place across, y of place down
+            """
+        When I write the page file "ui/styles.css" of the game "boat"
+        Then the written text should hold:
+            """
+            .overlay { pointer-events: none; }
+            .overlay button { pointer-events: auto; }
+            """
+
+    Scenario Outline: <what> is refused
+        Given the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+                <said>
+                keys:
+                    <key>
+                    <other>
+
+            ## width = 40
+
+            ## height = 20
+
+            ## Board
+
+                Then draw boat at x of place across, y of place down
+            """
+        Then writing the page of the game "boat" should fail with:
+            """
+            <message>
+            """
+
+        Examples:
+            | what                                | said              | key                | other          | message                                               |
+            | pointing at what takes no place     | pointing: restart | space: restart     | r: restart     | hyway cannot do "restart" there: it takes nothing      |
+            | holding for what takes no vector    | help: Sail.       | arrows held: restart | r: restart   | hyway cannot do "restart" there: it takes nothing      |
+            | the arrows pressed and held         | help: Sail.       | arrows held: steer | arrows: steer  | hyway cannot have "arrows" and "arrows held" as keys   |
+            | the arrows held and one by one      | help: Sail.       | arrows held: steer | left: restart  | hyway cannot have "arrows held" and "left" as keys     |

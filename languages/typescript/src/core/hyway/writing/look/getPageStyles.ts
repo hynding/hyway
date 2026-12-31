@@ -30,6 +30,7 @@ const getBase = (plan: HywayPagePlan): string[] => {
     help: page.help !== "",
     pressed: hasPressedPicture(plan),
     overlay: page.overlay !== null,
+    pointing: page.pointing !== null && page.overlay !== null,
     guide: page.guide !== null,
   };
   return (Object.keys(BASE_STYLES) as (keyof typeof BASE_STYLES)[])

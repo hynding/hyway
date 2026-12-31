@@ -22,7 +22,8 @@ interface GuardedAction {
  * condition under which any picture moves. `help` is a line under the board, "" for none.
  * `clock` is what `ticks` says and, unless it always runs, the condition it runs under. A waiting
  * one lets `amount` milliseconds pass after each tick, and a steady one ticks as often each second.
- * `leaving` is done when the player looks away. `overlay` covers the board while the choice
+ * `leaving` is done when the player looks away, and `pointing` when the player points at a place on
+ * the board, which it is handed. `overlay` covers the board while the choice
  * called `field` is one of its rows' words and its guard holds, with a text and, where a row has
  * them, a picture, a smaller line under the text and a button named for its label. `guide` is the
  * cards under the overlay's text while its own guard holds: a picture, a key and what it does.
@@ -50,6 +51,7 @@ export interface HywayPage {
     readonly condition: HywayExpression | null;
   } | null;
   readonly leaving: GuardedAction | null;
+  readonly pointing: GuardedAction | null;
   readonly overlay: {
     readonly field: string;
     readonly guard: HywaySentence["guard"];

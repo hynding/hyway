@@ -1,4 +1,4 @@
-import type { GridSize } from "../../core/index.js";
+import type { GridSize, Vector } from "../../core/index.js";
 import type { BoardSprite } from "./BoardSprite.js";
 
 /** Everything a board shows at one moment. */
@@ -20,4 +20,10 @@ export interface BoardScene {
    * Every scene is another moment when it is left out.
    */
   readonly moment?: unknown;
+  /**
+   * What the player's pointing at the board does, told where in cells: where a mouse or finger
+   * comes down and wherever it is dragged to, which may be off the board. Left out, pointing does
+   * nothing and a touch may scroll the page.
+   */
+  readonly point?: (at: Vector) => void;
 }

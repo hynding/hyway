@@ -35,6 +35,8 @@ pub struct HywayPage {
     pub clock: Option<HywayPageClock>,
     /// What is done when the player looks away.
     pub leaving: Option<HywayPageAction>,
+    /// What is done when the player points at a place on the board, which it is handed.
+    pub pointing: Option<HywayPageAction>,
     /// What covers the board.
     pub overlay: Option<HywayPageOverlay>,
     /// The cards under the overlay's text.

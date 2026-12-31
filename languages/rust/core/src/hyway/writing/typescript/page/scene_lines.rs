@@ -1,3 +1,4 @@
+use super::actions::Handed;
 use super::PageWriter;
 use crate::hyway::page::HywayDrawingTrait;
 use crate::hyway::writing::item_kinds::is_constant;
@@ -15,6 +16,12 @@ const MOVING_TRAITS: [HywayDrawingTrait; 3] = [
     HywayDrawingTrait::DroppingIn,
     HywayDrawingTrait::FadingOut,
 ];
+
+/// What the page has for pointing at the board.
+const PLACE: Handed = Handed {
+    name: "at",
+    type_name: "vector",
+};
 
 fn is_moving(sentence: &HywaySentence) -> bool {
     let Kind::Draw(drawing) = &sentence.kind else {
@@ -114,13 +121,22 @@ impl PageWriter<'_> {
         Ok(format!(", getSlideMs: {holds} ? {slide} : null"))
     }
 
+    /// What the player's pointing at the board does, among what `getScene` returns.
+    fn point_entry(&self) -> Written {
+        let Some(pointing) = &self.plan.page.pointing else {
+            return Ok(String::new());
+        };
+        let statement = self.guarded_statement(pointing, &[PLACE])?;
+        Ok(format!(", point: (at) => {{ {statement} }}"))
+    }
+
     /// The function that gives a snapshot's scene, from the game's `## Board`, below how long a
     /// slide takes. Fails for a sentence that does more than draw, for a picture that moves on a
     /// page which does not say how long, and when neither the engine shows nor the page defines the
     /// board's `width` or `height`.
     pub(super) fn scene_lines(&self) -> Written<Vec<String>> {
         self.refuse_wrong_board()?;
-        let hands = if self.has_doing_picture() {
+        let hands = if self.is_acting_board() {
             format!(", {}", self.taken_hands())
         } else {
             String::new()
@@ -147,6 +163,7 @@ impl PageWriter<'_> {
         if self.plan.is_reading_events() {
             scene.push_str(", moment: snapshot.events");
         }
+        scene.push_str(&self.point_entry()?);
         lines.push(format!("  return {{ {scene} }};"));
         lines.push("}".to_owned());
         Ok(lines)
