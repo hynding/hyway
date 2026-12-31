@@ -1,4 +1,4 @@
-use super::captures::{captures, Part};
+use super::captures::{plain_captures, Part};
 use super::number_expression::is_number;
 use super::number_type;
 use crate::hyway::HywayItem;
@@ -9,7 +9,7 @@ const CONSTANT: &str = "=";
 /// Reads a heading that says what a constant stands for: `phrase = number`, or
 /// `phrase = list of type` with the rows of a table under it.
 fn constant(text: &str) -> Option<HywayItem> {
-    let [phrase, said] = captures(&[Longest, Is(" = "), Longest], text)?;
+    let [phrase, said] = plain_captures(&[Longest, Is(" = "), Longest], text)?;
     let (value, provides) = if is_number(said) {
         (Some(said.to_owned()), number_type(said).to_owned())
     } else if said.starts_with("list of ") {
@@ -29,7 +29,7 @@ fn constant(text: &str) -> Option<HywayItem> {
 /// Reads `phrase (kind)`, with `~` before the kind's symbol for a private item.
 fn kind_heading(text: &str) -> Option<HywayItem> {
     let start = OneOf(&[" (~", " ("]);
-    let [phrase, start, kind] = captures(&[Longest, start, Longest, Is(")")], text)?;
+    let [phrase, start, kind] = plain_captures(&[Longest, start, Longest, Is(")")], text)?;
     let is_symbol = kind.chars().count() == 1 && kind.trim() == kind;
     is_symbol.then(|| HywayItem {
         phrase: phrase.to_owned(),

@@ -2,11 +2,13 @@ import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayItem } from "../HywayItem.js";
 import { findFieldType } from "./findFieldType.js";
 import { getCallInputs } from "./getCallInputs.js";
+import { getFilledCall } from "./getFilledCall.js";
 import { getFound } from "./getFound.js";
 import { getRustRule } from "./getRustRule.js";
 import { getTakenTypes } from "./getTakenTypes.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isCollected } from "./isCollected.js";
 import { isStateless } from "./isStateless.js";
 import { isTakingRustIterator } from "./isTakingRustIterator.js";
 import { isWrittenItem } from "./isWrittenItem.js";
@@ -31,6 +33,7 @@ interface Expressions {
   getValue(expression: HywayExpression, type: string): string;
   getFitted(expression: HywayExpression, type: string, wanted: string): string;
   getGiven(expression: HywayExpression, type: string, wanted: string): string;
+  getReceiver(expression: HywayExpression): string;
   getCondition(expression: HywayExpression, word: "when" | "unless"): string;
 }
 
@@ -46,6 +49,9 @@ const OPTIONAL_PARTS: Partial<Record<string, string>> = {
   last: "and_then(|found| found.last().copied())",
   length: "map(|found| found.len())",
 };
+
+/** The last item of a list that is made here, and so made once. */
+const LAST_OF_MADE = '.into_iter().next_back().expect("the list has an item")';
 
 /** Writes calls as Rust: parts of a value, a game's own items and wrapped exports. */
 export class RustCalls {
@@ -115,6 +121,7 @@ export class RustCalls {
     }
     if (input.kind === "each") return `${lists.getEach(input, wanted)}.collect::<Vec<_>>()`;
     if (input.kind === "those") return `${lists.getThose(input)}.collect::<Vec<_>>()`;
+    if (isCollected(input)) return this.expressions.getReceiver(input);
     return typeNames.isList(type)
       ? lists.getFittedList(input, wanted)
       : this.expressions.getFitted(input, type, wanted);
@@ -130,15 +137,15 @@ export class RustCalls {
     const wrapped = getFound(item.wraps.rust, `the rust export of "${phrase}"`);
     const values = this.getInputs(phrase, inputs, rules);
     const handed = getCallInputs(item, inputs, rules);
+    const names = item.inputs.map((input) => input.name);
     const call =
       wrapped.calledAs === null
         ? `${wrapped.name}(${values.join(", ")})`
-        : item.inputs.reduce((written, { name }, index) => {
-            const value = values[index] ?? "";
-            // What is borrowed already is handed on as it is.
-            const place = this.isBorrowed(handed[index]) ? `&_${name}_` : `_${name}_`;
-            return written.replaceAll(place, value).replaceAll(`_${name}_`, value);
-          }, wrapped.calledAs);
+        : getFilledCall(
+            wrapped.calledAs,
+            new Map(names.map((name, index) => [name, values[index] ?? ""])),
+            new Set(names.filter((_, index) => this.isBorrowed(handed[index]))),
+          );
     // An export that lends its result gives a copy, so the value outlives what it was lent from.
     return wrapped.provides?.startsWith(LENT_ITEM) === true ? `${call}.copied()` : call;
   }
@@ -152,15 +159,26 @@ export class RustCalls {
   private findPart(phrase: string, inputs: readonly HywayExpression[]): string | null {
     const [owner, ...others] = inputs;
     if (owner === undefined || others.length > 0) return null;
-    const { scope } = this.expressions;
-    const value = this.expressions.getValue(owner, "");
-    const type = getTypeOf(scope, owner);
+    const { lists } = this.expressions;
+    if (phrase === LENGTH && owner.kind === "those") return lists.getCount(owner);
+    const value = this.expressions.getReceiver(owner);
+    const type = getTypeOf(this.expressions.scope, owner);
     const optionalPart = typeNames.isOptional(type) ? OPTIONAL_PARTS[phrase] : undefined;
     if (optionalPart !== undefined) return `${value}.${optionalPart}`;
-    if (phrase === "first") return `${value}[0]`;
-    if (phrase === "last") return `${value}[${value}.len() - 1]`;
-    if (phrase === LENGTH) return `${value}.len()`;
-    const fieldType = findFieldType(scope, type, phrase);
+    const listPart = this.findListPart(phrase, owner);
+    if (listPart !== null) return listPart;
+    const fieldType = findFieldType(this.expressions.scope, type, phrase);
     return fieldType === null ? null : `${value}.${phrase.replaceAll(" ", "_")}`;
+  }
+
+  /** `first of list`, `last of list` and `length of list`; null for any other call. */
+  private findListPart(phrase: string, owner: HywayExpression): string | null {
+    const value = this.expressions.getReceiver(owner);
+    if (phrase === "first") return `${value}[0]`;
+    if (phrase === LENGTH) return `${value}.len()`;
+    if (phrase !== "last") return null;
+    return this.expressions.lists.isMade(owner)
+      ? `${value}${LAST_OF_MADE}`
+      : `${value}[${value}.len() - 1]`;
   }
 }

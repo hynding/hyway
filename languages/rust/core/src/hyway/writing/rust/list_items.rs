@@ -1,4 +1,5 @@
-use super::ExpressionWriter;
+use super::{is_collected, uncollected, ExpressionWriter};
+use crate::hyway::writing::drawing::is_drawing;
 use crate::hyway::writing::expressions::read_names;
 use crate::hyway::writing::item_kinds::is_constant;
 use crate::hyway::writing::reference::reference;
@@ -6,6 +7,14 @@ use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::Written;
 use crate::hyway::{type_names, HywayExpression};
 use HywayExpression as E;
+
+/// How the items of a list that lends them become values to keep.
+const CLONED: &str = ".cloned()";
+
+/// The code of a list's items as they are lent, where it ends by cloning them.
+pub(super) fn uncloned(code: &str) -> &str {
+    code.strip_suffix(CLONED).unwrap_or(code)
+}
 
 /// The name an item of a list goes by while the list is gone through.
 #[derive(Debug, Clone, Copy)]
@@ -19,7 +28,7 @@ pub(super) struct ListItem<'e> {
 /// The items of a list one after another: moved out of a list made here, copied or lent from one
 /// that stays.
 impl ExpressionWriter<'_, '_> {
-    /// Whether a call makes the list anew, so that its items may be moved out of it.
+    /// Whether the list is made anew where it stands, so that its items may be moved out of it.
     pub(super) fn is_made(&self, list: &HywayExpression) -> Written<bool> {
         Ok(match list {
             E::Call(_) => !self.ownership.is_cloned(list)?,
@@ -28,7 +37,7 @@ impl ExpressionWriter<'_, '_> {
                 let item = self.scope.game.items.get(name);
                 reference(self.scope, name).is_none() && item.is_some_and(|item| !is_constant(item))
             }
-            _ => false,
+            _ => is_collected(list),
         })
     }
 
@@ -38,7 +47,16 @@ impl ExpressionWriter<'_, '_> {
 
     /// Whether going through the list takes its items out of it, rather than lend or copy them.
     pub(super) fn is_moved_out(&self, list: &HywayExpression) -> Written<bool> {
-        Ok(self.is_flowing(list) || self.is_made(list)?)
+        Ok(!self.is_lending(list)? && (self.is_flowing(list) || self.is_made(list)?))
+    }
+
+    /// Whether the list is a `those` that hands on what the list it goes through lends it.
+    fn is_lending(&self, list: &HywayExpression) -> Written<bool> {
+        let E::Those { list: gone, .. } = list else {
+            return Ok(false);
+        };
+        let is_kept = is_drawing(self.scope, list) || self.is_list_copied(list)?;
+        Ok(!is_kept && !self.is_moved_out(gone)?)
     }
 
     /// Whether the list is a name's own and nothing but this place in `whole` still reads it.
@@ -57,9 +75,6 @@ impl ExpressionWriter<'_, '_> {
 
     /// The items of a list as values to keep: copied or cloned from a list that stays.
     pub(super) fn owned_items(&self, whole: &HywayExpression, list: &HywayExpression) -> Written {
-        if matches!(list, E::Each { .. } | E::Those { .. }) {
-            return self.iterator(list, "");
-        }
         if self.is_handed_over(whole, list)? {
             return Ok(format!("{}.into_iter()", self.value(list, "")?));
         }
@@ -77,10 +92,19 @@ impl ExpressionWriter<'_, '_> {
             let (from, to) = (self.value(from, "")?, self.value(to, "")?);
             return Ok(format!("({from}..{to})"));
         }
-        let code = self.value(list, "")?;
-        Ok(if self.is_flowing(list) {
-            code
-        } else if self.is_made(list)? {
+        if self.is_flowing(list) {
+            return self.value(list, "");
+        }
+        // What draws at random is made as a whole first, so that it draws in the order it is
+        // written.
+        if is_collected(list) && !is_drawing(self.scope, list) {
+            let code = self.value(list, "")?;
+            let items = uncollected(&code);
+            let is_lending = self.is_lending(list)?;
+            return Ok(if is_lending { uncloned(items) } else { items }.to_owned());
+        }
+        let code = self.receiver(list)?;
+        Ok(if self.is_made(list)? {
             format!("{code}.into_iter()")
         } else if self.is_list_copied(list)? {
             format!("{code}.iter().copied()")

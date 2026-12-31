@@ -1,10 +1,11 @@
-use super::worked_numbers::is_one_term;
 use super::ExpressionWriter;
 use crate::hyway::maps::mapped_operation;
 use crate::hyway::writing::choice_word::choice_word;
+use crate::hyway::writing::empty_search::empty_search;
 use crate::hyway::writing::joined_conditions::joined_conditions;
 use crate::hyway::writing::nearness::{nearness, taken_side};
 use crate::hyway::writing::state_operation::state_operation;
+use crate::hyway::writing::terms::{compared, is_one_term, term};
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::written_order::written_order;
 use crate::hyway::writing::Written;
@@ -47,19 +48,10 @@ fn ends(terms: &[HywayExpression]) -> Option<Ends<'_>> {
     })
 }
 
-fn opposite_word(word: HywayGuardWord) -> HywayGuardWord {
-    match word {
-        HywayGuardWord::When => HywayGuardWord::Unless,
-        HywayGuardWord::Unless => HywayGuardWord::When,
-    }
-}
-
 /// Conditions, true when they hold (`when`) or when they do not (`unless`).
 impl ExpressionWriter<'_, '_> {
     /// The condition as code.
     pub fn condition(&self, expression: &HywayExpression, word: HywayGuardWord) -> Written {
-        let is_negated = word == HywayGuardWord::Unless;
-        let not = if is_negated { "!" } else { "" };
         match expression {
             E::Is { left, right } => self.comparison((left, right), word),
             E::Compare {
@@ -67,7 +59,7 @@ impl ExpressionWriter<'_, '_> {
                 left,
                 right,
             } => {
-                let value = self.fitted(left, "", "")?;
+                let value = self.left_side(left)?;
                 let other = self.right_side((left, right), "")?;
                 if let Some(order) = written_order(*operator, word) {
                     return Ok(format!("{value} {order} {other}"));
@@ -75,8 +67,7 @@ impl ExpressionWriter<'_, '_> {
                 let distance = format!("({value} - {}).abs()", taken_side(right, other));
                 nearness(self.scope, left, (&distance, word))
             }
-            E::Has { list, item } => Ok(format!("{not}{}", self.search(list, item)?)),
-            E::Not(value) => self.condition(value, opposite_word(word)),
+            E::Not(value) => self.condition(value, word.opposite()),
             E::And(terms) => match self.between(terms, word)? {
                 Some(range) => Ok(range),
                 None => self.joined((expression, terms), word),
@@ -85,13 +76,28 @@ impl ExpressionWriter<'_, '_> {
                 Some(range) => Ok(range),
                 None => self.any_of((expression, terms), word),
             },
-            _ => Ok(format!("{not}{}", self.fitted(expression, "", "")?)),
+            _ => {
+                let value = match expression {
+                    E::Has { list, item } => self.search(list, item)?,
+                    _ => self.fitted(expression, "", "")?,
+                };
+                Ok(match word {
+                    HywayGuardWord::When => value,
+                    HywayGuardWord::Unless => format!("!{}", term(value)),
+                })
+            }
         }
+    }
+
+    /// The left side of a comparison.
+    fn left_side(&self, left: &HywayExpression) -> Written {
+        Ok(compared(self.fitted(left, "", "")?, left))
     }
 
     /// The right side of a comparison, as the Rust number type its left side is kept in.
     fn right_side(&self, (left, right): Sides, type_name: &str) -> Written {
-        self.fitted(right, type_name, &self.numbers.natural(left)?)
+        let written = self.fitted(right, type_name, &self.numbers.natural(left)?)?;
+        Ok(compared(written, right))
     }
 
     /// A value inside the range from one end to the other, or outside it.
@@ -100,7 +106,7 @@ impl ExpressionWriter<'_, '_> {
         let from = self.right_side((ends.value, from), "")?;
         let to = self.right_side((ends.value, to), "")?;
         let not = if is_inside() { "" } else { "!" };
-        let value = self.fitted(ends.value, "", "")?;
+        let value = term(self.fitted(ends.value, "", "")?);
         Ok(format!("{not}({from}{dots}{to}).contains(&{value})"))
     }
 
@@ -135,7 +141,16 @@ impl ExpressionWriter<'_, '_> {
         (whole, terms): (&HywayExpression, &[HywayExpression]),
         word: HywayGuardWord,
     ) -> Written {
-        joined_conditions((whole, terms), word, |term| self.condition(term, word))
+        joined_conditions((whole, terms), word, |term, is_apart| {
+            let written = self.condition(term, word)?;
+            // What turns a term around binds tighter than what joins conditions.
+            let turned = written.strip_prefix('!').unwrap_or(&written);
+            Ok(if is_apart && !is_one_term(turned) {
+                format!("({written})")
+            } else {
+                written
+            })
+        })
     }
 
     /// Several words of one choice for one value are a `matches!`; anything else is joined.
@@ -182,12 +197,7 @@ impl ExpressionWriter<'_, '_> {
         if !matches!(none, E::Number(text) if text == NO_REST) || !kept.starts_with('u') {
             return Ok(None);
         }
-        let value = self.fitted(left, "", "")?;
-        let value = if is_one_term(&value) {
-            value
-        } else {
-            format!("({value})")
-        };
+        let value = term(self.fitted(left, "", "")?);
         let not = match word {
             HywayGuardWord::When => "",
             HywayGuardWord::Unless => "!",
@@ -198,8 +208,11 @@ impl ExpressionWriter<'_, '_> {
 
     /// Two values compared; when only one side may be nothing, the other is wrapped to meet it.
     fn comparison(&self, (left, right): Sides, word: HywayGuardWord) -> Written {
+        if let Some(search) = empty_search(left, right) {
+            return self.condition(&search, word.opposite());
+        }
         if let Some(operation) = state_operation(self.scope, right, word)? {
-            let value = &*self.fitted(left, "", "")?;
+            let value = &*self.receiver(left)?;
             let codes = [("value", value), ("list", value)];
             return Ok(mapped_operation(&self.scope.game.map, operation, &codes));
         }
@@ -212,7 +225,7 @@ impl ExpressionWriter<'_, '_> {
         };
         let left_type = type_of(self.scope, left)?;
         let right_type = type_of(self.scope, right)?;
-        let value = self.fitted(left, "", "")?;
+        let value = self.left_side(left)?;
         let other = self.right_side((left, right), &left_type)?;
         let is_optional = [&left_type, &right_type].map(|t| type_names::is_optional(t));
         Ok(match is_optional {

@@ -13,6 +13,7 @@ import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getCallInputs } from "./getCallInputs.js";
 import { getFound } from "./getFound.js";
+import { getFilledCall } from "./getFilledCall.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getLocalWords } from "./getLocalWords.js";
 import { getPicturePath } from "./getPicturePath.js";
@@ -20,11 +21,14 @@ import { getReadNames } from "./getReadNames.js";
 import { getRuleShape } from "./getRuleShape.js";
 import { getSizedPicture } from "./getSizedPicture.js";
 import { getTakenTypes } from "./getTakenTypes.js";
+import { getTerm } from "./getTerm.js";
 import { getTypeOf } from "./getTypeOf.js";
 import { getTypeScriptOperand } from "./getTypeScriptOperand.js";
 import { getTypeScriptPose } from "./getTypeScriptPose.js";
 import { getTypeScriptText } from "./getTypeScriptText.js";
 import type { HywayScope } from "./HywayScope.js";
+import { isOneTerm } from "./isOneTerm.js";
+import { isPath } from "./isPath.js";
 import { isStateless } from "./isStateless.js";
 import { isWrittenItem } from "./isWrittenItem.js";
 import { itemKinds } from "./itemKinds.js";
@@ -127,6 +131,11 @@ export class TypeScriptExpressions {
     return getHandledExpression(expression, this.getHandlers(type));
   }
 
+  /** A value that a method is called on, a part is taken of or a sign stands before. */
+  getReceiver(expression: HywayExpression): string {
+    return getTerm(this.getValue(expression, ""));
+  }
+
   private getHandlers(type: string): ExpressionHandlers<string> {
     const getCondition = (expression: HywayExpression): string =>
       this.getCondition(expression, "when");
@@ -137,7 +146,7 @@ export class TypeScriptExpressions {
       choose: ({ condition, chosen, otherwise }) =>
         `${getCondition(condition)} ? ${this.getValue(chosen, type)} : ${this.getValue(otherwise, type)}`,
       without: (expression) =>
-        `${this.getValue(expression.list, "")}.slice(${SLICES[expression.end]})`,
+        `${this.getReceiver(expression.list)}.slice(${SLICES[expression.end]})`,
       followed: (expression) => this.parts.getFollowed(expression),
       is: getCondition,
       compare: getCondition,
@@ -147,7 +156,7 @@ export class TypeScriptExpressions {
       has: getCondition,
       search: (expression) => this.getKept(expression, SEARCHES[expression.quantity]),
       math: (expression) => this.getMath(expression),
-      negate: (expression) => `-${this.getValue(expression.value, "")}`,
+      negate: (expression) => `-${this.getReceiver(expression.value)}`,
       pick: (expression) => this.getPicked(expression),
       range: () => {
         throw new RangeError('hyway cannot write "up to" yet, but as the list of an "each"');
@@ -182,8 +191,8 @@ export class TypeScriptExpressions {
   /** A number written with so many decimals. */
   private getRounded({ value, places }: Of<"places">): string {
     const number = this.getValue(value, "");
-    const isOneTerm = value.kind === "name" || value.kind === "call";
-    return `${isOneTerm ? number : `(${number})`}.toFixed(${places})`;
+    const isTerm = (value.kind === "name" || value.kind === "call") && isOneTerm(number);
+    return `${isTerm ? number : `(${number})`}.toFixed(${places})`;
   }
 
   /**
@@ -193,7 +202,9 @@ export class TypeScriptExpressions {
   private getText({ parts }: Of<"text">): string {
     const getPart = (expression: HywayExpression, type: string): string => {
       const value = this.getValue(expression, type);
-      return typeNames.isList(getTypeOf(this.scope, expression)) ? `${value}.join(" ")` : value;
+      return typeNames.isList(getTypeOf(this.scope, expression))
+        ? `${getTerm(value)}.join(" ")`
+        : value;
     };
     const [only] = parts;
     if (parts.length === 1 && typeof only === "object") {
@@ -209,7 +220,7 @@ export class TypeScriptExpressions {
     // Its type is what refuses an event the game does not have.
     getTypeOf(this.scope, expression);
     const { list, event } = expression;
-    return `${this.getValue(list, "")}.find((event) => event.type === "${toCamelCase(event)}") ?? null`;
+    return `${this.getReceiver(list)}.find((event) => event.type === "${toCamelCase(event)}") ?? null`;
   }
 
   /** What each event of one kind carried in a field, as a list. */
@@ -218,19 +229,19 @@ export class TypeScriptExpressions {
     getTypeOf(this.scope, expression);
     const { list, event, field } = expression;
     const kept = `event.type === "${toCamelCase(event)}" ? [event.${toCamelCase(field)}] : []`;
-    return `${this.getValue(list, "")}.flatMap((event) => (${kept}))`;
+    return `${this.getReceiver(list)}.flatMap((event) => (${kept}))`;
   }
 
   /** A value like another but for the fields the pairs name. */
   private getChanged(expression: Of<"with">): string {
     const pairs = this.getPairs(getTypeOf(this.scope, expression), expression.pairs);
-    return `{ ...${this.getValue(expression.value, "")}, ${pairs} }`;
+    return `{ ...${this.getReceiver(expression.value)}, ${pairs} }`;
   }
 
   private getMath(expression: Of<"math">): string {
     const { operator } = expression;
     const [a = "", b = ""] = [expression.left, expression.right].map((side) =>
-      getTypeScriptOperand(this.getValue(side, ""), side, operator),
+      getTypeScriptOperand(this.getValue(side, ""), expression, side),
     );
     if (operator !== "divided down by" && operator !== "modulo") return `${a} ${operator} ${b}`;
     return getMappedOperation(this.scope.map, `{a} ${operator} {b}`, { a, b });
@@ -251,7 +262,7 @@ export class TypeScriptExpressions {
     const isRead = getReadNames(value).includes(name);
     const taken = isRead ? item : "";
     if (list.kind === "range") return this.getNumbered(list, taken, body);
-    return `${this.getValue(list, "")}.map((${taken}) => ${body})`;
+    return `${this.getReceiver(list)}.map((${taken}) => ${body})`;
   }
 
   /** A list with what `body` makes of each whole number of a run, which `taken` names. */
@@ -272,7 +283,7 @@ export class TypeScriptExpressions {
     const held = this.getCondition(condition, "when");
     this.scope.locals.delete(name);
     const items =
-      list.kind === "range" ? this.getNumbered(list, item, item) : this.getValue(list, "");
+      list.kind === "range" ? this.getNumbered(list, item, item) : this.getReceiver(list);
     return `${items}.${method}((${item}) => ${held})`;
   }
 
@@ -328,12 +339,16 @@ export class TypeScriptExpressions {
   private findMember(phrase: string, inputs: readonly HywayExpression[]): string | null {
     const [owner, ...others] = inputs;
     if (owner === undefined || others.length > 0) return null;
-    const value = this.getValue(owner, "");
+    const value = this.getReceiver(owner);
     const isOptional = typeNames.isOptional(getTypeOf(this.scope, owner));
     const optionalPart = isOptional ? OPTIONAL_PARTS[phrase] : undefined;
     if (optionalPart !== undefined) return `${value}?.${optionalPart} ?? null`;
     if (phrase === "first") return `getRequiredItem(${value}, 0)`;
-    if (phrase === "last") return `getRequiredItem(${value}, ${value}.length - 1)`;
+    if (phrase === "last") {
+      // A list that is made here is made once.
+      const isMade = !isPath(this.scope, owner);
+      return `getRequiredItem(${isMade ? `${value}.slice(-1), 0` : `${value}, ${value}.length - 1`})`;
+    }
     if (phrase === LENGTH) return `${value}.length`;
     const fieldType = findFieldType(this.scope, getTypeOf(this.scope, owner), phrase);
     return fieldType === null ? null : `${value}.${toCamelCase(phrase)}`;
@@ -350,9 +365,10 @@ export class TypeScriptExpressions {
     }
     const wrapped = getFound(item?.wraps.typescript, `the typescript export of "${phrase}"`);
     if (wrapped.calledAs === null) return `${wrapped.name}(${values.join(", ")})`;
-    return (item?.inputs ?? []).reduce(
-      (written, input, index) => written.replaceAll(`_${input.name}_`, values[index] ?? ""),
+    const names = (item?.inputs ?? []).map((input) => input.name);
+    return getFilledCall(
       wrapped.calledAs,
+      new Map(names.map((name, at) => [name, values[at] ?? ""])),
     );
   }
 }

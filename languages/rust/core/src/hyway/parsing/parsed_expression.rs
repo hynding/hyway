@@ -2,7 +2,7 @@ use super::captures::{captures, Part};
 use super::comparison_sides::{comparison_sides, Comparator};
 use super::list_expression::{carried_form, first_event_form, list_part_form, named_item_form};
 use super::number_expression::{long_form, number_form, plain_value, rounded_form};
-use super::{and_terms, parsed_pairs, text_parts, word_start};
+use super::{and_terms, grouped, masked, parsed_pairs, parts, sides, text_parts, word_start};
 use crate::hyway::{HywayCall, HywayExpression};
 use Part::{Before, Is, Longest, LongestWithout, OneOf, Quoted, Shortest};
 
@@ -108,9 +108,10 @@ fn comparison(text: &str) -> Option<HywayExpression> {
 /// The parts `split` makes of a condition, when there are several. An `any` or `every` runs to the
 /// end of the text, so what joins the conditions after its `where` parts nothing.
 fn joined_terms(text: &str, split: fn(&str) -> Vec<String>) -> Option<Vec<HywayExpression>> {
+    let read = masked(text);
     let start = ["any _", "every _"]
         .iter()
-        .filter_map(|words| word_start(text, words))
+        .filter_map(|words| word_start(&read, words))
         .min()
         .unwrap_or(text.len());
     let mut terms = split(&text[..start]);
@@ -122,7 +123,12 @@ fn joined_terms(text: &str, split: fn(&str) -> Vec<String>) -> Option<Vec<HywayE
 
 /// Reads `or`, `and`, `not` and the comparisons, in that order.
 fn condition(text: &str) -> Option<HywayExpression> {
-    let choices = |whole: &str| whole.split(" or ").map(ToOwned::to_owned).collect();
+    let choices = |whole: &str| {
+        parts(whole, " or ")
+            .into_iter()
+            .map(ToOwned::to_owned)
+            .collect()
+    };
     if let Some(terms) = joined_terms(text, choices) {
         return Some(HywayExpression::Or(terms));
     }
@@ -145,18 +151,22 @@ fn playing(text: &str) -> Option<HywayExpression> {
     })
 }
 
-/// Reads an expression. A text in quotes is one whatever it says. `when ..., otherwise` binds
+/// Reads an expression. A text in quotes is one whatever it says. What stands in parentheses is read
+/// on its own, and the text around it as though it were one word there. `when ..., otherwise` binds
 /// loosest, then `those ... where`, `any ... where`, `every ... where`, `each ... as` and
 /// `a type with`, then `value with`, then `or`, `and` and `not`, then the comparisons, then
 /// `followed by` and `without its`, then `of each ... in` and `first ... in`, then
 /// `to ... places` and `nearest whole of`, then a call with several inputs and `smaller of`, then
 /// `up to`, sums, products and a negation, and tightest a call's or a field's `of`.
 pub fn parsed_expression(text: &str) -> HywayExpression {
+    if let Some(inner) = grouped(text) {
+        return parsed_expression(inner);
+    }
     FORMS
         .iter()
         .find_map(|form| form(text))
-        .unwrap_or_else(|| match text.split_once(" of ") {
-            Some((phrase, inputs)) => call(phrase, &inputs.split(", ").collect::<Vec<_>>()),
+        .unwrap_or_else(|| match sides(text, " of ") {
+            Some((phrase, inputs)) => call(phrase, &parts(inputs, ", ")),
             None => HywayExpression::Name(text.trim().to_owned()),
         })
 }

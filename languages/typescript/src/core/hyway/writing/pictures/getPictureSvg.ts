@@ -1,5 +1,5 @@
 import type { HywayArtwork } from "../../HywayArtwork.js";
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import { getPictureLines } from "./getPictureLines.js";
 import { getPictureRefusal } from "./getPictureRefusal.js";
 import { PICTURE_SIZE } from "./PICTURE_SIZE.js";
@@ -48,7 +48,7 @@ export function getPictureSvg(
   lines: readonly string[],
   values: Readonly<Record<string, string>>,
 ): string {
-  const [wide = "", high = "", around = ""] = getCaptures(PICTURE_SIZE, lines[0] ?? "") ?? [];
+  const [wide = "", high = "", around = ""] = getPlainCaptures(PICTURE_SIZE, lines[0] ?? "") ?? [];
   const drawn = getPictureLines(lines.slice(1), values);
   const isStrip = drawn[0]?.text === FRAME;
   const whole = isStrip ? getRounded(Number(wide) * drawn.length) : wide;

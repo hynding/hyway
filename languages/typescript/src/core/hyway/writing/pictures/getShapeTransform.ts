@@ -1,4 +1,4 @@
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import type { PictureShape } from "./PictureShape.js";
 
 const TURNED = /^turned (-?[\d.]+)(?: about (-?[\d.]+) (-?[\d.]+))?$/;
@@ -17,11 +17,11 @@ const getMiddle = ({ kind, measures }: PictureShape): string => {
 };
 
 const findStep = (shape: PictureShape, phrase: string): string | null => {
-  const [angle = "", across = "", down = ""] = getCaptures(TURNED, phrase) ?? [];
+  const [angle = "", across = "", down = ""] = getPlainCaptures(TURNED, phrase) ?? [];
   if (angle !== "") {
     return `rotate(${angle}${across === "" ? getMiddle(shape) : ` ${across} ${down}`})`;
   }
-  const [share = ""] = getCaptures(SQUASHED, phrase) ?? [];
+  const [share = ""] = getPlainCaptures(SQUASHED, phrase) ?? [];
   return share === "" ? null : `scale(1 ${share})`;
 };
 

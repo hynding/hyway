@@ -3,12 +3,13 @@ import type { HywayExpression } from "../HywayExpression.js";
 import { findDrawingEnding } from "./findDrawingEnding.js";
 import { getCaptures } from "./getCaptures.js";
 import { getParsedExpression } from "./getParsedExpression.js";
+import { getParts } from "./getParts.js";
 import { getTextParts } from "./getTextParts.js";
 
 const DRAW = /^draw (.+?) at (.+)$/;
 /** The endings that may follow a comma; the others stand on lines of their own. */
 const SHORT_ENDING =
-  /, (?=(?:centred|standing|sliding|popping in|dropping in|fading out|once)(?:,|$| as )|(?:turned to|scrolling by) )/;
+  /, (?=(?:centred|standing|sliding|popping in|dropping in|fading out|once)(?:,|$| as )|(?:turned to|scrolling by) )/g;
 /** A place between cells and what the picture measures, all counted in cells. */
 const PLACE = /^(.+?) across, (.+?) down(?:, (.+?) wide)?(?:, (.+?) high)?$/;
 /** A cell and what the picture on it measures. */
@@ -47,7 +48,7 @@ const getPlaced = (text: string): Placed => {
 export function findParsedDrawing(text: string): HywayDrawing | null {
   const [name = "", rest = ""] = getCaptures(DRAW, text) ?? [];
   if (name === "") return null;
-  const [place = "", ...endings] = rest.split(SHORT_ENDING);
+  const [place = "", ...endings] = getParts(rest, SHORT_ENDING);
   const drawing: HywayDrawing = {
     picture: getTextParts(name, getParsedExpression),
     ...getPlaced(place),

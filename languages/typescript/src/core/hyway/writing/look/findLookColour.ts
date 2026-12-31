@@ -1,6 +1,6 @@
 import { toHyphenated } from "../../../patterns/naming-conventions/toHyphenated.js";
 import type { HywayLook } from "../../HywayLook.js";
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/;
 const SEEN_THROUGH = /^(.+) at (0|0?\.\d+)$/;
@@ -29,7 +29,7 @@ export function findLookColour(
   { colours }: Pick<HywayLook, "colours">,
   text: string,
 ): string | null {
-  const [seen = text, share = ""] = getCaptures(SEEN_THROUGH, text) ?? [];
+  const [seen = text, share = ""] = getPlainCaptures(SEEN_THROUGH, text) ?? [];
   const named = colours.find(({ name }) => name === seen);
   if (named !== undefined && share === "") return `var(--${toHyphenated(named.name)})`;
   const hex = findHex(named?.value ?? seen);

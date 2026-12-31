@@ -1,7 +1,11 @@
 import type { HywayExpression } from "../HywayExpression.js";
 import { getAndTerms } from "./getAndTerms.js";
+import { findGrouped } from "./findGrouped.js";
 import { getCaptures } from "./getCaptures.js";
 import { getComparisonSides } from "./getComparisonSides.js";
+import { getMasked } from "./getMasked.js";
+import { getParsedPairs } from "./getParsedPairs.js";
+import { getParts } from "./getParts.js";
 import { getTextParts } from "./getTextParts.js";
 
 type Find = (text: string) => HywayExpression | null;
@@ -21,19 +25,19 @@ const MAKE = /^an? (.+?) with (.+)$/;
 /** `phrase of a type with pairs`: the new value is what the phrase takes. */
 const HANDED = /^((?:(?! of | with ).)+) of (an? .+? with .+)$/;
 const WITH = /^(.+?) with (.+)$/;
-const PAIR = /^(.+?) -> (.+)$/;
 const WITHOUT = /^(.+) without its (first|last)$/;
 const PLAYING = /^length of (.+) in ([^_"]+)$/;
 const PICK = /^(smaller|larger) of (.+) and (.+)$/;
 const NUMBER = /^-?\d+(\.\d+)?$/;
 const NEGATION = /^-(\S.*)$/;
 const NONE = /^no (.+)$/;
-const OR = " or ";
+const OR = / or /g;
 const NOT = "not ";
 const FOLLOWED_BY = " followed by ";
 const UP_TO = " up to ";
 const OF = " of ";
-const SEPARATOR = ", ";
+const COMMA = ", ";
+const COMMAS = /, /g;
 /** The phrases that take one list, so that a comma after them is that of the call which gives it. */
 const LIST_PARTS: ReadonlySet<string> = new Set(["first", "last", "length"]);
 /** The operators of one binding strength; the last one in a text is worked out last. */
@@ -42,14 +46,8 @@ const PRODUCTS: readonly MathOperator[] = ["*", "/", "divided down by", "modulo"
 
 /** The two sides of `text` around the first `word`, or null when it has none. */
 const getSides = (text: string, word: string): [string, string] | null => {
-  const at = text.indexOf(word);
+  const at = getMasked(text).indexOf(word);
   return at < 0 ? null : [text.slice(0, at), text.slice(at + word.length)];
-};
-
-/** One `name -> value` of a new value, or a bare name that is its own value. */
-const getPair = (text: string): { name: string; value: HywayExpression } => {
-  const [name = text, value = text] = getCaptures(PAIR, text) ?? [];
-  return { name, value: getParsedExpression(value) };
 };
 
 /** Reads `"a text"`, whose braces hold expressions; null when `text` is not one. */
@@ -118,7 +116,7 @@ const findFirstEvent: Find = (text) => {
 /** Reads `a type with pairs` and a call handed one; null when `text` is neither. */
 const findMadeValue: Find = (text) => {
   const [type = "", pairs = ""] = getCaptures(MAKE, text) ?? [];
-  if (type !== "") return { kind: "make", type, pairs: pairs.split(SEPARATOR).map(getPair) };
+  if (type !== "") return { kind: "make", type, pairs: getParsedPairs(pairs) };
   const [phrase = "", made = ""] = getCaptures(HANDED, text) ?? [];
   if (phrase === "") return null;
   return { kind: "call", phrase, inputs: [getParsedExpression(made)], rules: [] };
@@ -134,7 +132,7 @@ const findChangedValue: Find = (text) => {
   return {
     kind: "with",
     value: getParsedExpression(value),
-    pairs: pairs.split(SEPARATOR).map(getPair),
+    pairs: getParsedPairs(pairs),
   };
 };
 
@@ -165,14 +163,14 @@ const findComparison: Find = (text) => {
  * what joins the conditions after its `where` parts nothing.
  */
 const getTerms = (text: string, split: (text: string) => string[]): string[] => {
-  const start = SEARCH_START.exec(text)?.index ?? text.length;
+  const start = SEARCH_START.exec(getMasked(text))?.index ?? text.length;
   const terms = split(text.slice(0, start));
   return [...terms.slice(0, -1), `${terms.at(-1) ?? ""}${text.slice(start)}`];
 };
 
 /** Reads `or`, `and`, `not` and the comparisons, in that order; null when `text` is none of them. */
 const findCondition: Find = (text) => {
-  const choices = getTerms(text, (whole) => whole.split(OR));
+  const choices = getTerms(text, (whole) => getParts(whole, OR));
   if (choices.length > 1) return { kind: "or", terms: choices.map(getParsedExpression) };
   const terms = getTerms(text, getAndTerms);
   if (terms.length > 1) return { kind: "and", terms: terms.map(getParsedExpression) };
@@ -196,7 +194,7 @@ const findListForm: Find = (text) => {
 const getCall = (phrase: string, inputs: string): HywayExpression => ({
   kind: "call",
   phrase,
-  inputs: inputs.split(SEPARATOR).map(getParsedExpression),
+  inputs: getParts(inputs, COMMAS).map(getParsedExpression),
   rules: [],
 });
 
@@ -224,7 +222,7 @@ const findMath = (
   operators: readonly MathOperator[],
   length = text.length,
 ): HywayExpression | null => {
-  const searched = text.slice(0, length);
+  const searched = getMasked(text).slice(0, length);
   const places = operators.map((operator) => ({
     operator,
     at: searched.lastIndexOf(` ${operator} `),
@@ -248,7 +246,7 @@ const findLongForm: Find = (text) => {
   const pick = findPick(text);
   if (pick !== null) return pick;
   const [phrase = "", inputs = ""] = getSides(text, OF) ?? [];
-  if (!inputs.includes(SEPARATOR)) return null;
+  if (!getMasked(inputs).includes(COMMA)) return null;
   if (LIST_PARTS.has(phrase)) {
     return { kind: "call", phrase, inputs: [getParsedExpression(inputs)], rules: [] };
   }
@@ -303,13 +301,16 @@ const FORMS: readonly Find[] = [
 ];
 
 /**
- * Reads an expression. A text in quotes is one whatever it says. `when ..., otherwise` binds loosest, then `those ... where`,
+ * Reads an expression. A text in quotes is one whatever it says. What stands in parentheses is
+ * read on its own, and the text around it as though it were one word there. `when ..., otherwise` binds loosest, then `those ... where`,
  * `any ... where`, `every ... where`, `each ... as` and `a type with`, then `value with`, then `or`, `and` and `not`, then the
  * comparisons, then `followed by` and `without its`, then `of each ... in` and `first ... in`, then
  * `to ... places` and `nearest whole of`, then a call with several inputs and `smaller of`, then `up to`, sums, products and a negation, then
  * `length of ... in`, and tightest a call's or a field's `of`.
  */
 export function getParsedExpression(text: string): HywayExpression {
+  const grouped = findGrouped(text);
+  if (grouped !== null) return getParsedExpression(grouped);
   const form = FORMS.reduce<HywayExpression | null>((found, find) => found ?? find(text), null);
   if (form !== null) return form;
   const sides = getSides(text, OF);

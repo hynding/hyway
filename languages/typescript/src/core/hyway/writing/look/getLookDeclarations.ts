@@ -1,5 +1,5 @@
 import type { HywayLook } from "../../HywayLook.js";
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import { findLookColour } from "./findLookColour.js";
 
 type Colours = Pick<HywayLook, "colours">;
@@ -33,7 +33,7 @@ const PHRASES: readonly (readonly [phrase: RegExp, declaration: string])[] = [
 
 /** What a part lies on: a colour, or one that runs into another from the middle of its top edge. */
 const findPaint = (look: Colours, text: string): string | null => {
-  const [from = "", to = ""] = getCaptures(RUN, text) ?? [];
+  const [from = "", to = ""] = getPlainCaptures(RUN, text) ?? [];
   if (from === "") return findLookColour(look, text);
   const [first, last] = [from, to].map((colour) => findLookColour(look, colour));
   if (typeof first !== "string" || typeof last !== "string") return null;
@@ -41,7 +41,7 @@ const findPaint = (look: Colours, text: string): string | null => {
 };
 
 const findPainted = (look: Colours, phrase: string): string | null => {
-  const [ink = "", ground = ""] = getCaptures(ON, phrase) ?? [phrase];
+  const [ink = "", ground = ""] = getPlainCaptures(ON, phrase) ?? [phrase];
   const color = ink === "" ? "" : findLookColour(look, ink);
   const background = ground === "" ? "" : findPaint(look, ground);
   if (color === null || background === null) return null;
@@ -53,8 +53,8 @@ const findPainted = (look: Colours, phrase: string): string | null => {
 
 /** What a line in a colour round a part comes to: one it makes room for, or one that lies outside. */
 const findLine = (look: Colours, phrase: string): string | null => {
-  const [lined = ""] = getCaptures(LINED, phrase) ?? [];
-  const [ringed = ""] = getCaptures(RINGED, phrase) ?? [];
+  const [lined = ""] = getPlainCaptures(LINED, phrase) ?? [];
+  const [ringed = ""] = getPlainCaptures(RINGED, phrase) ?? [];
   if (lined === "" && ringed === "") return null;
   const colour = findLookColour(look, lined === "" ? ringed : lined);
   if (colour === null) return null;

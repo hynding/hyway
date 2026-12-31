@@ -1,5 +1,6 @@
 use super::captures::{captures, Part};
 use super::parsed_expression::boxed;
+use super::sides;
 use crate::hyway::{HywayExpression, HywayListEnd, HywayQuantity};
 use Part::{Before, Is, Longest, LongestWithout, OneOf, Shortest, ShortestWithout};
 
@@ -83,7 +84,7 @@ pub fn first_event_form(text: &str) -> Option<HywayExpression> {
 
 /// Reads the list forms `followed by` and `without its`.
 pub fn list_part_form(text: &str) -> Option<HywayExpression> {
-    if let Some((first, rest)) = text.split_once(" followed by ") {
+    if let Some((first, rest)) = sides(text, " followed by ") {
         return Some(HywayExpression::Followed {
             first: boxed(first),
             rest: boxed(rest),

@@ -117,6 +117,7 @@ Rules that change the game are **transitions**, marked `(#)`. They read like the
 
 - Only the first sentence takes `Then`. `Where _random_` needs no type, because the name is the type's own.
 - `set` changes a field of the state, `add ... to` and `take ... from` grow and shrink a number, `add ... to` and `remove ... from` do the same for a list, `emit` adds an event, `do` runs another transition, `stop` ends this one.
+- Parentheses hold a part of a line together. A call with a comma of its own goes in them inside another call: `limited vector of (vector difference of target, player), grip`.
 - A sentence may end in `when` or `unless`, which is how a rule leaves early on one line.
 - Choice words are bare (`playing`, `wall`), and a list answers `has` and `is empty`.
 - A field gets its value with an arrow, `emit move with head -> next, tail`, and a pair whose two sides are the same name is written once.

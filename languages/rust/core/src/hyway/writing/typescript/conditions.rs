@@ -1,8 +1,10 @@
 use super::ExpressionWriter;
 use crate::hyway::maps::mapped_operation;
+use crate::hyway::writing::empty_search::empty_search;
 use crate::hyway::writing::joined_conditions::joined_conditions;
 use crate::hyway::writing::nearness::{nearness, taken_side};
 use crate::hyway::writing::state_operation::state_operation;
+use crate::hyway::writing::terms::compared;
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::written_order::written_order;
 use crate::hyway::writing::Written;
@@ -22,7 +24,7 @@ impl<'g> ExpressionWriter<'_, 'g> {
                 left,
                 right,
             } => {
-                let (value, other) = (self.value(left, "")?, self.value(right, "")?);
+                let (value, other) = (self.side(left, "")?, self.side(right, "")?);
                 if let Some(order) = written_order(*operator, word) {
                     return Ok(format!("{value} {order} {other}"));
                 }
@@ -30,11 +32,16 @@ impl<'g> ExpressionWriter<'_, 'g> {
                 nearness(self.scope, left, (&distance, word))
             }
             E::Has { list, item } => Ok(format!("{not}{}", self.search(list, item)?)),
-            E::Not(value) if is_negated => self.condition(value, HywayGuardWord::When),
-            E::Not(value) => self.condition(value, HywayGuardWord::Unless),
+            E::Not(value) => self.condition(value, word.opposite()),
             E::Or(terms) | E::And(terms) => self.joined((expression, terms), word),
-            _ => Ok(format!("{not}{}", self.value(expression, "")?)),
+            _ if is_negated => Ok(format!("!{}", self.receiver(expression)?)),
+            _ => self.value(expression, ""),
         }
+    }
+
+    /// One side of a comparison, where a hyway type is expected; "" expects none.
+    fn side(&self, expression: &HywayExpression, type_name: &str) -> Written {
+        Ok(compared(self.value(expression, type_name)?, expression))
     }
 
     /// The terms of an `and` or an `or`, joined.
@@ -43,7 +50,14 @@ impl<'g> ExpressionWriter<'_, 'g> {
         (whole, terms): (&HywayExpression, &[HywayExpression]),
         word: HywayGuardWord,
     ) -> Written {
-        joined_conditions((whole, terms), word, |term| self.condition(term, word))
+        joined_conditions((whole, terms), word, |term, is_apart| {
+            let written = self.condition(term, word)?;
+            Ok(if is_apart {
+                format!("({written})")
+            } else {
+                written
+            })
+        })
     }
 
     /// The export that tells two values of a type alike; `None` when `===` does.
@@ -64,7 +78,7 @@ impl<'g> ExpressionWriter<'_, 'g> {
         if let Some(search) = self.start_search(list, &is_found)? {
             return Ok(search);
         }
-        let items = self.value(list, "")?;
+        let items = self.receiver(list)?;
         Ok(if equality.is_some() {
             format!("{items}.some((each) => {is_found})")
         } else {
@@ -78,14 +92,17 @@ impl<'g> ExpressionWriter<'_, 'g> {
         right: &HywayExpression,
         word: HywayGuardWord,
     ) -> Written {
+        if let Some(search) = empty_search(left, right) {
+            return self.condition(&search, word.opposite());
+        }
         if let Some(operation) = state_operation(self.scope, right, word)? {
-            let value = &*self.value(left, "")?;
+            let value = &*self.receiver(left)?;
             let codes = [("value", value), ("list", value)];
             return Ok(mapped_operation(&self.scope.game.map, operation, &codes));
         }
         let is_negated = word == HywayGuardWord::Unless;
         let types = [type_of(self.scope, left)?, type_of(self.scope, right)?];
-        let sides = [self.value(left, "")?, self.value(right, &types[0])?];
+        let sides = [self.side(left, "")?, self.side(right, &types[0])?];
         let [left, right] = &sides;
         let equality = self.equality(&types[0]);
         let is_same = equality.map_or_else(

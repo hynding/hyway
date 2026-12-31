@@ -1,10 +1,12 @@
 mod and_terms;
 mod captures;
 mod comparison_sides;
+mod grouped;
 mod guard;
 mod hyway_reader;
 mod inner_lines;
 mod list_expression;
+mod masked;
 mod number_expression;
 mod number_type;
 mod page;
@@ -22,11 +24,13 @@ mod parsed_sentence;
 mod parsed_sentences;
 mod parsed_steps;
 mod parsed_wraps;
+mod parts;
 mod ruled_sentences;
+mod sides;
 mod text_parts;
 mod word_start;
 
-pub use captures::{captured_parts, captures, Part};
+pub use captures::{captures, plain_captured_parts, plain_captures, Part};
 pub use hyway_reader::HywayReader;
 pub use inner_lines::{depth, inner_lines};
 pub use number_type::number_type;
@@ -37,6 +41,8 @@ pub use parsed_rows::parsed_rows;
 pub use word_start::word_start;
 
 use and_terms::and_terms;
+use grouped::grouped;
+use masked::masked;
 use page::{
     is_drawing_ending_read, parsed_drawing, parsed_icons, parsed_inks, parsed_look, parsed_page,
     parsed_pictures,
@@ -51,5 +57,7 @@ use parsed_sentence::parsed_sentence;
 use parsed_sentences::parsed_sentences;
 use parsed_steps::parsed_steps;
 use parsed_wraps::parsed_wraps;
+use parts::parts;
 use ruled_sentences::ruled_sentences;
+use sides::sides;
 use text_parts::text_parts;

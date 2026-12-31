@@ -1,7 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::numbers::{converted, digits};
-use super::{flowing_names, snake_name, variant, Numbers, Ownership, DEQUE, LANGUAGE};
+use super::{
+    flowing_names, is_collected, snake_name, uncollected, variant, Numbers, Ownership, DEQUE,
+    LANGUAGE,
+};
 use crate::hyway::maps::{mapped_item_name, mapped_type};
 use crate::hyway::writing::choice_word::choice_word;
 use crate::hyway::writing::item_kinds::is_constant;
@@ -9,6 +12,7 @@ use crate::hyway::writing::kept_parts::kept_parts;
 use crate::hyway::writing::local_words::local_words;
 use crate::hyway::writing::reference::{field_type, reference, Owner};
 use crate::hyway::writing::scope::Scope;
+use crate::hyway::writing::terms::term;
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::{found, refusal, Written};
 use crate::hyway::{
@@ -134,7 +138,7 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             E::Math { .. } | E::Pick { .. } => {
                 self.worked(expression, &self.numbers.natural(expression)?)
             }
-            E::Negate(value) => Ok(format!("-{}", self.value(value, "")?)),
+            E::Negate(value) => Ok(format!("-{}", self.receiver(value)?)),
             E::Make { type_name, pairs } => Ok(format!(
                 "{} {{ {} }}",
                 self.type_name(type_name),
@@ -149,6 +153,17 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             }
             _ => self.list_form(expression),
         }
+    }
+
+    /// A value that a method is called on, a part is taken of or a sign stands before. A list made
+    /// item by item then says what it is collected into, as nothing it is given to does.
+    pub fn receiver(&self, expression: &HywayExpression) -> Written {
+        let code = self.value(expression, "")?;
+        Ok(if is_collected(expression) {
+            format!("{}.collect::<Vec<_>>()", uncollected(&code))
+        } else {
+            term(code)
+        })
     }
 
     /// Refuses an expression that only a page, which is TypeScript, has had a use for.
@@ -244,11 +259,19 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         if let E::Number(text) = expression {
             return Ok(digits(text, target));
         }
+        let is_worked = matches!(
+            expression,
+            E::Math { .. } | E::Pick { .. } | E::Choose { .. }
+        );
+        // Numbers written in digits are of the type that is wanted, also where one is chosen.
+        if natural.is_empty() && is_worked && !wanted.is_empty() {
+            return self.worked(expression, wanted);
+        }
         if natural.is_empty() {
             return self.value(expression, type_name);
         }
         if let E::Negate(value) = expression {
-            return Ok(format!("-{}", self.fitted(value, type_name, target)?));
+            return Ok(format!("-{}", term(self.fitted(value, type_name, target)?)));
         }
         if self.numbers.is_mixed(expression)? {
             return self.worked(expression, target);

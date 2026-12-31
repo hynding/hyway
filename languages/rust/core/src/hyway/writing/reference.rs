@@ -1,5 +1,7 @@
 use super::scope::Scope;
-use crate::hyway::{type_names, HywayField};
+use super::type_of::type_of;
+use super::Written;
+use crate::hyway::{type_names, HywayExpression, HywayField};
 
 /// Whose name a name is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,4 +50,18 @@ pub fn reference(scope: &Scope, name: &str) -> Option<Reference> {
 pub fn field_type<'g>(scope: &Scope<'g>, type_name: &str, name: &str) -> Option<&'g str> {
     let owner = scope.game.items.get(type_names::present(type_name))?;
     field_named(&owner.fields, name).map(|field| field.type_name.as_str())
+}
+
+/// Whether the value is a name in scope, or a field of one, which costs nothing to write twice.
+pub fn is_path(scope: &Scope, expression: &HywayExpression) -> Written<bool> {
+    let call = match expression {
+        HywayExpression::Name(name) => return Ok(reference(scope, name).is_some()),
+        HywayExpression::Call(call) => call,
+        _ => return Ok(false),
+    };
+    let [holder] = &call.inputs[..] else {
+        return Ok(false);
+    };
+    let is_field = field_type(scope, &type_of(scope, holder)?, &call.phrase).is_some();
+    Ok(is_field && is_path(scope, holder)?)
 }

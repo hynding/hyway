@@ -1,24 +1,11 @@
-use super::ExpressionWriter;
+use super::{operand, ExpressionWriter};
 use crate::hyway::maps::mapped_operation;
+use crate::hyway::writing::math_side::MathSide;
+use crate::hyway::writing::terms::term;
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::{refusal, Written};
 use crate::hyway::{type_names, HywayExpression, HywayMathOperator, HywayPick};
 use HywayExpression as E;
-
-/// Whether Rust code is one term, which a method can be called on as it stands: it does not start
-/// with a minus and has no space outside its parentheses and braces.
-pub(super) fn is_one_term(code: &str) -> bool {
-    let mut depth = 0;
-    !code.starts_with('-')
-        && code.chars().all(|character| {
-            match character {
-                '(' | '[' | '{' => depth += 1,
-                ')' | ']' | '}' => depth -= 1,
-                _ => {}
-            }
-            character != ' ' || depth != 0
-        })
-}
 
 /// Numbers worked into one, each side as the Rust number type it is wanted in.
 impl ExpressionWriter<'_, '_> {
@@ -30,12 +17,21 @@ impl ExpressionWriter<'_, '_> {
                 left,
                 right,
             } => {
-                let sides = self.sides(expression, (left, right), target)?;
+                let [a, b] = self.sides(expression, (left, right), target)?;
+                let side = |(value, is_right)| MathSide {
+                    operator: *operator,
+                    value,
+                    is_right,
+                };
+                let sides = [
+                    operand(a, side((left, false))),
+                    operand(b, side((right, true))),
+                ];
                 self.math(expression, *operator, &sides)
             }
             E::Pick { end, left, right } => {
                 let [a, b] = self.sides(expression, (left, right), target)?;
-                let a = if is_one_term(&a) { a } else { format!("({a})") };
+                let a = term(a);
                 let operation = match end {
                     HywayPick::Smaller => "smaller of {a} and {b}",
                     HywayPick::Larger => "larger of {a} and {b}",
@@ -56,7 +52,8 @@ impl ExpressionWriter<'_, '_> {
     ) -> Written<[String; 2]> {
         let is_mixed = self.numbers.is_mixed(whole)?;
         let side = |side: &HywayExpression| {
-            let is_fitted = is_mixed || matches!(side, E::Number(_));
+            // Digits have no number type of their own, also where one of two is chosen.
+            let is_fitted = is_mixed || self.numbers.natural(side)?.is_empty();
             self.fitted(side, "", if is_fitted { target } else { "" })
         };
         Ok([side(left)?, side(right)?])

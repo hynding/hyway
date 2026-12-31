@@ -1,6 +1,6 @@
 use crate::hyway::page::HywayAction;
 use crate::hyway::parsing::captures::{captures, Part};
-use crate::hyway::parsing::parsed_expression;
+use crate::hyway::parsing::{parsed_expression, parts};
 
 /// Reads what a player has the engine do: a phrase, or one with its values (`sort with left`).
 pub fn parsed_action(text: &str) -> HywayAction {
@@ -13,6 +13,9 @@ pub fn parsed_action(text: &str) -> HywayAction {
     };
     HywayAction {
         phrase: phrase.to_owned(),
-        inputs: inputs.split(", ").map(parsed_expression).collect(),
+        inputs: parts(inputs, ", ")
+            .into_iter()
+            .map(parsed_expression)
+            .collect(),
     }
 }

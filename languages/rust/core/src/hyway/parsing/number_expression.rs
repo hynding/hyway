@@ -1,5 +1,6 @@
 use super::captures::{captures, Part};
 use super::parsed_expression::{boxed, call};
+use super::{masked, parts, sides};
 use crate::hyway::{HywayExpression, HywayMathOperator, HywayPick};
 use Part::{Every, Is, Longest, OneOf};
 
@@ -19,10 +20,11 @@ const PRODUCTS: [HywayMathOperator; 4] = [
 /// Reads the last of `operators` in the first `length` bytes of `text`, with what stands on each
 /// side of it.
 fn math(text: &str, operators: &[HywayMathOperator], length: usize) -> Option<HywayExpression> {
+    let read = masked(text);
     let (at, operator) = operators
         .iter()
         .filter_map(|operator| {
-            let place = text[..length].rfind(&format!(" {} ", operator.words()))?;
+            let place = read[..length].rfind(&format!(" {} ", operator.words()))?;
             Some((place, *operator))
         })
         .max_by_key(|(place, _)| *place)?;
@@ -75,20 +77,20 @@ pub fn long_form(text: &str) -> Option<HywayExpression> {
     if let Some(picked) = pick(text) {
         return Some(picked);
     }
-    let (phrase, inputs) = text.split_once(OF)?;
-    if !inputs.contains(", ") {
+    let (phrase, inputs) = sides(text, OF)?;
+    if !masked(inputs).contains(", ") {
         return None;
     }
     if LIST_PARTS.contains(&phrase) {
         return Some(call(phrase, &[inputs]));
     }
-    let called = || call(phrase, &inputs.split(", ").collect::<Vec<_>>());
+    let called = || call(phrase, &parts(inputs, ", "));
     Some(sum_or_product(text, phrase.len()).unwrap_or_else(called))
 }
 
 /// Reads `a up to b`, then sums, then products.
 pub fn number_form(text: &str) -> Option<HywayExpression> {
-    if let Some((from, to)) = text.split_once(" up to ") {
+    if let Some((from, to)) = sides(text, " up to ") {
         return Some(HywayExpression::Range {
             from: boxed(from),
             to: boxed(to),

@@ -226,7 +226,7 @@ export class RustStepLines {
     const items =
       list.kind === "range"
         ? `${this.expressions.getValue(list.from, "")}..${this.expressions.getValue(list.to, "")}`
-        : `${isLent ? "&" : ""}${this.expressions.getValue(list, "")}`;
+        : `${isLent ? "&" : ""}${this.expressions.getReceiver(list)}`;
     const inner = this.getLines(line.lines);
     const name = toSnakeCase(line.name);
     const item = `${isLent && lists.isCopied(list) ? "&" : ""}${name}`;

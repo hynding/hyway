@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::captures::{captures, Part};
+use super::captures::{plain_captures, Part};
 use crate::hyway::{HywayExport, HywayImport};
 use Part::{Every, Is, Longest, LongestWithout};
 
@@ -11,7 +11,7 @@ const SOLID: Part = Every(|c| !c.is_whitespace());
 /// module`; `In language, written as type`, for a type with nothing to import; or `In language,
 /// called as code`, for what the language's own syntax does.
 fn started_export(line: &str) -> Option<(String, HywayExport)> {
-    if let Some([language, name, module]) = captures(
+    if let Some([language, name, module]) = plain_captures(
         &[Is("In "), LANGUAGE, Is(", "), SOLID, Is(" from "), SOLID],
         line,
     ) {
@@ -22,11 +22,11 @@ fn started_export(line: &str) -> Option<(String, HywayExport)> {
         };
         return Some((language.to_owned(), export));
     }
-    let [language, said] = captures(&[Is("In "), LANGUAGE, Is(", "), Longest], line)?;
+    let [language, said] = plain_captures(&[Is("In "), LANGUAGE, Is(", "), Longest], line)?;
     let mut export = HywayExport::default();
-    if let Some([written_as]) = captures(&[Is("written as "), Longest], said) {
+    if let Some([written_as]) = plain_captures(&[Is("written as "), Longest], said) {
         export.written_as = Some(written_as.to_owned());
-    } else if let Some([called_as]) = captures(&[Is("called as "), Longest], said) {
+    } else if let Some([called_as]) = plain_captures(&[Is("called as "), Longest], said) {
         export.called_as = Some(called_as.to_owned());
     } else {
         return None;
@@ -44,25 +44,25 @@ fn equality(line: &str) -> Option<[&str; 2]> {
         Is(" from "),
         SOLID,
     ];
-    captures(&pattern, line).map(|[language, name, _]| [language, name])
+    plain_captures(&pattern, line).map(|[language, name, _]| [language, name])
 }
 
 /// Reads a line that goes on about the export named last: `called as`, `providing`, `taking`,
 /// `written as` and `also importing`. A `because` line says nothing code needs.
 fn read_detail(export: &mut HywayExport, line: &str) {
-    if let Some([code]) = captures(&[Is("called as "), Longest], line) {
+    if let Some([code]) = plain_captures(&[Is("called as "), Longest], line) {
         export.called_as = Some(code.to_owned());
-    } else if let Some([type_name]) = captures(&[Is("providing "), Longest], line) {
+    } else if let Some([type_name]) = plain_captures(&[Is("providing "), Longest], line) {
         export.provides = Some(type_name.to_owned());
-    } else if let Some([type_name]) = captures(&[Is("written as "), Longest], line) {
+    } else if let Some([type_name]) = plain_captures(&[Is("written as "), Longest], line) {
         export.written_as = Some(type_name.to_owned());
-    } else if let Some([input, type_name]) = captures(
+    } else if let Some([input, type_name]) = plain_captures(
         &[Is("taking _"), LongestWithout("_"), Is("_ as "), Longest],
         line,
     ) {
         export.taking.insert(input.to_owned(), type_name.to_owned());
     } else if let Some([name, module]) =
-        captures(&[Is("also importing "), SOLID, Is(" from "), SOLID], line)
+        plain_captures(&[Is("also importing "), SOLID, Is(" from "), SOLID], line)
     {
         export.also_imported.push(HywayImport {
             name: name.to_owned(),

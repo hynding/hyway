@@ -1,6 +1,10 @@
-use super::{is_taking_iterator, snake_name, ExpressionWriter, LANGUAGE, LENGTH, NEW_STATE, SELF};
+use super::{
+    is_collected, is_taking_iterator, snake_name, ExpressionWriter, LANGUAGE, LENGTH, NEW_STATE,
+    SELF,
+};
 use crate::hyway::writing::bound_types::taken_types;
 use crate::hyway::writing::call_inputs::{call_inputs, CallInput};
+use crate::hyway::writing::filled_call::{filled_call, Filling};
 use crate::hyway::writing::item_kinds::is_written_item;
 use crate::hyway::writing::reference::field_type;
 use crate::hyway::writing::stateless::is_stateless;
@@ -19,21 +23,8 @@ struct Expected<'e> {
     wanted: &'e str,
 }
 
-/// What a wrapping's `called as` line says with each input's value in the place of its name. A
-/// value that is borrowed already is handed on as it is.
-fn filled_call(called_as: &str, item: &HywayItem, handed: (&[String], &[bool])) -> String {
-    let (values, borrowed) = handed;
-    let mut written = called_as.to_owned();
-    for (index, input) in item.inputs.iter().enumerate() {
-        let name = format!("_{}_", input.name);
-        let value = values.get(index).map_or("", String::as_str);
-        if borrowed.get(index) == Some(&true) {
-            written = written.replace(&format!("&{name}"), value);
-        }
-        written = written.replace(&name, value);
-    }
-    written
-}
+/// The last item of a list that is made here, and so made once.
+const LAST_OF_MADE: &str = ".into_iter().next_back().expect(\"the list has an item\")";
 
 /// Calls: parts of a value, a game's own items and wrapped exports.
 impl ExpressionWriter<'_, '_> {
@@ -135,6 +126,7 @@ impl ExpressionWriter<'_, '_> {
                 let items = self.iterator(input, wanted)?;
                 Ok(format!("{items}.collect::<Vec<_>>()"))
             }
+            _ if is_collected(input) => self.receiver(input),
             _ if type_names::is_list(type_name) => self.fitted_list(input, wanted),
             _ => self.fitted(input, type_name, wanted),
         }
@@ -161,13 +153,18 @@ impl ExpressionWriter<'_, '_> {
             None => format!("{}({})", wrapped.name, values.join(", ")),
             Some(called_as) => {
                 let handed = call_inputs(Some(item), inputs, rules)?;
-                let borrowed: Vec<_> = handed
+                let is_borrowed = |input: &CallInput| matches!(input, CallInput::Value(value) if self.ownership.is_borrowed(value));
+                let fillings: Vec<_> = item
+                    .inputs
                     .iter()
-                    .map(|input| {
-                        matches!(input, CallInput::Value(v) if self.ownership.is_borrowed(v))
+                    .zip(values.into_iter().zip(&handed))
+                    .map(|(input, (value, handed))| Filling {
+                        name: &input.name,
+                        value,
+                        is_borrowed: is_borrowed(handed),
                     })
                     .collect();
-                filled_call(called_as, item, (&values, &borrowed))
+                filled_call(called_as, &fillings)
             }
         };
         // An export that lends its result gives a copy, so the value outlives what it was lent from.
@@ -184,7 +181,18 @@ impl ExpressionWriter<'_, '_> {
         let [owner] = inputs else {
             return Ok(None);
         };
-        let value = self.value(owner, "")?;
+        if let (
+            LENGTH,
+            E::Those {
+                name,
+                list,
+                condition,
+            },
+        ) = (phrase, owner)
+        {
+            return self.count(name, list, condition).map(Some);
+        }
+        let value = self.receiver(owner)?;
         let type_name = type_of(self.scope, owner)?;
         // A part of a list that may be nothing is nothing when it is, and when it has no such item.
         let is_optional = type_names::is_optional(&type_name);
@@ -194,6 +202,7 @@ impl ExpressionWriter<'_, '_> {
             )),
             LENGTH if is_optional => Some(format!("{value}.map(|found| found.len())")),
             "first" => Some(format!("{value}[0]")),
+            "last" if self.is_made(owner)? => Some(format!("{value}{LAST_OF_MADE}")),
             "last" => Some(format!("{value}[{value}.len() - 1]")),
             LENGTH => Some(format!("{value}.len()")),
             _ => field_type(self.scope, &type_name, phrase)

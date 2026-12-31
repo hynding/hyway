@@ -40,7 +40,7 @@ export class RustStepExpectations {
       const form = getWrittenForm(this.game, itemType);
       const writer = rustParsingNames.getWriterName(form);
       const items = form.isCopied ? "iter().copied()" : "iter()";
-      const list = this.expressions.getValue(condition.list, "");
+      const list = this.expressions.getReceiver(condition.list);
       const sought = this.expressions.getValue(condition.item, "");
       return `assert!(${isNegated ? "!" : ""}${list}.${items}.any(|${EACH}| ${writer}(${EACH}) == ${sought}));`;
     }

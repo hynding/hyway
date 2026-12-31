@@ -1,5 +1,6 @@
 import { toCamelCase } from "../../patterns/naming-conventions/toCamelCase.js";
 import type { HywaySentence } from "../HywaySentence.js";
+import { getCompared } from "./getCompared.js";
 import { getChange } from "./getChange.js";
 import type { HywayScope } from "./HywayScope.js";
 import type { TypeScriptExpressions } from "./TypeScriptExpressions.js";
@@ -22,6 +23,6 @@ export function getTypeScriptChange(
   const path = `${stateName}.${key}`;
   const value = expressions.getValue(change.value, change.type);
   if (change.kind === "append") return `${key}: [...${path}, ${value}]`;
-  if (change.kind === "increase") return `${key}: ${path} + ${value}`;
+  if (change.kind === "increase") return `${key}: ${path} + ${getCompared(value, change.value)}`;
   return key === value ? key : `${key}: ${value}`;
 }

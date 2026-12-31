@@ -1,5 +1,6 @@
+use super::list_items::uncloned;
 use super::numbers::converted;
-use super::{snake_name, ExpressionWriter, ListItem, UNREAD};
+use super::{is_collected, snake_name, ExpressionWriter, ListItem, UNREAD};
 use crate::hyway::writing::expressions::read_names;
 use crate::hyway::writing::type_of::{carried_type, is_joining_lists, type_of};
 use crate::hyway::writing::{refusal, Written};
@@ -7,14 +8,16 @@ use crate::hyway::{type_names, HywayExpression, HywayGuardWord, HywayListEnd, Hy
 use crate::patterns::naming_conventions::pascal_case;
 use HywayExpression as E;
 
-/// The function in code that hands it one name and nothing else (`Self::moved(piece)`), and the
-/// name.
-fn plain_call(code: &str) -> Option<(&str, &str)> {
-    let (called, handed) = code.strip_suffix(')')?.split_once('(')?;
+/// The function that a closure over `item` only hands its item on to, which Clippy asks for in the
+/// closure's place; `None` when it does more. `type_name` is the item's: a list or a text is lent
+/// as a slice, which only a closure turns `&Vec<T>` and `&String` into.
+fn handed_on<'c>(made: &'c str, item: &str, type_name: &str) -> Option<&'c str> {
+    let (called, handed) = made.strip_suffix(')')?.split_once('(')?;
     let is_word = |text: &str| {
         !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
     };
-    (called.split("::").all(is_word) && is_word(handed)).then_some((called, handed))
+    let is_sliced = type_names::is_list(type_name) || type_name == type_names::TEXT;
+    (handed == item && !is_sliced && called.split("::").all(is_word)).then_some(called)
 }
 
 /// The lists made from other lists, as Rust iterators that are collected where the list is wanted.
@@ -44,14 +47,7 @@ impl ExpressionWriter<'_, '_> {
                 };
                 Ok(format!("{}.{method}(|{item}| {held})", self.items(list)?))
             }
-            E::Without { list, end } => {
-                let items = self.value(list, "")?;
-                let kept = match end {
-                    HywayListEnd::First => "skip(1)".to_owned(),
-                    HywayListEnd::Last => format!("take({items}.len() - 1)"),
-                };
-                Ok(format!("{items}.iter().{kept}.copied().collect()"))
-            }
+            E::Without { list, end } => Ok(format!("{}.collect()", self.shortened(list, *end)?)),
             E::Followed { first, rest } => self.followed(expression, (first, rest)),
             E::Carried { field, event, list } => {
                 Ok(format!("{}.collect()", self.carried(field, event, list)?))
@@ -100,15 +96,13 @@ impl ExpressionWriter<'_, '_> {
         };
         let (item, made) = self.with_item(item, || self.given(value, "", wanted))?;
         let items = self.items(list)?;
-        // Clippy asks for the function itself where a closure only hands its item on. A list or a
-        // text is lent as a slice, which only a closure turns `&Vec<T>` and `&String` into.
         let list_type = type_of(self.scope, list)?;
         let kind = type_names::item(&list_type);
-        let is_sliced = type_names::is_list(kind) || kind == type_names::TEXT;
-        if let Some((called, handed)) = plain_call(&made).filter(|_| !is_sliced) {
-            if handed == item {
-                return Ok(format!("{items}.map({called})"));
-            }
+        // Clippy asks for the function itself also where a closure only takes a list's length.
+        let is_length = is_lent && type_names::is_list(kind) && made == format!("{item}.len()");
+        let length = is_length.then_some("Vec::len");
+        if let Some(called) = length.or_else(|| handed_on(&made, &item, kind)) {
+            return Ok(format!("{items}.map({called})"));
         }
         let is_read = read_names(value).contains(&name);
         let taken = if is_read { &item } else { UNREAD };
@@ -126,7 +120,7 @@ impl ExpressionWriter<'_, '_> {
         } else {
             format!("{field}.clone()")
         };
-        let (items, event) = (self.value(list, "")?, pascal_case(event));
+        let (items, event) = (self.receiver(list)?, pascal_case(event));
         Ok(format!(
             "{items}.iter().filter_map(|event| match event {{\n\
              {events}::{event} {{ {field}, .. }} => Some({kept}),\n\
@@ -156,6 +150,37 @@ impl ExpressionWriter<'_, '_> {
         })
     }
 
+    /// How many items of a list a condition holds for, which are then not kept.
+    pub(super) fn count(
+        &self,
+        name: &str,
+        list: &HywayExpression,
+        condition: &HywayExpression,
+    ) -> Written {
+        let items = self.those(name, list, condition)?;
+        Ok(format!("{}.count()", uncloned(&items)))
+    }
+
+    /// A list less its first or its last item, still to be collected.
+    fn shortened(&self, list: &HywayExpression, end: HywayListEnd) -> Written {
+        if self.is_made(list)? {
+            return match end {
+                HywayListEnd::First => Ok(format!("{}.skip(1)", self.owned_items(list, list)?)),
+                HywayListEnd::Last => Err(refusal(
+                    "hyway cannot write \"without its last\" of a list that is made in the same line: name the list with `let` first",
+                )),
+            };
+        }
+        let items = self.value(list, "")?;
+        let kept = match end {
+            HywayListEnd::First => "skip(1)".to_owned(),
+            HywayListEnd::Last => format!("take({items}.len() - 1)"),
+        };
+        let is_copied = self.is_list_copied(list)?;
+        let taken = if is_copied { "copied" } else { "cloned" };
+        Ok(format!("{items}.iter().{kept}.{taken}()"))
+    }
+
     /// The name an item of a `those`, `any` or `every` goes by, and its condition.
     pub(super) fn test(
         &self,
@@ -172,11 +197,17 @@ impl ExpressionWriter<'_, '_> {
         (first, rest): (&HywayExpression, &HywayExpression),
     ) -> Written {
         if !is_joining_lists(self.scope, first, rest)? {
-            let (item, items) = (self.given(first, "", "")?, self.given(rest, "", "")?);
+            let item = self.given(first, "", "")?;
+            let items = if is_collected(rest) {
+                self.owned_items(whole, rest)?
+            } else {
+                self.given(rest, "", "")?
+            };
             return Ok(format!("std::iter::once({item}).chain({items}).collect()"));
         }
         // Clippy asks for a list itself where one is chained, as `chain` goes through it anyway.
-        let chained = if self.is_made(rest)? || self.is_handed_over(whole, rest)? {
+        let is_whole = self.is_made(rest)? && !is_collected(rest);
+        let chained = if is_whole || self.is_handed_over(whole, rest)? {
             self.value(rest, "")?
         } else {
             self.owned_items(whole, rest)?
@@ -194,6 +225,7 @@ impl ExpressionWriter<'_, '_> {
         Ok(if item == "item" {
             items
         } else {
+            let items = self.receiver(list)?;
             format!("{items}.iter().map(|&item| {item}).collect::<Vec<_>>()")
         })
     }

@@ -1,4 +1,4 @@
-import { getCaptures } from "../../parsing/getCaptures.js";
+import { getPlainCaptures } from "../../parsing/getPlainCaptures.js";
 import { getFilledBlanks } from "./getFilledBlanks.js";
 import type { PictureLine } from "./PictureLine.js";
 
@@ -38,7 +38,7 @@ export function getPictureLines(lines: readonly string[], values: Blanks): Pictu
   const inner = lines.slice(1, end);
   const rest = getPictureLines(lines.slice(end), values);
   const text = getFilledBlanks(first.trim(), values);
-  const [names = "", list = ""] = getCaptures(EACH, text) ?? [];
+  const [names = "", list = ""] = getPlainCaptures(EACH, text) ?? [];
   if (names === "") return [{ text, inner: getPictureLines(inner, values) }, ...rest];
   const rounds = getRounds(names, list);
   return [...rounds.flatMap((round) => getPictureLines(inner, { ...values, ...round })), ...rest];

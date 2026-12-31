@@ -6,6 +6,7 @@ const INLINE_PATTERNS = [
   { name: "variable.name.introduced.hyway", match: "(?<!\\w)_[a-z][a-z0-9 ]*_(?!\\w)" },
   { name: "entity.name.type.hyway", match: "(?<!\\*)\\*[a-z][a-z0-9 ]*\\*(?!\\*)" },
   { name: "constant.numeric.hyway", match: "\\b\\d+(\\.\\d+)?\\b" },
+  { name: "punctuation.section.group.hyway", match: "[()]" },
   { name: "keyword.operator.hyway", match: "->|[<>]=?|[+*]|(?<= )-(?= )" },
 ];
 
@@ -85,7 +86,7 @@ export const hywayGrammar = {
         {
           name: "keyword.control.hyway",
           match:
-            "(?<= )(?:each|any|every|those|in|when|unless|while|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing|turned to|faded to|sliding as|sliding to|sliding|nudging to|falling from|bursting|blowing up|freezing|floating up|rippling|breathing|fading in|after|ms|each event|shown when|popping in|dropping in|fading out|once|shaking when|glowing when|shown as|answered by|kept as|played by|across|down|wide|high|centred|nearest whole of|to \\d+ places?|a cell|standing|scrolling by|each second|over and over|frames|ticks)(?= |$|,)",
+            "(?<=[ (])(?:each|any|every|those|in|when|unless|while|otherwise|not|and|or|up to|followed by|divided down by|modulo|nothing|turned to|faded to|sliding as|sliding to|sliding|nudging to|falling from|bursting|blowing up|freezing|floating up|rippling|breathing|fading in|after|ms|each event|shown when|popping in|dropping in|fading out|once|shaking when|glowing when|shown as|answered by|kept as|played by|across|down|wide|high|centred|nearest whole of|to \\d+ places?|a cell|standing|scrolling by|each second|over and over|frames|ticks)(?= |$|,|\\))",
         },
         // What a page's look says of its parts, and its colours.
         {

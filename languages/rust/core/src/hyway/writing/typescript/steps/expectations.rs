@@ -68,7 +68,7 @@ impl Expectations<'_, '_, '_> {
         let list_type = type_of(&self.plan.scope, list)?;
         let form = self.steps.form(type_names::item(&list_type))?;
         let writer = parsing_names::writer(&form.base, form.kind);
-        let list = self.expressions.value(list, "")?;
+        let list = self.expressions.receiver(list)?;
         let sought = self.expressions.value(item, "")?;
         Ok(vec![format!(
             "assert.ok({mark}{list}.some((each) => {writer}(each) === {sought}));"

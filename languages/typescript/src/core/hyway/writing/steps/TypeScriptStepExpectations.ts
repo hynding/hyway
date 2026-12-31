@@ -37,7 +37,7 @@ export class TypeScriptStepExpectations {
     if (condition.kind === "has" && this.isCompared(condition.item)) {
       const itemType = typeNames.getItem(getTypeOf(this.plan.scope, condition.list));
       const writer = typeScriptParsingNames.getWriterName(getWrittenForm(this.game, itemType));
-      const list = this.expressions.getValue(condition.list, "");
+      const list = this.expressions.getReceiver(condition.list);
       const sought = this.expressions.getValue(condition.item, "");
       const found = `${list}.some((${EACH}) => ${writer}(${EACH}) === ${sought})`;
       return [`assert.ok(${isNegated ? "!" : ""}${found});`];
