@@ -5,6 +5,17 @@ What changed in each version of the npm package `hyway`, newest first. The relea
 - **Not every version is on npm.** Versions wait there for approval and usually only the newest is approved, so when you upgrade, read every section after the version you have. [npm lists](https://www.npmjs.com/package/hyway?activeTab=versions) the ones you can install.
 - **Minor versions can break.** While hyway is held on 1.x, breaking changes come in minor versions, under "Breaking changes". Pin with `~` rather than `^` if you want to pick when to take them.
 
+## 1.51.0 (2026-12-31)
+
+### Added
+
+- use a game's own constants on its hyway page
+- steer hyway pages with the arrows held and by pointing at the board
+
+### Changed
+
+- tell boards where the player points through their view
+
 ## 1.50.0 (2026-12-31)
 
 ### Added
