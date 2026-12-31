@@ -75,7 +75,7 @@ Feature: The hyway editor
       Given the editor is open at "games/snake/hyway/movement.hyway"
       When I change "When I toggle pause" to "When I look away"
       Then the problems should be:
-        | movement.hyway:112 | pausing a paused game resumes it: no step in ## Steps means this |
+        | movement.hyway:112 | hyway cannot find the step "When I look away" |
 
     Scenario: playing a change
       Given the editor is open at "games/snake/hyway/movement.hyway"
