@@ -154,8 +154,7 @@ export class TypeScriptExpressions {
       },
       each: (expression) => this.getEach(expression),
       carried: (expression) => this.getCarried(expression),
-      found: ({ list, event }) =>
-        `${this.getValue(list, "")}.find((event) => event.type === "${toCamelCase(event)}") ?? null`,
+      found: (expression) => this.getFirst(expression),
       nearest: ({ value }) => `Math.round(${this.getValue(value, "")})`,
       places: (expression) => this.getRounded(expression),
       those: (expression) => this.getKept(expression, "filter"),
@@ -205,8 +204,19 @@ export class TypeScriptExpressions {
     return getTypeScriptText(parts, getPart);
   }
 
+  /** The first event of one kind, or nothing. */
+  private getFirst(expression: Of<"found">): string {
+    // Its type is what refuses an event the game does not have.
+    getTypeOf(this.scope, expression);
+    const { list, event } = expression;
+    return `${this.getValue(list, "")}.find((event) => event.type === "${toCamelCase(event)}") ?? null`;
+  }
+
   /** What each event of one kind carried in a field, as a list. */
-  private getCarried({ list, event, field }: Of<"carried">): string {
+  private getCarried(expression: Of<"carried">): string {
+    // Its type is what refuses an event the game does not have, or a field that is not the event's.
+    getTypeOf(this.scope, expression);
+    const { list, event, field } = expression;
     const kept = `event.type === "${toCamelCase(event)}" ? [event.${toCamelCase(field)}] : []`;
     return `${this.getValue(list, "")}.flatMap((event) => (${kept}))`;
   }

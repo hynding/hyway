@@ -28,6 +28,7 @@ mod setting_lines;
 mod settings_html;
 mod shown_lines;
 mod start_code;
+mod unknown_picture;
 mod view_actions;
 mod view_lines;
 
@@ -38,6 +39,7 @@ pub use page_html::page_html;
 pub use page_plan::PagePlan;
 pub use page_writer::PageWriter;
 pub use start_code::start_code;
+pub use unknown_picture::refuse_unknown_pictures;
 
 use control_id::control_id;
 use digits::digits;

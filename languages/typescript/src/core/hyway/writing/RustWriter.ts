@@ -6,6 +6,7 @@ import { findCreation } from "./findCreation.js";
 import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getDoneItem } from "./getDoneItem.js";
+import { getEmittedWord } from "./getEmittedWord.js";
 import { getFound } from "./getFound.js";
 import { getNamesReadIn } from "./getNamesReadIn.js";
 import { getRustDeclaration } from "./getRustDeclaration.js";
@@ -339,7 +340,7 @@ export class RustWriter {
 
   private getEmitStatement(sentence: Sentence<"emit">): string {
     const events = this.getEvents();
-    const carried = events.fields.find((field) => field.name === sentence.event)?.fields ?? [];
+    const carried = getEmittedWord(events, sentence).fields;
     const pairs = sentence.pairs.map((pair) => {
       const key = toSnakeCase(pair.name);
       const field = carried.find(({ name }) => name === pair.name);

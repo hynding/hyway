@@ -3,11 +3,12 @@ use super::item_writer::ItemWriter;
 use super::{snake_name, LANGUAGE};
 use crate::hyway::writing::change::change;
 use crate::hyway::writing::drawn_expressions::stray_drawing;
+use crate::hyway::writing::event_word::{emitted_word, event_field};
 use crate::hyway::writing::item_kinds::{is_creation, provided_type};
 use crate::hyway::writing::sentences::is_eventful;
 use crate::hyway::writing::{found, refusal, Written};
 use crate::hyway::{
-    HywayExpression, HywayGuard, HywayGuardWord, HywayPair, HywaySentence,
+    HywayExpression, HywayField, HywayGuard, HywayGuardWord, HywayPair, HywaySentence,
     HywaySentenceKind as Kind, HywayTextPart,
 };
 use crate::patterns::naming_conventions::pascal_case;
@@ -37,7 +38,7 @@ impl ItemWriter<'_, '_> {
                 result => format!("return {result};"),
             },
             Kind::Do { phrase, inputs } => self.do_statement(phrase, inputs)?,
-            Kind::Emit { event, pairs } => self.emit_statement(event, pairs)?,
+            Kind::Emit { event, pairs } => self.emit_statement((event, pairs), &sentence.text)?,
             Kind::Add { .. } | Kind::Set { .. } | Kind::When(_) | Kind::Each { .. } => {
                 let change = change(self.scope, sentence)?;
                 let change = change.ok_or_else(|| self.stray(sentence))?;
@@ -128,15 +129,15 @@ impl ItemWriter<'_, '_> {
         })
     }
 
-    fn emit_statement(&self, event: &str, pairs: &[HywayPair]) -> Written {
+    fn emit_statement(&self, (event, pairs): (&str, &[HywayPair]), text: &str) -> Written {
         let events = self.events()?;
-        let word = events.fields.iter().find(|field| field.name == event);
+        let word = emitted_word(events, (event, pairs), text)?;
         let mut entries = Vec::with_capacity(pairs.len());
         for pair in pairs {
-            let mut fields = word.into_iter().flat_map(|word| &word.fields);
-            let field = fields.find(|field| field.name == pair.name);
-            let type_name = field.map_or("", |field| &field.type_name);
-            let written = field.and_then(|field| field.keys.get(LANGUAGE));
+            let HywayField {
+                type_name, keys, ..
+            } = event_field(word, &pair.name)?;
+            let written = keys.get(LANGUAGE);
             let numbers = &self.expressions.numbers;
             let wanted = numbers.kept(type_name, written.map(String::as_str));
             let value = self.expressions.given(&pair.value, type_name, &wanted)?;

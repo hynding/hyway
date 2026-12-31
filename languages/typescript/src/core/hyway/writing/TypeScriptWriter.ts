@@ -6,6 +6,7 @@ import { findNarrowedName } from "./findNarrowedName.js";
 import { getAllSentences } from "./getAllSentences.js";
 import { getChangeRuns } from "./getChangeRuns.js";
 import { getDoneItem } from "./getDoneItem.js";
+import { getEmittedWord } from "./getEmittedWord.js";
 import { getFound } from "./getFound.js";
 import { getPresentNames } from "./getPresentNames.js";
 import { getSiftedLists } from "./getSiftedLists.js";
@@ -345,8 +346,7 @@ export class TypeScriptWriter {
   }
 
   private getEmitStatement(sentence: Sentence<"emit">): string {
-    const { fields } = this.getEvents();
-    const types = fields.find((field) => field.name === sentence.event)?.keys ?? {};
+    const types = getEmittedWord(this.getEvents(), sentence).keys;
     const pairs = sentence.pairs.map((pair) => {
       const key = toCamelCase(pair.name);
       const value = this.expressions.getValue(pair.value, types[pair.name] ?? "");

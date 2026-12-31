@@ -5,6 +5,7 @@ import { findFieldType } from "./findFieldType.js";
 import { findReference } from "./findReference.js";
 import { getBoundTypes } from "./getBoundTypes.js";
 import { getCarriedType } from "./getCarriedType.js";
+import { getEventWord } from "./getEventWord.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getProvidedType } from "./getProvidedType.js";
 import { getSingular } from "./getSingular.js";
@@ -96,6 +97,13 @@ const getEachType = (scope: HywayScope, expression: Of<"each">): string => {
   return typeNames.toList(type);
 };
 
+/** The first event of a kind among those of a list, or nothing. */
+const getFoundType = (scope: HywayScope, { list, event }: Of<"found">): string => {
+  const events = typeNames.getItem(getTypeOf(scope, list));
+  getEventWord(scope.items.get(events), event);
+  return typeNames.toOptional(typeNames.toEvent(events, event));
+};
+
 const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   name: (expression) => getNameType(scope, expression.name),
   number: (expression) => getNumberType(expression.text),
@@ -119,10 +127,7 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   each: (expression) => getEachType(scope, expression),
   carried: (expression) =>
     typeNames.toList(getCarriedType(scope, getTypeOf(scope, expression.list), expression)),
-  found: (expression) =>
-    typeNames.toOptional(
-      typeNames.toEvent(typeNames.getItem(getTypeOf(scope, expression.list)), expression.event),
-    ),
+  found: (expression) => getFoundType(scope, expression),
   nearest: () => typeNames.integer,
   places: () => typeNames.text,
   those: (expression) => getTypeOf(scope, expression.list),

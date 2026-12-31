@@ -1,5 +1,7 @@
 use super::writing::look::page_styles;
-use super::writing::typescript::page::{page_code, page_html, start_code, PagePlan, PAGE_BOARDS};
+use super::writing::typescript::page::{
+    page_code, page_html, refuse_unknown_pictures, start_code, PagePlan, PAGE_BOARDS,
+};
 use super::writing::Game;
 use super::{HywayError, HywayLanguage, HywaySources, HywayWrittenFile};
 
@@ -13,8 +15,8 @@ fn page_file(path: String, text: String) -> HywayWrittenFile {
 /// folder name, which its Rust module goes by.
 ///
 /// # Errors
-/// A `HywayError` for a page that asks for what the engine does not have, or that hyway cannot
-/// write yet.
+/// A `HywayError` for a page that asks for what the engine does not have, or shows a picture that
+/// the game's files, which draw others, do not, or that hyway cannot write yet.
 pub fn hyway_page_files(
     sources: &HywaySources,
     name: &str,
@@ -23,6 +25,7 @@ pub fn hyway_page_files(
     let Some(plan) = PagePlan::new(&game)? else {
         return Ok(Vec::new());
     };
+    refuse_unknown_pictures((plan.file, plan.page), &game.topics)?;
     let module = format!("game_{}", name.replace('-', "_"));
     let mut files = vec![page_file("ui/page.ts".to_owned(), page_code(&plan)?)];
     if let Some(look) = &plan.file.look {

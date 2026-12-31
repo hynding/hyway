@@ -1,9 +1,10 @@
 use super::bound_types::bound_types;
+use super::event_word::{event_field, event_word};
 use super::item_kinds::provided_type;
 use super::reference::{field_type, reference};
 use super::scope::Scope;
 use super::singular::singular;
-use super::{found, Written};
+use super::Written;
 use crate::hyway::parsing::number_type;
 use crate::hyway::{type_names, HywayCall, HywayExpression, HywayMathOperator};
 use HywayExpression as E;
@@ -85,14 +86,8 @@ fn math_type(operator: HywayMathOperator, left: &str, right: &str) -> &'static s
 /// The type of what one of the events of a list, itself of the type `list`, carries. Fails when the
 /// list's items are no events with such a word that carries such a field.
 pub fn carried_type(scope: &Scope, list: &str, (field, event): (&str, &str)) -> Written {
-    let events = scope.game.items.get(type_names::item(list));
-    let word = events.and_then(|events| events.fields.iter().find(|word| word.name == event));
-    let word = found(word, || format!("the event \"{event}\""))?;
-    let carried = word.fields.iter().find(|carried| carried.name == field);
-    let carried = found(carried, || {
-        format!("the field \"{field}\" of the event \"{event}\"")
-    })?;
-    Ok(carried.type_name.clone())
+    let word = event_word(scope.game.items.get(type_names::item(list)), event)?;
+    Ok(event_field(word, field)?.type_name.clone())
 }
 
 /// The type of an expression that reads a list.
@@ -107,7 +102,9 @@ fn list_form_type(scope: &Scope, expression: &HywayExpression, list: &HywayExpre
             type_names::list(&carried_type(scope, &list_type, (field, event))?)
         }
         E::Found { event, .. } => {
-            let found = type_names::event(type_names::item(&list_type), event);
+            let events = type_names::item(&list_type);
+            event_word(scope.game.items.get(events), event)?;
+            let found = type_names::event(events, event);
             type_names::optional(&found)
         }
         _ => list_type,

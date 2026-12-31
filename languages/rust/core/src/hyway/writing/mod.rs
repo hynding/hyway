@@ -11,6 +11,7 @@ mod default_expressions;
 mod drawing;
 mod drawn_expressions;
 mod engine;
+mod event_word;
 mod expressions;
 mod game;
 mod item_kinds;
