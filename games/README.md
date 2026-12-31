@@ -89,7 +89,7 @@ Two herds of critters graze in two pens. Each critter has a size, a hue and some
 
 Steer a ball in a round arena, collect the spots and dodge the coloured balls. Hold the arrow keys or W A S D, or hold a mouse button or a finger where the ball should go. It is the first game that was written in hyway from the start: nothing of it but its manifests was ever written by hand.
 
-- **Spots** lie in the arena one at a time. A new one is worth 10 and loses 1 every half second, down to 1.
+- **Spots** lie in the arena one at a time. A new one is worth 10 and loses 1 every half second, down to 1. A collected one leaves a spreading ring, and the points it gave rise from it.
 - **Balls** bounce off the wall and off each other. A new game has 2, and every third spot lets another in, a little faster than the one before, up to 10. A new ball stands still and harms nobody for its first second, while it fades in.
 - **The player** gathers speed and slows down over a few ticks, and slides along the wall.
 - `?startingBalls=5&maxBalls=8` starts games with other numbers of balls.

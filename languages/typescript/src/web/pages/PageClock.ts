@@ -9,9 +9,14 @@ export type PageClock<Snapshot> =
       getDelay(snapshot: Snapshot): number | null;
       tick(): void;
     }
-  | {
+  | ({
       /** The milliseconds from each tick to the next. */
       readonly stepMs: number;
       isRunning(snapshot: Snapshot): boolean;
-      tick(): void;
-    };
+    } & (
+      | { tick(): void }
+      | {
+          /** Does all the ticks before one frame, for a page that shows what they report together. */
+          tickTimes(times: number): void;
+        }
+    ));

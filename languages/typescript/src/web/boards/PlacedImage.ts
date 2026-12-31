@@ -73,11 +73,16 @@ export class PlacedImage {
     this.image.style.backgroundImage = background;
   }
 
-  /** Puts the image where `picture` is and starts what moves it there; the first motion is given. */
+  /**
+   * Puts the image where `picture` is and starts what moves it there, or has it go on when it began
+   * with the picture before. The first motion is given.
+   */
   place(picture: BoardPicture, shape: BoardShape): Animation | undefined {
     const { image } = this;
     const { sprite } = picture;
     const { view, cellPixels } = shape;
+    const isGoingOn = picture.beginning === this.picture?.beginning;
+    const reachedMs = isGoingOn ? (this.motions[0]?.currentTime ?? null) : null;
     for (const motion of this.motions) motion.cancel();
     image.alt = sprite.name ?? "";
     Object.assign(image.style, getPictureStyles(sprite, view));
@@ -86,6 +91,7 @@ export class PlacedImage {
       const motion = image.animate(keyframes, timing);
       // What never ends goes by the time of the page, and does not start again with a scene.
       if (timing.iterations === Infinity) motion.startTime = 0;
+      else if (reachedMs !== null) motion.currentTime = reachedMs;
       return motion;
     });
     return this.motions[0];

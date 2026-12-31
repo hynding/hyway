@@ -5,6 +5,7 @@ import { getFound } from "../getFound.js";
 import { getPictureUrl } from "../getPictureUrl.js";
 import { typeNames } from "../typeNames.js";
 import { getActionStatement } from "./getActionStatement.js";
+import { getOverlayActions } from "./getOverlayActions.js";
 import { getPageHands } from "./getPageHands.js";
 import { getSnapshotType } from "./getSnapshotType.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
@@ -75,8 +76,7 @@ export function getOverlayLines(plan: HywayPagePlan): string[] {
     return `case "${toCamelCase(found.name)}": return ${getCover(plan, row)};`;
   });
   const uncovered = choice.fields.filter(({ name }) => rows.every(({ word }) => word !== name));
-  const hasButton = rows.some(({ button }) => button !== null);
-  const hands = hasButton ? `, ${getPageHands(plan).taken}` : "";
+  const hands = getPageHands(plan, getOverlayActions(plan)).taken;
   const left = [
     ...uncovered.map(({ name }) => `case "${toCamelCase(name)}":`),
     ...(typeNames.isOptional(type) ? ["case null:"] : []),

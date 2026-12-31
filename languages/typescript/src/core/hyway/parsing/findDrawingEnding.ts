@@ -18,6 +18,7 @@ const PLAIN: ReadonlyMap<string, Ending> = new Map<string, Ending>([
   ["popping in", { isPoppingIn: true }],
   ["dropping in", { isDroppingIn: true }],
   ["fading out", { isFadingOut: true }],
+  ["once", { isOnce: true }],
 ]);
 
 /** The endings that begin with these words, and what the rest of each says. */

@@ -20,17 +20,23 @@ type MotionAnimation = readonly [
 
 const getText = (value: number): string => String(Number(value.toFixed(DECIMALS)));
 
-/** The styles of a picture that looks as a motion has it. `cellPixels` is a cell's width on the page. */
+/** How many cells the lengths of a motion count as one, and how many pixels on the page that is. */
+interface MotionMeasure {
+  readonly reach: number;
+  readonly reachPixels: number;
+}
+
+/** The styles of a picture that looks as a motion has it. */
 const getLookStyles = (
   sprite: BoardSprite,
   { shift, scale, turn, opacity, grey, flare }: MotionLook,
-  cellPixels: number,
+  { reachPixels }: MotionMeasure,
 ): Record<string, string> => {
   const { width, height } = getPictureBox(sprite, sprite.at);
   const { flareCells, flareColour, greyDimming } = SPRITE_MOTION;
   const across = getText((PERCENT * shift.x) / width);
   const down = getText((PERCENT * shift.y) / height);
-  const blur = getText(flareCells * flare * cellPixels);
+  const blur = getText(flareCells * flare * reachPixels);
   const dimmed = getText(1 - greyDimming * grey);
   return {
     translate: `${across}% ${down}%`,
@@ -48,15 +54,16 @@ const getLookStyles = (
 export const getMotionAnimation = (
   sprite: BoardSprite,
   motion: SpriteMotion,
-  cellPixels: number,
+  measure: MotionMeasure,
 ): MotionAnimation => {
   const { at } = sprite;
+  const place = { at, reach: measure.reach };
   const { after = 0 } = motion;
   const isEndless = motion.kind === "breathing";
   const ms = isEndless ? SPRITE_MOTION.breathingMs : getMotionMs(motion, at);
   const count = Math.ceil(ms / KEYFRAME_MS);
-  const looks = Array.from({ length: count + 1 }, (_, place) =>
-    getLookStyles(sprite, getMotionLook(motion, at, after + (ms * place) / count), cellPixels),
+  const looks = Array.from({ length: count + 1 }, (_, step) =>
+    getLookStyles(sprite, getMotionLook(motion, place, after + (ms * step) / count), measure),
   );
   const names = Object.keys(looks[0] ?? {});
   const keyframes = names

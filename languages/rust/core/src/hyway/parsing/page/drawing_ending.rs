@@ -11,12 +11,13 @@ type Saying = fn(&mut HywayDrawing, &str);
 const SLIDING: &str = "sliding";
 
 /// The other endings that are no more than their words.
-const PLAIN: [(&str, HywayDrawingTrait); 5] = [
+const PLAIN: [(&str, HywayDrawingTrait); 6] = [
     ("centred", HywayDrawingTrait::Centred),
     ("standing", HywayDrawingTrait::Standing),
     ("popping in", HywayDrawingTrait::PoppingIn),
     ("dropping in", HywayDrawingTrait::DroppingIn),
     ("fading out", HywayDrawingTrait::FadingOut),
+    ("once", HywayDrawingTrait::Once),
 ];
 
 /// The endings that begin with these words, and what the rest of each says.

@@ -87,6 +87,7 @@ const getMotionFields = ({ scope, expressions }: Context, drawing: Drawing): str
     ...(drawing.isPoppingIn ? ["isPoppingIn: true"] : []),
     ...(drawing.isDroppingIn ? ["isDroppingIn: true"] : []),
     ...(drawing.isFadingOut ? ["isFadingOut: true"] : []),
+    ...(drawing.isOnce ? ["isOnce: true"] : []),
     ...(shaking === null ? [] : [`isShaking: ${expressions.getCondition(shaking, "when")}`]),
     ...(glowing === null ? [] : [`isGlowing: ${expressions.getCondition(glowing, "when")}`]),
   ];

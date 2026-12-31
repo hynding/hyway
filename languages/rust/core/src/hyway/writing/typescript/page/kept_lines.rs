@@ -79,16 +79,23 @@ const NOTHING_KEPT: Kept = {{ {nothing} }};"
             return Vec::new();
         };
         let report = if kept.event_type.is_empty() {
-            "const report: Report = () => { kept = NOTHING_KEPT; };"
+            "const report: Report = () => { kept = NOTHING_KEPT; };".to_owned()
         } else {
-            "const report: Report = (events) => {
-// An action that reports nothing changed nothing, so what is kept still holds.
+            let reason = if self.plan.is_going_on() {
+                "The game goes on by itself: what is kept holds until something else happens."
+            } else {
+                "An action that reports nothing changed nothing, so what is kept still holds."
+            };
+            format!(
+                "const report: Report = (events) => {{
+// {reason}
 if (events === undefined) kept = NOTHING_KEPT;
-else if (events.length > 0) kept = { ...NOTHING_KEPT, events };
-};"
+else if (events.length > 0) kept = {{ ...NOTHING_KEPT, events }};
+}};"
+            )
         };
         let keeping = "let kept = NOTHING_KEPT;
 const getView = (): View => ({ ...engine.snapshot(), ...kept });";
-        lines(keeping).chain(lines(report)).collect()
+        lines(keeping).chain(lines(&report)).collect()
     }
 }

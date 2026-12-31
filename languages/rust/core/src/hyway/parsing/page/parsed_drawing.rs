@@ -9,13 +9,14 @@ use Part::{Is, Longest, LongestWithout, Shortest};
 
 const COMMA: &str = ", ";
 /// The endings that may follow a comma; the others stand on lines of their own.
-const SHORT_ENDINGS: [&str; 6] = [
+const SHORT_ENDINGS: [&str; 7] = [
     "centred",
     "standing",
     "sliding",
     "popping in",
     "dropping in",
     "fading out",
+    "once",
 ];
 /// What follows the words of a short ending, when it does not end the sentence.
 const ENDING_STOPS: [&str; 2] = [",", " as "];

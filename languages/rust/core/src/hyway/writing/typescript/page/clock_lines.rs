@@ -1,5 +1,6 @@
 use super::{digits, PageWriter};
 use crate::hyway::page::{HywayAction, HywayPageClock, HywayPagePace};
+use crate::hyway::writing::engine::Given;
 use crate::hyway::writing::{refusal, Written};
 use crate::hyway::HywayGuardWord;
 
@@ -31,11 +32,6 @@ impl PageWriter<'_> {
                 "hyway cannot tick \"each second\" so often: that is no number of the game's",
             ));
         };
-        if self.plan.is_reading_events() {
-            return Err(refusal(
-                "hyway cannot tick \"each second\" on a page that reads events: one frame may take several ticks",
-            ));
-        }
         let running = match self.running(clock)? {
             Some(condition) => format!("(snapshot) => {condition}"),
             None => "() => true".to_owned(),
@@ -46,9 +42,27 @@ impl PageWriter<'_> {
         ])
     }
 
+    /// What a tick does. One frame may take several, and what they all report is then shown at
+    /// once.
+    fn tick_line(&self) -> Written {
+        let tick = HywayAction {
+            phrase: "tick".to_owned(),
+            inputs: Vec::new(),
+        };
+        let statement = self.action_statement(&tick, &[])?;
+        let is_reporting =
+            self.plan.is_going_on() && self.engine_action(&tick.phrase)?.gives == Given::Events;
+        Ok(if is_reporting {
+            "tickTimes: (times) => { report(Array.from({ length: times }, () => engine.tick()).flat()); },"
+                .to_owned()
+        } else {
+            format!("tick: () => {{ {statement} }},")
+        })
+    }
+
     /// What ticks for the game, among what the page's function returns; none for a page without a
     /// clock. Fails for a steady clock whose pace is no number written out nor a constant of the
-    /// game, and for one on a page that reads events, since a frame may take several ticks.
+    /// game.
     pub(super) fn clock_lines(&self) -> Written<Vec<String>> {
         let Some(clock) = &self.plan.page.clock else {
             return Ok(Vec::new());
@@ -58,12 +72,7 @@ impl PageWriter<'_> {
             HywayPagePace::Steady => self.steady_lines(clock)?,
             HywayPagePace::Waiting => self.waiting_lines(clock)?,
         });
-        let tick = HywayAction {
-            phrase: "tick".to_owned(),
-            inputs: Vec::new(),
-        };
-        let tick = self.action_statement(&tick, &[])?;
-        lines.push(format!("tick: () => {{ {tick} }},"));
+        lines.push(self.tick_line()?);
         lines.push("},".to_owned());
         Ok(lines)
     }

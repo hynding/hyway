@@ -7,10 +7,22 @@ import { createScenePainter } from "./createScenePainter.js";
 import { getBoardPoint } from "./getBoardPoint.js";
 import { getBoardView } from "./getBoardView.js";
 import { getPictureFrame } from "./getPictureFrame.js";
+import { isLeavingPicture } from "./isLeavingPicture.js";
 import { setBoardStyle } from "./setBoardStyle.js";
 
 const isMovable = ({ change, isShaking, isGlowing, motion }: BoardPicture): boolean =>
   change.kind !== "placed" || isShaking || isGlowing || motion !== null;
+
+/** When each beginning of what moves was: the first frame after its scene, null until then. */
+type Starts = ReadonlyMap<number, number | null>;
+
+/** The starts of what moves among `pictures`, those already known as they were `before`. */
+const getStarts = (pictures: readonly BoardPicture[], before: Starts): Starts =>
+  new Map(
+    pictures
+      .filter(isMovable)
+      .map(({ beginning }) => [beginning, before.get(beginning) ?? null] as const),
+  );
 
 /**
  * Has the scene hear where the player points on `canvas`, and the pictures of `stage` swipes, and
@@ -34,15 +46,16 @@ const bindHands = (
  */
 export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
   const stage = new BoardStage();
-  let view: BoardView = { width: 1, height: 1, margin: 0 };
+  let view: BoardView = { width: 1, height: 1, margin: 0, reach: 1 };
   let pictures: readonly BoardPicture[] = [];
-  /** When each picture that moves began to: the first frame after its scene, null until then. */
-  let starts = new Map<BoardPicture, number | null>();
+  let starts: Starts = new Map();
   let now = 0;
   let isWaiting = false;
 
-  const getFrame = (picture: BoardPicture): ReturnType<typeof getPictureFrame> =>
-    getPictureFrame(picture, { elapsed: now - (starts.get(picture) ?? now), now });
+  const getFrame = (picture: BoardPicture): ReturnType<typeof getPictureFrame> => {
+    const elapsed = now - (starts.get(picture.beginning) ?? now);
+    return getPictureFrame(picture, { elapsed, now, reach: view.reach });
+  };
 
   /** Draws every picture as it is now, and waits for the next frame while one moves. */
   const paint = (): void => {
@@ -54,15 +67,16 @@ export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
   };
   const paintScene = createScenePainter(canvas, paint);
 
+  const isGone = (picture: BoardPicture): boolean =>
+    isLeavingPicture(picture) && !getFrame(picture).isMoving;
+
   const step = (time: number): void => {
     isWaiting = false;
     now = time;
-    starts = new Map([...starts].map(([picture, start]) => [picture, start ?? time]));
+    starts = new Map([...starts].map(([beginning, start]) => [beginning, start ?? time]));
     paint();
-    const fading = pictures.filter(({ change }) => change.kind === "fading");
-    const gone = new Set(fading.filter((picture) => !getFrame(picture).isMoving));
-    for (const { number } of gone) stage.drop(number);
-    pictures = pictures.filter((picture) => !gone.has(picture));
+    for (const { number } of pictures.filter(isGone)) stage.drop(number);
+    pictures = pictures.filter((picture) => !isGone(picture));
   };
 
   bindHands(canvas, stage, () => view);
@@ -72,9 +86,9 @@ export const createCanvasBoard = (canvas: HTMLCanvasElement): Board => {
       view = getBoardView(scene);
       setBoardStyle(canvas, scene, view);
       pictures = stage.show(scene);
-      const moving = pictures.filter(isMovable);
-      starts = new Map(moving.map((picture) => [picture, starts.get(picture) ?? null]));
-      paint();
+      starts = getStarts(pictures, starts);
+      // A frame that is waited for draws this scene too.
+      if (!isWaiting) paint();
     },
   };
 };

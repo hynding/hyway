@@ -130,6 +130,7 @@ Given("motions are recorded", function (this: LibraryWorld) {
       };
       motions.push(motion);
       return Object.assign(motion.events, {
+        currentTime: 0,
         cancel: () => {
           motion.isCancelled = true;
         },
@@ -178,6 +179,24 @@ When(
   function (this: LibraryWorld, moment: string, table: DataTable) {
     for (const motion of this.motions) motion.isNew = false;
     drawScene(this, { size: { width: 4, height: 2 }, getSlideMs: () => 1, moment }, table);
+  },
+);
+
+When(
+  "the motion of the picture {string} has gone on for {int} ms",
+  function (this: LibraryWorld, url: string, ms: number) {
+    const motion = this.motions.findLast(({ text }) => text.startsWith(`${url}: `));
+    Object.assign(getPresent(motion, `the motion of "${url}"`).events, { currentTime: ms });
+  },
+);
+
+Then(
+  "the motion of the picture {string} should go on from {int} ms",
+  function (this: LibraryWorld, url: string, ms: number) {
+    const motion = this.motions.findLast(({ text }) => text.startsWith(`${url}: `));
+    const { events, isNew } = getPresent(motion, `the motion of "${url}"`);
+    assert.ok(isNew);
+    assert.strictEqual((events as Animation).currentTime, ms);
   },
 );
 

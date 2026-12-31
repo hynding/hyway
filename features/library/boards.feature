@@ -333,6 +333,20 @@ Feature: Boards
                 tube.svg: translate 0 to 12% to -12% to 12% to -12% to 12% to -12% to 0 in 320 ms
                 """
 
+        Scenario: What a picture does goes on while it moves about in the same moment
+            Given I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at  | motion |
+                | tube.svg | 1,0 | glows  |
+            And the motion of the picture "tube.svg" has gone on for 250 ms
+            When I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at    | motion |
+                | tube.svg | 1.5,0 | glows  |
+            Then the motion of the picture "tube.svg" should go on from 250 ms
+            When I draw a 4 by 2 scene of the moment "a pour"
+                | picture  | at  | motion |
+                | tube.svg | 2,0 |        |
+            Then nothing should move
+
     Rule: Pictures move on a canvas board, frame by frame
 
         Background:

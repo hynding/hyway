@@ -1,4 +1,5 @@
 use super::{PagePlan, SNAPSHOT};
+use crate::hyway::page::HywayAction;
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::typescript::ExpressionWriter;
 
@@ -28,38 +29,41 @@ impl<'p> PageWriter<'p> {
         }
     }
 
-    /// The parameters after the snapshot of a function whose code does something to the game.
-    pub(super) fn taken_hands(&self) -> &'static str {
-        if self.plan.view.is_some() {
-            "change: Change"
-        } else if self.plan.kept.is_some() {
-            "engine: Engine, report: Report"
+    /// Whether one of `actions` changes what the page keeps.
+    fn is_reporting(&self, actions: &[&HywayAction]) -> bool {
+        let mut phrases = actions.iter().map(|action| &action.phrase);
+        self.plan.kept.is_some() && phrases.any(|phrase| !self.plan.is_kept_over(phrase))
+    }
+
+    /// The parameters after the snapshot of a function whose code does `actions` to the game, each
+    /// after a comma; none where it does nothing.
+    pub(super) fn taken_hands(&self, actions: &[&HywayAction]) -> &'static str {
+        if actions.is_empty() {
+            ""
+        } else if self.plan.view.is_some() {
+            ", change: Change"
+        } else if self.is_reporting(actions) {
+            ", engine: Engine, report: Report"
         } else {
-            "engine: Engine"
+            ", engine: Engine"
         }
     }
 
     /// What such a function is handed for them.
-    pub(super) fn given_hands(&self) -> &'static str {
-        if self.plan.view.is_some() {
-            "change"
-        } else if self.plan.kept.is_some() {
-            "engine, report"
+    pub(super) fn given_hands(&self, actions: &[&HywayAction]) -> &'static str {
+        if actions.is_empty() {
+            ""
+        } else if self.plan.view.is_some() {
+            ", change"
+        } else if self.is_reporting(actions) {
+            ", engine, report"
         } else {
-            "engine"
+            ", engine"
         }
     }
 
     /// Whether a swipe from a picture on the board does something.
     pub(super) fn has_swiped_picture(&self) -> bool {
         self.plan.has_picture(|drawing| drawing.swiped.is_some())
-    }
-
-    /// Whether what the player does on the board, or to a picture there, does something.
-    pub(super) fn is_acting_board(&self) -> bool {
-        self.plan.page.pointing.is_some()
-            || self
-                .plan
-                .has_picture(|drawing| drawing.pressed.is_some() || drawing.swiped.is_some())
     }
 }

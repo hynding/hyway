@@ -35,6 +35,46 @@ Feature: Pictures that move by themselves
                 | fades in                 | opacity: 0 \| 0.5 \| 1               | 150 ms after 0 ms    |
                 | falls from 1,-3          | translate: 0% -400% \| 0% -259.765% \| 0% 0% | 300 ms after 0 ms |
 
+        Scenario: A picture that comes once stays until it has moved, whatever is drawn after it
+            Given I draw a 4 by 2 scene of the moment "a find"
+                | picture  | at  | does          |
+                | tube.svg | 1,0 |               |
+                | puff.svg | 1,0 | ripples, once |
+                | pen.svg  | 2,0 |               |
+            When I draw a 4 by 2 scene of the moment "a find"
+                | picture  | at  | does          |
+                | tube.svg | 1,1 |               |
+                | puff.svg | 1,0 | ripples, once |
+                | pen.svg  | 2,1 |               |
+            Then nothing should move
+            And the pictures should lie in the order "tube.svg, puff.svg, pen.svg"
+            When I draw a 4 by 2 scene of the moment "another find"
+                | picture  | at  | does          |
+                | tube.svg | 1,1 |               |
+                | puff.svg | 3,0 | ripples, once |
+                | pen.svg  | 2,1 |               |
+            Then the pictures should lie in the order "tube.svg, puff.svg, puff.svg, pen.svg"
+            When the motion of the picture "puff.svg" ends
+            Then the pictures should lie in the order "tube.svg, puff.svg, pen.svg"
+
+        Scenario: A picture that would never go does not come once
+            When I draw a 4 by 2 scene of the moment "a find"
+                | picture  | at  | does           |
+                | tube.svg | 1,0 |                |
+                | puff.svg | 1,0 | breathes, once |
+            Then the pictures should lie in the order "tube.svg"
+
+        Scenario: A picture goes as far on a board of fine cells as on one of twenty
+            When I draw a 200 by 100 scene
+                | picture | at  | size  | does      |
+                | gem.svg | 1,1 | 10x10 | floats up |
+            Then the picture "gem.svg" should go through
+                """
+                translate: 0% 0% | 0% -17.5% | 0% -35%
+                opacity: 1 | 0.75 | 0
+                380 ms after 0 ms
+                """
+
         Scenario: A picture falls longer from further off, but not as much longer
             When I draw a 4 by 3 scene
                 | picture | at  | does                       |
@@ -191,6 +231,31 @@ Feature: Pictures that move by themselves
                 drawImage(copy of gem.svg, 0, -11.2)
                 restore()
                 """
+
+        Scenario: A picture that comes once goes from a canvas when it has moved
+            Given I draw a 4 by 2 scene of the moment "a find"
+                | picture  | at  | does            |
+                | gem.svg  | 0,0 |                 |
+                | puff.svg | 1,0 | floats up, once |
+            And the frame at 1000 ms has been drawn
+            When I draw a 4 by 2 scene of the moment "nothing more"
+                | picture | at  |
+                | gem.svg | 2,0 |
+            Then the frame at 1190 ms should draw
+                """
+                clearRect(0, 0, 128, 64)
+                drawImage(copy of gem.svg, 64, 0)
+                save()
+                globalAlpha = 0.75
+                drawImage(copy of puff.svg, 32, -11.2)
+                restore()
+                """
+            And the frame at 1380 ms should draw
+                """
+                clearRect(0, 0, 128, 64)
+                drawImage(copy of gem.svg, 64, 0)
+                """
+            And no animation frame should be waiting
 
         Scenario: A picture ripples on a canvas
             Given I draw a 2 by 1 scene

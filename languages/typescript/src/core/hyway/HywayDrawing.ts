@@ -15,7 +15,8 @@ type Named = readonly (string | HywayExpression)[];
  * `posed` is the pose it has been in for so many `ticks`, and `scrolledBy` how far to the left one
  * that is repeated across the board has moved. `swiped` is what a swipe from it does, handed the
  * way it goes, `faded` how much of what lies under it it hides, and of its `motions` it does the
- * first whose condition holds. `isBetween` says its place is one between cells.
+ * first whose condition holds. One that `isOnce` is drawn once for the events it shows and stays until
+ * it has moved. `isBetween` says its place is one between cells.
  */
 export interface HywayDrawing {
   readonly picture: Named;
@@ -40,4 +41,5 @@ export interface HywayDrawing {
   readonly isPoppingIn: boolean;
   readonly isDroppingIn: boolean;
   readonly isFadingOut: boolean;
+  readonly isOnce: boolean;
 }

@@ -24,7 +24,7 @@ const getChangeMotions = ({ sprite, change }: BoardPicture, view: BoardView): Mo
       return [[{ scale: [String(popScale), "1"] }, { duration: popMs }]];
     case "dropped": {
       const { height } = getPictureBox(sprite, sprite.at);
-      const translate = [`0 ${getPercent(-dropCells, height)}`, "0 0"];
+      const translate = [`0 ${getPercent(-dropCells * view.reach, height)}`, "0 0"];
       return [[{ translate }, { duration: dropMs, easing: FALLING }]];
     }
     case "slid": {
@@ -44,17 +44,17 @@ const getChangeMotions = ({ sprite, change }: BoardPicture, view: BoardView): Mo
 };
 
 /** To and fro as often as a shake goes, from the middle and back to it. */
-const getShake = ({ sprite }: BoardPicture): Motion => {
+const getShake = ({ sprite }: BoardPicture, { reach }: BoardView): Motion => {
   const { shakeMs, shakeWaves, shakeCells } = PICTURE_MOTION;
-  const far = getPercent(shakeCells, getPictureBox(sprite, sprite.at).width);
+  const far = getPercent(shakeCells * reach, getPictureBox(sprite, sprite.at).width);
   const waves = Array.from({ length: shakeWaves }, () => [far, `-${far}`]).flat();
   return [{ translate: ["0", ...waves, "0"] }, { duration: shakeMs }];
 };
 
-const getGlow = (cellPixels: number): Motion => {
+const getGlow = (reachPixels: number): Motion => {
   const { glowMs, glowCells, glowColour } = PICTURE_MOTION;
   const getShadow = (blur: number): string => `drop-shadow(0 0 ${blur}px ${glowColour})`;
-  return [{ filter: [getShadow(glowCells * cellPixels), getShadow(0)] }, { duration: glowMs }];
+  return [{ filter: [getShadow(glowCells * reachPixels), getShadow(0)] }, { duration: glowMs }];
 };
 
 /**
@@ -65,11 +65,14 @@ export const getPictureMotions = (
   picture: BoardPicture,
   view: BoardView,
   cellPixels: number,
-): Motion[] => [
-  ...getChangeMotions(picture, view),
-  ...(picture.motion === null
-    ? []
-    : [getMotionAnimation(picture.sprite, picture.motion, cellPixels)]),
-  ...(picture.isShaking ? [getShake(picture)] : []),
-  ...(picture.isGlowing ? [getGlow(cellPixels)] : []),
-];
+): Motion[] => {
+  const { sprite, motion, isShaking, isGlowing } = picture;
+  const { reach } = view;
+  const reachPixels = reach * cellPixels;
+  return [
+    ...getChangeMotions(picture, view),
+    ...(motion === null ? [] : [getMotionAnimation(sprite, motion, { reach, reachPixels })]),
+    ...(isShaking ? [getShake(picture, view)] : []),
+    ...(isGlowing ? [getGlow(reachPixels)] : []),
+  ];
+};

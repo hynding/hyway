@@ -6,6 +6,7 @@ import type { BoardView } from "./BoardView.js";
 import { bindBoardDrags } from "./bindBoardDrags.js";
 import { createPictureFiller } from "./createPictureFiller.js";
 import { getBoardView } from "./getBoardView.js";
+import { isLeavingPicture } from "./isLeavingPicture.js";
 import { PlacedImage } from "./PlacedImage.js";
 import { setBoardStyle } from "./setBoardStyle.js";
 
@@ -52,7 +53,7 @@ const getPlaced = (
 export const createElementBoard = (root: HTMLElement): Board => {
   const stage = new BoardStage();
   let images = new Map<number, PlacedImage>();
-  let view: BoardView = { width: 1, height: 1, margin: 0 };
+  let view: BoardView = { width: 1, height: 1, margin: 0, reach: 1 };
   root.replaceChildren();
   bindBoardDrags(root, stage, () => view);
 
@@ -62,7 +63,7 @@ export const createElementBoard = (root: HTMLElement): Board => {
     }
   });
 
-  /** Takes a picture that has faded away off the board. */
+  /** Takes a picture that has gone by itself off the board. */
   const drop = (number: number): void => {
     images.get(number)?.image.remove();
     images.delete(number);
@@ -85,7 +86,7 @@ export const createElementBoard = (root: HTMLElement): Board => {
         if (shown.picture === picture) continue;
         shown.load(picture.sprite, getUrl);
         const motion = shown.place(picture, shape);
-        if (picture.change.kind !== "fading") continue;
+        if (!isLeavingPicture(picture)) continue;
         motion?.addEventListener("finish", () => {
           drop(picture.number);
         });

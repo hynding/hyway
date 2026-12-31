@@ -6,9 +6,17 @@ import { findReachedShare } from "./findReachedShare.js";
 import { findSpriteMotion } from "./findSpriteMotion.js";
 import { getCellDistance } from "./getCellDistance.js";
 import { getPictureBox } from "./getPictureBox.js";
+import { isLeavingPicture } from "./isLeavingPicture.js";
+import { isSameMotion } from "./isSameMotion.js";
 import { isSameSprite } from "./isSameSprite.js";
 
 type Pace = NonNullable<BoardScene["getSlideMs"]>;
+/** How a scene follows the one before it: whether of another size, or of the same moment. */
+interface Showing {
+  readonly pace: Pace | null;
+  readonly isResized: boolean;
+  readonly isShownAgain: boolean;
+}
 type Change = BoardPicture["change"];
 type Effects = Pick<BoardPicture, "isShaking" | "isGlowing">;
 /** What the player may do to a picture. */
@@ -34,7 +42,7 @@ const createFinder = (
   const known = new Map<string | number, BoardPicture>();
   const others: BoardPicture[] = [];
   for (const picture of pictures) {
-    if (picture.change.kind === "fading") continue;
+    if (isLeavingPicture(picture)) continue;
     const key = getKey(picture.sprite);
     if (key === null) others.push(picture);
     else known.set(key, picture);
@@ -70,6 +78,37 @@ const getArrival = ({ isPoppingIn, isDroppingIn }: BoardSprite, pace: Pace | nul
 const getEffects = ({ isShaking, isGlowing }: BoardSprite, pace: Pace | null): Effects =>
   pace === null ? NO_EFFECTS : { isShaking: isShaking === true, isGlowing: isGlowing === true };
 
+/** Whether a sprite moves by itself and comes to an end. */
+const isEnding = (sprite: BoardSprite): boolean => {
+  const motion = findSpriteMotion(sprite);
+  return motion !== null && motion.kind !== "breathing";
+};
+
+/** Whether what a picture does begins anew, as it does in every moment but the one shown before. */
+const isBeginning = ({
+  isShaking,
+  isGlowing,
+  motion,
+  isShownAgain,
+}: Effects & Pick<BoardPicture, "motion"> & Pick<Showing, "isShownAgain">): boolean =>
+  isShaking || isGlowing || (!isShownAgain && motion !== null && !LASTING.has(motion.kind));
+
+const isAtSamePlace = (one: BoardSprite, other: BoardSprite): boolean =>
+  one.at.x === other.at.x && one.at.y === other.at.y;
+
+/**
+ * The picture `before` as `sprite` has it a little later in the same moment. What it does goes on
+ * from where it was: a figure that glows may walk on meanwhile.
+ */
+const getGoingOn = (before: BoardPicture, sprite: BoardSprite): BoardPicture => ({
+  ...before,
+  sprite,
+  change: isAtSamePlace(before.sprite, sprite) ? before.change : PLACED,
+  isShaking: before.isShaking && sprite.isShaking === true,
+  isGlowing: before.isGlowing && sprite.isGlowing === true,
+  motion: findSpriteMotion(sprite),
+});
+
 /** The milliseconds until the first picture that slides over `sprite` reaches it; 0 when none does. */
 const getReachedMs = (shown: readonly BoardPicture[], { at }: BoardSprite): number => {
   const times = shown.flatMap(({ sprite, change }) => {
@@ -85,18 +124,18 @@ const isCovering = ({ sprite }: BoardPicture, point: GridPoint): boolean => {
   return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
 };
 
-/** The pictures shown, with those that fade away still lying on what they lay on before. */
+/** The pictures shown, with those that have yet to go still lying on what they lay on before. */
 const getMerged = (
   before: readonly BoardPicture[],
   shown: readonly BoardPicture[],
-  fading: ReadonlyMap<number, BoardPicture>,
+  leaving: ReadonlyMap<number, BoardPicture>,
 ): BoardPicture[] => {
   const kept = new Set(shown.map(({ number }) => number));
   const onTop = new Map<number, BoardPicture[]>();
   const lowest: BoardPicture[] = [];
   let pile = lowest;
   for (const { number } of before) {
-    const picture = fading.get(number);
+    const picture = leaving.get(number);
     if (picture !== undefined) pile.push(picture);
     else if (kept.has(number)) onTop.set(number, (pile = []));
   }
@@ -117,6 +156,7 @@ export class BoardStage {
   private size: GridSize | null = null;
   private moment: unknown = undefined;
   private made = 0;
+  private begun = 0;
 
   /**
    * The pictures on the board once `scene` is shown, back to front. One that is the same object
@@ -128,26 +168,51 @@ export class BoardStage {
     const isShownAgain = moment !== undefined && moment === this.moment;
     this.moment = moment;
     const find = createFinder(this.pictures);
-    const shown = sprites.map((sprite): BoardPicture => {
-      const before = find(sprite);
-      const effects = getEffects(sprite, isShownAgain ? null : pace);
-      const motion = findSpriteMotion(sprite);
-      if (before === undefined) {
-        const change = getArrival(sprite, pace);
-        return { number: this.made++, sprite, change, ...effects, motion };
-      }
-      const isMoved = !isShownAgain && motion !== null && !LASTING.has(motion.kind);
-      const isStill = !isResized && !isMoved && !effects.isShaking && !effects.isGlowing;
-      if (isStill && isSameSprite(before.sprite, sprite)) return before;
-      const change = getMove(before.sprite, sprite, pace);
-      return { number: before.number, sprite, change, ...effects, motion };
-    });
+    const drawn = sprites.filter(
+      (sprite) => sprite.isOnce !== true || (!isShownAgain && isEnding(sprite)),
+    );
+    const shown = drawn.map((sprite) =>
+      sprite.isOnce === true
+        ? this.getNew(sprite, null)
+        : this.getNext(find(sprite), sprite, { pace, isResized, isShownAgain }),
+    );
     // A picture that stays the same object may still have another press than before.
-    this.hands = new Map(shown.map(({ number }, index) => [number, sprites[index] ?? {}]));
-    const fading = pace === null ? new Map<number, BoardPicture>() : this.getFading(shown);
-    this.pictures = fading.size === 0 ? shown : getMerged(this.pictures, shown, fading);
+    this.hands = new Map(
+      drawn.map((sprite, index) => [
+        shown[index]?.number ?? 0,
+        sprite.isOnce === true ? {} : sprite,
+      ]),
+    );
+    const leaving = isResized ? new Map<number, BoardPicture>() : this.getLeaving(shown, pace);
+    this.pictures = leaving.size === 0 ? shown : getMerged(this.pictures, shown, leaving);
     this.size = size;
     return this.pictures;
+  }
+
+  /** A picture that is new to the board. */
+  private getNew(sprite: BoardSprite, pace: Pace | null): BoardPicture {
+    const change = getArrival(sprite, pace);
+    const motion = findSpriteMotion(sprite);
+    const effects = getEffects(sprite, pace);
+    return { number: this.made++, beginning: this.begun++, sprite, change, ...effects, motion };
+  }
+
+  /** What a sprite makes of the picture it had before, if any. */
+  private getNext(
+    before: BoardPicture | undefined,
+    sprite: BoardSprite,
+    { pace, isResized, isShownAgain }: Showing,
+  ): BoardPicture {
+    if (before === undefined) return this.getNew(sprite, pace);
+    const effects = getEffects(sprite, isShownAgain ? null : pace);
+    const motion = findSpriteMotion(sprite);
+    const isStill = !isResized && !isBeginning({ ...effects, motion, isShownAgain });
+    if (isStill && isSameSprite(before.sprite, sprite)) return before;
+    const change = getMove(before.sprite, sprite, pace);
+    if (isStill && isShownAgain && change === PLACED && isSameMotion(before.sprite, sprite)) {
+      return getGoingOn(before, sprite);
+    }
+    return { number: before.number, beginning: this.begun++, sprite, change, ...effects, motion };
   }
 
   /** What a press of a picture does, or undefined for one that lets a press through. */
@@ -165,7 +230,7 @@ export class BoardStage {
     return this.getHandsAt(point).findLast(({ swipe }) => swipe !== undefined)?.swipe;
   }
 
-  /** Takes a picture that has faded away off the board. */
+  /** Takes a picture that has gone by itself off the board. */
   drop(number: number): void {
     this.pictures = this.pictures.filter((picture) => picture.number !== number);
   }
@@ -177,20 +242,25 @@ export class BoardStage {
       .map(({ number }) => this.hands.get(number) ?? {});
   }
 
-  /** The pictures no longer shown that are fading away, or begin to, by their numbers. */
-  private getFading(shown: readonly BoardPicture[]): Map<number, BoardPicture> {
+  /**
+   * The pictures no longer shown that have yet to go, by their numbers: those that came for one
+   * moment, and those that fade away or, where anything moves, begin to.
+   */
+  private getLeaving(shown: readonly BoardPicture[], pace: Pace | null): Map<number, BoardPicture> {
     const kept = new Set(shown.map(({ number }) => number));
-    const fading = new Map<number, BoardPicture>();
+    const leaving = new Map<number, BoardPicture>();
     for (const picture of this.pictures) {
       const { number, sprite, change } = picture;
       if (kept.has(number)) continue;
-      if (change.kind === "fading") fading.set(number, picture);
+      if (sprite.isOnce === true) leaving.set(number, picture);
+      if (sprite.isOnce === true || pace === null) continue;
+      if (change.kind === "fading") leaving.set(number, picture);
       else if (sprite.isFadingOut === true) {
-        const after = getReachedMs(shown, sprite);
-        const leaving: Change = { kind: "fading", after };
-        fading.set(number, { number, sprite, change: leaving, ...NO_EFFECTS, motion: null });
+        const fading: Change = { kind: "fading", after: getReachedMs(shown, sprite) };
+        const gone = { ...picture, beginning: this.begun++, ...NO_EFFECTS, motion: null };
+        leaving.set(number, { ...gone, change: fading });
       }
     }
-    return fading;
+    return leaving;
   }
 }

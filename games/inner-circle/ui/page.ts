@@ -6,8 +6,22 @@ import {
   PLAYER_RADIUS,
   SPOT_RADIUS,
   type Ball,
+  type GameEvent,
 } from "../typescript/src/index.ts";
 import type { Engine, Snapshot } from "./engine.ts";
+
+/** What the page keeps from an action or an answer until the next. */
+interface Kept {
+  readonly events: readonly GameEvent[];
+}
+
+/** The game as the page shows it. */
+interface View extends Snapshot, Kept {}
+
+/** Puts what an action reported in place of what was kept. */
+type Report = (events?: readonly GameEvent[]) => void;
+
+const NOTHING_KEPT: Kept = { events: [] };
 
 const WIDTH = 1000;
 
@@ -25,12 +39,12 @@ function getBallShown(ball: Ball): number {
 }
 
 /** How wide the light in the spot is, which goes out as the spot loses its worth. */
-function getLightWidth(state: Snapshot): number {
+function getLightWidth(state: View): number {
   return (2 * SPOT_RADIUS * state.worth) / MOST_WORTH;
 }
 
 /** What covers the board, by the status. */
-function getOverlay(snapshot: Snapshot, engine: Engine): PageOverlay | null {
+function getOverlay(snapshot: View, engine: Engine, report: Report): PageOverlay | null {
   switch (snapshot.status) {
     case "ready":
       return {
@@ -57,7 +71,7 @@ function getOverlay(snapshot: Snapshot, engine: Engine): PageOverlay | null {
         button: {
           label: "Play again",
           press: () => {
-            engine.restart();
+            report(engine.restart());
           },
         },
       };
@@ -67,7 +81,7 @@ function getOverlay(snapshot: Snapshot, engine: Engine): PageOverlay | null {
 }
 
 /** What the board shows of a snapshot, back to front. */
-function getScene(snapshot: Snapshot, engine: Engine): BoardScene {
+function getScene(snapshot: View, engine: Engine): BoardScene {
   const sprites: BoardSprite[] = [];
   sprites.push({ url: "../svg/arena.svg", at: { x: 0, y: 0 }, size: 1000 });
   sprites.push({
@@ -106,9 +120,31 @@ function getScene(snapshot: Snapshot, engine: Engine): BoardScene {
       isCentred: true,
     });
   }
+  const found = snapshot.events.find((event) => event.type === "collect") ?? null;
+  if (found !== null) {
+    const place = found.at;
+    sprites.push({
+      url: "../svg/spot-ring.svg",
+      at: { x: place.x, y: place.y },
+      size: 9 * SPOT_RADIUS,
+      isCentred: true,
+      isOnce: true,
+      motions: [{ kind: "rippling" }],
+    });
+    sprites.push({
+      url: "../svg/collected-worth.svg",
+      at: { x: place.x, y: place.y },
+      size: { width: 120, height: 60 },
+      isCentred: true,
+      blanks: { worth: found.worth },
+      isOnce: true,
+      motions: [{ kind: "floatingUp" }],
+    });
+  }
   return {
     size: { width: WIDTH, height: HEIGHT },
     sprites,
+    moment: snapshot.events,
     point: (at) => {
       engine.headTo(at);
     },
@@ -116,9 +152,16 @@ function getScene(snapshot: Snapshot, engine: Engine): BoardScene {
 }
 
 /** The game's page over the engine of either language: what it shows, and what a player does. */
-export function getPage(engine: Engine): GamePage<Snapshot> {
+export function getPage(engine: Engine): GamePage<View> {
+  let kept = NOTHING_KEPT;
+  const getView = (): View => ({ ...engine.snapshot(), ...kept });
+  const report: Report = (events) => {
+    // The game goes on by itself: what is kept holds until something else happens.
+    if (events === undefined) kept = NOTHING_KEPT;
+    else if (events.length > 0) kept = { ...NOTHING_KEPT, events };
+  };
   return {
-    getSnapshot: () => engine.snapshot(),
+    getSnapshot: getView,
     getScene: (snapshot) => getScene(snapshot, engine),
     isBoardSwiped: true,
     getTexts: (snapshot) => ({
@@ -130,13 +173,13 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
       "pause-icon": snapshot.status === "paused" ? "../svg/icon-play.svg" : "../svg/icon-pause.svg",
     }),
     getStatus: (snapshot) => snapshot.status,
-    getOverlay: (snapshot) => getOverlay(snapshot, engine),
+    getOverlay: (snapshot) => getOverlay(snapshot, engine, report),
     buttons: {
       pause: () => {
         engine.togglePause();
       },
       restart: () => {
-        engine.restart();
+        report(engine.restart());
       },
     },
     keys: [
@@ -150,7 +193,7 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
         code: "Enter",
         canPress: (snapshot) => snapshot.status === "lost",
         press: () => {
-          engine.restart();
+          report(engine.restart());
         },
       },
     ],
@@ -160,12 +203,14 @@ export function getPage(engine: Engine): GamePage<Snapshot> {
     clock: {
       stepMs: 1000 / 60,
       isRunning: (snapshot) => snapshot.status === "playing",
-      tick: () => {
-        engine.tick();
+      tickTimes: (times) => {
+        report(Array.from({ length: times }, () => engine.tick()).flat());
       },
     },
     onLeave: (snapshot) => {
-      if (snapshot.status === "playing") engine.togglePause();
+      if (snapshot.status === "playing") {
+        engine.togglePause();
+      }
     },
   };
 }
