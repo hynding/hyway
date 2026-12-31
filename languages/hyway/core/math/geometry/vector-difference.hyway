@@ -1,0 +1,22 @@
+# vector difference (%)
+
+The way to `vector` from `other vector`.
+
+    Where _vector_
+    And _other vector_ is *vector*
+    Providing *vector*
+
+    Wraps
+        In typescript, getVectorDifference from hyway/core
+        In rust, vector_difference from hyway_core::math::geometry
+
+    Steps
+        Then the difference of the vectors _vector_ and _other vector_ should be about _expected_
+            native
+
+    Scenario: the difference of two vectors is the way from the second to the first
+        Then the difference of the vectors "1.5,2" and "3,-1" should be about "-1.5,3"
+
+## Notes
+
+The step is `native`: hyway has no way to say `about` yet.

@@ -1,0 +1,32 @@
+# random vector (%)
+
+A random vector at most `max length` long, every place in that circle as likely as any other.
+
+    Where _max length_ is *number*
+    And _random_
+    Providing *vector*
+
+    Wraps
+        In typescript, getRandomVector from hyway/core
+        In rust, random_vector from hyway_core::math::geometry
+
+    Steps
+        Given the random numbers _numbers_
+            native
+        Then a random vector at most _max length_ long should be about _expected_
+            native
+
+    Scenario Outline: a random vector lies in its circle, and draws outside of it are passed over
+        Given the random numbers "<random numbers>"
+        Then a random vector at most <max length> long should be about "<vector>"
+
+        Examples:
+            | random numbers | max length | vector |
+            | 0.75,0.5       | 10         | 5,0    |
+            | 0.5,0          | 10         | 0,-10  |
+            | 0,0,0.75,0.25  | 10         | 5,-5   |
+            | 0              | 10         | 0,0    |
+
+## Notes
+
+The steps are `native`: a fixed random has no wrapping yet, and hyway has no way to say `about`.

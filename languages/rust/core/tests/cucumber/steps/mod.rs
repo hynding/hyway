@@ -31,5 +31,6 @@ mod shuffled_array;
 mod sorted_items;
 mod stepped_point;
 mod unoccupied_indices;
+mod vectors;
 mod visiting_directions;
 mod wrapped_point;

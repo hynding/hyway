@@ -1,0 +1,12 @@
+# vector (@)
+
+A place, a move or a speed in the plane, in fractions of any unit; y grows downward.
+
+    x:
+        type: number
+        about: "How far across, to the right."
+    y: { type: number, about: How far down. }
+
+    Wraps
+        In typescript, Vector from hyway/core
+        In rust, Vector from hyway_core::math::geometry

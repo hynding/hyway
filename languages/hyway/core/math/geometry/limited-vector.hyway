@@ -1,0 +1,36 @@
+# limited vector (%)
+
+A vector that points the same way and is at most `max length` long: a speed held to a limit, or a place kept within a circle around 0,0.
+
+    Where _vector_
+    And _max length_ is *number*
+    Providing *vector*
+    But refuses when max length < 0 with "max length must be at least 0"
+
+    Wraps
+        In typescript, getLimitedVector from hyway/core
+        In rust, limited_vector from hyway_core::math::geometry
+
+    Steps
+        Then the vector _vector_ limited to _max length_ should be about _expected_
+            native
+        Then limiting the vector _vector_ to _max length_ should fail with _message_
+            native
+
+    Scenario Outline: a limited vector keeps its way and is no longer than the limit
+        Then the vector "<vector>" limited to <max length> should be about "<limited>"
+
+        Examples:
+            | vector | max length | limited |
+            | 6,-8   | 5          | 3,-4    |
+            | 3,-4   | 5          | 3,-4    |
+            | 1,1    | 5          | 1,1     |
+            | 6,-8   | 0          | 0,0     |
+            | 0,0    | 0          | 0,0     |
+
+    Scenario: a vector cannot be limited to less than nothing
+        Then limiting the vector "1,1" to -1 should fail with "max length must be at least 0"
+
+## Notes
+
+The steps are `native`: hyway has no way to say `about` yet, and the second takes three values.

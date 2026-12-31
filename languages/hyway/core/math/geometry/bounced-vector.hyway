@@ -1,0 +1,38 @@
+# bounced vector (%)
+
+A velocity after it hits a flat surface that faces along `normal`, a vector of any length: as fast as before, and the same as before when it was not moving into the surface.
+
+    Where _velocity_ is *vector*
+    And _normal_ is *vector*
+    Providing *vector*
+
+    Wraps
+        In typescript, getBouncedVector from hyway/core
+        In rust, bounced_vector from hyway_core::math::geometry
+
+    Steps
+        Then the velocity _velocity_ bounced off a surface facing _normal_ should be about _expected_
+            native
+
+    Scenario Outline: a velocity bounces off the surface it moves into, and keeps its speed
+        Then the velocity "<velocity>" bounced off a surface facing "<normal>" should be about "<bounced>"
+
+        Examples:
+            | velocity | normal | bounced |
+            | 3,4      | -1,0   | -3,4    |
+            | 3,4      | -10,0  | -3,4    |
+            | 2,0      | -1,1   | 0,2     |
+            | 3,4      | 0,-5   | 3,-4    |
+
+    Scenario Outline: a velocity that leaves a surface or moves along it does not change
+        Then the velocity "<velocity>" bounced off a surface facing "<normal>" should be about "<velocity>"
+
+        Examples:
+            | velocity | normal |
+            | -3,4     | -1,0   |
+            | 0,4      | -1,0   |
+            | 3,4      | 0,0    |
+
+## Notes
+
+The step is `native`: hyway has no way to say `about` yet.

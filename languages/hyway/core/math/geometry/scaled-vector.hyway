@@ -1,0 +1,28 @@
+# scaled vector (%)
+
+A vector made `scale` times as long; one below 0 turns it around.
+
+    Where _vector_
+    And _scale_ is *number*
+    Providing *vector*
+
+    Wraps
+        In typescript, getScaledVector from hyway/core
+        In rust, scaled_vector from hyway_core::math::geometry
+
+    Steps
+        Then the vector _vector_ scaled by _scale_ should be about _expected_
+            native
+
+    Scenario Outline: scaling a vector changes its length, and turns it around below zero
+        Then the vector "<vector>" scaled by <scale> should be about "<scaled>"
+
+        Examples:
+            | vector | scale | scaled |
+            | 1,-2   | 2.5   | 2.5,-5 |
+            | 1,-2   | -1    | -1,2   |
+            | 1,-2   | 0     | 0,0    |
+
+## Notes
+
+The step is `native`: hyway has no way to say `about` yet.
