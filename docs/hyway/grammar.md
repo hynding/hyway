@@ -62,7 +62,7 @@ It writes only the files that differ, and none of a game's until all of them hav
 
 With `--check` it writes nothing, lists the files that are not as the hyway files say and fails when there are any. The checks on a pull request run it, so a game's committed files are byte for byte what its hyway files write. `features/library/hyway-build.feature` holds the scenarios.
 
-The same can be seen before anything is built: the editor (`tools/editor`, `/editor/` on the site) writes a game out in the browser as its files are typed, and lists what stops it, each problem at its line. It then plays the game and runs its scenarios, so a step that no `## Steps` block gives a meaning is a problem there too. `getHywayGameReport` finds them, and `features/library/hyway-editing.feature` holds the scenarios.
+The same can be seen before anything is built: the editor (`tools/editor`, `/editor/` on the site) writes a game out in the browser as its files are typed, and lists what stops it, each problem at its line. It then plays the game and runs its scenarios, so a step that no `## Steps` block gives a meaning is a problem there too. The VS Code extension (`tools/vscode`) lists the same problems of the toolchain there, without playing the game. `getHywayGameReport` finds them, and `features/library/hyway-editing.feature` holds the scenarios.
 
 ### Front matter
 
@@ -625,6 +625,8 @@ In a wrapping, which has no such heading, the block starts with a `Steps` line a
 | `where _name_ is list of list of *count* from the table` | The same for a table of numbers, in which `.` is 0. Rows may also stand in the sentence itself, as `"1,2/.,."` |
 | `where _name_ is list of *<shape>* from the table` | For a table whose header row names the shape's fields, in any order: a value per row |
 | `native` | Each language's step code binds this sentence by hand, because hyway cannot say it |
+
+**Every step of a scenario needs its meaning here.** A build refuses one that has none, by its word and what it says (`hyway cannot find the step "Then the score should be ten"`): a sentence no step has, a word where a number goes, a text without its quotes. The word counts, since Rust's cucumber goes by it: a step written under `When` does not answer to `Given`, and `And`, `But` and `*` stand for the word before them. A step of an outline is asked about with each row of its examples. A step's sentence is a cucumber expression, so `tile(s)` may leave the `s` out and `is/are` is either word. A game with no `## Steps` is not asked, as its tests are written by hand. `features/library/hyway-step-mistakes.feature` covers it.
 
 A step has at most two placeholders, since its Rust function takes the world too and a function takes at most three. A position is one of them, written with a pattern: `where _start_ is *grid point* written "x,y"`.
 

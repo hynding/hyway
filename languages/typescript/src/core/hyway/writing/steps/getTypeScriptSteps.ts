@@ -2,6 +2,7 @@ import { toCamelCase } from "../../../patterns/naming-conventions/toCamelCase.js
 import type { HywayStep } from "../../HywayStep.js";
 import type { HywayGame } from "../HywayGame.js";
 import { typeNames } from "../typeNames.js";
+import { getCucumberExpression } from "./getCucumberExpression.js";
 import { getKeptNames } from "./getKeptNames.js";
 import { getStepBody } from "./getStepBody.js";
 import { getStepPlan } from "./getStepPlan.js";
@@ -13,21 +14,10 @@ import { isTableLine } from "./isTableLine.js";
 import { typeScriptParsingNames } from "./typeScriptParsingNames.js";
 import { TypeScriptStepLines } from "./TypeScriptStepLines.js";
 
-const PLACEHOLDER = /_([^_]+)_/g;
 const EVENTS = "events";
 const OPTIONS = "options";
 /** A name no line starts with: the events are put in the world by a transition, not a `let`. */
 const NEVER = "\n";
-
-const isWhole = (type: string): boolean => typeNames.isNumber(type) && type !== typeNames.number;
-
-/** The sentence as a cucumber expression: a whole number, a number or a text per placeholder. */
-const getExpression = (sentence: string, placeholders: readonly HywayPlaceholder[]): string =>
-  sentence.replace(PLACEHOLDER, (_, name: string) => {
-    const type = placeholders.find((candidate) => candidate.name === name)?.type ?? "";
-    if (isWhole(type)) return "{int}";
-    return type === typeNames.number ? "{float}" : "{string}";
-  });
 
 const getParameter = ({ name, type, use }: HywayPlaceholder): string => {
   if (use === "read") return `${toCamelCase(name)}Text: string`;
@@ -66,7 +56,7 @@ const getStep = (game: HywayGame, step: HywayStep): HywayWrittenStep => {
   const lines = new TypeScriptStepLines(game, plan).getLines(step.lines);
   return {
     header: [
-      `${step.word}("${getExpression(step.sentence, plan.placeholders)}", function (${parameters.join(", ")}) {`,
+      `${step.word}("${getCucumberExpression(step.sentence, plan.placeholders)}", function (${parameters.join(", ")}) {`,
     ],
     body: [...reads, ...getStepBody(lines, getWorldNames(game))],
   };

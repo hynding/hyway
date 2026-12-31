@@ -51,7 +51,7 @@ mod used_imports;
 mod written_order;
 
 pub use game::Game;
-pub use steps::feature_path;
+pub use steps::{feature_path, refuse_unknown_steps};
 
 use super::HywayError;
 
