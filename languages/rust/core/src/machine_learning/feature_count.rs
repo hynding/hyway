@@ -1,3 +1,5 @@
+use super::assert_samples;
+
 /// The number of features every sample has.
 ///
 /// # Panics
@@ -6,11 +8,6 @@
 /// ("every sample must have the same number of features").
 #[must_use]
 pub fn feature_count(samples: &[Vec<f64>]) -> usize {
-    let first = samples.first().expect("samples must not be empty");
-    assert!(!first.is_empty(), "samples must have at least one feature");
-    assert!(
-        samples.iter().all(|sample| sample.len() == first.len()),
-        "every sample must have the same number of features"
-    );
-    first.len()
+    assert_samples(samples);
+    samples[0].len()
 }

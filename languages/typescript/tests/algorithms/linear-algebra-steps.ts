@@ -1,10 +1,13 @@
 import assert from "assert";
 import { Then } from "@cucumber/cucumber";
 import { getHighestIndex } from "@/core/data-structures/arrays/getHighestIndex";
+import { getNearestIndex } from "@/core/math/geometry/getNearestIndex";
 import { getDotProduct } from "@/core/math/linear-algebra/getDotProduct";
 import { getLinearSolution } from "@/core/math/linear-algebra/getLinearSolution";
 import { getMatrixProduct } from "@/core/math/linear-algebra/getMatrixProduct";
+import { getSymmetricEigenpairs } from "@/core/math/linear-algebra/getSymmetricEigenpairs";
 import { getTransposedMatrix } from "@/core/math/linear-algebra/getTransposedMatrix";
+import { getCentredValues } from "@/core/math/statistics/getCentredValues";
 import { getSoftmax } from "@/core/math/statistics/getSoftmax";
 import { getVariance } from "@/core/math/statistics/getVariance";
 import { parseNumbers } from "../machine-learning/parsing";
@@ -100,5 +103,42 @@ Then(
   "the highest index of {string} should be {string}",
   function (this: LibraryWorld, values: string, expected: string) {
     assert.strictEqual(String(getHighestIndex(parseNumbers(values)) ?? "none"), expected);
+  },
+);
+
+const getEigenpairsText = (matrix: string): string =>
+  getSymmetricEigenpairs(parseMatrix(matrix))
+    .map(({ value, vector }) => `${getRoundedText(value)}: ${getNumbersText(vector)}`)
+    .join("; ");
+
+Then(
+  "the symmetric eigenpairs of {string} should be {string}",
+  function (this: LibraryWorld, matrix: string, expected: string) {
+    assert.strictEqual(getEigenpairsText(matrix), expected);
+  },
+);
+
+Then(
+  "finding the symmetric eigenpairs of {string} should fail with {string}",
+  function (this: LibraryWorld, matrix: string, message: string) {
+    assert.strictEqual(
+      getThrownMessage(() => getEigenpairsText(matrix)),
+      message,
+    );
+  },
+);
+
+Then(
+  "the centred values of {string} should be {string}",
+  function (this: LibraryWorld, values: string, expected: string) {
+    assert.strictEqual(getNumbersText(getCentredValues(parseNumbers(values))), expected);
+  },
+);
+
+Then(
+  "the nearest index to {string} of {string} should be {string}",
+  function (this: LibraryWorld, point: string, points: string, expected: string) {
+    const index = getNearestIndex(parseMatrix(points), parseNumbers(point));
+    assert.strictEqual(String(index ?? "none"), expected);
   },
 );

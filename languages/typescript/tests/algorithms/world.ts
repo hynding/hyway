@@ -1,3 +1,5 @@
+import type { ClusterMerge } from "@/core/machine-learning/clustering/ClusterMerge";
+import type { PrincipalComponents } from "@/core/machine-learning/components/PrincipalComponents";
 import type { WeightedEdge } from "@/core/search/paths/WeightedEdge";
 
 /** Scenario state for the search, optimization and other algorithm steps. */
@@ -8,6 +10,12 @@ export interface AlgorithmsState {
   rows: number[][];
   /** Texts a scenario gives, by what they are. */
   texts: Map<string, string>;
+  /** The clusters a scenario merged. */
+  merges: ClusterMerge[];
+  /** The principal components a scenario found. */
+  components: PrincipalComponents | null;
+  /** A row of places to act in, and how often a step works out or slips. */
+  row: { placeCount: number; stepChance: number; slipChance: number };
   /** What the last action gave, as text, by what it is. */
   results: Map<string, string>;
 }
@@ -16,6 +24,9 @@ export const getAlgorithmsState = (): AlgorithmsState => ({
   edges: [],
   rows: [],
   texts: new Map(),
+  merges: [],
+  components: null,
+  row: { placeCount: 0, stepChance: 1, slipChance: 0 },
   results: new Map(),
 });
 

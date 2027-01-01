@@ -47,3 +47,21 @@ Feature: Linear algebra
 
     Scenario: a matrix that is not square has no linear solution
         Then finding the linear solution of "1,2" for "1" should fail with "the matrix must have as many rows and columns as there are constants"
+
+    Scenario Outline: a symmetric matrix stretches its eigenvectors without turning them
+        Then the symmetric eigenpairs of "<matrix>" should be "<eigenpairs>"
+
+        Examples:
+            | matrix               | eigenpairs                                               |
+            | 2,1;1,2              | 3: 0.707107,0.707107; 1: 0.707107,-0.707107              |
+            | 1,0;0,5              | 5: 0,1; 1: 1,0                                           |
+            | 2,0,0;0,3,4;0,4,9    | 11: 0,0.447214,0.894427; 2: 1,0,0; 1: 0,0.894427,-0.447214 |
+            | -2                   | -2: 1                                                    |
+
+    Scenario Outline: other matrices have no symmetric eigenpairs
+        Then finding the symmetric eigenpairs of "<matrix>" should fail with "the matrix must be symmetric"
+
+        Examples:
+            | matrix  |
+            | 1,2;3,4 |
+            | 1,2     |

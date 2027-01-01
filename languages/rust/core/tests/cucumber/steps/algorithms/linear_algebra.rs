@@ -1,9 +1,10 @@
 use cucumber::then;
 use hyway_core::data_structures::arrays::highest_index;
+use hyway_core::math::geometry::nearest_index;
 use hyway_core::math::linear_algebra::{
-    dot_product, linear_solution, matrix_product, transposed_matrix,
+    dot_product, linear_solution, matrix_product, symmetric_eigenpairs, transposed_matrix,
 };
-use hyway_core::math::statistics::{softmax, variance};
+use hyway_core::math::statistics::{centred_values, softmax, variance};
 
 use super::parsing::{matrix_text, numbers_text, parse_rows, rounded_text};
 use crate::steps::machine_learning::parsing::{panic_message, parse_numbers};
@@ -78,5 +79,39 @@ fn variance_is(_: &mut CoreWorld, values: String, expected: f64) {
 #[then(expr = "the highest index of {string} should be {string}")]
 fn highest_index_is(_: &mut CoreWorld, values: String, expected: String) {
     let index = highest_index(&parse_numbers(&values));
+    assert_eq!(index.map_or("none".into(), |i| i.to_string()), expected);
+}
+
+fn eigenpairs_text(matrix: &str) -> String {
+    let pairs = symmetric_eigenpairs(&parse_matrix(matrix));
+    let texts: Vec<String> = pairs
+        .iter()
+        .map(|pair| {
+            let value = rounded_text(pair.value);
+            format!("{value}: {}", numbers_text(&pair.vector))
+        })
+        .collect();
+    texts.join("; ")
+}
+
+#[then(expr = "the symmetric eigenpairs of {string} should be {string}")]
+fn eigenpairs_are(_: &mut CoreWorld, matrix: String, expected: String) {
+    assert_eq!(eigenpairs_text(&matrix), expected);
+}
+
+#[then(expr = "finding the symmetric eigenpairs of {string} should fail with {string}")]
+fn eigenpairs_fail(_: &mut CoreWorld, matrix: String, message: String) {
+    assert_eq!(panic_message(|| eigenpairs_text(&matrix)), message);
+}
+
+#[then(expr = "the centred values of {string} should be {string}")]
+fn centred_values_are(_: &mut CoreWorld, values: String, expected: String) {
+    let centred = centred_values(&parse_numbers(&values));
+    assert_eq!(numbers_text(&centred), expected);
+}
+
+#[then(expr = "the nearest index to {string} of {string} should be {string}")]
+fn nearest_index_is(_: &mut CoreWorld, point: String, points: String, expected: String) {
+    let index = nearest_index(&parse_matrix(&points), &parse_numbers(&point));
     assert_eq!(index.map_or("none".into(), |i| i.to_string()), expected);
 }

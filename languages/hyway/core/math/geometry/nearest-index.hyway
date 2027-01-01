@@ -1,0 +1,20 @@
+# nearest index (%)
+
+Where the point nearest to `point` is, the first of equals, or nothing when there are no points.
+
+    Where _points_ is list of list of *number*
+    And _point_ is list of *number*
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getNearestIndex from hyway/core
+        In rust, nearest_index from hyway_core::math::geometry
+            called as nearest_index(&_points_, &_point_)
+            because it borrows the slices
+
+    Steps
+        native
+
+## Notes
+
+`features/library/statistics.feature` holds its scenarios.

@@ -1,0 +1,20 @@
+# centred values (%)
+
+How far each value is from the mean of them all.
+
+    Where _values_ is list of *number*
+    Providing list of *number*
+    But refuses when values is empty with "values must not be empty"
+
+    Wraps
+        In typescript, getCentredValues from hyway/core
+        In rust, centred_values from hyway_core::math::statistics
+            called as centred_values(&_values_)
+            because it borrows the slice
+
+    Steps
+        native
+
+## Notes
+
+`features/library/statistics.feature` holds its scenarios.

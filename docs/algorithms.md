@@ -23,10 +23,13 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 | `data-structures/queues` | priority queue | `queues.feature` |
 | `data-structures/arrays` | weighted index | `tours.feature` |
 | `data-structures/arrays` | highest index | `arrays.feature` |
-| `math/linear-algebra` | dot product, matrix product, transposed matrix, linear solution | `linear-algebra.feature` |
-| `math/statistics` | mean, variance, softmax, harmonic number | `statistics.feature` |
+| `math/linear-algebra` | dot product, matrix product, transposed matrix, linear solution, symmetric eigenpairs (Jacobi) | `linear-algebra.feature` |
+| `math/statistics` | mean, variance, centred values, softmax, harmonic number | `statistics.feature` |
 | `machine-learning` (forests) | decision tree, random forest, isolation forest | `decision-trees.feature`, `random-forests.feature`, `isolation-forests.feature` |
 | `machine-learning` (supervised) | linear regression (with a ridge), logistic regression, support vector machine (straight or with a radial kernel), nearest neighbours, naive Bayes (Gaussian), regression tree, AdaBoost, gradient boosting | `supervised-learning.feature` |
+| `machine-learning` (unsupervised) | k-means (from k-means++), density clusters (DBSCAN), cluster merges (hierarchical clustering by single, complete or average linkage), frequent item sets and association rules (Apriori), principal components, non-negative factors | `clustering.feature`, `associations.feature`, `components.feature` |
+| `machine-learning/reinforcement-learning` | value iteration, Q-learning, policy gradient (REINFORCE), actor–critic, best actions | `reinforcement-learning.feature` |
+| `math/geometry` | squared distance, Euclidean distance, nearest index | `statistics.feature` |
 
 ## Which one to reach for
 
@@ -35,18 +38,20 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 - **Numbers to tune**: gradient descent where there is a slope, a swarm where there is none.
 - **A number to predict**: linear regression when the features add up, with a ridge when they nearly tell the same; gradient boosting when they do not.
 - **A label to predict**: naive Bayes or nearest neighbours to start with, since they need no tuning; logistic regression when the chances matter; a support vector machine for two labels with a clear gap; a random forest or AdaBoost when a few features at a time decide.
+- **Groups nobody named**: k-means when the number of groups is known and they are round, density clusters when neither holds and some samples belong nowhere, cluster merges to see every number of groups at once.
+- **Fewer numbers per sample**: principal components for any numbers, non-negative factors for amounts that are put together from parts.
+- **How to act**: value iteration when the rules of the world are known, Q-learning when it can only be tried out. Policy gradient and actor–critic learn chances instead of values, for when the best way to act is not always the same.
 - **An order, a plan, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
 
 ## Still to come
 
 One section at a time, each in both languages with its scenarios:
 
-1. **Machine learning**: k-means, DBSCAN, hierarchical clustering, Apriori, principal components, non-negative matrix factorization; Q-learning, policy gradient, actor–critic and value iteration.
-2. **Statistical and inference methods**: Viterbi, forward–backward and Baum–Welch on hidden Markov models, expectation–maximization for Gaussian mixtures, the Kalman filter, belief propagation, Markov chain Monte Carlo.
-3. **Reasoning and planning**: forward and backward chaining, DPLL, resolution, Graphplan.
-4. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
-5. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
-6. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
+1. **Statistical and inference methods**: Viterbi, forward–backward and Baum–Welch on hidden Markov models, expectation–maximization for Gaussian mixtures, the Kalman filter, belief propagation, Markov chain Monte Carlo.
+2. **Reasoning and planning**: forward and backward chaining, DPLL, resolution, Graphplan.
+3. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
+4. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
+5. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
 
 ## Optimizations put off
 
@@ -60,3 +65,5 @@ What could be faster, and when it is worth doing.
 | Nearest neighbours looks at every sample for each prediction. | With more than a few thousand samples: a k-d tree, made once. |
 | A support vector machine keeps how alike every two samples are, which takes memory by the square of their number. | With more than a few thousand samples: a cache of the rows in use. |
 | A tree sorts a node's samples again for each feature. | When a benchmark shows it: sort each feature once, and keep the order on the way down. |
+| Cluster merges look for the nearest pair among all pairs at each merge. | With more than a few hundred samples: remember the nearest of each cluster. |
+| Density clusters measure the distance to every sample from each. | With the k-d tree of nearest neighbours. |

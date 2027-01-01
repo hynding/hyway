@@ -1,0 +1,21 @@
+# squared distance (%)
+
+The square of the straight-line distance between two points of any number of dimensions. It takes no root, so it is the one to compare distances by.
+
+    Where _point_ is list of *number*
+    And _other point_ is list of *number*
+    Providing *number*
+    But refuses when length of point is not length of other point with "points must have the same number of coordinates"
+
+    Wraps
+        In typescript, getSquaredDistance from hyway/core
+        In rust, squared_distance from hyway_core::math::geometry
+            called as squared_distance(&_point_, &_other point_)
+            because it borrows the slices
+
+    Steps
+        native
+
+## Notes
+
+`features/library/statistics.feature` holds the scenarios of `euclidean distance`, which is its root.

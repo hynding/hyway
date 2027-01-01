@@ -8,6 +8,8 @@ use hyway_core::data_formats::json::JsonValue;
 use hyway_core::data_formats::markdown::MarkdownDocument;
 use hyway_core::data_structures::grids::GridPoint;
 use hyway_core::hyway::HywayLanguage;
+use hyway_core::machine_learning::clustering::ClusterMerge;
+use hyway_core::machine_learning::components::PrincipalComponents;
 use hyway_core::machine_learning::decision_trees::DecisionTree;
 use hyway_core::machine_learning::isolation_forests::IsolationForest;
 use hyway_core::machine_learning::random_forests::RandomForest;
@@ -44,8 +46,24 @@ pub struct AlgorithmsState {
     pub rows: Vec<Vec<f64>>,
     /// The rows of a map a scenario draws.
     pub map: Vec<String>,
+    /// Baskets of items a scenario gives.
+    pub baskets: Vec<Vec<String>>,
+    /// The clusters a scenario merged.
+    pub merges: Vec<ClusterMerge>,
+    /// The principal components a scenario found.
+    pub components: Option<PrincipalComponents>,
+    /// A row of places to act in, and how often a step works out or slips.
+    pub row: PlaceRow,
     /// What the last action gave, as text, by what it is.
     results: BTreeMap<&'static str, String>,
+}
+
+/// A row of places, and how often a step along it works out or slips.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PlaceRow {
+    pub place_count: usize,
+    pub step_chance: f64,
+    pub slip_chance: f64,
 }
 
 impl AlgorithmsState {

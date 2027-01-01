@@ -168,7 +168,7 @@ Coverage is measured on every test run and fails the run below its threshold.
 | Suite | Tool | Threshold |
 | --- | --- | --- |
 | TypeScript games (`games/.c8rc.json`) | c8 around cucumber-js | 95% lines and functions, 90% branches |
-| TypeScript library (`languages/typescript/.c8rc.json`) | c8 around cucumber-js | the current floor; raise it whenever coverage rises, target 90% |
+| TypeScript library (`languages/typescript/.c8rc.json`) | c8 around cucumber-js | 95% lines and branches, 97% functions |
 | Rust library and games | `cargo llvm-cov` in CI | 95% lines |
 
 - Coverage counts only scenarios: a line is covered when a cucumber scenario runs it.

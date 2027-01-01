@@ -2,13 +2,7 @@ use super::LinearModel;
 use crate::assertions::assert_between;
 use crate::machine_learning::TrainingSet;
 use crate::math::linear_algebra::{dot_product, linear_solution, transposed_matrix};
-use crate::math::statistics::mean;
-
-/// The mean of the values, and how far each is from it.
-fn centred(values: &[f64]) -> (f64, Vec<f64>) {
-    let middle = mean(values);
-    (middle, values.iter().map(|value| value - middle).collect())
-}
+use crate::math::statistics::{centred_values, mean};
 
 /// Linear regression: the model with the least squared error on the training set, solved for at
 /// once; `getLinearRegression` in hyway/core. A `ridge` above 0 keeps the weights small (ridge
@@ -23,11 +17,12 @@ pub fn linear_regression(training_set: TrainingSet<'_, f64>, ridge: f64) -> Line
     training_set.feature_count();
     assert_between(ridge, (0.0, f64::INFINITY), "ridge");
     // Around the means the bias drops out, so the ridge does not pull on it.
-    let (means, features): (Vec<f64>, Vec<Vec<f64>>) = transposed_matrix(training_set.samples)
+    let columns = transposed_matrix(training_set.samples);
+    let features: Vec<Vec<f64>> = columns
         .iter()
-        .map(|values| centred(values))
-        .unzip();
-    let (label_mean, labels) = centred(training_set.labels);
+        .map(|values| centred_values(values))
+        .collect();
+    let labels = centred_values(training_set.labels);
     let products_of = |feature: &Vec<f64>| -> Vec<f64> {
         let others = features.iter();
         others.map(|other| dot_product(feature, other)).collect()
@@ -42,7 +37,7 @@ pub fn linear_regression(training_set: TrainingSet<'_, f64>, ridge: f64) -> Line
         .collect();
     let weights = linear_solution(&products, &constants)
         .expect("the features depend on one another: give a ridge above 0");
-    let pairs = means.iter().zip(&weights);
-    let bias = pairs.fold(label_mean, |rest, (mean, weight)| rest - mean * weight);
+    let means: Vec<f64> = columns.iter().map(|values| mean(values)).collect();
+    let bias = mean(training_set.labels) - dot_product(&means, &weights);
     LinearModel { weights, bias }
 }

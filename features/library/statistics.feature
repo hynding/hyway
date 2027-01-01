@@ -24,6 +24,9 @@ Feature: Statistics
                 | 2,4,9   | 8.666667 |
                 | 5       | 0        |
 
+        Scenario: centred values are measured from their mean
+            Then the centred values of "1,2,6" should be "-2,-1,3"
+
         Scenario Outline: softmax shares grow with e to the power of a value
             Then the softmax of "<values>" should be "<shares>"
 
@@ -33,6 +36,15 @@ Feature: Statistics
                 | 1,0       | 0.731059,0.268941 |
                 | 1000,1000 | 0.5,0.5           |
                 |           |                   |
+
+        Scenario Outline: the nearest index is that of the first nearest point
+            Then the nearest index to "<point>" of "<points>" should be "<index>"
+
+            Examples:
+                | point | points      | index |
+                | 0,0   | 3,0;1,1;0,2 | 1     |
+                | 0,0   | 1,0;0,1     | 0     |
+                | 0,0   |             | none  |
 
         Scenario Outline: the Euclidean distance is the straight line between two points
             Then the Euclidean distance between "<point>" and "<other point>" should be about <distance>

@@ -1,3 +1,5 @@
+use super::squared_distance;
+
 /// The straight-line distance between two points of any number of dimensions, each a list of its
 /// coordinates; `getEuclideanDistance` in hyway/core.
 ///
@@ -6,14 +8,5 @@
 /// of coordinates".
 #[must_use]
 pub fn euclidean_distance(point: &[f64], other_point: &[f64]) -> f64 {
-    assert!(
-        point.len() == other_point.len(),
-        "points must have the same number of coordinates"
-    );
-    let total: f64 = point
-        .iter()
-        .zip(other_point)
-        .map(|(coordinate, other)| (coordinate - other) * (coordinate - other))
-        .sum();
-    total.sqrt()
+    squared_distance(point, other_point).sqrt()
 }

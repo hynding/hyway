@@ -3,7 +3,6 @@ default:
   tags: "@typescript"
   paths:
     - "../../features/library/**/*.feature"
-  requireModule:
-    - tsx/cjs
-  require:
+  import:
+    - "tests/register-typescript.mjs"
     - "tests/**/*.ts"
