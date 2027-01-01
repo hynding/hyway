@@ -5,8 +5,8 @@ Feature: Hidden Markov models
 
     Background:
         Given the hidden Markov model
-            | start       | 0.6,0.4             |
-            | transitions | 0.7,0.3;0.4,0.6     |
+            | start       | 0.6,0.4                 |
+            | transitions | 0.7,0.3;0.4,0.6         |
             | emissions   | 0.5,0.4,0.1;0.1,0.3,0.6 |
 
     Rule: the likeliest states are one way through all observations
@@ -15,11 +15,11 @@ Feature: Hidden Markov models
             Then the likeliest states behind "<observations>" should be "<states>"
 
             Examples:
-                | observations | states    |
-                | 0,1,2        | 0,0,1     |
-                | 2,2,0        | 1,1,0     |
-                | 1            | 0         |
-                |              |           |
+                | observations | states |
+                | 0,1,2        | 0,0,1  |
+                | 2,2,0        | 1,1,0  |
+                | 1            | 0      |
+                |              |        |
 
         Scenario: observations the model cannot show have no states
             Given the hidden Markov model
@@ -83,8 +83,8 @@ Feature: Hidden Markov models
             Then learning a hidden Markov model from "<sequences>" should fail with "<message>"
 
             Examples:
-                | sequences | message                               |
-                | 0,1       | the model cannot show these observations |
+                | sequences | message                                   |
+                | 0,1       | the model cannot show these observations  |
                 | 0,2       | observations must be symbols of the model |
-                |           | sequences must not be empty           |
-                | 0;;0      | sequences must not be empty           |
+                |           | sequences must not be empty               |
+                | 0;;0      | sequences must not be empty               |

@@ -18,5 +18,7 @@ pub mod math;
 pub mod optimization;
 /// How names are written, by convention.
 pub mod patterns;
+/// What follows, what can hold together, and what to do.
+pub mod reasoning;
 /// Ways to a goal through a graph, and the best move in a game.
 pub mod search;

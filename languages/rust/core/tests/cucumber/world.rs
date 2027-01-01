@@ -19,6 +19,8 @@ use hyway_core::machine_learning::isolation_forests::IsolationForest;
 use hyway_core::machine_learning::random_forests::RandomForest;
 use hyway_core::math::geometry::Direction;
 use hyway_core::math::random::{Rng, SeededRng};
+use hyway_core::reasoning::chaining::HornRule;
+use hyway_core::reasoning::planning::PlanningAction;
 use hyway_core::search::paths::WeightedEdge;
 
 #[derive(Debug, Default, World)]
@@ -66,6 +68,13 @@ pub struct AlgorithmsState {
     pub kalman_model: Option<KalmanModel>,
     /// The variables and factors a scenario gives.
     pub factor_graph: FactorGraph,
+    /// What a scenario knows to hold, and the rules for what follows.
+    pub facts: Vec<String>,
+    pub rules: Vec<HornRule<String>>,
+    /// Clauses a scenario gives.
+    pub clauses: Vec<Vec<i32>>,
+    /// What can be done in a scenario that plans.
+    pub actions: Vec<PlanningAction<String>>,
     /// What the last action gave, as text, by what it is.
     results: BTreeMap<&'static str, String>,
 }

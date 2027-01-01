@@ -4,6 +4,8 @@ import type { GaussianPart } from "@/core/inference/mixtures/GaussianPart";
 import type { ClusterMerge } from "@/core/machine-learning/clustering/ClusterMerge";
 import type { PrincipalComponents } from "@/core/machine-learning/components/PrincipalComponents";
 import type { WeightedEdge } from "@/core/search/paths/WeightedEdge";
+import type { HornRule } from "@/core/reasoning/chaining/HornRule";
+import type { PlanningAction } from "@/core/reasoning/planning/PlanningAction";
 
 /** Scenario state for the search, optimization and other algorithm steps. */
 export interface AlgorithmsState {
@@ -26,6 +28,11 @@ export interface AlgorithmsState {
   /** How many states each variable of the scenario's factor graph has, and its factors. */
   stateCounts: number[];
   factors: Factor[];
+  /** What a scenario knows to hold, and the rules for what follows. */
+  facts: string[];
+  rules: HornRule<string>[];
+  /** What can be done in a scenario that plans. */
+  actions: PlanningAction<string>[];
   /** What the last action gave, as text, by what it is. */
   results: Map<string, string>;
 }
@@ -41,6 +48,9 @@ export const getAlgorithmsState = (): AlgorithmsState => ({
   parts: [],
   stateCounts: [],
   factors: [],
+  facts: [],
+  rules: [],
+  actions: [],
   results: new Map(),
 });
 

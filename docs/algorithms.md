@@ -36,6 +36,9 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 | `inference/factor-graphs` | beliefs (belief propagation: exact without loops, close with them) | `factor-graphs.feature` |
 | `inference/markov-chains` | Metropolis samples (Markov chain Monte Carlo) | `markov-chains.feature` |
 | `inference/bayes` | posterior (Bayes' theorem) | `bayes.feature` |
+| `reasoning/chaining` | forward chaining, backward chaining, on rules with one conclusion each (Horn rules) | `chaining.feature` |
+| `reasoning/clauses` | satisfiability (DPLL), refutation (resolution) | `clauses.feature` |
+| `reasoning/planning` | parallel plan (Graphplan, on actions as in STRIPS) | `planning.feature` |
 | `math/geometry` | squared distance, Euclidean distance, nearest index | `statistics.feature` |
 
 ## Which one to reach for
@@ -50,16 +53,18 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 - **How to act**: value iteration when the rules of the world are known, Q-learning when it can only be tried out. Policy gradient and actor–critic learn chances instead of values, for when the best way to act is not always the same.
 - **What lies behind what is seen**: `posterior` for a few explanations, a hidden Markov model for states that follow one another, the Kalman filter for places and speeds measured a little off, belief propagation for many variables that bear on each other, Markov chain Monte Carlo when only the weight of an answer can be worked out.
 - **Groups that overlap**: a Gaussian mixture, when k-means cuts long or tilted clusters in two or a sample may belong to more than one.
-- **An order, a plan, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
+- **What follows from rules**: forward chaining for everything at once, backward chaining for one question and the reasons for its answer.
+- **What can hold together**: satisfiability for an example, refutation for a proof that there is none. To show that something follows, refute it: add its opposite and find that nothing can hold.
+- **What to do**: `parallel plan` when actions are told by what they need and change. When states can be listed and their steps cost something, a search through them is simpler and may be faster.
+- **An order, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
 
 ## Still to come
 
 One section at a time, each in both languages with its scenarios:
 
-1. **Reasoning and planning**: forward and backward chaining, DPLL, resolution, Graphplan.
-2. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
-3. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
-4. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
+1. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
+2. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
+3. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
 
 ## Optimizations put off
 
@@ -77,3 +82,7 @@ What could be faster, and when it is worth doing.
 | Density clusters measure the distance to every sample from each. | With the k-d tree of nearest neighbours. |
 | A Gaussian mixture works out its parts in turn, each from all samples. | With more than about 20 features: keep the features that vary on their own apart, as an option. |
 | Belief propagation passes every message in every round. | When a graph has more than a few hundred factors: only those whose neighbours changed. |
+| Satisfiability goes through all clauses again after each statement. | With more than a few hundred statements: watch two statements of each clause, and learn a clause from each guess that fails. |
+| A refutation compares each clause with all that were used. | With more than a few thousand clauses: look them up by their statements. |
+| Backward chaining goes over a goal again when it failed inside a circle of rules. | When rules go round in many circles at once: settle each circle as a whole. |
+| A planning graph tells clashes of every two actions at each level. | With more than a few hundred actions: only those whose conditions changed. |

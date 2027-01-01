@@ -19,10 +19,10 @@ Feature: Statistics
             Then the variance of "<values>" should be <variance>
 
             Examples:
-                | values  | variance |
-                | 1,3     | 1        |
-                | 2,4,9   | 8.666667 |
-                | 5       | 0        |
+                | values | variance |
+                | 1,3    | 1        |
+                | 2,4,9  | 8.666667 |
+                | 5      | 0        |
 
         Scenario: centred values are measured from their mean
             Then the centred values of "1,2,6" should be "-2,-1,3"
@@ -49,20 +49,20 @@ Feature: Statistics
             Then the log sum of "<logarithms>" should be "<log sum>"
 
             Examples:
-                | logarithms   | log sum   |
-                | 0,0          | 0.693147  |
-                | -1000,-1000  | -999.306853 |
-                |              | -Infinity |
+                | logarithms  | log sum     |
+                | 0,0         | 0.693147    |
+                | -1000,-1000 | -999.306853 |
+                |             | -Infinity   |
 
         Scenario Outline: a random normal number is mostly near the mean
             Given the random numbers "<randoms>"
             Then the random normal number around <mean> with a deviation of <deviation> should be <number>
 
             Examples:
-                | randoms  | mean | deviation | number    |
-                | 0,0      | 5    | 2         | 5         |
-                | 0.5,0    | 5    | 2         | 7.35482   |
-                | 0.5,0.5  | 0    | 1         | -1.17741  |
+                | randoms | mean | deviation | number   |
+                | 0,0     | 5    | 2         | 5        |
+                | 0.5,0   | 5    | 2         | 7.35482  |
+                | 0.5,0.5 | 0    | 1         | -1.17741 |
 
         Scenario Outline: the nearest index is that of the first nearest point
             Then the nearest index to "<point>" of "<points>" should be "<index>"
@@ -90,19 +90,19 @@ Feature: Statistics
             Then the random number between <low> and <high> with a fixed random of <random> should be about <number>
 
             Examples:
-                | low | high | random | number |
-                | 2.0 | 4.0  | 0.0    | 2.0    |
-                | 2.0 | 4.0  | 0.5    | 3.0    |
-                | -1.0 | 1.0 | 0.75   | 0.5    |
+                | low  | high | random | number |
+                | 2.0  | 4.0  | 0.0    | 2.0    |
+                | 2.0  | 4.0  | 0.5    | 3.0    |
+                | -1.0 | 1.0  | 0.75   | 0.5    |
 
         Scenario Outline: the harmonic number adds 1/k for k from 1 to n
             Then the harmonic number of <n> should be about <total>
 
             Examples:
-                | n | total              |
-                | 0 | 0                  |
-                | 1 | 1                  |
-                | 4 | 2.083333333333333  |
+                | n | total             |
+                | 0 | 0                 |
+                | 1 | 1                 |
+                | 4 | 2.083333333333333 |
 
     @typescript
     Rule: a harmonic number of a negative or fractional n fails in TypeScript, where numbers are not whole by type
