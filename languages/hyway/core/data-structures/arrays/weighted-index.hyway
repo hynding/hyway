@@ -1,0 +1,25 @@
+# weighted index (%)
+
+A random index of `weights`, each as likely as its weight, or nothing when no weight is above 0.
+
+    Where _weights_ is list of *number*
+    And _random_
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getWeightedIndex from hyway/core
+        In rust, weighted_index from hyway_core::data_structures::arrays
+            called as weighted_index(&_weights_, _random_)
+            because it borrows the slice
+
+    Steps
+        Then a weighted index of _weights_ should be _expected_
+            native
+        Then a weighted index of _weights_ should fail with _message_
+            native
+
+## Notes
+
+- For a pick with odds: rare gems, an opponent that prefers one move but not always.
+- Fails for a weight below 0.
+- `features/library/tours.feature` holds its scenarios.

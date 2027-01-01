@@ -1,7 +1,8 @@
 use super::RandomForestOptions;
+use crate::assertions::assert_at_least;
 use crate::data_structures::arrays::{bootstrap_sample, most_frequent_index};
-use crate::machine_learning::decision_trees::{DecisionTree, DecisionTreeOptions, TrainingSet};
-use crate::machine_learning::{assert_at_least, feature_count};
+use crate::machine_learning::decision_trees::{DecisionTree, DecisionTreeOptions};
+use crate::machine_learning::TrainingSet;
 use crate::math::random::Rng;
 
 /// Decision trees grown on bootstrap samples of one training set; they vote on each prediction.
@@ -25,11 +26,7 @@ impl<L: Clone + PartialEq> RandomForest<L> {
         options: RandomForestOptions,
         rng: &mut impl Rng,
     ) -> Self {
-        let total_features = feature_count(training_set.samples);
-        assert!(
-            training_set.labels.len() == training_set.samples.len(),
-            "samples and labels must have the same length"
-        );
+        let total_features = training_set.feature_count();
         let sample_size = options.sample_size.unwrap_or(training_set.samples.len());
         assert_at_least(options.tree_count, 1, "tree count");
         assert_at_least(sample_size, 1, "sample size");

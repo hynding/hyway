@@ -15,6 +15,7 @@ import type { Canvas2dRenderer } from "@/web/renderers/Canvas2dRenderer";
 import type { Iteration } from "@/web/components/directives/Iteration";
 import type { NodeChild } from "@/web/renderers/NodeChild";
 import type { HywayCommandResult } from "@/node/hyway/HywayCommandResult";
+import { type AlgorithmsState, getAlgorithmsState } from "./algorithms/world";
 import type { DataFormatsState } from "./data-formats/world";
 import { getHywayState, type HywayState } from "./hyway/world";
 import { getMachineLearningState, type MachineLearningState } from "./machine-learning/world";
@@ -113,6 +114,8 @@ export class LibraryWorld extends World {
   hywayCommand: HywayCommandResult | undefined;
   /** The sampling and machine learning scenarios' random, data and models. */
   machineLearning: MachineLearningState = getMachineLearningState();
+  /** What the algorithm scenarios give, and what their algorithms gave back. */
+  algorithms: AlgorithmsState = getAlgorithmsState();
   /** What an attempted action returned, or the error it threw. */
   result: unknown;
   error: unknown;

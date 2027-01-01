@@ -1,0 +1,19 @@
+# softmax (%)
+
+Shares that add up to 1, each in proportion to e to the power of its value: the higher a value, the larger its share.
+
+    Where _values_ is list of *number*
+    Providing list of *number*
+
+    Wraps
+        In typescript, getSoftmax from hyway/core
+        In rust, softmax from hyway_core::math::statistics
+            called as softmax(&_values_)
+            because it borrows the slice
+
+    Steps
+        native
+
+## Notes
+
+`features/library/statistics.feature` holds its scenarios.

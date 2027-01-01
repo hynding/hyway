@@ -3,7 +3,6 @@
 import { cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { collectDocs, docPage, docsIndexPage } from "./lib/docs.mjs";
-import { editorPage, publishEditor } from "./lib/editor.mjs";
 import { collectFeatures, featureStats, featuresPage } from "./lib/features.mjs";
 import { collectGames, gamePage, gamesIndexPage, publishGames } from "./lib/games.mjs";
 import { badge, page } from "./lib/layout.mjs";
@@ -17,6 +16,8 @@ import {
   rustPage,
   typescriptPage,
 } from "./lib/languages.mjs";
+import { toolPage, publishTool } from "./lib/tool-pages.mjs";
+import { TOOLS } from "./lib/TOOLS.mjs";
 import { distDir, esc, siteRoot, url, write } from "./lib/util.mjs";
 
 rmSync(distDir, { recursive: true, force: true });
@@ -47,8 +48,10 @@ emit("languages/rust/index.html", rustPage({ modules: rustModules, cargo: readCa
 emit("games/index.html", gamesIndexPage(games));
 for (const game of games) emit(`games/${game.id}/index.html`, gamePage(game));
 publishGames(games);
-emit("editor/index.html", editorPage());
-publishEditor();
+for (const tool of TOOLS) {
+  emit(`${tool.id}/index.html`, toolPage(tool));
+  publishTool(tool);
+}
 emit("docs/index.html", docsIndexPage(docs));
 for (const doc of docs) emit(`docs/${doc.id}/index.html`, docPage(doc));
 
@@ -73,12 +76,12 @@ const sections = [
     "2048 and Snake: one logic layer per language, many renderers.",
     badge(`${games.length} games`),
   ],
-  [
-    "editor/",
-    "Editor",
-    "Change a game’s hyway files in the browser and see the code they write.",
-    badge("hyway", "accent"),
-  ],
+  ...TOOLS.map((tool) => [
+    `${tool.id}/`,
+    tool.title,
+    tool.description,
+    badge(tool.badge, "accent"),
+  ]),
   ["docs/", "Docs", "The repository's Markdown, rendered.", badge(`${docs.length} documents`)],
 ];
 emit("index.html", {

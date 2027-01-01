@@ -17,7 +17,7 @@ The label that one decision tree gives `sample`, grown on `samples` and the labe
         In rust, called as *DecisionTree::new(TrainingSet { samples: &_samples_, labels: &_labels_ }, DecisionTreeOptions::default(), _random_).prediction(&_sample_)
             also importing DecisionTree from hyway_core::machine_learning::decision_trees
             also importing DecisionTreeOptions from hyway_core::machine_learning::decision_trees
-            also importing TrainingSet from hyway_core::machine_learning::decision_trees
+            also importing TrainingSet from hyway_core::machine_learning
             because the prediction is a method of the tree, which lends the label
 
     Steps

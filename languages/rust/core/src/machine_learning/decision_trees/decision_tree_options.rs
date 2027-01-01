@@ -1,4 +1,4 @@
-use crate::machine_learning::assert_at_least;
+use crate::assertions::assert_at_least;
 
 /// Most splits from the root to a leaf, unless the options say otherwise.
 const DEFAULT_MAX_DEPTH: usize = 10;

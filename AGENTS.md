@@ -20,8 +20,9 @@ games/<game>/ui/svg/            SVG pictures shared by the TypeScript and Rust U
 games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, typescript.ts and rust.ts
 site/                           GitHub Pages generator (features, API docs, games, docs/)
 skills/                         agent skills (see skills/README.md)
-docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
+docs/                           naming.md, refactoring.md, algorithms.md (the search, learning and reasoning algorithms, and what is still to come), hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning and changelog for every package (see Versioning)
+tools/algorithms/               the page that shows the algorithms of docs/algorithms.md at work, at /algorithms/ on the site
 tools/editor/                   the page that edits hyway files, at /editor/ on the site, and the highlighting it shares with the site
 tools/vscode/                   the VS Code extension for hyway files, packed into a file to install
 tools/lint/                     hyway's own ESLint rules (one export per file, file named after it, no boolean flags)
@@ -39,7 +40,8 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 3. **One exported item per file**, in every language: `getRampedNumber.ts`, `ramped_number.rs`. Re-export from the folder's `index.ts` / `mod.rs`.
 4. **No runtime dependencies** in `languages/`. Dev dependencies (test runners, build tools) are fine.
 5. **Same behavior across languages**: same canonical name (see `docs/naming.md`), same parameters and order, same defaults, same results for the same seed. Prove it with one shared cucumber scenario tagged for each language.
-6. **Don't bump versions by hand.** Pushes to master release every changed package automatically (see Versioning). Keep a renamed export as a deprecated alias for one minor version.
+6. **An algorithm knows no problem.** It takes the problem as rules (functions on one object in TypeScript, closures in one struct in Rust), treats a lower cost as better, and takes a count of rounds instead of a callback. `docs/algorithms.md` has the rest of what the algorithms share, the catalogue and the plan: change it with them. A new one also gets a place in a lab of `tools/algorithms`, whose scenarios fail until it has one.
+7. **Don't bump versions by hand.** Pushes to master release every changed package automatically (see Versioning). Keep a renamed export as a deprecated alias for one minor version.
 
 ## Dependency updates
 
@@ -167,7 +169,7 @@ Coverage is measured on every test run and fails the run below its threshold.
 | Suite | Tool | Threshold |
 | --- | --- | --- |
 | TypeScript games (`games/.c8rc.json`) | c8 around cucumber-js | 95% lines and functions, 90% branches |
-| TypeScript library (`languages/typescript/.c8rc.json`) | c8 around cucumber-js | the current floor; raise it whenever coverage rises, target 90% |
+| TypeScript library (`languages/typescript/.c8rc.json`) | c8 around cucumber-js | 95% lines and branches, 97% functions |
 | Rust library and games | `cargo llvm-cov` in CI | 95% lines |
 
 - Coverage counts only scenarios: a line is covered when a cucumber scenario runs it.
@@ -260,6 +262,9 @@ cd tools/release && npm install && npm test
 # TypeScript and Rust engines against each other, directly and in Chromium, once every game's UI is
 # built with its wasm (see tools/parity/README.md)
 cd tools/parity && npm install && npm test
+
+# The algorithms page, in Chromium (see tools/algorithms/README.md; needs the library built)
+cd tools/algorithms && npm install && npm run build && npm test
 
 # The editor, in Chromium (see tools/editor/README.md; needs the library built)
 cd tools/editor && npm install && npm run build && npm test

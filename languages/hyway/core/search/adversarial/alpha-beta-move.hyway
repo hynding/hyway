@@ -1,0 +1,30 @@
+# alpha beta move (%)
+
+The best move of the player to move, found by looking `max depth` moves ahead at every answer that matters, or nothing when the game is over.
+
+    Where _state_ is <state>
+    And _max depth_ is *count*
+    And _moves_ is rule of <state> giving list of <move>
+    And _next state_ is rule of <state>, <move> giving <state>
+    And _score_ is rule of <state> giving *number*
+    And _maximizing_ is rule of <state> giving yes or no
+    Providing <move> or nothing
+
+    Wraps
+        In typescript, called as getAlphaBetaMove(_state_, _max depth_, { getMoves: _moves_, getNextState: _next state_, getScore: _score_, isMaximizing: _maximizing_ }).move
+            also importing getAlphaBetaMove from hyway/core
+            because it takes the rules as one object and gives the score and the states it looked at too
+        In rust, called as alpha_beta_move(&_state_, _max depth_, &AdversarialRules { moves: _moves_, next_state: _next state_, score: _score_, is_maximizing: _maximizing_ }).best_move
+            also importing alpha_beta_move from hyway_core::search::adversarial
+            also importing AdversarialRules from hyway_core::search::adversarial
+            because it borrows the state, takes the rules as one struct and gives the score and the states it looked at too
+
+    Steps
+        native
+
+## Notes
+
+- An opponent for a game of two players who see everything. `monte carlo move` is for a game whose positions are hard to score.
+- `maximizing` says whose turn it is: the player who wants a high score, or the other.
+- The time grows quickly with `max depth`; with the most promising moves first, it grows only half as quickly.
+- `features/library/adversarial-search.feature` holds the scenarios.

@@ -5,4 +5,4 @@ export type * from "./DecisionTreeSplit.js";
 export * from "./getDecisionTree.js";
 export * from "./getDecisionTreePrediction.js";
 export * from "./getGiniImpurity.js";
-export type * from "./TrainingSet.js";
+export * from "./getRegressionTree.js";

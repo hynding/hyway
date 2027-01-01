@@ -1,0 +1,22 @@
+# point between (%)
+
+The point a share of the way from one point to another, in any number of dimensions: 0 is at the first, 1 at the other, 2 as far again beyond it, and below 0 away from it.
+
+    Where _point_ is list of *number*
+    And _other point_ is list of *number*
+    And _share_ is *number*
+    Providing list of *number*
+    But refuses when length of point is not length of other point with "points must have the same number of coordinates"
+
+    Wraps
+        In typescript, getPointBetween from hyway/core
+        In rust, point_between from hyway_core::math::geometry
+            called as point_between(&_point_, &_other point_, _share_)
+            because it borrows the slices
+
+    Steps
+        native
+
+## Notes
+
+`features/library/self-organization.feature` holds its scenarios.

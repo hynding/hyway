@@ -8,8 +8,31 @@ core/hyway: It is the toolchain that reads hyway files, not something a hyway fi
 core/constants/units: Its units are records looked up by name, and symbols such as `μm`. hyway has no lookup by name, and its choice words are plain words.
 core/data-structures/trees: Its trees hold themselves under keys made from text. hyway has no value with keys of its own, and no text taken apart.
 core/math/geometry/shapes: Its shapes are classes whose fields change in place. hyway's values never change; `rect` and `grid point` are the shapes games use.
+core/optimization/descent: It follows slopes, which a rule would have to work out as a list of numbers for a list of numbers. No game needs one, and the pages that train something are written in TypeScript.
+core/optimization/annealing: Its rule for a neighbour is handed the random, and a rule in hyway takes no random.
+core/optimization/populations: Its rules for a genome, a child and a mutant are handed the random, and a rule in hyway takes no random.
+core/inference/factor-graphs: Its graph is a shape only it uses, and a game that weighs clues does it with `posterior`.
+core/inference/filtering: Its model is four matrices, which are for the library's own models. No game measures what it already knows.
+core/inference/hidden-markov-models: Its model is matrices, which are for the library's own models. No game guesses at states from what they show.
+core/inference/markov-chains: Its rule for a candidate is handed the random, and a rule in hyway takes no random.
+core/inference/mixtures: Its parts hold matrices, which are for the library's own models.
+core/machine-learning/boosting: Its models are trees of labels of any type, a type hyway has no words for. `forest label` learns labels in one call.
+core/machine-learning/associations: Its rules tell of items of any type, a type hyway has no words for. No game mines baskets.
+core/machine-learning/clustering: Its options and results are shapes only it uses. `nearest index` puts a point with the nearest center.
+core/machine-learning/components: It takes matrices apart, which is for the library's own models and the pages that show them.
+core/machine-learning/linear-models: It trains a model once to ask it many times, and the model of labels of any type is a type hyway has no words for.
+core/machine-learning/naive-bayes: It trains a model once to ask it many times, and the model of labels of any type is a type hyway has no words for.
+core/machine-learning/nearest-neighbours: No game needs it yet, and `forest label` learns labels in one call.
+core/machine-learning/reinforcement-learning: It learns a game by playing it many times over, which is done before a game is shipped, not in one.
+core/machine-learning/support-vector-machines: Its model holds the kernel it was trained with, and hyway's values hold no functions.
+core/neural-networks: Its networks are trained once, before a game is shipped, and the pages that show them are written in TypeScript.
+core/problem-solving: Its problems and solutions are of any type, a type hyway has no words for. A game says how its own problem is solved.
+core/reasoning/chaining: Its facts are of any type, a type hyway has no words for, and its proofs hold themselves. A game says its rules as they are.
+core/reasoning/clauses: Its answers tell each step, to be shown. No game asks what can hold together.
+core/reasoning/planning: Its actions are on facts of any type, a type hyway has no words for. `shortest steps` plans on the states of a game.
 
 # Classes
+core/data-structures/queues/PriorityQueue: It is a class that is changed in place, and hyway's values never change. `sorted items` puts a list in order.
 core/data-structures/graphs/Graph: It is the base of a class, with nothing public to call. `step graph` is the graph hyway searches.
 core/data-structures/graphs/DirectAcyclicGraph: It is a class that is changed edge by edge, and hyway's values never change.
 core/math/geometry/Coordinate: It is a class whose fields change in place. `grid point` is the point games use.
@@ -22,16 +45,63 @@ core/data-structures/arrays/getFlattenedArray: "`flattened list` joins lists. Ho
 core/data-structures/arrays/getMergedLine: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
 core/data-structures/arrays/merged_line: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
 core/data-structures/arrays/MergedLineEntry: It is what a merged line gives, and that is left out.
+core/math/linear-algebra/getMatrixProduct: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/matrix_product: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getTransposedMatrix: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/transposed_matrix: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getLinearSolution: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/linear_solution: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getSymmetricEigenpairs: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/symmetric_eigenpairs: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getMatrixSum: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/matrix_sum: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getCholeskyFactor: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/cholesky_factor: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/Eigenpair: It is what the symmetric eigenpairs give, and those are left out.
+core/math/linear-algebra/Matrix: It is a name for a list of lists of numbers, which hyway says as it is.
 core/math/geometry/DIRECTION_OPPOSITES: "`opposite direction` looks it up."
+core/search/adversarial/getMinimaxMove: "`alpha beta move` finds the same move and looks at fewer states."
+core/search/adversarial/minimax_move: "`alpha beta move` finds the same move and looks at fewer states."
+core/search/paths/getBreadthFirstSearch: "`shortest steps` finds the fewest steps in hyway. This one tells which nodes it visited too, to show how it searched."
+core/search/paths/breadth_first_search: "`shortest steps` finds the fewest steps in hyway. This one tells which nodes it visited too, to show how it searched."
+core/search/paths/getDepthFirstSearch: "`depth first steps` does this for hyway, on nodes that need no numbers."
+core/search/paths/depth_first_search: "`depth first steps` does this for hyway, on nodes that need no numbers."
+core/search/paths/getUniformCostSearch: "`grid path` finds the cheapest way, and sooner."
+core/search/paths/uniform_cost_search: "`grid path` finds the cheapest way, and sooner."
+core/search/paths/getGreedyBestFirstSearch: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/greedy_best_first_search: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/getBeamSearch: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/beam_search: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/getAStarSearch: "`grid path` is this search on a grid, with the estimate made for it."
+core/search/paths/a_star_search: "`grid path` is this search on a grid, with the estimate made for it."
+core/search/paths/getIterativeDeepeningSearch: "`grid path` finds the same way in less time; this one is for graphs too large to remember."
+core/search/paths/iterative_deepening_search: "`grid path` finds the same way in less time; this one is for graphs too large to remember."
+core/search/paths/getLowestCosts: It gives a list that may hold nothing at some places, and a list of `or nothing` cannot be said.
+core/search/paths/lowest_costs: It gives a list that may hold nothing at some places, and a list of `or nothing` cannot be said.
+core/optimization/tours/getOrderCrossover: It breeds for a genetic algorithm, which is left out.
+core/optimization/tours/order_crossover: It breeds for a genetic algorithm, which is left out.
+core/optimization/tours/getAntColony: It gives a colony with its trails, to be shown. `nearest neighbour tour` finds a tour at once.
+core/optimization/tours/AntColony: It is what the ant colony gives, and that is left out.
+core/optimization/tours/AntColonyOptions: It is what the ant colony takes, and that is left out.
+core/optimization/RatedState: It is what the optimizers give, and those are left out.
 
 # Types that only TypeScript needs, or that a wrapped call fills in itself
 core/data-structures/arrays/getRequiredItems: It gives a tuple as long as a number written in the code, which hyway cannot promise. `required item` and `chunked items` read lists.
 core/data-structures/arrays/FixedLengthArray: It is a tuple type, and hyway has only lists.
 core/data-structures/graphs/DepthFirstRules: "`depth first steps` makes it from the rules it is handed."
-core/machine-learning/decision-trees/TrainingSet: The phrases that grow trees make it from their samples and labels.
+core/search/adversarial/AdversarialRules: The phrases that choose a move make it from the rules they are handed.
+core/search/adversarial/MonteCarloOptions: "`monte carlo move` fills it in from its `playout count`."
+core/search/adversarial/RatedMove: The phrases that choose a move hand on only the move.
+core/search/paths/SearchGraph: "`grid path` makes it from its route."
+core/search/paths/WeightedEdge: "`grid path` makes them from its rule."
+core/search/paths/FoundPath: "`grid path` hands on only the points."
+core/search/paths/SearchResult: "`grid path` hands on only the points."
+core/machine-learning/TrainingSet: The phrases that grow trees make it from their samples and labels.
 core/machine-learning/decision-trees/DecisionTree: "`tree label` grows one and asks it in one call. A tree of labels of any type is a type hyway has no words for."
 core/machine-learning/decision-trees/DecisionTreeLeaf: It is one half of the decision tree, which is left out.
 core/machine-learning/decision-trees/DecisionTreeSplit: It is one half of the decision tree, which is left out.
+core/machine-learning/decision-trees/getRegressionTree: It gives a tree to ask many times. `tree label` does both in one call, for labels.
+core/machine-learning/decision-trees/regression_tree: It gives a tree to ask many times. `tree label` does both in one call, for labels.
 core/machine-learning/decision-trees/DecisionTreeOptions: "`tree label` leaves every option at its default."
 core/machine-learning/random-forests/RandomForest: "`forest label` and `forest votes` grow one and ask it in one call. A forest of labels of any type is a type hyway has no words for."
 core/machine-learning/random-forests/RandomForestOptions: The phrases that grow a forest fill it in from their `tree count`.

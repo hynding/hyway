@@ -1,0 +1,19 @@
+# log sum (%)
+
+The logarithm of the sum of the numbers whose logarithms are given, for numbers too small or too large to add up themselves.
+
+    Where _logarithms_ is list of *number*
+    Providing *number*
+
+    Wraps
+        In typescript, getLogSum from hyway/core
+        In rust, log_sum from hyway_core::math::statistics
+            called as log_sum(&_logarithms_)
+            because it borrows the slice
+
+    Steps
+        native
+
+## Notes
+
+`features/library/statistics.feature` holds its scenarios.

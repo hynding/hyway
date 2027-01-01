@@ -62,6 +62,12 @@ jobs:
           npm ci --ignore-scripts
           npm run build
 
+      - name: Build the algorithms page
+        working-directory: ./tools/algorithms
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
       - name: Build site
         working-directory: ./site
         run: |

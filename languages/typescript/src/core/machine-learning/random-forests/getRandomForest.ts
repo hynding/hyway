@@ -2,9 +2,9 @@ import { getBootstrapSample } from "../../data-structures/arrays/getBootstrapSam
 import { getRequiredItem } from "../../data-structures/arrays/getRequiredItem.js";
 import { getDecisionTree } from "../decision-trees/getDecisionTree.js";
 import { getDecisionTreeSettings } from "../decision-trees/getDecisionTreeSettings.js";
-import { assertWholeNumber } from "../assertWholeNumber.js";
-import { getFeatureCount } from "../getFeatureCount.js";
-import type { TrainingSet } from "../decision-trees/TrainingSet.js";
+import { assertWholeNumber } from "../../assertions/assertWholeNumber.js";
+import { getTrainingFeatureCount } from "../getTrainingFeatureCount.js";
+import type { TrainingSet } from "../TrainingSet.js";
 import type { RandomForest } from "./RandomForest.js";
 import type { RandomForestOptions } from "./RandomForestOptions.js";
 
@@ -20,10 +20,7 @@ export const getRandomForest = <Label>(
   options: RandomForestOptions = {},
   random: () => number = Math.random,
 ): RandomForest<Label> => {
-  const featureCount = getFeatureCount(trainingSet.samples);
-  if (trainingSet.labels.length !== trainingSet.samples.length) {
-    throw new RangeError("samples and labels must have the same length");
-  }
+  const featureCount = getTrainingFeatureCount(trainingSet);
   const treeCount = options.treeCount ?? DEFAULT_TREE_COUNT;
   const sampleSize = options.sampleSize ?? trainingSet.samples.length;
   assertWholeNumber(treeCount, 1, "tree count");

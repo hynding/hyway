@@ -1,0 +1,22 @@
+# random reversal (%)
+
+The items with a random stretch of them the other way round.
+
+    Where _items_ is list of <item>
+    And _random_
+    Providing list of <item>
+
+    Wraps
+        In typescript, getRandomReversal from hyway/core
+        In rust, random_reversal from hyway_core::optimization::tours
+            called as random_reversal(&_items_, _random_)
+            because it borrows the slice
+
+    Steps
+        Then a random reversal of _items_ should be _expected_
+            native
+
+## Notes
+
+- Takes two crossing ways out of a tour, when the stretch between them is turned.
+- `features/library/tours.feature` holds the scenarios.

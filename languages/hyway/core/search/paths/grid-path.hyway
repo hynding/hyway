@@ -1,0 +1,27 @@
+# grid path (%)
+
+The cheapest way along `route`, up, down, left and right, with both ends in it, or nothing when there is none.
+
+    Where _route_ is *grid route*
+    And _step cost_ is rule of *grid point* giving *number* or nothing
+    Providing list of *grid point* or nothing
+
+    Wraps
+        In typescript, getGridPath from hyway/core
+        In rust, grid_path from hyway_core::search::paths
+            called as grid_path(&_route_, _step cost_)
+            because it borrows the route
+
+    Steps
+        Given the map
+            native
+        Then the grid path from _start_ to _goal_ should be _path_
+            native
+        Then finding the grid path from _start_ to _goal_ should fail with _message_
+            native
+
+## Notes
+
+- A caller hands it the rule in a line under the call: what it costs to enter a point, 1 or more, or nothing for a point that is closed.
+- `visiting directions` is for a move that slides on until something stops it, `grid path` for one step at a time.
+- `features/library/path-search.feature` holds its scenarios.

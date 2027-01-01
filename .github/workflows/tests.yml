@@ -113,6 +113,7 @@ jobs:
           npm ci --ignore-scripts
           (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json)
           (cd games && npm install --ignore-scripts)
+          (cd tools/algorithms && npm ci --ignore-scripts)
           (cd tools/editor && npm ci --ignore-scripts)
           (cd tools/vscode && npm ci --ignore-scripts)
 
@@ -125,6 +126,10 @@ jobs:
       - name: Type check game UIs
         working-directory: ./games
         run: for ui in */ui; do npx tsc -p "$ui"; done
+
+      - name: Type check the algorithms page
+        working-directory: ./tools/algorithms
+        run: npm run typecheck
 
       - name: Type check the editor
         working-directory: ./tools/editor
@@ -228,6 +233,32 @@ jobs:
 
       - name: Editor scenarios (@editor)
         working-directory: ./tools/editor
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          npm test
+
+  # The page that shows the algorithms, in Chromium.
+  algorithms:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Build the library and the page
+        run: |
+          (cd languages/typescript && npm install --ignore-scripts && npx tsc -b tsconfig.esm.json --force)
+          cd tools/algorithms
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Algorithms page scenarios (@algorithms)
+        working-directory: ./tools/algorithms
         run: |
           npx playwright install --with-deps --only-shell chromium
           npm test

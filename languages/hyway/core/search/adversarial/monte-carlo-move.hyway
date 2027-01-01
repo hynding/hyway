@@ -1,0 +1,30 @@
+# monte carlo move (%)
+
+The move that turns out best when `playout count` games are played to their end at random, more of them after moves that do well, or nothing when the game is over.
+
+    Where _state_ is <state>
+    And _playout count_ is *count*
+    And _moves_ is rule of <state> giving list of <move>
+    And _next state_ is rule of <state>, <move> giving <state>
+    And _score_ is rule of <state> giving *number*
+    And _maximizing_ is rule of <state> giving yes or no
+    And _random_
+    Providing <move> or nothing
+
+    Wraps
+        In typescript, called as getMonteCarloMove(_state_, { rules: { getMoves: _moves_, getNextState: _next state_, getScore: _score_, isMaximizing: _maximizing_ }, options: { playoutCount: _playout count_ } }, _random_).move
+            also importing getMonteCarloMove from hyway/core
+            because it takes the rules and options as one object and gives the score too
+        In rust, called as monte_carlo_move(&_state_, (&AdversarialRules { moves: _moves_, next_state: _next state_, score: _score_, is_maximizing: _maximizing_ }, MonteCarloOptions { playout_count: _playout count_, ..MonteCarloOptions::default() }), _random_).best_move
+            also importing monte_carlo_move from hyway_core::search::adversarial
+            also importing AdversarialRules from hyway_core::search::adversarial
+            also importing MonteCarloOptions from hyway_core::search::adversarial
+            because it borrows the state, takes the rules and options as structs and gives the score too
+
+    Steps
+        native
+
+## Notes
+
+- Only the score of a game that is over matters, from -1 to 1, so nothing has to judge a game half played.
+- `features/library/adversarial-search.feature` holds the scenarios.

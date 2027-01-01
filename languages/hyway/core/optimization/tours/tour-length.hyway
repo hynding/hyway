@@ -1,0 +1,21 @@
+# tour length (%)
+
+How long a round trip through the places of `tour` is, back to the first. `distances` has a row per place, with the way from it to each.
+
+    Where _distances_ is list of list of *number*
+    And _tour_ is list of *count*
+    Providing *number*
+
+    Wraps
+        In typescript, getTourLength from hyway/core
+        In rust, tour_length from hyway_core::optimization::tours
+            called as tour_length(&_distances_, &_tour_)
+            because it borrows both slices
+
+    Steps
+        Then the tour _tour_ should be _length_ long
+            native
+
+## Notes
+
+`features/library/tours.feature` holds the scenarios.

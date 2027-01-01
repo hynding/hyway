@@ -1,0 +1,11 @@
+# grid route (@)
+
+From where to where on a grid.
+
+    size: grid size
+    start: grid point
+    goal: grid point
+
+    Wraps
+        In typescript, GridRoute from hyway/core
+        In rust, GridRoute from hyway_core::search::paths

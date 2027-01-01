@@ -1,4 +1,5 @@
 import { getRequiredItem } from "../arrays/getRequiredItem.js";
+import { requireNode } from "./requireNode.js";
 import type { StepGraph } from "./StepGraph.js";
 
 const UNREACHED = -1;
@@ -8,13 +9,6 @@ interface Search {
   previous: Int32Array;
   steps: Int32Array;
 }
-
-const requireNode = (node: number, nodeCount: number): number => {
-  if (!Number.isInteger(node) || node < 0 || node >= nodeCount) {
-    throw new RangeError(`node ${node} is outside a graph of ${nodeCount} nodes`);
-  }
-  return node;
-};
 
 const getTracedSteps = (search: Search, end: number): number[] => {
   const traced: number[] = [];

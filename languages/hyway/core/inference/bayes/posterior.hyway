@@ -1,0 +1,22 @@
+# posterior (%)
+
+Bayes' theorem: how likely each explanation is after seeing something, from how likely it was before and how likely it makes what was seen, or nothing when none of them can explain it.
+
+    Where _priors_ is list of *number*
+    And _likelihoods_ is list of *number*
+    Providing list of *number* or nothing
+    But refuses when length of priors is not length of likelihoods with "there must be a likelihood for each prior"
+
+    Wraps
+        In typescript, getPosterior from hyway/core
+        In rust, posterior from hyway_core::inference::bayes
+            called as posterior(&_priors_, &_likelihoods_)
+            because it borrows the slices
+
+    Steps
+        native
+
+## Notes
+
+- What it gives is what to hand in as the priors when more is seen.
+- `features/library/bayes.feature` holds its scenarios.

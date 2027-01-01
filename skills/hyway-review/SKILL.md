@@ -68,6 +68,10 @@ Strict mode: Blockers and Majors must be resolved before approval; Minors should
 - Code and the `.hyway` file that describes it changed together, and `npm run hyway -- build --check` passes: a written-out file is never edited by hand.
 - A new game, or a new option, action or button of one, is played by `tools/parity` too (its README says where), and its scenarios (`@parity`) pass: both engines and their pages must be impossible to tell apart.
 
+### Algorithms
+- A search, optimizer, learner or reasoner that `docs/algorithms.md` lists is called from the library, not written again.
+- A new one knows no problem, draws its random numbers in the same order in both languages, and is in the catalogue and in a lab of `tools/algorithms` (its `@algorithms` scenarios pass). What could be faster is listed there with when to take it on.
+
 ### Tests
 - New behavior and bug fixes have tests; each test checks one behavior and is named by it.
 - Tests are fast, independent and avoid testing internals.

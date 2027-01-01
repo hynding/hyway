@@ -100,16 +100,67 @@ A shared function has one **canonical name**: a short English phrase naming what
 | parsed json, json text, number text | `JSON.parse`, `JSON.stringify`, `String(number)` | `parsed_json`, `json_text`, `number_text`, `JsonError` | idiom (built into JavaScript) |
 | bootstrap sample, random subset | `getBootstrapSample`, `getRandomSubset` | `bootstrap_sample`, `random_subset` | matches (one random number per pick, so scripted randoms pick the same items) |
 | most frequent index | `getMostFrequentIndex` | `most_frequent_index` | matches (an index, so a `null` item is not confused with no result) |
-| mean, harmonic number | `getMean`, `getHarmonicNumber` | `mean`, `harmonic_number` (in `math::statistics`) | matches |
+| mean, variance, centred values, shares, softmax, log sum, harmonic number | `getMean`, `getVariance`, `getCentredValues`, `getShares`, `getSoftmax`, `getLogSum`, `getHarmonicNumber` | `mean`, `variance`, `centred_values`, `shares`, `softmax`, `log_sum`, `harmonic_number` (in `math::statistics`) | matches |
+| highest index | `getHighestIndex` | `highest_index` | matches |
+| squared distance, nearest index, point between | `getSquaredDistance`, `getNearestIndex`, `getPointBetween` | `squared_distance`, `nearest_index`, `point_between` (in `math::geometry`) | matches |
+| dot product, matrix product, matrix sum, transposed matrix, linear solution, Cholesky factor, symmetric eigenpairs | `getDotProduct`, `getMatrixProduct`, `getMatrixSum`, `getTransposedMatrix`, `getLinearSolution`, `getCholeskyFactor`, `getSymmetricEigenpairs` | `dot_product`, `matrix_product`, `matrix_sum`, `transposed_matrix`, `linear_solution`, `cholesky_factor`, `symmetric_eigenpairs` (in `math::linear_algebra`) | matches; a matrix is `Matrix` in TS, `&[Vec<f64>]` in Rust |
 | training set, feature count, gini impurity | `TrainingSet`, `getFeatureCount`, `getGiniImpurity` | `TrainingSet` (borrows slices), `feature_count`, `gini_impurity` | matches |
 | decision tree, decision tree options | `DecisionTree` (union of `DecisionTreeLeaf`, `DecisionTreeSplit`), `DecisionTreeOptions` (optional fields) | `DecisionTree` (enum), `DecisionTreeOptions` (`Default`, `Option` where TS computes the default) | idiom |
 | grow a decision tree, decision tree prediction | `getDecisionTree(trainingSet, options, random)`, `getDecisionTreePrediction(tree, sample)` | `DecisionTree::new(training_set, options, rng)`, `tree.prediction(sample)` | idiom (constructor and method) |
+| regression tree | `getRegressionTree(trainingSet, options, random)` | `regression_tree(training_set, options, rng)` | matches |
+| linear regression, linear prediction | `getLinearRegression(trainingSet, ridge)`, `getLinearPrediction(model, sample)` | `linear_regression(training_set, ridge)`, `model.prediction(sample)` | idiom (method) |
+| logistic regression, its probabilities and prediction | `getLogisticRegression`, `getLogisticProbabilities`, `getLogisticPrediction` | `LogisticRegression::new`, `.probabilities`, `.prediction` | idiom (constructor and methods); Rust's options hold the descent's in `descent` |
+| support vector machine, its score and prediction, radial kernel | `getSupportVectorMachine(trainingSet, options, getKernel)`, `getSupportVectorScore`, `getSupportVectorPrediction`, `getRadialKernel` | `SupportVectorMachine::new(training_set, options, kernel)`, `.score`, `.prediction`, `radial_kernel` | idiom (constructor and methods) |
+| nearest neighbour indices, nearest neighbour prediction | `getNearestNeighbourIndices`, `getNearestNeighbourPrediction` | `nearest_neighbour_indices`, `nearest_neighbour_prediction` | matches |
+| naive Bayes, its probabilities and prediction | `getNaiveBayes` (a `NaiveBayesClass` list), `getNaiveBayesProbabilities`, `getNaiveBayesPrediction` | `NaiveBayes::new` (holds the `classes`), `.probabilities`, `.prediction` | idiom (constructor and methods) |
+| k-means | `getKMeans(samples, options, random)` | `KMeans::new(samples, options, rng)` | idiom (constructor); `KMeansOptions::new(cluster_count)` fills in Rust's defaults |
+| density clusters (DBSCAN) | `getDensityClusters` (`null` for a sample on its own) | `density_clusters` (`None`) | matches |
+| cluster merges, merged clusters, cluster linkage | `getClusterMerges(samples, linkage)`, `getMergedClusters`, `ClusterLinkage` (words) | `cluster_merges`, `merged_clusters`, `ClusterLinkage` (enum) | matches; only TS has a default linkage |
+| frequent item sets, association rules | `getFrequentItemSets`, `getAssociationRules` | `frequent_item_sets`, `association_rules` | matches |
+| principal components, projected sample | `getPrincipalComponents`, `getProjectedSample(components, sample)` | `PrincipalComponents::new`, `.projected_sample(sample)` | idiom (constructor and method) |
+| non-negative factors | `getNonnegativeFactors(matrix, options, random)` | `NonnegativeFactors::new(matrix, options, rng)` | idiom (constructor); `NonnegativeFactorsOptions::new(part_count)` fills in Rust's defaults |
+| decision process, decision outcome | `DecisionProcess` (`getOutcomes`), `DecisionOutcome` | `DecisionProcess` (`outcomes`), `DecisionOutcome` | matches |
+| value iteration, Q-learning, policy gradient, best actions | `getValueIteration`, `getQLearning`, `getPolicyGradient`, `getBestActions` | `value_iteration`, `q_learning`, `policy_gradient`, `best_actions` | matches; Rust's options hold the episodes' in `episodes` |
+| actor-critic | `getActorCritic(process, options, random)` | `ActorCritic::new(process, options, rng)` | idiom (constructor) |
+| random normal | `getRandomNormal(mean, deviation, random)` | `random_normal(mean, deviation, rng)` | matches; only TS has defaults, 0 and 1 |
+| posterior (Bayes' theorem) | `getPosterior` (`null` when nothing explains it) | `posterior` (`None`) | matches |
+| hidden Markov model, likeliest states (Viterbi), Baum-Welch | `HiddenMarkovModel`, `getLikeliestStates`, `getBaumWelch` | `HiddenMarkovModel`, `likeliest_states`, `baum_welch` | matches |
+| state probabilities (forward-backward) | `getStateProbabilities(model, observations)` (`null` when they cannot be) | `StateProbabilities::new(model, observations)` (`None`) | idiom (constructor) |
+| Gaussian mixture, mixture probabilities | `getGaussianMixture(samples, options, random)`, `getMixtureProbabilities` | `GaussianMixture::new(samples, options, rng)`, `mixture_probabilities` | idiom (constructor); `GaussianMixtureOptions::new(part_count)` fills in Rust's defaults |
+| Kalman model, predicted estimate, corrected estimate, filtered estimates | `KalmanModel`, `getPredictedEstimate(model, estimate)`, `getCorrectedEstimate(model, estimate, measured)`, `getFilteredEstimates` | `KalmanModel`, `model.predicted_estimate`, `model.corrected_estimate`, `filtered_estimates` | idiom (methods) |
+| factor graph, beliefs (belief propagation) | `FactorGraph`, `getBeliefs(graph, options)` | `FactorGraph`, `Beliefs::new(graph, options)` | idiom (constructor) |
+| Metropolis samples (Markov chain Monte Carlo) | `getMetropolisSamples(problem, options, random)` | `MetropolisSamples::new(problem, options, rng)` | idiom (constructor) |
+| forward chaining, backward chaining | `getForwardChaining(knowledge)` (an `Inference` list), `getBackwardChaining(goal, knowledge)` (a `Proof` or `null`) | `forward_chaining`, `backward_chaining` (`None`) | matches; facts are alike by `===` in TS, by `Ord` in Rust |
+| satisfiability (DPLL) | `getSatisfiability(clauses)` | `Satisfiability::new(clauses)` | idiom (constructor); why a step was taken is a word in TS, `SatisfiabilityReason` in Rust |
+| refutation (resolution) | `getRefutation` (`null` when the clauses can hold) | `refutation` (`None`) | matches |
+| parallel plan (Graphplan) | `getParallelPlan(problem)` (`null` when there is no way) | `parallel_plan` (`None`) | matches |
+| dense network, its layer outputs, output, cost and backpropagation | `getDenseNetwork(options, random)`, `getLayerOutputs`, `getNetworkOutput`, `getNetworkCost`, `getBackpropagation`, each of a network | `DenseNetwork::new(layout, rng)`, `.layer_outputs`, `.output`, `.cost`, `.backpropagation` | idiom (constructor and methods); Rust keeps the options in `layout` |
+| recurrent network, its settled state and backpropagation | `getRecurrentNetwork(options, random)`, `getSettledState`, `getRecurrentBackpropagation` | `RecurrentNetwork::new(layout, rng)`, `.settled_state`, `.backpropagation` | idiom (constructor and methods) |
+| trained network | `getTrainedNetwork(training, options, random)`, whose training holds the network's backpropagation | `trained_network(training, options, rng)`, for any `TrainableNetwork` | matches; a function in TS is a trait in Rust |
+| vector quantization | `getVectorQuantization(trainingSet, options, random)` (a `TrainingSet` of prototypes) | `VectorQuantizer::new(training_set, options, rng)`, `.training_set()` | idiom (Rust's training sets borrow) |
+| growing map | `getGrowingMap(samples, options, random)` (a `MapNode` list) | `growing_map(samples, options, rng)` | matches |
+| divided solution, memoized solution, greedy selection | `getDividedSolution(problem, rules)`, `getMemoizedSolution(problem, rules, getKey)`, `getGreedySelection(items, rules)` | `divided_solution`, `memoized_solution`, `greedy_selection` | matches |
+| AdaBoost, gradient boosting, their predictions | `getAdaBoost`, `getAdaBoostPrediction`, `getGradientBoosting`, `getGradientBoostingPrediction` | `AdaBoost::new`, `GradientBoosting::new`, `.prediction` | idiom (constructor and method) |
 | random forest, random forest votes, random forest prediction | `RandomForest`, `RandomForestOptions`, `getRandomForest`, `getRandomForestVotes`, `getRandomForestPrediction` | `RandomForest::new`, `forest.votes`, `forest.prediction` | idiom (constructor and methods) |
 | isolation forest, isolation tree, path length | `IsolationForest`, `IsolationForestOptions`, `IsolationTree`, `getIsolationForest`, `getPathLength(tree, sample)` | `IsolationForest::new`, `IsolationTree` (enum), `tree.path_length(sample)` | idiom (constructor and method) |
 | average path length, anomaly score | `getAveragePathLength`, `getAnomalyScore(forest, sample)` | `average_path_length`, `forest.anomaly_score(sample)` | idiom (method for the score) |
 | forest label | `getRandomForestPrediction` on a forest it grows | `forest.prediction` on a forest it grows | hyway only: one call in a `.hyway` file, as its `anomaly score` is |
 | tree label, forest votes | `getDecisionTreePrediction`, `getRandomForestVotes` on what they grow | `tree.prediction`, `forest.votes` on what they grow | hyway only: one call in a `.hyway` file |
 | grown isolation forest | `getIsolationForest` | `IsolationForest::new` | hyway only: `isolation forest` is the type there |
+| weighted index | `getWeightedIndex` | `weighted_index` | matches |
+| priority queue | `PriorityQueue` (`add`, `takeFirst`, `size`) | `PriorityQueue` (`add`, `take_first`, `size()`) | matches |
+| weighted edge, search graph, search result, found path | `WeightedEdge`, `SearchGraph` (its rules are functions), `SearchResult`, `FoundPath` | the same names (`SearchGraph` holds closures) | matches |
+| breadth first search, depth first search, uniform cost search | `getBreadthFirstSearch`, `getDepthFirstSearch`, `getUniformCostSearch` | `breadth_first_search`, `depth_first_search`, `uniform_cost_search` | matches |
+| greedy best first search, a star search, beam search, iterative deepening search | `getGreedyBestFirstSearch`, `getAStarSearch`, `getBeamSearch`, `getIterativeDeepeningSearch` | `greedy_best_first_search`, `a_star_search`, `beam_search`, `iterative_deepening_search` | matches (`getEstimate` / `estimate` is a function the caller gives) |
+| lowest costs, grid route, grid path | `getLowestCosts`, `GridRoute`, `getGridPath` | `lowest_costs`, `GridRoute`, `grid_path` | matches (`getStepCost` / `step_cost` is a function the caller gives) |
+| adversarial rules, minimax move, alpha beta move, monte carlo move | `AdversarialRules`, `getMinimaxMove`, `getAlphaBetaMove`, `getMonteCarloMove(state, { rules, options }, random)` | `AdversarialRules`, `minimax_move`, `alpha_beta_move`, `monte_carlo_move(state, (rules, options), rng)` | matches |
+| rated move | `RatedMove` with `move` | `RatedMove` with `best_move` | idiom (`move` is a Rust keyword) |
+| rated state | `RatedState` | `RatedState` | matches (lower cost is better everywhere) |
+| gradient descent, stochastic gradient descent | `getGradientDescent`, `getStochasticGradientDescent` | `gradient_descent`, `stochastic_gradient_descent` | matches (the problem holds the gradient as a function) |
+| simulated annealing | `getSimulatedAnnealing` | `simulated_annealing` | matches |
+| evolved population, settled swarm | `getEvolvedPopulation`, `getSettledSwarm` | `evolved_population`, `settled_swarm` | matches |
+| ant colony | `getAntColony(distances, options, random)` | `AntColony::new(distances, options, rng)` | idiom (constructor) |
+| tour length, nearest neighbour tour, random reversal, order crossover | `getTourLength`, `getNearestNeighbourTour`, `getRandomReversal`, `getOrderCrossover` | `tour_length`, `nearest_neighbour_tour`, `random_reversal`, `order_crossover` | matches |
 | random index | `getRandomIndex` | `random_unoccupied_index` with nothing occupied | idiom |
 | random matching index | `getRandomIndexOf` | none yet | TypeScript only |
 | row matrix | `getRowMatrix` | `chunked_items` | idiom |

@@ -1,3 +1,4 @@
+mod algorithms;
 mod data_formats;
 mod depth_first_steps;
 mod direction;
