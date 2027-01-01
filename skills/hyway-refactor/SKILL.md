@@ -11,7 +11,7 @@ Given a target project (path or repo), break its code into small, tested, reusab
 Ask for or infer: target path, language(s), and scope (whole project or specific files). Default to the smallest useful scope.
 
 ## Process
-1. **Survey.** Read the target and `languages/typescript/src/core` / `languages/rust/core/src`. List existing helpers that can replace local code.
+1. **Survey.** Read the target and `languages/typescript/src/core` / `languages/rust/core/src`. List existing helpers that can replace local code; `docs/algorithms.md` says which search, optimizer, learner or reasoner to reach for.
 2. **Find candidates.** Long functions, repeated logic, magic numbers/strings, inline math, grid/array/random utilities, nested conditionals.
 3. **Characterize first.** Before changing code, make sure cucumber scenarios pin current behavior; add them if missing. Run them green.
 4. **Extract in small steps (red/green/refactor).** One extraction per step: write a failing cucumber scenario for the new function, move the code, keep scenarios green, commit-sized diffs.
