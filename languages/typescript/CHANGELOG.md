@@ -5,6 +5,18 @@ What changed in each version of the npm package `hyway`, newest first. The relea
 - **Not every version is on npm.** Versions wait there for approval and usually only the newest is approved, so when you upgrade, read every section after the version you have. [npm lists](https://www.npmjs.com/package/hyway?activeTab=versions) the ones you can install.
 - **Minor versions can break.** While hyway is held on 1.x, breaking changes come in minor versions, under "Breaking changes". Pin with `~` rather than `^` if you want to pick when to take them.
 
+## 1.54.0 (2027-01-01)
+
+### Added
+
+- divided, memoized and greedy solutions, for problems made of smaller ones
+- dense and recurrent neural networks trained by backpropagation, learning vector quantization, and growing self-organizing maps
+- forward and backward chaining, satisfiability (DPLL), refutation by resolution, and parallel plans (Graphplan)
+- hidden Markov models, Gaussian mixtures, the Kalman filter, belief propagation, Markov chain Monte Carlo and Bayes' theorem
+- add clustering, association rules, principal components, non-negative factors and reinforcement learning
+- add linear and logistic regression, support vector machines, nearest neighbours, naive Bayes, AdaBoost, gradient boosting and regression trees
+- find paths, choose moves and optimize with shared search algorithms
+
 ## 1.53.0 (2026-12-31)
 
 ### Added
