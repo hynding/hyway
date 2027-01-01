@@ -1,0 +1,61 @@
+//! Step text to values and back, with no assertions.
+
+use hyway_core::data_formats::json::number_text;
+
+use crate::steps::machine_learning::parsing::parse_numbers;
+use crate::world::join;
+
+const PLACES: f64 = 1e6;
+
+/// A number rounded to 6 places, without a sign on 0.
+pub fn rounded_text(value: f64) -> String {
+    number_text((value * PLACES).round() / PLACES + 0.0)
+}
+
+/// Numbers rounded to 6 places, written "1,2.5,3".
+pub fn numbers_text(values: &[f64]) -> String {
+    join(values.iter().map(|&value| rounded_text(value)))
+}
+
+/// Points written "1,2 3,4".
+pub fn rows_text<'a>(rows: impl IntoIterator<Item = &'a Vec<f64>>) -> String {
+    let texts: Vec<String> = rows.into_iter().map(|row| numbers_text(row)).collect();
+    texts.join(" ")
+}
+
+/// Rows of numbers written "1,2 3,4", or parted by another text.
+pub fn parse_rows(text: &str, separator: &str) -> Vec<Vec<f64>> {
+    if text.is_empty() {
+        return Vec::new();
+    }
+    text.split(separator).map(parse_numbers).collect()
+}
+
+/// Options from a two-column table of canonical option names and numbers.
+pub struct NumberOptions<'a>(pub &'a [(String, String)]);
+
+impl NumberOptions<'_> {
+    /// The text the table gives for `name`.
+    fn text(&self, name: &str) -> Option<&str> {
+        let row = self.0.iter().find(|(option, _)| option == name);
+        row.map(|(_, value)| value.as_str())
+    }
+
+    /// The option called `name`, or `default` when the table leaves it out.
+    pub fn number(&self, name: &str, default: f64) -> f64 {
+        self.text(name).map_or(default, |text| {
+            text.parse().expect("the scenario's option is a number")
+        })
+    }
+
+    /// The whole number called `name`, when the table has it.
+    pub fn given_count(&self, name: &str) -> Option<usize> {
+        self.text(name)
+            .map(|text| text.parse().expect("the option is a whole number"))
+    }
+
+    /// The whole number called `name`, or `default` when the table leaves it out.
+    pub fn count(&self, name: &str, default: usize) -> usize {
+        self.given_count(name).unwrap_or(default)
+    }
+}

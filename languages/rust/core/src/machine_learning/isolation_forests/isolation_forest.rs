@@ -1,6 +1,7 @@
 use super::{average_path_length, IsolationForestOptions, IsolationTree};
+use crate::assertions::assert_at_least;
 use crate::data_structures::arrays::{random_item, random_subset};
-use crate::machine_learning::{assert_at_least, feature_count};
+use crate::machine_learning::feature_count;
 use crate::math::random::Rng;
 use crate::math::statistics::mean;
 

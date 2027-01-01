@@ -1,0 +1,24 @@
+# nearest neighbour tour (%)
+
+The greedy round trip: from `start` always on to the nearest place not visited yet, the lowest of equally near ones.
+
+    Where _distances_ is list of list of *number*
+    And _start_ is *count*
+    Providing list of *count*
+
+    Wraps
+        In typescript, getNearestNeighbourTour from hyway/core
+        In rust, nearest_neighbour_tour from hyway_core::optimization::tours
+            called as nearest_neighbour_tour(&_distances_, _start_)
+            because it borrows the slice
+
+    Steps
+        Then the nearest neighbour tour from _start_ should be _tour_
+            native
+        Then finding the nearest neighbour tour from _start_ should fail with _message_
+            native
+
+## Notes
+
+- Quick to find and often a quarter longer than it has to be.
+- `features/library/tours.feature` holds the scenarios.

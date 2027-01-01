@@ -1,7 +1,7 @@
 import { getRandomItem } from "../../data-structures/arrays/getRandomItem.js";
 import { getRandomSubset } from "../../data-structures/arrays/getRandomSubset.js";
 import { getRequiredItem } from "../../data-structures/arrays/getRequiredItem.js";
-import { assertWholeNumber } from "../assertWholeNumber.js";
+import { assertWholeNumber } from "../../assertions/assertWholeNumber.js";
 import { getFeatureCount } from "../getFeatureCount.js";
 import type { IsolationForest } from "./IsolationForest.js";
 import type { IsolationForestOptions } from "./IsolationForestOptions.js";

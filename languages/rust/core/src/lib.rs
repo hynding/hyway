@@ -1,5 +1,7 @@
 //! Dependency-free core utilities; the Rust counterpart of `languages/typescript/src/core`.
 
+/// Checks of arguments, for the library itself.
+mod assertions;
 /// Conversion between YAML and JSON, matching js-yaml's `load` and `dump`, and reading Markdown.
 pub mod data_formats;
 /// Collections: lines, grids and runs of items.
@@ -10,5 +12,9 @@ pub mod hyway;
 pub mod machine_learning;
 /// Numbers, geometry and randomness.
 pub mod math;
+/// Ways to make something as cheap as possible.
+pub mod optimization;
 /// How names are written, by convention.
 pub mod patterns;
+/// Ways to a goal through a graph, and the best move in a game.
+pub mod search;

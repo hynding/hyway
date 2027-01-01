@@ -22,6 +22,7 @@ export * from "./getMergedLine.js";
 export * from "./getJoinedPairs.js";
 export * from "./getSortedItems.js";
 export * from "./getUnoccupiedIndices.js";
+export * from "./getWeightedIndex.js";
 export * from "./getChunkedItems.js";
 export * from "./getMovedItems.js";
 export * from "./getTrailingRunLength.js";

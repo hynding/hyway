@@ -15,6 +15,7 @@ mod shuffled_array;
 mod sorted_items;
 mod trailing_run_length;
 mod unoccupied_indices;
+mod weighted_index;
 
 pub use bootstrap_sample::bootstrap_sample;
 pub use chunked_items::chunked_items;
@@ -33,3 +34,4 @@ pub use shuffled_array::shuffled_array;
 pub use sorted_items::sorted_items;
 pub use trailing_run_length::trailing_run_length;
 pub use unoccupied_indices::unoccupied_indices;
+pub use weighted_index::weighted_index;

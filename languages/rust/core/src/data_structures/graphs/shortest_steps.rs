@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use super::StepGraph;
+use super::{require_node, StepGraph};
 
 /// How a breadth-first search reached a node: from which one, and by which step.
 #[derive(Clone, Copy)]
@@ -36,14 +36,7 @@ pub fn shortest_steps(
         step_count,
         start,
     } = graph;
-    let require_node = |node: usize| {
-        assert!(
-            node < node_count,
-            "node {node} is outside a graph of {node_count} nodes"
-        );
-        node
-    };
-    if is_goal(require_node(start)) {
+    if is_goal(require_node(start, node_count)) {
         return Some(Vec::new());
     }
     let mut reached = vec![None; node_count];
@@ -54,7 +47,7 @@ pub fn shortest_steps(
     let mut queue = VecDeque::from([start]);
     while let Some(node) = queue.pop_front() {
         for step in 0..step_count {
-            let next = require_node(next_node(node, step));
+            let next = require_node(next_node(node, step), node_count);
             if reached[next].is_some() {
                 continue;
             }

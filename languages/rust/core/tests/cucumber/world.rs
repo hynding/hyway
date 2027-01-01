@@ -13,6 +13,7 @@ use hyway_core::machine_learning::isolation_forests::IsolationForest;
 use hyway_core::machine_learning::random_forests::RandomForest;
 use hyway_core::math::geometry::Direction;
 use hyway_core::math::random::{Rng, SeededRng};
+use hyway_core::search::paths::WeightedEdge;
 
 #[derive(Debug, Default, World)]
 pub struct CoreWorld {
@@ -31,6 +32,34 @@ pub struct CoreWorld {
     pub markdown: Option<MarkdownDocument>,
     pub machine_learning: MachineLearningState,
     pub hyway: HywayState,
+    pub algorithms: AlgorithmsState,
+}
+
+/// Scenario state for the search, optimization and other algorithm steps.
+#[derive(Debug, Default)]
+pub struct AlgorithmsState {
+    /// The edges that leave each node of the scenario's graph.
+    pub edges: Vec<Vec<WeightedEdge>>,
+    /// Rows of numbers a scenario gives: estimates, places, observations.
+    pub rows: Vec<Vec<f64>>,
+    /// The rows of a map a scenario draws.
+    pub map: Vec<String>,
+    /// What the last action gave, as text, by what it is.
+    results: BTreeMap<&'static str, String>,
+}
+
+impl AlgorithmsState {
+    /// Keeps what an action gave, by what it is.
+    pub fn keep(&mut self, results: impl IntoIterator<Item = (&'static str, String)>) {
+        self.results.extend(results);
+    }
+
+    /// What the last action gave under `name`; fails when it gave no such thing.
+    pub fn result(&self, name: &str) -> &str {
+        self.results
+            .get(name)
+            .unwrap_or_else(|| panic!("no {name}: add a step that gives one"))
+    }
 }
 
 /// Scenario state for the hyway language steps: the hyway files a scenario writes from.

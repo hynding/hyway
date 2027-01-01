@@ -20,7 +20,7 @@ games/<game>/ui/svg/            SVG pictures shared by the TypeScript and Rust U
 games/<game>/ui/dom-elements/, ui/dom-canvas/   renderers; each has index.html, typescript.ts and rust.ts
 site/                           GitHub Pages generator (features, API docs, games, docs/)
 skills/                         agent skills (see skills/README.md)
-docs/                           naming.md, refactoring.md, hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
+docs/                           naming.md, refactoring.md, algorithms.md (the search, learning and reasoning algorithms, and what is still to come), hyway/ (guide.md, grammar.md and optimization.md for the hyway language)
 tools/release/                  automatic versioning and changelog for every package (see Versioning)
 tools/editor/                   the page that edits hyway files, at /editor/ on the site, and the highlighting it shares with the site
 tools/vscode/                   the VS Code extension for hyway files, packed into a file to install
@@ -39,7 +39,8 @@ clippy.toml, rustfmt.toml       repo-wide Rust lint thresholds and format
 3. **One exported item per file**, in every language: `getRampedNumber.ts`, `ramped_number.rs`. Re-export from the folder's `index.ts` / `mod.rs`.
 4. **No runtime dependencies** in `languages/`. Dev dependencies (test runners, build tools) are fine.
 5. **Same behavior across languages**: same canonical name (see `docs/naming.md`), same parameters and order, same defaults, same results for the same seed. Prove it with one shared cucumber scenario tagged for each language.
-6. **Don't bump versions by hand.** Pushes to master release every changed package automatically (see Versioning). Keep a renamed export as a deprecated alias for one minor version.
+6. **An algorithm knows no problem.** It takes the problem as rules (functions on one object in TypeScript, closures in one struct in Rust), treats a lower cost as better, and takes a count of rounds instead of a callback. `docs/algorithms.md` has the rest of what the algorithms share, the catalogue and the plan: change it with them.
+7. **Don't bump versions by hand.** Pushes to master release every changed package automatically (see Versioning). Keep a renamed export as a deprecated alias for one minor version.
 
 ## Dependency updates
 

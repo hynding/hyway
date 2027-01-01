@@ -110,6 +110,20 @@ A shared function has one **canonical name**: a short English phrase naming what
 | forest label | `getRandomForestPrediction` on a forest it grows | `forest.prediction` on a forest it grows | hyway only: one call in a `.hyway` file, as its `anomaly score` is |
 | tree label, forest votes | `getDecisionTreePrediction`, `getRandomForestVotes` on what they grow | `tree.prediction`, `forest.votes` on what they grow | hyway only: one call in a `.hyway` file |
 | grown isolation forest | `getIsolationForest` | `IsolationForest::new` | hyway only: `isolation forest` is the type there |
+| weighted index | `getWeightedIndex` | `weighted_index` | matches |
+| priority queue | `PriorityQueue` (`add`, `takeFirst`, `size`) | `PriorityQueue` (`add`, `take_first`, `size()`) | matches |
+| weighted edge, search graph, search result, found path | `WeightedEdge`, `SearchGraph` (its rules are functions), `SearchResult`, `FoundPath` | the same names (`SearchGraph` holds closures) | matches |
+| breadth first search, depth first search, uniform cost search | `getBreadthFirstSearch`, `getDepthFirstSearch`, `getUniformCostSearch` | `breadth_first_search`, `depth_first_search`, `uniform_cost_search` | matches |
+| greedy best first search, a star search, beam search, iterative deepening search | `getGreedyBestFirstSearch`, `getAStarSearch`, `getBeamSearch`, `getIterativeDeepeningSearch` | `greedy_best_first_search`, `a_star_search`, `beam_search`, `iterative_deepening_search` | matches (`getEstimate` / `estimate` is a function the caller gives) |
+| lowest costs, grid route, grid path | `getLowestCosts`, `GridRoute`, `getGridPath` | `lowest_costs`, `GridRoute`, `grid_path` | matches (`getStepCost` / `step_cost` is a function the caller gives) |
+| adversarial rules, minimax move, alpha beta move, monte carlo move | `AdversarialRules`, `getMinimaxMove`, `getAlphaBetaMove`, `getMonteCarloMove(state, { rules, options }, random)` | `AdversarialRules`, `minimax_move`, `alpha_beta_move`, `monte_carlo_move(state, (rules, options), rng)` | matches |
+| rated move | `RatedMove` with `move` | `RatedMove` with `best_move` | idiom (`move` is a Rust keyword) |
+| rated state | `RatedState` | `RatedState` | matches (lower cost is better everywhere) |
+| gradient descent, stochastic gradient descent | `getGradientDescent`, `getStochasticGradientDescent` | `gradient_descent`, `stochastic_gradient_descent` | matches (the problem holds the gradient as a function) |
+| simulated annealing | `getSimulatedAnnealing` | `simulated_annealing` | matches |
+| evolved population, settled swarm | `getEvolvedPopulation`, `getSettledSwarm` | `evolved_population`, `settled_swarm` | matches |
+| ant colony | `getAntColony(distances, options, random)` | `AntColony::new(distances, options, rng)` | idiom (constructor) |
+| tour length, nearest neighbour tour, random reversal, order crossover | `getTourLength`, `getNearestNeighbourTour`, `getRandomReversal`, `getOrderCrossover` | `tour_length`, `nearest_neighbour_tour`, `random_reversal`, `order_crossover` | matches |
 | random index | `getRandomIndex` | `random_unoccupied_index` with nothing occupied | idiom |
 | random matching index | `getRandomIndexOf` | none yet | TypeScript only |
 | row matrix | `getRowMatrix` | `chunked_items` | idiom |

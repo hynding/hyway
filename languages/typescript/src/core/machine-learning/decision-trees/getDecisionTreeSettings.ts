@@ -1,4 +1,4 @@
-import { assertWholeNumber } from "../assertWholeNumber.js";
+import { assertWholeNumber } from "../../assertions/assertWholeNumber.js";
 import type { DecisionTreeOptions } from "./DecisionTreeOptions.js";
 
 const DEFAULT_MAX_DEPTH = 10;

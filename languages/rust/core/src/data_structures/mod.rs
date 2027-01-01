@@ -4,3 +4,5 @@ pub mod arrays;
 pub mod graphs;
 /// Points on a two-dimensional grid.
 pub mod grids;
+/// Items that wait their turn.
+pub mod queues;

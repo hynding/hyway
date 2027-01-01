@@ -8,8 +8,12 @@ core/hyway: It is the toolchain that reads hyway files, not something a hyway fi
 core/constants/units: Its units are records looked up by name, and symbols such as `μm`. hyway has no lookup by name, and its choice words are plain words.
 core/data-structures/trees: Its trees hold themselves under keys made from text. hyway has no value with keys of its own, and no text taken apart.
 core/math/geometry/shapes: Its shapes are classes whose fields change in place. hyway's values never change; `rect` and `grid point` are the shapes games use.
+core/optimization/descent: It follows slopes, which a rule would have to work out as a list of numbers for a list of numbers. No game needs one, and the pages that train something are written in TypeScript.
+core/optimization/annealing: Its rule for a neighbour is handed the random, and a rule in hyway takes no random.
+core/optimization/populations: Its rules for a genome, a child and a mutant are handed the random, and a rule in hyway takes no random.
 
 # Classes
+core/data-structures/queues/PriorityQueue: It is a class that is changed in place, and hyway's values never change. `sorted items` puts a list in order.
 core/data-structures/graphs/Graph: It is the base of a class, with nothing public to call. `step graph` is the graph hyway searches.
 core/data-structures/graphs/DirectAcyclicGraph: It is a class that is changed edge by edge, and hyway's values never change.
 core/math/geometry/Coordinate: It is a class whose fields change in place. `grid point` is the point games use.
@@ -23,11 +27,42 @@ core/data-structures/arrays/getMergedLine: "`joined pairs` does this for hyway. 
 core/data-structures/arrays/merged_line: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
 core/data-structures/arrays/MergedLineEntry: It is what a merged line gives, and that is left out.
 core/math/geometry/DIRECTION_OPPOSITES: "`opposite direction` looks it up."
+core/search/adversarial/getMinimaxMove: "`alpha beta move` finds the same move and looks at fewer states."
+core/search/adversarial/minimax_move: "`alpha beta move` finds the same move and looks at fewer states."
+core/search/paths/getBreadthFirstSearch: "`shortest steps` finds the fewest steps in hyway. This one tells which nodes it visited too, to show how it searched."
+core/search/paths/breadth_first_search: "`shortest steps` finds the fewest steps in hyway. This one tells which nodes it visited too, to show how it searched."
+core/search/paths/getDepthFirstSearch: "`depth first steps` does this for hyway, on nodes that need no numbers."
+core/search/paths/depth_first_search: "`depth first steps` does this for hyway, on nodes that need no numbers."
+core/search/paths/getUniformCostSearch: "`grid path` finds the cheapest way, and sooner."
+core/search/paths/uniform_cost_search: "`grid path` finds the cheapest way, and sooner."
+core/search/paths/getGreedyBestFirstSearch: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/greedy_best_first_search: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/getBeamSearch: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/beam_search: "`grid path` finds the cheapest way, which this one may miss."
+core/search/paths/getAStarSearch: "`grid path` is this search on a grid, with the estimate made for it."
+core/search/paths/a_star_search: "`grid path` is this search on a grid, with the estimate made for it."
+core/search/paths/getIterativeDeepeningSearch: "`grid path` finds the same way in less time; this one is for graphs too large to remember."
+core/search/paths/iterative_deepening_search: "`grid path` finds the same way in less time; this one is for graphs too large to remember."
+core/search/paths/getLowestCosts: It gives a list that may hold nothing at some places, and a list of `or nothing` cannot be said.
+core/search/paths/lowest_costs: It gives a list that may hold nothing at some places, and a list of `or nothing` cannot be said.
+core/optimization/tours/getOrderCrossover: It breeds for a genetic algorithm, which is left out.
+core/optimization/tours/order_crossover: It breeds for a genetic algorithm, which is left out.
+core/optimization/tours/getAntColony: It gives a colony with its trails, to be shown. `nearest neighbour tour` finds a tour at once.
+core/optimization/tours/AntColony: It is what the ant colony gives, and that is left out.
+core/optimization/tours/AntColonyOptions: It is what the ant colony takes, and that is left out.
+core/optimization/RatedState: It is what the optimizers give, and those are left out.
 
 # Types that only TypeScript needs, or that a wrapped call fills in itself
 core/data-structures/arrays/getRequiredItems: It gives a tuple as long as a number written in the code, which hyway cannot promise. `required item` and `chunked items` read lists.
 core/data-structures/arrays/FixedLengthArray: It is a tuple type, and hyway has only lists.
 core/data-structures/graphs/DepthFirstRules: "`depth first steps` makes it from the rules it is handed."
+core/search/adversarial/AdversarialRules: The phrases that choose a move make it from the rules they are handed.
+core/search/adversarial/MonteCarloOptions: "`monte carlo move` fills it in from its `playout count`."
+core/search/adversarial/RatedMove: The phrases that choose a move hand on only the move.
+core/search/paths/SearchGraph: "`grid path` makes it from its route."
+core/search/paths/WeightedEdge: "`grid path` makes them from its rule."
+core/search/paths/FoundPath: "`grid path` hands on only the points."
+core/search/paths/SearchResult: "`grid path` hands on only the points."
 core/machine-learning/decision-trees/TrainingSet: The phrases that grow trees make it from their samples and labels.
 core/machine-learning/decision-trees/DecisionTree: "`tree label` grows one and asks it in one call. A tree of labels of any type is a type hyway has no words for."
 core/machine-learning/decision-trees/DecisionTreeLeaf: It is one half of the decision tree, which is left out.

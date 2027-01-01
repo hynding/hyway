@@ -5,4 +5,6 @@ export * from "./data-structures/index.js";
 export * from "./hyway/index.js";
 export * from "./machine-learning/index.js";
 export * from "./math/index.js";
+export * from "./optimization/index.js";
 export * from "./patterns/index.js";
+export * from "./search/index.js";

@@ -1,7 +1,8 @@
 use super::RandomForestOptions;
+use crate::assertions::assert_at_least;
 use crate::data_structures::arrays::{bootstrap_sample, most_frequent_index};
 use crate::machine_learning::decision_trees::{DecisionTree, DecisionTreeOptions, TrainingSet};
-use crate::machine_learning::{assert_at_least, feature_count};
+use crate::machine_learning::feature_count;
 use crate::math::random::Rng;
 
 /// Decision trees grown on bootstrap samples of one training set; they vote on each prediction.
