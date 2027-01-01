@@ -9,5 +9,6 @@ export * from "./math/index.js";
 export * from "./neural-networks/index.js";
 export * from "./optimization/index.js";
 export * from "./patterns/index.js";
+export * from "./problem-solving/index.js";
 export * from "./reasoning/index.js";
 export * from "./search/index.js";

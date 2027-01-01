@@ -3,8 +3,8 @@
 //! `clustering.feature`, `associations.feature`, `components.feature`,
 //! `reinforcement-learning.feature`, `hidden-markov-models.feature`, `mixtures.feature`,
 //! `filtering.feature`, `factor-graphs.feature`, `bayes.feature`, `markov-chains.feature`,
-//! `chaining.feature`, `clauses.feature`, `planning.feature`, `neural-networks.feature` and
-//! `self-organization.feature`.
+//! `chaining.feature`, `clauses.feature`, `planning.feature`, `neural-networks.feature`,
+//! `self-organization.feature` and `problem-solving.feature`.
 
 mod adversarial_search;
 mod associations;
@@ -23,6 +23,7 @@ mod neural_network;
 mod parsing;
 mod path_search;
 mod populations;
+mod problem_solving;
 mod reasoning;
 mod recurrent_network;
 mod reinforcement_learning;

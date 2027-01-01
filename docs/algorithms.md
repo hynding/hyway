@@ -44,7 +44,10 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 | `neural-networks` | trained network: any network that tells its slopes, by stochastic gradient descent | `neural-networks.feature` |
 | `neural-networks/vector-quantization` | vector quantization (LVQ) | `self-organization.feature` |
 | `neural-networks/growing-maps` | growing map (a growing self-organizing map) | `self-organization.feature` |
+| `problem-solving` | divided solution (divide and conquer), memoized solution (dynamic programming), greedy selection | `problem-solving.feature` |
 | `math/geometry` | squared distance, Euclidean distance, nearest index, point between | `statistics.feature`, `self-organization.feature` |
+
+Some names stand for a family. Evolutionary computation is the genetic algorithm and the swarm in `optimization/populations`; probabilistic modeling is `inference`, from `posterior` up; A* and Dijkstra's algorithm are in `search/paths`, where planning uses them too.
 
 ## Which one to reach for
 
@@ -63,14 +66,14 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 - **What follows from rules**: forward chaining for everything at once, backward chaining for one question and the reasons for its answer.
 - **What can hold together**: satisfiability for an example, refutation for a proof that there is none. To show that something follows, refute it: add its opposite and find that nothing can hold.
 - **What to do**: `parallel plan` when actions are told by what they need and change. When states can be listed and their steps cost something, a search through them is simpler and may be faster.
+- **A problem made of smaller ones**: a divided solution when its parts have nothing to do with each other, a memoized one when the same parts come up again. Both take the same rules. A greedy selection when a good first choice never spoils the rest, or a quick answer will do.
 - **An order, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
 
 ## Still to come
 
 One section at a time, each in both languages with its scenarios:
 
-1. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
-2. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
+1. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
 
 ## Optimizations put off
 

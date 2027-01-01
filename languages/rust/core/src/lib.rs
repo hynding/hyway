@@ -20,6 +20,8 @@ pub mod neural_networks;
 pub mod optimization;
 /// How names are written, by convention.
 pub mod patterns;
+/// Ways to put a solution together.
+pub mod problem_solving;
 /// What follows, what can hold together, and what to do.
 pub mod reasoning;
 /// Ways to a goal through a graph, and the best move in a game.
