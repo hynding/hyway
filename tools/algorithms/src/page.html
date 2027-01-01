@@ -1,0 +1,39 @@
+<div class="algorithms" id="algorithms" aria-busy="true">
+  <nav class="algorithms-labs" id="labs" aria-label="Labs"></nav>
+  <article class="lab" aria-labelledby="lab-title">
+    <header>
+      <p class="eyebrow" id="lab-section"></p>
+      <h1 id="lab-title"></h1>
+      <p class="lab-summary" id="lab-summary"></p>
+    </header>
+    <form class="lab-settings" id="settings" aria-label="Settings"></form>
+    <div class="lab-body">
+      <figure class="lab-stage">
+        <div id="scene"></div>
+        <div class="lab-player" role="group" aria-label="Steps">
+          <button class="button" type="button" id="play">Play</button>
+          <button class="button button--ghost" type="button" id="step-back" aria-label="Step back">
+            ←
+          </button>
+          <button class="button button--ghost" type="button" id="step-on" aria-label="Step on">
+            →
+          </button>
+          <input type="range" id="step" aria-label="Step" />
+          <output id="step-name" for="step"></output>
+        </div>
+        <figcaption>
+          <p id="note"></p>
+          <p class="lab-hint" id="hint"></p>
+        </figcaption>
+      </figure>
+      <aside class="lab-findings" aria-label="Findings">
+        <dl id="facts"></dl>
+        <div class="lab-table" id="table"></div>
+        <section aria-labelledby="sources-title">
+          <h2 id="sources-title">In the library</h2>
+          <ul id="sources"></ul>
+        </section>
+      </aside>
+    </div>
+  </article>
+</div>

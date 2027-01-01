@@ -1,0 +1,7 @@
+default:
+  tags: "@algorithms"
+  paths:
+    - "../../features/tools/**/*.feature"
+  import:
+    - "steps/**/*.mjs"
+  parallel: 3

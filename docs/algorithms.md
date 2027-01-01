@@ -1,6 +1,6 @@
 # Algorithms
 
-The search, learning, inference and reasoning algorithms in the libraries: what there is, how they fit together, and what is still to come. Every one is in TypeScript (`hyway/core`) and Rust (`hyway-core`) under matching names (`docs/naming.md`), and one set of scenarios in `features/library/` holds both to the same results.
+The search, learning, inference and reasoning algorithms in the libraries: what there is, how they fit together, and what is still to come. Every one is in TypeScript (`hyway/core`) and Rust (`hyway-core`) under matching names (`docs/naming.md`), and one set of scenarios in `features/library/` holds both to the same results. The [algorithms page](https://hynding.github.io/hyway/algorithms/) (`tools/algorithms`) shows each of them at work in a small world, one step at a time.
 
 ## How they are made
 
@@ -69,11 +69,17 @@ Some names stand for a family. Evolutionary computation is the genetic algorithm
 - **A problem made of smaller ones**: a divided solution when its parts have nothing to do with each other, a memoized one when the same parts come up again. Both take the same rules. A greedy selection when a good first choice never spoils the rest, or a quick answer will do.
 - **An order, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
 
+## Adding one
+
+1. Look for it above first: it may be there under another name, or be another one with an option set.
+2. Write its scenarios in `features/library/`, tagged for both languages, then the algorithm in each, made as said above, and its wrapping or its line in `languages/hyway/unwrapped.yaml`.
+3. Give it a place in the table and, where it is the one to reach for, in the list below it.
+4. Show it in a lab of `tools/algorithms`: most often one more method in a lab that is there. The page's scenarios fail while a function of these folders is shown by no lab and has no reason for it.
+5. Say below what could be faster and when that is worth doing.
+
 ## Still to come
 
-One section at a time, each in both languages with its scenarios:
-
-1. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
+What was asked for is here. These would fit well next, when something needs them: a nearest-neighbour tree (k-d tree), which several of the costs below wait for; bidirectional search; tabu search; a particle filter, for what the Kalman filter's straight rules do not fit; and a genetic algorithm that looks for programs or rules.
 
 ## Optimizations put off
 

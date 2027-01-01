@@ -1,10 +1,11 @@
+import { TOOLS } from "./TOOLS.mjs";
 import { BASE, REPO_URL, esc, url } from "./util.mjs";
 
 const NAV = [
   { id: "features", label: "Features", href: "features/" },
   { id: "languages", label: "Languages", href: "languages/" },
   { id: "games", label: "Games", href: "games/" },
-  { id: "editor", label: "Editor", href: "editor/" },
+  ...TOOLS.map(({ id, title }) => ({ id, label: title, href: `${id}/` })),
   { id: "docs", label: "Docs", href: "docs/" },
 ];
 

@@ -204,6 +204,19 @@ export default defineConfig(
     languageOptions: { globals: { console: "readonly", process: "readonly", URL: "readonly" } },
   },
   {
+    // Steps that read a page have functions that run inside it.
+    files: ["tools/algorithms/steps/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        location: "readonly",
+        window: "readonly",
+        DOMPoint: "readonly",
+        URLSearchParams: "readonly",
+      },
+    },
+  },
+  {
     files: TYPESCRIPT_FILES,
     extends: [
       js.configs.recommended,

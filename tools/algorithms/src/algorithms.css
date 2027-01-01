@@ -1,0 +1,339 @@
+/* The page of algorithms, over the design tokens and controls of site/assets/site.css. */
+.algorithms {
+  --tone-first: #257de0;
+  --tone-second: #f47230;
+  --tone-third: #00b894;
+  --tone-fourth: #f2a600;
+  --tone-fifth: #ee7fac;
+  --tone-sixth: #6a4ce2;
+  --tone-strong: var(--color-text);
+  --tone-muted: var(--color-text-muted);
+  --tone-faint: var(--color-border);
+  --tone-good: var(--color-success);
+  --tone-bad: var(--color-danger);
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-4);
+  max-width: 96rem;
+  margin: 0 auto;
+}
+:root[data-theme="dark"] .algorithms {
+  --tone-first: #338ced;
+  --tone-second: #e76624;
+  --tone-third: #00a888;
+  --tone-fourth: #d28e05;
+  --tone-fifth: #e24d8b;
+  --tone-sixth: #9887ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .algorithms {
+    --tone-first: #338ced;
+    --tone-second: #e76624;
+    --tone-third: #00a888;
+    --tone-fourth: #d28e05;
+    --tone-fifth: #e24d8b;
+    --tone-sixth: #9887ef;
+  }
+}
+.algorithms [hidden] {
+  display: none;
+}
+.algorithms h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+}
+.algorithms ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.algorithms-labs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  align-self: start;
+  font-size: var(--font-size-sm);
+}
+.algorithms-labs h2 {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.algorithms-labs a {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.algorithms-labs a:hover {
+  background: var(--color-surface-sunken);
+}
+.algorithms-labs a[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.lab {
+  min-width: 0;
+}
+.lab h1 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+.lab-summary {
+  max-width: 46rem;
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+.lab-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.lab-settings label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+.setting-value {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lab-settings select {
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.algorithms input[type="range"] {
+  accent-color: var(--color-accent);
+}
+.lab-settings input[type="range"] {
+  width: 9rem;
+}
+
+.lab-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--space-5);
+  align-items: start;
+}
+.lab-stage {
+  margin: 0;
+}
+.lab-scene {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.lab-scene--pressable {
+  cursor: pointer;
+}
+.lab-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+}
+.lab-pointer {
+  fill: none;
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+.lab-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+.lab-player #play {
+  min-width: 5.5rem;
+  justify-content: center;
+}
+.lab-player input {
+  flex: 1;
+  min-width: 4rem;
+}
+.lab-player output {
+  min-width: 9rem;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--color-text-muted);
+}
+.lab figcaption p {
+  max-width: 46rem;
+  margin: 0;
+}
+.lab .lab-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.lab-findings {
+  display: grid;
+  gap: var(--space-5);
+  font-size: var(--font-size-sm);
+}
+.lab-findings dl {
+  margin: 0;
+}
+.lab-findings dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.lab-findings dt {
+  color: var(--color-text-muted);
+}
+.lab-findings dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.lab-table {
+  overflow-x: auto;
+}
+.lab-table:empty {
+  display: none;
+}
+.lab-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lab-table caption {
+  padding-bottom: var(--space-2);
+  font-weight: 600;
+  text-align: start;
+}
+.lab-table th,
+.lab-table td {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.lab-table thead th {
+  color: var(--color-text-muted);
+}
+#sources li {
+  overflow-wrap: anywhere;
+}
+
+/* Marks: `tone` gives the colour, the kind of mark says what wears it. */
+.tone-first {
+  --tone: var(--tone-first);
+}
+.tone-second {
+  --tone: var(--tone-second);
+}
+.tone-third {
+  --tone: var(--tone-third);
+}
+.tone-fourth {
+  --tone: var(--tone-fourth);
+}
+.tone-fifth {
+  --tone: var(--tone-fifth);
+}
+.tone-sixth {
+  --tone: var(--tone-sixth);
+}
+.tone-strong {
+  --tone: var(--tone-strong);
+}
+.tone-muted {
+  --tone: var(--tone-muted);
+}
+.tone-faint {
+  --tone: var(--tone-faint);
+}
+.tone-good {
+  --tone: var(--tone-good);
+}
+.tone-bad {
+  --tone: var(--tone-bad);
+}
+.mark-cell {
+  fill: var(--tone);
+  shape-rendering: crispEdges;
+}
+.mark-dot {
+  fill: var(--tone);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+.mark-line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.stroke-thick {
+  stroke-width: 5;
+}
+.stroke-dashed {
+  stroke-dasharray: 2 6;
+}
+.mark-text {
+  fill: var(--tone);
+  font: 14px var(--font-sans);
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+.text-small {
+  font-size: 11px;
+}
+.text-large {
+  font-size: 22px;
+  font-weight: 600;
+}
+.anchor-start {
+  text-anchor: start;
+}
+.anchor-end {
+  text-anchor: end;
+}
+
+@media (max-width: 70rem) {
+  .lab-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 52rem) {
+  .algorithms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .algorithms-labs {
+    flex-direction: row;
+    gap: var(--space-4);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .algorithms-labs section {
+    flex: none;
+  }
+  .algorithms-labs ul {
+    display: flex;
+  }
+  .lab-player {
+    flex-wrap: wrap;
+  }
+  .lab-player output {
+    flex-basis: 100%;
+  }
+}
