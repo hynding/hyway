@@ -23,12 +23,19 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 | `data-structures/queues` | priority queue | `queues.feature` |
 | `data-structures/arrays` | weighted index | `tours.feature` |
 | `data-structures/arrays` | highest index | `arrays.feature` |
-| `math/linear-algebra` | dot product, matrix product, transposed matrix, linear solution, symmetric eigenpairs (Jacobi) | `linear-algebra.feature` |
-| `math/statistics` | mean, variance, centred values, softmax, harmonic number | `statistics.feature` |
+| `math/linear-algebra` | dot product, matrix product, matrix sum, transposed matrix, linear solution, Cholesky factor, symmetric eigenpairs (Jacobi) | `linear-algebra.feature` |
+| `math/statistics` | mean, variance, centred values, shares, softmax, log sum, harmonic number | `statistics.feature` |
 | `machine-learning` (forests) | decision tree, random forest, isolation forest | `decision-trees.feature`, `random-forests.feature`, `isolation-forests.feature` |
 | `machine-learning` (supervised) | linear regression (with a ridge), logistic regression, support vector machine (straight or with a radial kernel), nearest neighbours, naive Bayes (Gaussian), regression tree, AdaBoost, gradient boosting | `supervised-learning.feature` |
 | `machine-learning` (unsupervised) | k-means (from k-means++), density clusters (DBSCAN), cluster merges (hierarchical clustering by single, complete or average linkage), frequent item sets and association rules (Apriori), principal components, non-negative factors | `clustering.feature`, `associations.feature`, `components.feature` |
 | `machine-learning/reinforcement-learning` | value iteration, Q-learning, policy gradient (REINFORCE), actor–critic, best actions | `reinforcement-learning.feature` |
+| `math/random` | random normal (Box–Muller) | `statistics.feature` |
+| `inference/hidden-markov-models` | likeliest states (Viterbi), state probabilities (forward–backward), Baum–Welch | `hidden-markov-models.feature` |
+| `inference/mixtures` | Gaussian mixture (expectation–maximization), mixture probabilities | `mixtures.feature` |
+| `inference/filtering` | filtered estimates (the Kalman filter), and its halves predicted estimate and corrected estimate | `filtering.feature` |
+| `inference/factor-graphs` | beliefs (belief propagation: exact without loops, close with them) | `factor-graphs.feature` |
+| `inference/markov-chains` | Metropolis samples (Markov chain Monte Carlo) | `markov-chains.feature` |
+| `inference/bayes` | posterior (Bayes' theorem) | `bayes.feature` |
 | `math/geometry` | squared distance, Euclidean distance, nearest index | `statistics.feature` |
 
 ## Which one to reach for
@@ -41,17 +48,18 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 - **Groups nobody named**: k-means when the number of groups is known and they are round, density clusters when neither holds and some samples belong nowhere, cluster merges to see every number of groups at once.
 - **Fewer numbers per sample**: principal components for any numbers, non-negative factors for amounts that are put together from parts.
 - **How to act**: value iteration when the rules of the world are known, Q-learning when it can only be tried out. Policy gradient and actor–critic learn chances instead of values, for when the best way to act is not always the same.
+- **What lies behind what is seen**: `posterior` for a few explanations, a hidden Markov model for states that follow one another, the Kalman filter for places and speeds measured a little off, belief propagation for many variables that bear on each other, Markov chain Monte Carlo when only the weight of an answer can be worked out.
+- **Groups that overlap**: a Gaussian mixture, when k-means cuts long or tilted clusters in two or a sample may belong to more than one.
 - **An order, a plan, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
 
 ## Still to come
 
 One section at a time, each in both languages with its scenarios:
 
-1. **Statistical and inference methods**: Viterbi, forward–backward and Baum–Welch on hidden Markov models, expectation–maximization for Gaussian mixtures, the Kalman filter, belief propagation, Markov chain Monte Carlo.
-2. **Reasoning and planning**: forward and backward chaining, DPLL, resolution, Graphplan.
-3. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
-4. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
-5. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
+1. **Reasoning and planning**: forward and backward chaining, DPLL, resolution, Graphplan.
+2. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
+3. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
+4. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
 
 ## Optimizations put off
 
@@ -67,3 +75,5 @@ What could be faster, and when it is worth doing.
 | A tree sorts a node's samples again for each feature. | When a benchmark shows it: sort each feature once, and keep the order on the way down. |
 | Cluster merges look for the nearest pair among all pairs at each merge. | With more than a few hundred samples: remember the nearest of each cluster. |
 | Density clusters measure the distance to every sample from each. | With the k-d tree of nearest neighbours. |
+| A Gaussian mixture works out its parts in turn, each from all samples. | With more than about 20 features: keep the features that vary on their own apart, as an option. |
+| Belief propagation passes every message in every round. | When a graph has more than a few hundred factors: only those whose neighbours changed. |

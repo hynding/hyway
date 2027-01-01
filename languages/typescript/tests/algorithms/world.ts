@@ -1,3 +1,6 @@
+import type { Factor } from "@/core/inference/factor-graphs/Factor";
+import type { HiddenMarkovModel } from "@/core/inference/hidden-markov-models/HiddenMarkovModel";
+import type { GaussianPart } from "@/core/inference/mixtures/GaussianPart";
 import type { ClusterMerge } from "@/core/machine-learning/clustering/ClusterMerge";
 import type { PrincipalComponents } from "@/core/machine-learning/components/PrincipalComponents";
 import type { WeightedEdge } from "@/core/search/paths/WeightedEdge";
@@ -16,6 +19,13 @@ export interface AlgorithmsState {
   components: PrincipalComponents | null;
   /** A row of places to act in, and how often a step works out or slips. */
   row: { placeCount: number; stepChance: number; slipChance: number };
+  /** The hidden Markov model a scenario gives or learns. */
+  hiddenMarkovModel: HiddenMarkovModel;
+  /** The parts of the mixture a scenario found. */
+  parts: readonly GaussianPart[];
+  /** How many states each variable of the scenario's factor graph has, and its factors. */
+  stateCounts: number[];
+  factors: Factor[];
   /** What the last action gave, as text, by what it is. */
   results: Map<string, string>;
 }
@@ -27,6 +37,10 @@ export const getAlgorithmsState = (): AlgorithmsState => ({
   merges: [],
   components: null,
   row: { placeCount: 0, stepChance: 1, slipChance: 0 },
+  hiddenMarkovModel: { start: [], transitions: [], emissions: [] },
+  parts: [],
+  stateCounts: [],
+  factors: [],
   results: new Map(),
 });
 

@@ -1,0 +1,19 @@
+# shares (%)
+
+Each amount as its share of them all, or nothing when they add up to 0.
+
+    Where _amounts_ is list of *number*
+    Providing list of *number* or nothing
+
+    Wraps
+        In typescript, getShares from hyway/core
+        In rust, shares from hyway_core::math::statistics
+            called as shares(&_amounts_)
+            because it borrows the slice
+
+    Steps
+        native
+
+## Notes
+
+`features/library/statistics.feature` holds its scenarios.

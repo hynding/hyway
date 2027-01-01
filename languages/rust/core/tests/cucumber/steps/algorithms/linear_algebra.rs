@@ -2,9 +2,11 @@ use cucumber::then;
 use hyway_core::data_structures::arrays::highest_index;
 use hyway_core::math::geometry::nearest_index;
 use hyway_core::math::linear_algebra::{
-    dot_product, linear_solution, matrix_product, symmetric_eigenpairs, transposed_matrix,
+    cholesky_factor, dot_product, linear_solution, matrix_product, matrix_sum,
+    symmetric_eigenpairs, transposed_matrix,
 };
-use hyway_core::math::statistics::{centred_values, softmax, variance};
+use hyway_core::math::random::random_normal;
+use hyway_core::math::statistics::{centred_values, log_sum, shares, softmax, variance};
 
 use super::parsing::{matrix_text, numbers_text, parse_rows, rounded_text};
 use crate::steps::machine_learning::parsing::{panic_message, parse_numbers};
@@ -114,4 +116,50 @@ fn centred_values_are(_: &mut CoreWorld, values: String, expected: String) {
 fn nearest_index_is(_: &mut CoreWorld, point: String, points: String, expected: String) {
     let index = nearest_index(&parse_matrix(&points), &parse_numbers(&point));
     assert_eq!(index.map_or("none".into(), |i| i.to_string()), expected);
+}
+
+#[then(expr = "the matrix sum of {string} and {string} should be {string}")]
+fn matrix_sum_is(_: &mut CoreWorld, matrix: String, other_matrix: String, expected: String) {
+    let sum = matrix_sum(&parse_matrix(&matrix), &parse_matrix(&other_matrix));
+    assert_eq!(matrix_text(&sum), expected);
+}
+
+#[then(expr = "the matrix sum of {string} and {string} should fail with {string}")]
+fn matrix_sum_fails(_: &mut CoreWorld, matrix: String, other_matrix: String, message: String) {
+    let (matrix, other_matrix) = (parse_matrix(&matrix), parse_matrix(&other_matrix));
+    assert_eq!(
+        panic_message(|| matrix_sum(&matrix, &other_matrix)),
+        message
+    );
+}
+
+#[then(expr = "the Cholesky factor of {string} should be {string}")]
+fn cholesky_factor_is(_: &mut CoreWorld, matrix: String, expected: String) {
+    let factor = cholesky_factor(&parse_matrix(&matrix));
+    assert_eq!(
+        factor.map_or("none".into(), |rows| matrix_text(&rows)),
+        expected
+    );
+}
+
+#[then(expr = "the shares of {string} should be {string}")]
+fn shares_are(_: &mut CoreWorld, amounts: String, expected: String) {
+    let found = shares(&parse_numbers(&amounts));
+    assert_eq!(
+        found.map_or("none".into(), |parts| numbers_text(&parts)),
+        expected
+    );
+}
+
+#[then(expr = "the log sum of {string} should be {string}")]
+fn log_sum_is(_: &mut CoreWorld, logarithms: String, expected: String) {
+    assert_eq!(rounded_text(log_sum(&parse_numbers(&logarithms))), expected);
+}
+
+#[then(
+    expr = "the random normal number around {float} with a deviation of {float} should be {float}"
+)]
+fn random_normal_is(world: &mut CoreWorld, mean: f64, deviation: f64, expected: f64) {
+    let number = random_normal(mean, deviation, &mut world.machine_learning.rng);
+    assert_eq!(rounded_text(number), rounded_text(expected));
 }

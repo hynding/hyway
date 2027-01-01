@@ -65,3 +65,24 @@ Feature: Linear algebra
             | matrix  |
             | 1,2;3,4 |
             | 1,2     |
+
+    Scenario: a matrix sum adds the numbers at each place
+        Then the matrix sum of "1,2;3,4" and "10,20;30,40" should be "11,22;33,44"
+
+    Scenario Outline: matrices of different sizes have no sum
+        Then the matrix sum of "1,2" and "<other matrix>" should fail with "matrices must have the same size"
+
+        Examples:
+            | other matrix |
+            | 1            |
+            | 1,2;3,4      |
+
+    Scenario Outline: a Cholesky factor makes the matrix with its own transposed matrix
+        Then the Cholesky factor of "<matrix>" should be "<factor>"
+
+        Examples:
+            | matrix                          | factor          |
+            | 9                               | 3               |
+            | 4,2;2,5                         | 2;1,2           |
+            | 4,12,-16;12,37,-43;-16,-43,98   | 2;6,1;-8,5,3    |
+            | 1,2;2,1                         | none            |

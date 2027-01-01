@@ -8,7 +8,9 @@ pub mod data_formats;
 pub mod data_structures;
 /// The hyway language: reading hyway files and writing out what they say.
 pub mod hyway;
-/// Decision trees, random forests and isolation forests.
+/// What is likely behind what was seen.
+pub mod inference;
+/// Models that learn from samples: labels, numbers, groups and ways to act.
 pub mod machine_learning;
 /// Numbers, geometry and randomness.
 pub mod math;

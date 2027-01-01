@@ -8,6 +8,10 @@ use hyway_core::data_formats::json::JsonValue;
 use hyway_core::data_formats::markdown::MarkdownDocument;
 use hyway_core::data_structures::grids::GridPoint;
 use hyway_core::hyway::HywayLanguage;
+use hyway_core::inference::factor_graphs::FactorGraph;
+use hyway_core::inference::filtering::KalmanModel;
+use hyway_core::inference::hidden_markov_models::HiddenMarkovModel;
+use hyway_core::inference::mixtures::GaussianPart;
 use hyway_core::machine_learning::clustering::ClusterMerge;
 use hyway_core::machine_learning::components::PrincipalComponents;
 use hyway_core::machine_learning::decision_trees::DecisionTree;
@@ -54,6 +58,14 @@ pub struct AlgorithmsState {
     pub components: Option<PrincipalComponents>,
     /// A row of places to act in, and how often a step works out or slips.
     pub row: PlaceRow,
+    /// The hidden Markov model a scenario gives or learns.
+    pub hidden_markov_model: HiddenMarkovModel,
+    /// The parts of the mixture a scenario found.
+    pub parts: Vec<GaussianPart>,
+    /// The Kalman model a scenario gives.
+    pub kalman_model: Option<KalmanModel>,
+    /// The variables and factors a scenario gives.
+    pub factor_graph: FactorGraph,
     /// What the last action gave, as text, by what it is.
     results: BTreeMap<&'static str, String>,
 }

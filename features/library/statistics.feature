@@ -37,6 +37,33 @@ Feature: Statistics
                 | 1000,1000 | 0.5,0.5           |
                 |           |                   |
 
+        Scenario Outline: shares add up to 1
+            Then the shares of "<amounts>" should be "<shares>"
+
+            Examples:
+                | amounts | shares    |
+                | 1,3     | 0.25,0.75 |
+                | 0,0     | none      |
+
+        Scenario Outline: a log sum adds numbers up by their logarithms
+            Then the log sum of "<logarithms>" should be "<log sum>"
+
+            Examples:
+                | logarithms   | log sum   |
+                | 0,0          | 0.693147  |
+                | -1000,-1000  | -999.306853 |
+                |              | -Infinity |
+
+        Scenario Outline: a random normal number is mostly near the mean
+            Given the random numbers "<randoms>"
+            Then the random normal number around <mean> with a deviation of <deviation> should be <number>
+
+            Examples:
+                | randoms  | mean | deviation | number    |
+                | 0,0      | 5    | 2         | 5         |
+                | 0.5,0    | 5    | 2         | 7.35482   |
+                | 0.5,0.5  | 0    | 1         | -1.17741  |
+
         Scenario Outline: the nearest index is that of the first nearest point
             Then the nearest index to "<point>" of "<points>" should be "<index>"
 

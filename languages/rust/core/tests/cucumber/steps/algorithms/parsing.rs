@@ -1,5 +1,6 @@
 //! Step text to values and back, with no assertions.
 
+use cucumber::gherkin::Step;
 use hyway_core::data_formats::json::number_text;
 
 use crate::steps::machine_learning::parsing::parse_numbers;
@@ -35,6 +36,21 @@ pub fn parse_rows(text: &str, separator: &str) -> Vec<Vec<f64>> {
         return Vec::new();
     }
     text.split(separator).map(parse_numbers).collect()
+}
+
+/// Whole numbers written "1,2,3".
+pub fn parse_counts(text: &str) -> Vec<usize> {
+    let parts = text.split(',').filter(|part| !part.is_empty());
+    parts
+        .map(|part| part.parse().expect("the scenario gives whole numbers"))
+        .collect()
+}
+
+/// What the step's two-column table gives for `name`.
+pub fn row_value<'a>(step: &'a Step, name: &str) -> &'a str {
+    let table = step.table.as_ref().expect("the step needs a table");
+    let row = table.rows.iter().find(|row| row[0] == name);
+    row.map_or_else(|| panic!("the table has no {name}"), |row| &row[1])
 }
 
 /// Options from a two-column table of canonical option names and numbers.

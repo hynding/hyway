@@ -2,12 +2,17 @@ import assert from "assert";
 import { Then } from "@cucumber/cucumber";
 import { getHighestIndex } from "@/core/data-structures/arrays/getHighestIndex";
 import { getNearestIndex } from "@/core/math/geometry/getNearestIndex";
+import { getCholeskyFactor } from "@/core/math/linear-algebra/getCholeskyFactor";
 import { getDotProduct } from "@/core/math/linear-algebra/getDotProduct";
 import { getLinearSolution } from "@/core/math/linear-algebra/getLinearSolution";
 import { getMatrixProduct } from "@/core/math/linear-algebra/getMatrixProduct";
+import { getMatrixSum } from "@/core/math/linear-algebra/getMatrixSum";
 import { getSymmetricEigenpairs } from "@/core/math/linear-algebra/getSymmetricEigenpairs";
 import { getTransposedMatrix } from "@/core/math/linear-algebra/getTransposedMatrix";
+import { getRandomNormal } from "@/core/math/random/getRandomNormal";
 import { getCentredValues } from "@/core/math/statistics/getCentredValues";
+import { getLogSum } from "@/core/math/statistics/getLogSum";
+import { getShares } from "@/core/math/statistics/getShares";
 import { getSoftmax } from "@/core/math/statistics/getSoftmax";
 import { getVariance } from "@/core/math/statistics/getVariance";
 import { parseNumbers } from "../machine-learning/parsing";
@@ -24,6 +29,8 @@ const PRODUCTS: Readonly<Record<string, (first: string, second: string) => strin
     getRoundedText(getDotProduct(parseNumbers(first), parseNumbers(second))),
   "matrix product": (first, second) =>
     getMatrixText(getMatrixProduct(parseMatrix(first), parseMatrix(second))),
+  "matrix sum": (first, second) =>
+    getMatrixText(getMatrixSum(parseMatrix(first), parseMatrix(second))),
 };
 
 const getProduct = (kind: string, first: string, second: string): string => {
@@ -45,14 +52,14 @@ Then(
 );
 
 Then(
-  "the matrix product of {string} and {string} should be {string}",
-  function (this: LibraryWorld, first: string, second: string, expected: string) {
-    assert.strictEqual(getProduct("matrix product", first, second), expected);
+  /^the (matrix product|matrix sum) of "([^"]*)" and "([^"]*)" should be "([^"]*)"$/,
+  function (this: LibraryWorld, kind: string, first: string, second: string, expected: string) {
+    assert.strictEqual(getProduct(kind, first, second), expected);
   },
 );
 
 Then(
-  /^the (dot product|matrix product) of "([^"]*)" and "([^"]*)" should fail with "([^"]*)"$/,
+  /^the (dot product|matrix product|matrix sum) of "([^"]*)" and "([^"]*)" should fail with "([^"]*)"$/,
   function (this: LibraryWorld, kind: string, first: string, second: string, message: string) {
     assert.strictEqual(
       getThrownMessage(() => getProduct(kind, first, second)),
@@ -140,5 +147,36 @@ Then(
   function (this: LibraryWorld, point: string, points: string, expected: string) {
     const index = getNearestIndex(parseMatrix(points), parseNumbers(point));
     assert.strictEqual(String(index ?? "none"), expected);
+  },
+);
+
+Then(
+  "the Cholesky factor of {string} should be {string}",
+  function (this: LibraryWorld, matrix: string, expected: string) {
+    const factor = getCholeskyFactor(parseMatrix(matrix));
+    assert.strictEqual(factor === null ? "none" : getMatrixText(factor), expected);
+  },
+);
+
+Then(
+  "the shares of {string} should be {string}",
+  function (this: LibraryWorld, amounts: string, expected: string) {
+    const shares = getShares(parseNumbers(amounts));
+    assert.strictEqual(shares === null ? "none" : getNumbersText(shares), expected);
+  },
+);
+
+Then(
+  "the log sum of {string} should be {string}",
+  function (this: LibraryWorld, logarithms: string, expected: string) {
+    assert.strictEqual(getRoundedText(getLogSum(parseNumbers(logarithms))), expected);
+  },
+);
+
+Then(
+  "the random normal number around {float} with a deviation of {float} should be {float}",
+  function (this: LibraryWorld, mean: number, deviation: number, expected: number) {
+    const number = getRandomNormal(mean, deviation, this.machineLearning.random);
+    assert.strictEqual(getRoundedText(number), String(expected));
   },
 );

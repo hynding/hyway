@@ -11,6 +11,11 @@ core/math/geometry/shapes: Its shapes are classes whose fields change in place. 
 core/optimization/descent: It follows slopes, which a rule would have to work out as a list of numbers for a list of numbers. No game needs one, and the pages that train something are written in TypeScript.
 core/optimization/annealing: Its rule for a neighbour is handed the random, and a rule in hyway takes no random.
 core/optimization/populations: Its rules for a genome, a child and a mutant are handed the random, and a rule in hyway takes no random.
+core/inference/factor-graphs: Its graph is a shape only it uses, and a game that weighs clues does it with `posterior`.
+core/inference/filtering: Its model is four matrices, which are for the library's own models. No game measures what it already knows.
+core/inference/hidden-markov-models: Its model is matrices, which are for the library's own models. No game guesses at states from what they show.
+core/inference/markov-chains: Its rule for a candidate is handed the random, and a rule in hyway takes no random.
+core/inference/mixtures: Its parts hold matrices, which are for the library's own models.
 core/machine-learning/boosting: Its models are trees of labels of any type, a type hyway has no words for. `forest label` learns labels in one call.
 core/machine-learning/associations: Its rules tell of items of any type, a type hyway has no words for. No game mines baskets.
 core/machine-learning/clustering: Its options and results are shapes only it uses. `nearest index` puts a point with the nearest center.
@@ -43,6 +48,10 @@ core/math/linear-algebra/getLinearSolution: Matrices are for the library's own m
 core/math/linear-algebra/linear_solution: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
 core/math/linear-algebra/getSymmetricEigenpairs: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
 core/math/linear-algebra/symmetric_eigenpairs: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getMatrixSum: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/matrix_sum: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getCholeskyFactor: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/cholesky_factor: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
 core/math/linear-algebra/Eigenpair: It is what the symmetric eigenpairs give, and those are left out.
 core/math/linear-algebra/Matrix: It is a name for a list of lists of numbers, which hyway says as it is.
 core/math/geometry/DIRECTION_OPPOSITES: "`opposite direction` looks it up."

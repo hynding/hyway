@@ -1,0 +1,20 @@
+# random normal (%)
+
+A random number from the bell curve around a mean. Two of three are less than the deviation away from it.
+
+    Where _mean_ is *number*
+    And _deviation_ is *number*
+    And _random_
+    Providing *number*
+
+    Wraps
+        In typescript, getRandomNormal from hyway/core
+        In rust, random_normal from hyway_core::math::random
+
+    Steps
+        native
+
+## Notes
+
+- It draws two random numbers.
+- `features/library/statistics.feature` holds its scenarios.
