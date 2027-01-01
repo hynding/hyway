@@ -14,6 +14,8 @@ pub mod inference;
 pub mod machine_learning;
 /// Numbers, geometry and randomness.
 pub mod math;
+/// Networks of neurons, and nodes that move to where the samples are.
+pub mod neural_networks;
 /// Ways to make something as cheap as possible.
 pub mod optimization;
 /// How names are written, by convention.

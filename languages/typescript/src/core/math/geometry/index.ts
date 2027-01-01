@@ -10,6 +10,7 @@ export * from "./getEuclideanDistance.js";
 export * from "./getLimitedVector.js";
 export * from "./getNearestIndex.js";
 export * from "./getOppositeDirection.js";
+export * from "./getPointBetween.js";
 export * from "./getRandomVector.js";
 export * from "./getScaledVector.js";
 export * from "./getSquaredDistance.js";

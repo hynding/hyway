@@ -25,6 +25,7 @@ core/machine-learning/naive-bayes: It trains a model once to ask it many times, 
 core/machine-learning/nearest-neighbours: No game needs it yet, and `forest label` learns labels in one call.
 core/machine-learning/reinforcement-learning: It learns a game by playing it many times over, which is done before a game is shipped, not in one.
 core/machine-learning/support-vector-machines: Its model holds the kernel it was trained with, and hyway's values hold no functions.
+core/neural-networks: Its networks are trained once, before a game is shipped, and the pages that show them are written in TypeScript.
 core/reasoning/chaining: Its facts are of any type, a type hyway has no words for, and its proofs hold themselves. A game says its rules as they are.
 core/reasoning/clauses: Its answers tell each step, to be shown. No game asks what can hold together.
 core/reasoning/planning: Its actions are on facts of any type, a type hyway has no words for. `shortest steps` plans on the states of a game.

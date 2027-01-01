@@ -2,6 +2,8 @@
 
 use cucumber::gherkin::Step;
 use hyway_core::data_formats::json::number_text;
+use hyway_core::neural_networks::Activation;
+use hyway_core::optimization::descent::StochasticDescentOptions;
 
 use crate::steps::machine_learning::parsing::parse_numbers;
 use crate::world::join;
@@ -83,5 +85,27 @@ impl NumberOptions<'_> {
     /// The whole number called `name`, or `default` when the table leaves it out.
     pub fn count(&self, name: &str, default: usize) -> usize {
         self.given_count(name).unwrap_or(default)
+    }
+}
+
+/// A neuron's activation by its canonical word.
+pub fn parse_activation(word: &str) -> Activation {
+    match word {
+        "relu" => Activation::Relu,
+        "sigmoid" => Activation::Sigmoid,
+        "tanh" => Activation::Tanh,
+        other => panic!("unknown activation {other:?}"),
+    }
+}
+
+/// The descent's options from a table of them.
+pub fn parse_descent_options(rows: &[(String, String)]) -> StochasticDescentOptions {
+    let rows = NumberOptions(rows);
+    let defaults = StochasticDescentOptions::default();
+    StochasticDescentOptions {
+        learning_rate: rows.number("learning rate", defaults.learning_rate),
+        momentum: rows.number("momentum", defaults.momentum),
+        epoch_count: rows.count("epoch count", defaults.epoch_count),
+        batch_size: rows.count("batch size", defaults.batch_size),
     }
 }

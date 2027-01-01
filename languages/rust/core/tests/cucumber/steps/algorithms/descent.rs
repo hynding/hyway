@@ -5,11 +5,13 @@ use hyway_core::optimization::annealing::{
 };
 use hyway_core::optimization::descent::{
     gradient_descent, stochastic_gradient_descent, DescentProblem, DescentResult,
-    GradientDescentOptions, StochasticDescentOptions, StochasticDescentProblem,
+    GradientDescentOptions, StochasticDescentProblem,
 };
 use hyway_core::optimization::RatedState;
 
-use super::parsing::{numbers_text, parse_rows, rounded_text, NumberOptions};
+use super::parsing::{
+    numbers_text, parse_descent_options, parse_rows, rounded_text, NumberOptions,
+};
 use crate::steps::machine_learning::parsing::{panic_message, parse_numbers};
 use crate::world::{CoreWorld, ScenarioRng};
 
@@ -47,14 +49,7 @@ fn descend_bowl(world: &CoreWorld, start: &str) -> DescentResult {
 }
 
 fn descend_to_samples(world: &mut CoreWorld, samples: &str, start: &str) -> Vec<f64> {
-    let rows = NumberOptions(&world.data_formats.options);
-    let defaults = StochasticDescentOptions::default();
-    let options = StochasticDescentOptions {
-        learning_rate: rows.number("learning rate", defaults.learning_rate),
-        momentum: rows.number("momentum", defaults.momentum),
-        epoch_count: rows.count("epoch count", defaults.epoch_count),
-        batch_size: rows.count("batch size", defaults.batch_size),
-    };
+    let options = parse_descent_options(&world.data_formats.options);
     let samples = parse_rows(samples, ";");
     let problem = StochasticDescentProblem {
         start: &parse_numbers(start),

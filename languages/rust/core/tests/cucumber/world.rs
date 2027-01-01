@@ -19,6 +19,10 @@ use hyway_core::machine_learning::isolation_forests::IsolationForest;
 use hyway_core::machine_learning::random_forests::RandomForest;
 use hyway_core::math::geometry::Direction;
 use hyway_core::math::random::{Rng, SeededRng};
+use hyway_core::neural_networks::dense_networks::DenseNetwork;
+use hyway_core::neural_networks::growing_maps::MapNode;
+use hyway_core::neural_networks::recurrent_networks::RecurrentNetwork;
+use hyway_core::neural_networks::vector_quantization::VectorQuantizer;
 use hyway_core::reasoning::chaining::HornRule;
 use hyway_core::reasoning::planning::PlanningAction;
 use hyway_core::search::paths::WeightedEdge;
@@ -71,6 +75,12 @@ pub struct AlgorithmsState {
     /// What a scenario knows to hold, and the rules for what follows.
     pub facts: Vec<String>,
     pub rules: Vec<HornRule<String>>,
+    /// The networks a scenario gives, makes or trains.
+    pub dense_network: Option<DenseNetwork>,
+    pub recurrent_network: Option<RecurrentNetwork>,
+    /// The prototypes a scenario learnt, and the map it grew.
+    pub prototypes: Option<VectorQuantizer<String>>,
+    pub map_nodes: Vec<MapNode>,
     /// Clauses a scenario gives.
     pub clauses: Vec<Vec<i32>>,
     /// What can be done in a scenario that plans.

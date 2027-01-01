@@ -39,7 +39,12 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 | `reasoning/chaining` | forward chaining, backward chaining, on rules with one conclusion each (Horn rules) | `chaining.feature` |
 | `reasoning/clauses` | satisfiability (DPLL), refutation (resolution) | `clauses.feature` |
 | `reasoning/planning` | parallel plan (Graphplan, on actions as in STRIPS) | `planning.feature` |
-| `math/geometry` | squared distance, Euclidean distance, nearest index | `statistics.feature` |
+| `neural-networks/dense-networks` | dense network, its layer outputs, cost and backpropagation | `neural-networks.feature` |
+| `neural-networks/recurrent-networks` | recurrent network, its settled state and recurrent backpropagation (Almeida–Pineda) | `neural-networks.feature` |
+| `neural-networks` | trained network: any network that tells its slopes, by stochastic gradient descent | `neural-networks.feature` |
+| `neural-networks/vector-quantization` | vector quantization (LVQ) | `self-organization.feature` |
+| `neural-networks/growing-maps` | growing map (a growing self-organizing map) | `self-organization.feature` |
+| `math/geometry` | squared distance, Euclidean distance, nearest index, point between | `statistics.feature`, `self-organization.feature` |
 
 ## Which one to reach for
 
@@ -48,7 +53,9 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 - **Numbers to tune**: gradient descent where there is a slope, a swarm where there is none.
 - **A number to predict**: linear regression when the features add up, with a ridge when they nearly tell the same; gradient boosting when they do not.
 - **A label to predict**: naive Bayes or nearest neighbours to start with, since they need no tuning; logistic regression when the chances matter; a support vector machine for two labels with a clear gap; a random forest or AdaBoost when a few features at a time decide.
+- **Anything with many examples and no clear shape**: a dense network, after the simpler ones above were tried. Its last layer says what it learns: numbers, a chance each, or one label of many. Vector quantization keeps a few samples' worth of memory and stays easy to look at.
 - **Groups nobody named**: k-means when the number of groups is known and they are round, density clusters when neither holds and some samples belong nowhere, cluster merges to see every number of groups at once.
+- **A picture of many-sided samples**: a growing map puts alike samples near each other in two dimensions.
 - **Fewer numbers per sample**: principal components for any numbers, non-negative factors for amounts that are put together from parts.
 - **How to act**: value iteration when the rules of the world are known, Q-learning when it can only be tried out. Policy gradient and actor–critic learn chances instead of values, for when the best way to act is not always the same.
 - **What lies behind what is seen**: `posterior` for a few explanations, a hidden Markov model for states that follow one another, the Kalman filter for places and speeds measured a little off, belief propagation for many variables that bear on each other, Markov chain Monte Carlo when only the weight of an answer can be worked out.
@@ -62,9 +69,8 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 
 One section at a time, each in both languages with its scenarios:
 
-1. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
-2. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
-3. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
+1. **Patterns**: divide and conquer, dynamic programming, greedy choice and Bayesian inference as pieces to build with.
+2. **Pages that show them** (`tools/algorithms`), served at `/algorithms/` on the site.
 
 ## Optimizations put off
 
@@ -86,3 +92,6 @@ What could be faster, and when it is worth doing.
 | A refutation compares each clause with all that were used. | With more than a few thousand clauses: look them up by their statements. |
 | Backward chaining goes over a goal again when it failed inside a circle of rules. | When rules go round in many circles at once: settle each circle as a whole. |
 | A planning graph tells clashes of every two actions at each level. | With more than a few hundred actions: only those whose conditions changed. |
+| A network tells its slopes one sample at a time, into a new list each. | With more than a few thousand weights: a batch at once as a matrix, in lists that are used again. |
+| A recurrent network works all its neurons out again each round until none changes. | With more than a few hundred neurons: solve the last rounds as linear equations. |
+| A growing map looks at every node for each sample. | With the k-d tree of nearest neighbours. |
