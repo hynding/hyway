@@ -99,9 +99,9 @@ pub fn parse_isolation_forest_options(rows: &[(String, String)]) -> IsolationFor
 }
 
 /// A decision tree written "(f0 <= 2.5 ? a : b)".
-pub fn tree_text(tree: &DecisionTree<String>) -> String {
+pub fn tree_text<L: ToString>(tree: &DecisionTree<L>) -> String {
     match tree {
-        DecisionTree::Leaf { label } => label.clone(),
+        DecisionTree::Leaf { label } => label.to_string(),
         DecisionTree::Split {
             feature,
             threshold,

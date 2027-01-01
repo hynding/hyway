@@ -22,20 +22,26 @@ The search, learning, inference and reasoning algorithms in the libraries: what 
 | `optimization/tours` | ant colony, nearest neighbour tour, tour length, random reversal (2-opt), order crossover | `tours.feature` |
 | `data-structures/queues` | priority queue | `queues.feature` |
 | `data-structures/arrays` | weighted index | `tours.feature` |
-| `machine-learning` | decision trees, random forests, isolation forests | `decision-trees.feature`, `random-forests.feature`, `isolation-forests.feature` |
+| `data-structures/arrays` | highest index | `arrays.feature` |
+| `math/linear-algebra` | dot product, matrix product, transposed matrix, linear solution | `linear-algebra.feature` |
+| `math/statistics` | mean, variance, softmax, harmonic number | `statistics.feature` |
+| `machine-learning` (forests) | decision tree, random forest, isolation forest | `decision-trees.feature`, `random-forests.feature`, `isolation-forests.feature` |
+| `machine-learning` (supervised) | linear regression (with a ridge), logistic regression, support vector machine (straight or with a radial kernel), nearest neighbours, naive Bayes (Gaussian), regression tree, AdaBoost, gradient boosting | `supervised-learning.feature` |
 
 ## Which one to reach for
 
 - **A way through a graph or grid**: `grid path` on a grid, A* where the cost still to go can be estimated and the estimate is never too high, uniform cost search where it cannot, breadth first search where every step costs the same. Beam and greedy search give up on the cheapest way for a quick one. Iterative deepening looks at nodes many times over but remembers only the way it is on.
 - **A game against someone**: alpha–beta pruning where a position can be scored, Monte Carlo tree search where only the end of a game can. Minimax gives the same move as alpha–beta pruning and is there to compare.
 - **Numbers to tune**: gradient descent where there is a slope, a swarm where there is none.
+- **A number to predict**: linear regression when the features add up, with a ridge when they nearly tell the same; gradient boosting when they do not.
+- **A label to predict**: naive Bayes or nearest neighbours to start with, since they need no tuning; logistic regression when the chances matter; a support vector machine for two labels with a clear gap; a random forest or AdaBoost when a few features at a time decide.
 - **An order, a plan, a layout**: simulated annealing first, since it needs only a neighbour and a cost; a genetic algorithm where two good answers can be crossed into a better one; an ant colony for round trips.
 
 ## Still to come
 
 One section at a time, each in both languages with its scenarios:
 
-1. **Machine learning**: linear and logistic regression, support vector machines, nearest neighbours, naive Bayes, AdaBoost, gradient boosting; k-means, DBSCAN, hierarchical clustering, Apriori, principal components, non-negative matrix factorization; Q-learning, policy gradient, actor–critic and value iteration, with the linear algebra under them.
+1. **Machine learning**: k-means, DBSCAN, hierarchical clustering, Apriori, principal components, non-negative matrix factorization; Q-learning, policy gradient, actor–critic and value iteration.
 2. **Statistical and inference methods**: Viterbi, forward–backward and Baum–Welch on hidden Markov models, expectation–maximization for Gaussian mixtures, the Kalman filter, belief propagation, Markov chain Monte Carlo.
 3. **Reasoning and planning**: forward and backward chaining, DPLL, resolution, Graphplan.
 4. **Neural networks**: dense networks trained by backpropagation, learning vector quantization, growing self-organizing maps, recurrent backpropagation.
@@ -51,3 +57,6 @@ What could be faster, and when it is worth doing.
 | A search asks for the edges of a node as a new list. | When a benchmark shows it: hand out an iterator in Rust, and reuse a list in TypeScript. |
 | Alpha–beta pruning remembers no position it has seen. | When a game that uses it reaches one position by many ways: a table of positions, by a key the rules give. |
 | An ant weighs every place left at each step. | With more than a few hundred places: weigh the nearest few first. |
+| Nearest neighbours looks at every sample for each prediction. | With more than a few thousand samples: a k-d tree, made once. |
+| A support vector machine keeps how alike every two samples are, which takes memory by the square of their number. | With more than a few thousand samples: a cache of the rows in use. |
+| A tree sorts a node's samples again for each feature. | When a benchmark shows it: sort each feature once, and keep the order on the way down. |

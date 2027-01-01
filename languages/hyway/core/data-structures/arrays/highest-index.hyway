@@ -1,0 +1,19 @@
+# highest index (%)
+
+Where the highest value is, the first of equals, or nothing when there are no values.
+
+    Where _values_ is list of *number*
+    Providing *count* or nothing
+
+    Wraps
+        In typescript, getHighestIndex from hyway/core
+        In rust, highest_index from hyway_core::data_structures::arrays
+            called as highest_index(&_values_)
+            because it borrows the slice
+
+    Steps
+        native
+
+## Notes
+
+`features/library/arrays.feature` holds its scenarios.

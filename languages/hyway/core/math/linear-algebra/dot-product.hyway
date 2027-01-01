@@ -1,0 +1,21 @@
+# dot product (%)
+
+The products of the numbers at each place of two vectors, added up.
+
+    Where _vector_ is list of *number*
+    And _other vector_ is list of *number*
+    Providing *number*
+    But refuses when length of vector is not length of other vector with "vectors must have the same length"
+
+    Wraps
+        In typescript, getDotProduct from hyway/core
+        In rust, dot_product from hyway_core::math::linear_algebra
+            called as dot_product(&_vector_, &_other vector_)
+            because it borrows the slices
+
+    Steps
+        native
+
+## Notes
+
+`features/library/linear-algebra.feature` holds its scenarios.

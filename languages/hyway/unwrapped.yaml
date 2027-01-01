@@ -11,6 +11,11 @@ core/math/geometry/shapes: Its shapes are classes whose fields change in place. 
 core/optimization/descent: It follows slopes, which a rule would have to work out as a list of numbers for a list of numbers. No game needs one, and the pages that train something are written in TypeScript.
 core/optimization/annealing: Its rule for a neighbour is handed the random, and a rule in hyway takes no random.
 core/optimization/populations: Its rules for a genome, a child and a mutant are handed the random, and a rule in hyway takes no random.
+core/machine-learning/boosting: Its models are trees of labels of any type, a type hyway has no words for. `forest label` learns labels in one call.
+core/machine-learning/linear-models: It trains a model once to ask it many times, and the model of labels of any type is a type hyway has no words for.
+core/machine-learning/naive-bayes: It trains a model once to ask it many times, and the model of labels of any type is a type hyway has no words for.
+core/machine-learning/nearest-neighbours: No game needs it yet, and `forest label` learns labels in one call.
+core/machine-learning/support-vector-machines: Its model holds the kernel it was trained with, and hyway's values hold no functions.
 
 # Classes
 core/data-structures/queues/PriorityQueue: It is a class that is changed in place, and hyway's values never change. `sorted items` puts a list in order.
@@ -26,6 +31,13 @@ core/data-structures/arrays/getFlattenedArray: "`flattened list` joins lists. Ho
 core/data-structures/arrays/getMergedLine: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
 core/data-structures/arrays/merged_line: "`joined pairs` does this for hyway. Here the line may hold nothing between its items, and a list of `or nothing` cannot be said."
 core/data-structures/arrays/MergedLineEntry: It is what a merged line gives, and that is left out.
+core/math/linear-algebra/getMatrixProduct: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/matrix_product: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getTransposedMatrix: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/transposed_matrix: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/getLinearSolution: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/linear_solution: Matrices are for the library's own models. `dot product` is the part of them that games have a use for.
+core/math/linear-algebra/Matrix: It is a name for a list of lists of numbers, which hyway says as it is.
 core/math/geometry/DIRECTION_OPPOSITES: "`opposite direction` looks it up."
 core/search/adversarial/getMinimaxMove: "`alpha beta move` finds the same move and looks at fewer states."
 core/search/adversarial/minimax_move: "`alpha beta move` finds the same move and looks at fewer states."
@@ -63,10 +75,12 @@ core/search/paths/SearchGraph: "`grid path` makes it from its route."
 core/search/paths/WeightedEdge: "`grid path` makes them from its rule."
 core/search/paths/FoundPath: "`grid path` hands on only the points."
 core/search/paths/SearchResult: "`grid path` hands on only the points."
-core/machine-learning/decision-trees/TrainingSet: The phrases that grow trees make it from their samples and labels.
+core/machine-learning/TrainingSet: The phrases that grow trees make it from their samples and labels.
 core/machine-learning/decision-trees/DecisionTree: "`tree label` grows one and asks it in one call. A tree of labels of any type is a type hyway has no words for."
 core/machine-learning/decision-trees/DecisionTreeLeaf: It is one half of the decision tree, which is left out.
 core/machine-learning/decision-trees/DecisionTreeSplit: It is one half of the decision tree, which is left out.
+core/machine-learning/decision-trees/getRegressionTree: It gives a tree to ask many times. `tree label` does both in one call, for labels.
+core/machine-learning/decision-trees/regression_tree: It gives a tree to ask many times. `tree label` does both in one call, for labels.
 core/machine-learning/decision-trees/DecisionTreeOptions: "`tree label` leaves every option at its default."
 core/machine-learning/random-forests/RandomForest: "`forest label` and `forest votes` grow one and ask it in one call. A forest of labels of any type is a type hyway has no words for."
 core/machine-learning/random-forests/RandomForestOptions: The phrases that grow a forest fill it in from their `tree count`.

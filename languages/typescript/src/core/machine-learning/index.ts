@@ -1,4 +1,10 @@
+export * from "./boosting/index.js";
 export * from "./decision-trees/index.js";
 export * from "./getFeatureCount.js";
 export * from "./isolation-forests/index.js";
+export * from "./linear-models/index.js";
+export * from "./naive-bayes/index.js";
+export * from "./nearest-neighbours/index.js";
 export * from "./random-forests/index.js";
+export * from "./support-vector-machines/index.js";
+export type * from "./TrainingSet.js";

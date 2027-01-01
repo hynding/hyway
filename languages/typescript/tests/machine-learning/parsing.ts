@@ -48,9 +48,9 @@ export const parseSamples = (rows: readonly (readonly string[])[]): number[][] =
   rows.slice(1).map((row) => row.map(Number));
 
 /** A decision tree written "(f0 <= 2.5 ? a : b)". */
-export const getTreeText = (tree: DecisionTree<string>): string =>
+export const getTreeText = (tree: DecisionTree<string | number>): string =>
   tree.kind === "leaf"
-    ? tree.label
+    ? String(tree.label)
     : `(f${tree.feature} <= ${tree.threshold} ? ${getTreeText(tree.atOrBelow)} : ${getTreeText(tree.above)})`;
 
 /** An isolation tree written "(f0 <= 5.5 ? [2] : [1])". */

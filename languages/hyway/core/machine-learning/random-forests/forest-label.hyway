@@ -18,7 +18,7 @@ The label a random forest of `tree count` trees gives `sample`, grown on `sample
         In rust, called as *RandomForest::new(TrainingSet { samples: &_samples_, labels: &_labels_ }, RandomForestOptions { tree_count: _tree count_, ..RandomForestOptions::default() }, _random_).prediction(&_sample_)
             also importing RandomForest from hyway_core::machine_learning::random_forests
             also importing RandomForestOptions from hyway_core::machine_learning::random_forests
-            also importing TrainingSet from hyway_core::machine_learning::decision_trees
+            also importing TrainingSet from hyway_core::machine_learning
             because the prediction is a method of the forest, which lends the label
 
     Steps

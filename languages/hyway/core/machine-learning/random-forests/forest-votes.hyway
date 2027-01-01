@@ -18,7 +18,7 @@ The label each of `tree count` trees gives `sample`, in the order the trees were
         In rust, called as RandomForest::new(TrainingSet { samples: &_samples_, labels: &_labels_ }, RandomForestOptions { tree_count: _tree count_, ..RandomForestOptions::default() }, _random_).votes(&_sample_).into_iter().copied().collect::<Vec<_>>()
             also importing RandomForest from hyway_core::machine_learning::random_forests
             also importing RandomForestOptions from hyway_core::machine_learning::random_forests
-            also importing TrainingSet from hyway_core::machine_learning::decision_trees
+            also importing TrainingSet from hyway_core::machine_learning
             because the votes are a method of the forest, which lends the labels
 
     Steps

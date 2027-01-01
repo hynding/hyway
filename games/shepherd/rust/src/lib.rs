@@ -5,9 +5,9 @@
 #[cfg(feature = "wasm")]
 pub mod wasm;
 
-use hyway_core::machine_learning::decision_trees::TrainingSet;
 use hyway_core::machine_learning::isolation_forests::{IsolationForest, IsolationForestOptions};
 use hyway_core::machine_learning::random_forests::{RandomForest, RandomForestOptions};
+use hyway_core::machine_learning::TrainingSet;
 use hyway_core::math::geometry::euclidean_distance;
 use hyway_core::math::random::{random_boolean, random_number, retried_result};
 use hyway_core::math::statistics::mean;

@@ -23,6 +23,12 @@ pub fn rows_text<'a>(rows: impl IntoIterator<Item = &'a Vec<f64>>) -> String {
     texts.join(" ")
 }
 
+/// A matrix, or another list of rows, written "1,2;3,4".
+pub fn matrix_text(rows: &[Vec<f64>]) -> String {
+    let texts: Vec<String> = rows.iter().map(|row| numbers_text(row)).collect();
+    texts.join(";")
+}
+
 /// Rows of numbers written "1,2 3,4", or parted by another text.
 pub fn parse_rows(text: &str, separator: &str) -> Vec<Vec<f64>> {
     if text.is_empty() {
@@ -43,9 +49,13 @@ impl NumberOptions<'_> {
 
     /// The option called `name`, or `default` when the table leaves it out.
     pub fn number(&self, name: &str, default: f64) -> f64 {
-        self.text(name).map_or(default, |text| {
-            text.parse().expect("the scenario's option is a number")
-        })
+        self.given_number(name).unwrap_or(default)
+    }
+
+    /// The number called `name`, when the table has it.
+    pub fn given_number(&self, name: &str) -> Option<f64> {
+        self.text(name)
+            .map(|text| text.parse().expect("the scenario's option is a number"))
     }
 
     /// The whole number called `name`, when the table has it.

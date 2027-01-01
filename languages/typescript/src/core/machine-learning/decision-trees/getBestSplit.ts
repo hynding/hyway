@@ -1,51 +1,46 @@
 import { getRequiredItem } from "../../data-structures/arrays/getRequiredItem.js";
-import { getGiniImpurity } from "./getGiniImpurity.js";
-import type { TrainingSet } from "./TrainingSet.js";
+import { getSortedItems } from "../../data-structures/arrays/getSortedItems.js";
+import type { SplitCriterion } from "./SplitCriterion.js";
+
+/** What there is to split. */
+interface Node {
+  readonly samples: readonly (readonly number[])[];
+  /** The places in `samples` of the node's own. */
+  readonly indices: readonly number[];
+  /** The features to try, in order. */
+  readonly features: readonly number[];
+}
+
+interface Split {
+  readonly feature: number;
+  readonly threshold: number;
+  readonly impurity: number;
+}
 
 /**
- * The split of the samples at `indices` with the lowest weighted Gini impurity, trying each of
- * `features` in order and each midpoint between neighbouring distinct values. The first best split
- * found wins a tie. Null when no feature has two distinct values.
+ * The split of the node that leaves the lowest impurity, trying each midpoint between neighbouring
+ * distinct values. The first best split found wins a tie. Null when no feature has two distinct
+ * values. Sorts once per feature, then goes through the samples once.
  */
-export const getBestSplit = <Label>(
-  trainingSet: TrainingSet<Label>,
-  indices: readonly number[],
-  features: readonly number[],
-): { feature: number; threshold: number; impurity: number } | null => {
-  let best: { feature: number; threshold: number; impurity: number } | null = null;
+export const getBestSplit = (
+  { samples, indices, features }: Node,
+  criterion: SplitCriterion<unknown>,
+): Split | null => {
+  let best: Split | null = null;
   for (const feature of features) {
-    const values = indices.map((index) =>
-      getRequiredItem(getRequiredItem(trainingSet.samples, index), feature),
-    );
-    const distinct = [...new Set(values)].sort((a, b) => a - b);
-    for (let step = 1; step < distinct.length; step++) {
-      const threshold = (getRequiredItem(distinct, step - 1) + getRequiredItem(distinct, step)) / 2;
-      const impurity = getSplitImpurity(
-        trainingSet.labels,
-        indices,
-        (position) => getRequiredItem(values, position) <= threshold,
-      );
-      if (best === null || impurity < best.impurity) {
-        best = { feature, threshold, impurity };
+    const getValue = (index: number): number =>
+      getRequiredItem(getRequiredItem(samples, index), feature);
+    const sweep = criterion.startSweep(indices);
+    let previous = Infinity;
+    for (const index of getSortedItems(indices, getValue)) {
+      const value = getValue(index);
+      const impurity = previous < value ? sweep.getImpurity() : Infinity;
+      if (impurity < (best?.impurity ?? Infinity)) {
+        best = { feature, threshold: (previous + value) / 2, impurity };
       }
+      sweep.moveBelow(index);
+      previous = value;
     }
   }
   return best;
-};
-
-/** Weighted Gini impurity of the two sides that `isAtOrBelow` (given a position in `indices`) splits. */
-const getSplitImpurity = (
-  labels: readonly unknown[],
-  indices: readonly number[],
-  isAtOrBelow: (position: number) => boolean,
-): number => {
-  const atOrBelow: unknown[] = [];
-  const above: unknown[] = [];
-  indices.forEach((index, position) => {
-    (isAtOrBelow(position) ? atOrBelow : above).push(getRequiredItem(labels, index));
-  });
-  return (
-    (atOrBelow.length * getGiniImpurity(atOrBelow) + above.length * getGiniImpurity(above)) /
-    indices.length
-  );
 };

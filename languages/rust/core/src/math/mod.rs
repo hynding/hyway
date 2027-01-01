@@ -4,6 +4,8 @@ mod count_as_number;
 pub mod digits;
 /// Directions and rectangles.
 pub mod geometry;
+/// Vectors and matrices of any size, and equations between them.
+pub mod linear_algebra;
 /// Values that move toward a limit.
 pub mod ramp;
 /// Injectable and seeded randomness.

@@ -1,6 +1,17 @@
-use super::{gini_impurity, TrainingSet};
+use super::split_criterion::SplitCriterion;
+use super::split_sweep::SplitSweep;
 
-/// A candidate split: the feature, its threshold and the weighted Gini impurity it leaves.
+/// What there is to split.
+#[derive(Clone, Copy)]
+pub(crate) struct Node<'a> {
+    pub samples: &'a [Vec<f64>],
+    /// The places in `samples` of the node's own.
+    pub indices: &'a [usize],
+    /// The features to try, in order.
+    pub features: &'a [usize],
+}
+
+/// A candidate split: the feature, its threshold and the impurity it leaves.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct BestSplit {
     pub feature: usize,
@@ -9,73 +20,56 @@ pub(crate) struct BestSplit {
 }
 
 impl BestSplit {
-    /// The split of the samples at `indices` with the lowest weighted Gini impurity, trying each of
-    /// `features` in order and each midpoint between neighbouring distinct values. The first best
-    /// split found wins a tie. `None` when no feature has two distinct values.
-    pub(crate) fn find<L: PartialEq>(
-        training_set: TrainingSet<'_, L>,
-        indices: &[usize],
-        features: &[usize],
-    ) -> Option<Self> {
-        features
-            .iter()
-            .flat_map(|&feature| candidates(training_set, indices, feature))
-            .fold(None, |best: Option<Self>, candidate| match best {
-                Some(found) if found.impurity <= candidate.impurity => Some(found),
-                _ => Some(candidate),
-            })
-    }
-}
-
-/// Every split on `feature` at a midpoint between neighbouring distinct values, smallest first.
-fn candidates<L: PartialEq>(
-    training_set: TrainingSet<'_, L>,
-    indices: &[usize],
-    feature: usize,
-) -> Vec<BestSplit> {
-    let values: Vec<f64> = indices
-        .iter()
-        .map(|&index| training_set.samples[index][feature])
-        .collect();
-    let mut distinct = values.clone();
-    distinct.sort_by(f64::total_cmp);
-    distinct.dedup();
-    distinct
-        .windows(2)
-        .map(|pair| {
-            let threshold = f64::midpoint(pair[0], pair[1]);
-            let impurity = split_impurity(training_set.labels, indices, |position| {
-                values[position] <= threshold
-            });
-            BestSplit {
-                feature,
-                threshold,
-                impurity,
-            }
+    /// The split of the node that leaves the lowest impurity, trying each midpoint between
+    /// neighbouring distinct values. The first best split found wins a tie. `None` when no feature
+    /// has two distinct values. Sorts once per feature, then goes through the samples once.
+    pub(crate) fn find(node: Node<'_>, criterion: &impl SplitCriterion) -> Option<Self> {
+        node.features.iter().fold(None, |best, &feature| {
+            let found = Self::find_on_feature(node, feature, criterion);
+            let candidates = best.into_iter().chain(found);
+            candidates.reduce(Self::better)
         })
-        .collect()
-}
+    }
 
-/// Weighted Gini impurity of the two sides that `is_at_or_below` (given a position in `indices`) splits.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "weights by counts as floats like getBestSplit in hyway/core"
-)]
-fn split_impurity<L: PartialEq>(
-    labels: &[L],
-    indices: &[usize],
-    is_at_or_below: impl Fn(usize) -> bool,
-) -> f64 {
-    let mut at_or_below = Vec::new();
-    let mut above = Vec::new();
-    for (position, &index) in indices.iter().enumerate() {
-        if is_at_or_below(position) {
-            at_or_below.push(&labels[index]);
+    fn find_on_feature(
+        node: Node<'_>,
+        feature: usize,
+        criterion: &impl SplitCriterion,
+    ) -> Option<Self> {
+        let mut sweep = criterion.sweep(node.indices);
+        let mut best: Option<Self> = None;
+        let mut previous = f64::INFINITY;
+        for (index, value) in sorted_values(node, feature) {
+            if previous < value {
+                let split = Self {
+                    feature,
+                    threshold: f64::midpoint(previous, value),
+                    impurity: sweep.impurity(),
+                };
+                best = Some(best.map_or(split, |known| known.better(split)));
+            }
+            sweep.move_below(index);
+            previous = value;
+        }
+        best
+    }
+
+    /// The split with the lower impurity, this one when they are equal.
+    fn better(self, other: Self) -> Self {
+        if other.impurity < self.impurity {
+            other
         } else {
-            above.push(&labels[index]);
+            self
         }
     }
-    (at_or_below.len() as f64 * gini_impurity(&at_or_below)
-        + above.len() as f64 * gini_impurity(&above))
-        / indices.len() as f64
+}
+
+/// The node's samples and their values of `feature`, the lowest value first.
+fn sorted_values(node: Node<'_>, feature: usize) -> Vec<(usize, f64)> {
+    let values = node.indices.iter();
+    let mut sorted: Vec<(usize, f64)> = values
+        .map(|&index| (index, node.samples[index][feature]))
+        .collect();
+    sorted.sort_by(|(_, value), (_, other)| value.total_cmp(other));
+    sorted
 }

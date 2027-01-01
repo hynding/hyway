@@ -203,6 +203,15 @@ Feature: Arrays
         Scenario: a random subset larger than the items fails
             Then taking a random subset of 3 from "a,b" should fail with "count must be between 0 and the number of items"
 
+        Scenario Outline: the highest index is that of the first highest value
+            Then the highest index of "<values>" should be "<index>"
+
+            Examples:
+                | values | index |
+                | 1,3,2  | 1     |
+                | -2,-2  | 0     |
+                |        | none  |
+
         Scenario Outline: the most frequent index is the first appearance of the commonest item
             Then the most frequent index of "<items>" should be "<index>"
 

@@ -15,6 +15,25 @@ Feature: Statistics
         Scenario: the mean of no values fails
             Then the mean of "" should fail with "values must not be empty"
 
+        Scenario Outline: the variance is the mean squared distance from the mean
+            Then the variance of "<values>" should be <variance>
+
+            Examples:
+                | values  | variance |
+                | 1,3     | 1        |
+                | 2,4,9   | 8.666667 |
+                | 5       | 0        |
+
+        Scenario Outline: softmax shares grow with e to the power of a value
+            Then the softmax of "<values>" should be "<shares>"
+
+            Examples:
+                | values    | shares            |
+                | 0,0       | 0.5,0.5           |
+                | 1,0       | 0.731059,0.268941 |
+                | 1000,1000 | 0.5,0.5           |
+                |           |                   |
+
         Scenario Outline: the Euclidean distance is the straight line between two points
             Then the Euclidean distance between "<point>" and "<other point>" should be about <distance>
 
