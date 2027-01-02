@@ -2,9 +2,12 @@ use super::{derives, snake_name, variant, ExpressionWriter, INDENT, LANGUAGE};
 use crate::hyway::writing::constants::{constants, Constant};
 use crate::hyway::writing::default_expressions::default_expressions;
 use crate::hyway::writing::item_kinds::{CHOICE, EVENTS, OPTIONS, SHAPE, STATE};
-use crate::hyway::writing::{Game, Written};
-use crate::hyway::{type_names, HywayField, HywayItem};
+use crate::hyway::writing::{refusal, Game, Written};
+use crate::hyway::{type_names, HywayExpression, HywayField, HywayItem};
 use crate::patterns::naming_conventions::pascal_case;
+
+/// How a number is turned into another type.
+const TURNED: [&str; 2] = ["::from(", "::try_from("];
 
 /// Writes the types a game file defines as Rust: a choice as an enum of its words, the options,
 /// shapes and the state as structs with public fields, the events as an enum whose variants carry
@@ -47,6 +50,11 @@ impl TypeWriter<'_> {
         let item_type = type_names::item(constant.type_name);
         let type_name = self.expressions.type_name(item_type);
         let mut lines = doc_lines(constant.description);
+        if let Some(made) = constant.made {
+            let held = self.held(constant, made)?;
+            lines.push(format!("{declared}: {type_name} = {held};"));
+            return Ok(lines);
+        }
         if constant.rows.is_empty() {
             lines.push(format!("{declared}: {type_name} = {};", constant.value));
             return Ok(lines);
@@ -56,10 +64,23 @@ impl TypeWriter<'_> {
             constant.rows.len()
         ));
         for row in &constant.rows {
-            lines.push(format!("{INDENT}{},", self.expressions.value(row, "")?));
+            lines.push(format!("{INDENT}{},", self.held(constant, row)?));
         }
         lines.push("];".to_owned());
         Ok(lines)
+    }
+
+    /// What a constant holds. Fails where a number in it would be turned into another type, which
+    /// Rust does only while a game runs.
+    fn held(&self, constant: &Constant, held: &HywayExpression) -> Written {
+        let code = self.expressions.value(held, "")?;
+        if TURNED.iter().any(|turned| code.contains(turned)) {
+            return Err(refusal(format!(
+                "hyway cannot write \"{}\" in rust: a constant cannot turn a whole number into another type",
+                constant.phrase
+            )));
+        }
+        Ok(code)
     }
 
     /// The type's doc comment and derives, then its declaration up to its opening brace.

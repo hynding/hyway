@@ -1,4 +1,5 @@
 import type { HywayExport } from "./HywayExport.js";
+import type { HywayExpression } from "./HywayExpression.js";
 import type { HywayField } from "./HywayField.js";
 import type { HywaySentence } from "./HywaySentence.js";
 
@@ -14,8 +15,10 @@ export interface HywayItem {
   readonly isPrivate: boolean;
   readonly description: readonly string[];
   readonly inputs: readonly { readonly name: string; readonly type: string }[];
-  /** The number a constant (`=`) stands for, as its heading writes it; null for a table and any other item. */
+  /** The number a constant (`=`) stands for, as its heading writes it; null for a shape, a table and any other item. */
   readonly value: string | null;
+  /** The shape a constant holds, as its heading makes it; null for any other. */
+  readonly made: HywayExpression | null;
   readonly provides: string | null;
   /** By language: the type it keeps what the item provides in, where `Providing` says one. */
   readonly providedAs: Readonly<Record<string, string>>;

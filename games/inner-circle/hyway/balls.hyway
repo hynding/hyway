@@ -3,13 +3,6 @@
 The balls to dodge. A new one stands still for a moment, then heads for where the player was when it
 came in, and from there on bounces off the wall and the other balls without ever slowing down.
 
-## middle (%)
-
-The middle of the arena.
-
-    Providing *vector*
-    Then give a vector with x -> arena radius, y -> arena radius
-
 ## add ball (~#)
 
 Brings a ball into the arena, clear of the player, a little faster than the last.

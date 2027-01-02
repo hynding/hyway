@@ -5,6 +5,7 @@ mod bound_types;
 mod call_inputs;
 mod change;
 mod choice_word;
+mod constant_value;
 mod constants;
 mod creation;
 mod default_expressions;

@@ -30,6 +30,7 @@ const getItem = (phrase: string, kind: string, parts: Partial<HywayItem>): Hyway
   description: [],
   inputs: [],
   value: null,
+  made: null,
   provides: null,
   providedAs: {},
   sentences: [],

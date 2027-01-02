@@ -1,4 +1,5 @@
 import { toPascalCase } from "../../patterns/naming-conventions/toPascalCase.js";
+import type { HywayExpression } from "../HywayExpression.js";
 import type { HywayField } from "../HywayField.js";
 import type { HywayItem } from "../HywayItem.js";
 import { getConstants } from "./getConstants.js";
@@ -8,6 +9,10 @@ import type { HywayGame } from "./HywayGame.js";
 import type { RustExpressions } from "./RustExpressions.js";
 import { typeNames } from "./typeNames.js";
 
+type Constant = ReturnType<typeof getConstants>[number];
+
+/** How a number is turned into another type. */
+const TURNED = /::(?:try_)?from\(/;
 const INDENT = "    ";
 /** Inside the function of an `impl`, and inside the value that function builds. */
 const BODY_INDENT = `${INDENT}${INDENT}`;
@@ -45,16 +50,32 @@ export class RustTypes {
   }
 
   private getConstantBlocks(): string[][] {
-    return getConstants(this.game).map(({ name, value, rows, type, description, isPublic }) => {
-      const declared = `${isPublic ? "pub " : ""}const ${name}`;
-      const written = this.expressions.getTypeName(typeNames.getItem(type));
-      const lines = rows.map((row) => `${INDENT}${this.expressions.getValue(row, "")},`);
-      const made =
-        rows.length === 0
-          ? [`${declared}: ${written} = ${value};`]
-          : [`${declared}: [${written}; ${rows.length}] = [`, ...lines, "];"];
-      return [...description.map((line) => `/// ${line}`), ...made];
-    });
+    return getConstants(this.game).map((constant) => [
+      ...constant.description.map((line) => `/// ${line}`),
+      ...this.getConstantLines(constant),
+    ]);
+  }
+
+  private getConstantLines(constant: Constant): string[] {
+    const { name, value, made, rows, type, isPublic } = constant;
+    const declared = `${isPublic ? "pub " : ""}const ${name}`;
+    const written = this.expressions.getTypeName(typeNames.getItem(type));
+    if (made !== null) return [`${declared}: ${written} = ${this.getHeld(constant, made)};`];
+    if (rows.length === 0) return [`${declared}: ${written} = ${value};`];
+    const lines = rows.map((row) => `${INDENT}${this.getHeld(constant, row)},`);
+    return [`${declared}: [${written}; ${rows.length}] = [`, ...lines, "];"];
+  }
+
+  /**
+   * What a constant holds. Throws a RangeError where a number in it would be turned into another
+   * type, which Rust does only while a game runs.
+   */
+  private getHeld({ phrase }: Constant, held: HywayExpression): string {
+    const code = this.expressions.getValue(held, "");
+    if (!TURNED.test(code)) return code;
+    throw new RangeError(
+      `hyway cannot write "${phrase}" in rust: a constant cannot turn a whole number into another type`,
+    );
   }
 
   /** The type's doc comment and derives, then its declaration up to its opening brace. */

@@ -1,29 +1,44 @@
 use super::captures::{plain_captures, Part};
 use super::number_expression::is_number;
-use super::number_type;
-use crate::hyway::HywayItem;
+use super::{number_type, parsed_expression};
+use crate::hyway::{HywayExpression, HywayItem};
 use Part::{Is, Longest, OneOf};
 
 const CONSTANT: &str = "=";
 
-/// Reads a heading that says what a constant stands for: `phrase = number`, or
-/// `phrase = list of type` with the rows of a table under it.
-fn constant(text: &str) -> Option<HywayItem> {
-    let [phrase, said] = plain_captures(&[Longest, Is(" = "), Longest], text)?;
-    let (value, provides) = if is_number(said) {
-        (Some(said.to_owned()), number_type(said).to_owned())
-    } else if said.starts_with("list of ") {
-        (None, said.replace('*', ""))
-    } else {
+/// The shape that `a type with pairs` makes, and its type.
+fn made_shape(said: &str) -> Option<(HywayExpression, String)> {
+    if !said.starts_with("a ") && !said.starts_with("an ") {
+        return None;
+    }
+    let made = parsed_expression(said);
+    let HywayExpression::Make { type_name, .. } = &made else {
         return None;
     };
-    Some(HywayItem {
+    let type_name = type_name.clone();
+    Some((made, type_name))
+}
+
+/// Reads a heading that says what a constant stands for: `phrase = number`, `phrase = list of type`
+/// with the rows of a table under it, or `phrase = a type with pairs`.
+fn constant(text: &str) -> Option<HywayItem> {
+    let [phrase, said] = plain_captures(&[Longest, Is(" = "), Longest], text)?;
+    let mut item = HywayItem {
         phrase: phrase.to_owned(),
         kind: CONSTANT.to_owned(),
-        value,
-        provides: Some(provides),
         ..HywayItem::default()
-    })
+    };
+    item.provides = Some(if is_number(said) {
+        item.value = Some(said.to_owned());
+        number_type(said).to_owned()
+    } else if said.starts_with("list of ") {
+        said.replace('*', "")
+    } else {
+        let (made, type_name) = made_shape(said)?;
+        item.made = Some(made);
+        type_name
+    });
+    Some(item)
 }
 
 /// Reads `phrase (kind)`, with `~` before the kind's symbol for a private item.

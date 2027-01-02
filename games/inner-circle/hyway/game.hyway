@@ -13,6 +13,10 @@ How often the host calls `tick`.
 
 How far the arena reaches from its middle. The view is twice as wide and as high.
 
+## middle = a vector with x -> arena radius, y -> arena radius
+
+The middle of the arena.
+
 ## player radius = 30.0
 
 The size of the player's ball.

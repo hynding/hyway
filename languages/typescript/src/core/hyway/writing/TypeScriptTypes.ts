@@ -9,6 +9,8 @@ import { isEventful } from "./isEventful.js";
 import type { TypeScriptExpressions } from "./TypeScriptExpressions.js";
 import { typeNames } from "./typeNames.js";
 
+type Constant = ReturnType<typeof getConstants>[number];
+
 const INDENT = "  ";
 /** The layout name of what a transition with events returns, and what it is when the layout has none. */
 const RESULT = "result";
@@ -46,15 +48,21 @@ export class TypeScriptTypes {
   }
 
   private getConstantBlocks(): string[][] {
-    return getConstants(this.game).map(({ name, value, rows, type, description, isPublic }) => {
-      const declared = `${isPublic ? "export " : ""}const ${name}`;
-      const lines = rows.map((row) => `${INDENT}${this.expressions.getValue(row, "")},`);
-      const made =
-        rows.length === 0
-          ? [`${declared} = ${value};`]
-          : [`${declared}: readonly ${this.expressions.getTypeName(type)} = [`, ...lines, "];"];
-      return [...getTypeScriptDocLines(description, ""), ...made];
-    });
+    return getConstants(this.game).map((constant) => [
+      ...getTypeScriptDocLines(constant.description, ""),
+      ...this.getConstantLines(constant),
+    ]);
+  }
+
+  private getConstantLines({ name, value, made, rows, type, isPublic }: Constant): string[] {
+    const declared = `${isPublic ? "export " : ""}const ${name}`;
+    if (made !== null) {
+      const held = this.expressions.getValue(made, "");
+      return [`${declared}: ${this.expressions.getTypeName(type)} = ${held};`];
+    }
+    if (rows.length === 0) return [`${declared} = ${value};`];
+    const lines = rows.map((row) => `${INDENT}${this.expressions.getValue(row, "")},`);
+    return [`${declared}: readonly ${this.expressions.getTypeName(type)} = [`, ...lines, "];"];
   }
 
   /** The type's doc comment, then its declaration from `export` to `rest`. */

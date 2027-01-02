@@ -5,7 +5,7 @@ import { getRequiredItem, getSeededRandom, getVectorDifference, getVectorLength 
 import {
   ARENA_RADIUS,
   ARRIVING_TICKS,
-  getMiddle,
+  MIDDLE,
   headTo,
   newGame,
   steer,
@@ -133,12 +133,12 @@ Then("there should be no events", function (this: InnerCircleWorld) {
 });
 
 Then("everything should be in the arena", function (this: InnerCircleWorld) {
-  const playerOffset = getVectorDifference(this.game.player, getMiddle());
+  const playerOffset = getVectorDifference(this.game.player, MIDDLE);
   assert.ok(getVectorLength(playerOffset) < ARENA_RADIUS);
-  const spotOffset = getVectorDifference(this.game.spot, getMiddle());
+  const spotOffset = getVectorDifference(this.game.spot, MIDDLE);
   assert.ok(getVectorLength(spotOffset) < ARENA_RADIUS);
   for (const ball of this.game.balls) {
-    const ballOffset = getVectorDifference(ball.at, getMiddle());
+    const ballOffset = getVectorDifference(ball.at, MIDDLE);
     assert.ok(getVectorLength(ballOffset) < ARENA_RADIUS);
   }
 });

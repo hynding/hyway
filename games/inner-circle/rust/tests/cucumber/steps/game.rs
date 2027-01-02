@@ -1,6 +1,6 @@
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
-use game_inner_circle::{Ball, GameState, ARENA_RADIUS, ARRIVING_TICKS};
+use game_inner_circle::{Ball, GameState, ARENA_RADIUS, ARRIVING_TICKS, MIDDLE};
 use hyway_core::math::geometry::{vector_difference, vector_length};
 use hyway_core::math::random::SeededRng;
 
@@ -237,12 +237,12 @@ fn everything_should_be_in_the_arena(world: &mut InnerCircleWorld) {
         .state
         .as_ref()
         .expect("no game: add a step that creates a new game");
-    let player_offset = vector_difference(game.player, GameState::middle());
+    let player_offset = vector_difference(game.player, MIDDLE);
     assert!(vector_length(player_offset) < ARENA_RADIUS);
-    let spot_offset = vector_difference(game.spot, GameState::middle());
+    let spot_offset = vector_difference(game.spot, MIDDLE);
     assert!(vector_length(spot_offset) < ARENA_RADIUS);
     for &ball in &game.balls {
-        let ball_offset = vector_difference(ball.at, GameState::middle());
+        let ball_offset = vector_difference(ball.at, MIDDLE);
         assert!(vector_length(ball_offset) < ARENA_RADIUS);
     }
 }
