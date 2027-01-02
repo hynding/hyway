@@ -789,7 +789,7 @@ Feature: The hyway language
                 ## columns (%)
 
                     Providing list of *integer*
-                    Then give each _bed_ in beds as x of bed / 2
+                    Then give each _bed_ in beds as x of bed * 2
 
                 ## spread (%)
 
@@ -817,11 +817,6 @@ Feature: The hyway language
                     Providing *integer*
                         In rust, written as u32
                     Then give shift - rows
-
-                ## share (%)
-
-                    Providing *number*
-                    Then give width
 
                 ## open (%)
 
@@ -951,7 +946,7 @@ Feature: The hyway language
                 | item    | case                               | name       | type     | value                                                                  |
                 | area    | sums, products and remainders      | getArea    | number   | state.options.width * state.options.rows + (state.count % 3) - 1       |
                 | reach   | a negation, a field and the lesser | getReach   | number   | Math.min(-state.options.shift, getRequiredItem(state.beds, 0).x)       |
-                | columns | a list made from a list            | getColumns | number[] | state.beds.map((bed) => bed.x / 2)                                     |
+                | columns | a list made from a list            | getColumns | number[] | state.beds.map((bed) => bed.x * 2)                                    |
                 | halved  | a number divided down              | getHalved  | number   | Math.floor(state.options.shift / 2)                                    |
 
         Scenario Outline: <item> in rust: <case>
@@ -967,7 +962,7 @@ Feature: The hyway language
             Examples:
                 | item    | case                               | type     | value                                                   |
                 | reach   | a negation, a field and the lesser | i64      | (-self.options.shift).min(self.beds[0].x)               |
-                | columns | a list made from a list            | Vec<i64> | self.beds.iter().copied().map(\|bed\| bed.x / 2).collect() |
+                | columns | a list made from a list            | Vec<i64> | self.beds.iter().copied().map(\|bed\| bed.x * 2).collect() |
 
         Scenario Outline: <item> in rust turns a number into the type it is wanted in: <case>
             When I write the hyway item "<item>" in rust
@@ -1079,7 +1074,6 @@ Feature: The hyway language
                 | a run of numbers that starts above 0    | late      | typescript | hyway cannot write "up to" yet, but from 0                                  |
                 | a run of numbers by itself              | run       | typescript | hyway cannot write "up to" yet, but as the list of an "each"                |
                 | a run of numbers by itself, in rust     | run       | rust       | hyway cannot write "up to" yet, but as the list of an "each"                |
-                | a whole number as one with a fraction, in rust | share | rust     | hyway cannot turn i32 into f64 in rust yet                                  |
                 | an integer divided down, in rust        | halved    | rust       | hyway cannot write "divided down by" in rust yet, but for two counts        |
 
     Rule: A game's whole file is its description, its imports, its types and its items

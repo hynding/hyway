@@ -14,6 +14,7 @@ mod list_items;
 mod list_parts;
 mod loops;
 mod narrowing;
+mod number_types;
 mod numbers;
 mod opaque_type;
 mod operand;

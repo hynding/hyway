@@ -3,11 +3,11 @@ import type { HywayItem } from "../../HywayItem.js";
 import { getHostInputs } from "../engine/getHostInputs.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { HywayScope } from "../HywayScope.js";
-import { isStateless } from "../isStateless.js";
 import { itemKinds } from "../itemKinds.js";
 import { getGameScope } from "../steps/getGameScope.js";
 import { typeNames } from "../typeNames.js";
 import type { HywayPagePlan } from "./HywayPagePlan.js";
+import { isUsableOnPage } from "./isUsableOnPage.js";
 
 type Beside = Pick<HywayPagePlan, "engine" | "kept" | "view">;
 
@@ -30,6 +30,7 @@ const getItem = (phrase: string, kind: string, parts: Partial<HywayItem>): Hyway
   description: [],
   inputs: [],
   value: null,
+  made: null,
   provides: null,
   providedAs: {},
   sentences: [],
@@ -73,16 +74,6 @@ const getDoneItems = ({ engine, view }: Beside): HywayItem[] =>
       );
 
 /**
- * Whether a page may name an item of its game: a type, a wrapping, a constant of the game file, or a
- * function for all to call that reads no state, since a page has only a snapshot to work with.
- */
-const isUsable = (game: HywayGame, item: HywayItem): boolean => {
-  if (Object.keys(item.wraps).length > 0) return true;
-  if (itemKinds.isConstant(item.kind)) return game.file.items.includes(item);
-  return !itemKinds.isWritten(item.kind) || (!item.isPrivate && isStateless(game, item));
-};
-
-/**
  * The scope of a page: its state is what the engine shows and what the page has beside it, and
  * there are no options. The items the page file defines are there in place of the game's own.
  */
@@ -106,7 +97,7 @@ export function getPageScope(
     hasReadonlyLists: true,
     pictures: new Map(pictures.map((picture) => [picture.name, picture])),
     items: new Map([
-      ...[...game.items].filter(([, item]) => isUsable(game, item)),
+      ...[...game.items].filter(([, item]) => isUsableOnPage(game, item)),
       ...added.map((item) => [item.phrase, item] as const),
     ]),
   };

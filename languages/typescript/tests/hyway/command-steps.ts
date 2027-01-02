@@ -42,8 +42,14 @@ Then("the hyway command should say", function (this: LibraryWorld, text: string)
   assert.equal(getPresent(this.hywayCommand, "the command's result").lines.join("\n"), text);
 });
 
+Then("the hyway command should warn", function (this: LibraryWorld, text: string) {
+  const { lines } = getPresent(this.hywayCommand, "the command's result");
+  assert.equal(lines.filter((line) => line.includes(": warning: ")).join("\n"), text);
+});
+
 Then("the hyway command should have passed", function (this: LibraryWorld) {
-  assert.equal(getPresent(this.hywayCommand, "the command's result").exitCode, 0);
+  const { exitCode, lines } = getPresent(this.hywayCommand, "the command's result");
+  assert.equal(exitCode, 0, lines.join("\n"));
 });
 
 Then("the hyway command should have failed", function (this: LibraryWorld) {

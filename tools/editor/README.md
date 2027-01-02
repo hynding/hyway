@@ -4,7 +4,7 @@ A page that edits a game's `.hyway` files in the browser, published at `/editor/
 
 - colours the file as the site does,
 - offers phrases that fit where you are: types after `*`, transitions after `do`, events after `emit`, steps in a scenario, and otherwise names, fields and items,
-- lists the problems that keep the game from being written, each at its line,
+- lists the problems that keep the game from being written, each at its line, and the warnings a build gives, which keep it from nothing,
 - shows every file the game writes, with the lines that differ from the project's marked, and pictures drawn,
 - plays the game as it is written there (its TypeScript one, on the element board), and starts it again when a change writes something else,
 - runs the game's scenarios, and lists each that fails among the problems, at the step that failed.

@@ -65,6 +65,15 @@ fn command_says(world: &mut CoreWorld, step: &Step) {
     assert_eq!(said.trim_end_matches('\n'), docstring(step));
 }
 
+#[then("the hyway command should warn")]
+fn command_warns(world: &mut CoreWorld, step: &Step) {
+    let output = world.hyway.command.as_ref().expect("the command was run");
+    let said = String::from_utf8_lossy(&output.stdout);
+    let warnings = said.lines().filter(|line| line.contains(": warning: "));
+    let warnings: Vec<_> = warnings.collect();
+    assert_eq!(warnings.join("\n"), docstring(step));
+}
+
 #[then("the hyway command should have passed")]
 fn command_passed(world: &mut CoreWorld) {
     let output = world.hyway.command.as_ref().expect("the command was run");

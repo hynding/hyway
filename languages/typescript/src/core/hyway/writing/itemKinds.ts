@@ -13,7 +13,7 @@ export const itemKinds = {
   /** Whether the item gives a state: a new one, or the next one. */
   isStateful: (kind: string): boolean => kind === CREATION || kind === TRANSITION,
   isPredicate: (kind: string): boolean => kind === PREDICATE,
-  /** Whether the item is a name for a number. */
+  /** Whether the item is a name for a number, a shape or a table. */
   isConstant: (kind: string): boolean => kind === CONSTANT,
   /** Whether the item is written as code of its own: it gives a state or a value. */
   isWritten: (kind: string): boolean => WRITTEN.has(kind),

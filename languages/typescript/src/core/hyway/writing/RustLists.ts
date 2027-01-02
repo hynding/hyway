@@ -16,6 +16,7 @@ import { isRustDeque } from "./isRustDeque.js";
 import { itemKinds } from "./itemKinds.js";
 import type { RustNumbers } from "./RustNumbers.js";
 import type { RustOwnership } from "./RustOwnership.js";
+import { rustNumberTypes } from "./rustNumberTypes.js";
 import { typeNames } from "./typeNames.js";
 
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
@@ -113,12 +114,26 @@ export class RustLists {
     return `${this.expressions.getValue(value, "")}.len()`;
   }
 
+  /**
+   * A list of whole numbers made anew where a list of numbers with a fraction is expected, which
+   * `type` says; null for any other. Throws a RangeError for the other way round.
+   */
+  findTurned(list: HywayExpression, type: string): string | null {
+    if (!typeNames.isList(type)) return null;
+    const { numbers } = this.expressions;
+    const kept = numbers.getItemType(list);
+    const wanted = numbers.getKept(typeNames.getItem(type), undefined);
+    if (kept === "" || wanted === "") return null;
+    const isAlike = rustNumberTypes.isFractional(kept) === rustNumberTypes.isFractional(wanted);
+    return isAlike ? null : `${this.getIterator(list, wanted)}.collect()`;
+  }
+
   /** The items of a list, as an iterator of `wanted` numbers if they are numbers. */
   getIterator(list: HywayExpression, wanted: string): string {
     if (list.kind === "each") return this.getEach(list, wanted);
     const { numbers } = this.expressions;
     const items = list.kind === "those" ? this.getThose(list) : this.getItems(list);
-    const item = numbers.getConverted("item", numbers.getItemType(list), wanted);
+    const item = rustNumberTypes.getConverted("item", numbers.getItemType(list), wanted);
     return item === "item" ? items : `${items}.map(|item| ${item})`;
   }
 
@@ -266,7 +281,7 @@ export class RustLists {
     const kept = numbers.getItemType(list);
     const items = this.expressions.getValue(list, "");
     if (kept === "" || wanted === "" || kept === wanted) return items;
-    const item = numbers.getConverted("item", kept, wanted);
+    const item = rustNumberTypes.getConverted("item", kept, wanted);
     return `${this.expressions.getReceiver(list)}.iter().map(|&item| ${item}).collect::<Vec<_>>()`;
   }
 

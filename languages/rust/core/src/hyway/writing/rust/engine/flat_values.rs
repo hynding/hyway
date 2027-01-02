@@ -1,7 +1,7 @@
 use super::{variant, Binding, FLAT};
 use crate::hyway::type_names;
 use crate::hyway::writing::item_kinds::{CHOICE, SHAPE};
-use crate::hyway::writing::rust::numbers::converted;
+use crate::hyway::writing::rust::number_types::converted;
 use crate::hyway::writing::rust::{snake_name, LANGUAGE};
 use crate::hyway::writing::steps::is_mentioned;
 use crate::hyway::writing::Written;

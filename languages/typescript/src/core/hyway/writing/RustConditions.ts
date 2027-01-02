@@ -14,6 +14,7 @@ import { isJoinedApart } from "./isJoinedApart.js";
 import { isOneTerm } from "./isOneTerm.js";
 import type { RustLists } from "./RustLists.js";
 import type { RustNumbers } from "./RustNumbers.js";
+import { rustNumberTypes } from "./rustNumberTypes.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
@@ -80,24 +81,28 @@ export class RustConditions {
     return this.expressions.getFitted(expression, type, "");
   }
 
-  /** The left side of a comparison. */
-  private getLeftSide({ left }: Of<"is" | "compare">): string {
-    return getCompared(this.getValue(left, ""), left);
+  /**
+   * The Rust number type a value is compared in with each of `others`: one with a fraction where
+   * any of them has one, and otherwise the one the value is kept in.
+   */
+  private getShared(value: HywayExpression, others: readonly HywayExpression[]): string {
+    const { numbers } = this.expressions;
+    return others
+      .map((other) => numbers.getNatural(other))
+      .filter(rustNumberTypes.isFractional)
+      .reduce(rustNumberTypes.getShared, numbers.getNatural(value));
   }
 
-  /** The right side of a comparison, as the Rust number type its left side is kept in. */
-  private getRightSide(expression: Of<"is" | "compare">, type: string): string {
-    const wanted = this.expressions.numbers.getNatural(expression.left);
-    return getCompared(
-      this.expressions.getFitted(expression.right, type, wanted),
-      expression.right,
-    );
+  /** A side of a comparison of numbers compared as `shared`, where a `type` is expected. */
+  private getSide(side: HywayExpression, type: string, shared: string): string {
+    return getCompared(this.expressions.getFitted(side, type, shared), side);
   }
 
   private getOrder(expression: Of<"compare">, word: GuardWord): string {
     const { operator } = expression;
-    const left = this.getLeftSide(expression);
-    const right = this.getRightSide(expression, "");
+    const shared = this.getShared(expression.left, [expression.right]);
+    const left = this.getSide(expression.left, "", shared);
+    const right = this.getSide(expression.right, "", shared);
     if (operator === "is about") {
       const taken = expression.right.kind === "math" ? `(${right})` : right;
       const distance = `(${left} - ${taken}).abs()`;
@@ -106,14 +111,24 @@ export class RustConditions {
     return `${left} ${word === "unless" ? getOppositeOrder(operator) : operator} ${right}`;
   }
 
+  /** Whether a value is inside the range from one end to the other. */
+  private getInside(
+    value: HywayExpression,
+    [low, high]: readonly [HywayExpression, HywayExpression],
+    dots: string,
+  ): string {
+    const shared = this.getShared(value, [low, high]);
+    const ends = `(${this.getSide(low, "", shared)}${dots}${this.getSide(high, "", shared)})`;
+    return `${ends}.contains(&${getTerm(this.expressions.getFitted(value, "", shared))})`;
+  }
+
   /** `a < low or a > high` as the range `a` is outside of; null for any other `or`. */
   private findRange(expression: Of<"or">, word: GuardWord): string | null {
     const [below, above, ...others] = expression.terms;
     if (below?.kind !== "compare" || above?.kind !== "compare" || others.length > 0) return null;
     const isOutside = below.operator === "<" && above.operator === ">";
     if (!isOutside || !isSame(below.left, above.left)) return null;
-    const range = `(${this.getRightSide(below, "")}..=${this.getRightSide(above, "")})`;
-    const inside = `${range}.contains(&${getTerm(this.getValue(below.left, ""))})`;
+    const inside = this.getInside(below.left, [below.right, above.right], "..=");
     return word === "unless" ? inside : `!${inside}`;
   }
 
@@ -125,8 +140,7 @@ export class RustConditions {
     if (above.operator !== ">=" || range === undefined || !isSame(below.left, above.left)) {
       return null;
     }
-    const ends = `(${this.getRightSide(above, "")}${range}${this.getRightSide(below, "")})`;
-    const inside = `${ends}.contains(&${getTerm(this.getValue(above.left, ""))})`;
+    const inside = this.getInside(above.left, [above.right, below.right], range);
     return word === "unless" ? `!${inside}` : inside;
   }
 
@@ -191,8 +205,9 @@ export class RustConditions {
     const operator = word === "unless" ? "!=" : "==";
     const leftType = getTypeOf(this.scope, expression.left);
     const rightType = getTypeOf(this.scope, expression.right);
-    const left = this.getLeftSide(expression);
-    const right = this.getRightSide(expression, leftType);
+    const shared = this.getShared(expression.left, [expression.right]);
+    const left = this.getSide(expression.left, "", shared);
+    const right = this.getSide(expression.right, leftType, shared);
     const isLeftOptional = typeNames.isOptional(leftType);
     if (isLeftOptional === typeNames.isOptional(rightType)) return `${left} ${operator} ${right}`;
     return isLeftOptional

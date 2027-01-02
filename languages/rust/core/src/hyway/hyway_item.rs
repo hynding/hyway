@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{HywayExport, HywayField, HywayInput, HywaySentence};
+use super::{HywayExport, HywayExpression, HywayField, HywayInput, HywaySentence};
 
 /// One item of a hyway file: a heading with a kind, and what its blocks say.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -17,6 +17,8 @@ pub struct HywayItem {
     pub inputs: Vec<HywayInput>,
     /// The number a constant (`=`) stands for, as its heading writes it.
     pub value: Option<String>,
+    /// The shape a constant holds, as its heading makes it.
+    pub made: Option<HywayExpression>,
     /// The type of what it gives.
     pub provides: Option<String>,
     /// By language: the type it keeps what the item provides in, where `Providing` says one.

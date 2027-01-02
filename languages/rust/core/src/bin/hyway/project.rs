@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-use hyway_core::hyway::{HywayError, HywayLanguage, HywaySources};
+use hyway_core::hyway::{HywayError, HywayLanguage, HywaySources, HywayWrittenFile};
 
 /// Where a project's wrappings are, from its root.
 pub const WRAPPINGS: &str = "languages/hyway";
@@ -67,6 +67,18 @@ pub fn hyway_file_names(folder: &Path) -> Result<Vec<String>, HywayError> {
     let mut names: Vec<String> = names.collect();
     names.sort();
     Ok(names)
+}
+
+/// The hyway files in `folder` (`games/snake/hyway`) of the project at `root`, at any depth, with
+/// their paths from the root.
+pub fn read_files(root: &Path, folder: &str) -> Result<Vec<HywayWrittenFile>, HywayError> {
+    let names = hyway_file_names(&root.join(folder))?.into_iter();
+    let files = names.map(|name| {
+        let path = format!("{folder}/{name}");
+        let text = read_text(&root.join(&path))?;
+        Ok(HywayWrittenFile { path, text })
+    });
+    files.collect()
 }
 
 /// The text of each of the files called `names` in `folder`.

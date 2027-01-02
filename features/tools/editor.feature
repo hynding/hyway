@@ -51,6 +51,14 @@ Feature: The hyway editor
       Then the open file should be "games/snake/hyway/eating.hyway"
       And line 38 should be marked
 
+    Scenario: a warning leaves the game written out
+      Given the editor is open at "games/snake/hyway/movement.hyway"
+      When I change "set snake to each _offset_ in 0 up to initial length as a grid point with x -> head column - offset, y -> row" to "set snake to each _next head_ in 0 up to initial length as a grid point with x -> head column - next head, y -> row"
+      Then the problems should be:
+        | movement.hyway:14 | Warning: the name "next head" hides the function "next head" here: give it another name |
+      And line 14 should be marked as a warning
+      And the status should be "36 files written out, 2 changed"
+
   Rule: the game is tried as it is written here
 
     Scenario: the scenarios of every game hold here

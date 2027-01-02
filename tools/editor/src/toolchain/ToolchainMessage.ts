@@ -1,10 +1,10 @@
-import type { HywayProblem, HywaySuggestion, HywayWrittenFile } from "hyway/core";
+import type { HywaySuggestion, HywayWrittenFile } from "hyway/core";
+import type { Findings } from "./Findings.ts";
 
 /** What came of a game: what it writes and which of that is not as the project has it. */
-export interface GameReport {
+export interface GameReport extends Findings {
   readonly files: readonly HywayWrittenFile[];
   readonly changed: readonly string[];
-  readonly problems: readonly HywayProblem[];
   readonly glossary: readonly HywaySuggestion[];
 }
 

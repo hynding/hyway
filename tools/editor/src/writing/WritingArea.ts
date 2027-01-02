@@ -21,6 +21,7 @@ import {
 } from "@codemirror/view";
 import type { HywayProblem, HywaySuggestion } from "hyway/core";
 import type { Highlighter } from "../highlighting/loadHighlighter.ts";
+import type { Findings } from "../toolchain/Findings.ts";
 import { getColours } from "./getColours.ts";
 import { getCompletions } from "./getCompletions.ts";
 
@@ -98,15 +99,21 @@ export class WritingArea {
     this.view.dispatch({ changes: { from: 0, to: doc.length, insert: text } });
   }
 
-  /** Marks the lines of the problems, which are the open file's. */
-  showProblems(problems: readonly HywayProblem[]): void {
-    const { doc } = this.view.state;
-    const marks = problems.map(({ line, message }): Diagnostic => {
-      const { from, to, text } = doc.line(Math.min(line ?? 1, doc.lines));
-      const start = from + text.length - text.trimStart().length;
-      return { from: start, to, severity: "error", message };
-    });
+  /** Marks the lines of the open file that there is something to say of. */
+  showProblems({ problems, warnings }: Findings): void {
+    const getOwn = (found: readonly HywayProblem[]): HywayProblem[] =>
+      found.filter(({ path }) => path === this.path);
+    const marks = [
+      ...getOwn(problems).map((problem) => this.getMark(problem, "error")),
+      ...getOwn(warnings).map((warning) => this.getMark(warning, "warning")),
+    ];
     this.view.dispatch(setDiagnostics(this.view.state, marks));
+  }
+
+  private getMark({ line, message }: HywayProblem, severity: Diagnostic["severity"]): Diagnostic {
+    const { doc } = this.view.state;
+    const { from, to, text } = doc.line(Math.min(line ?? 1, doc.lines));
+    return { from: from + text.length - text.trimStart().length, to, severity, message };
   }
 
   /** Puts the caret at a 1-based line, and the line in the middle of the view. */

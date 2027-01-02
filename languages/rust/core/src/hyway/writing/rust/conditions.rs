@@ -1,3 +1,4 @@
+use super::number_types::{is_fractional, shared_type};
 use super::ExpressionWriter;
 use crate::hyway::maps::mapped_operation;
 use crate::hyway::writing::choice_word::choice_word;
@@ -59,8 +60,9 @@ impl ExpressionWriter<'_, '_> {
                 left,
                 right,
             } => {
-                let value = self.left_side(left)?;
-                let other = self.right_side((left, right), "")?;
+                let shared = self.shared(left, &[right])?;
+                let value = self.side(left, "", &shared)?;
+                let other = self.side(right, "", &shared)?;
                 if let Some(order) = written_order(*operator, word) {
                     return Ok(format!("{value} {order} {other}"));
                 }
@@ -89,24 +91,32 @@ impl ExpressionWriter<'_, '_> {
         }
     }
 
-    /// The left side of a comparison.
-    fn left_side(&self, left: &HywayExpression) -> Written {
-        Ok(compared(self.fitted(left, "", "")?, left))
+    /// The Rust number type a value is compared in with each of `others`: one with a fraction where
+    /// any of them has one, and otherwise the one the value is kept in.
+    fn shared(&self, value: &HywayExpression, others: &[&HywayExpression]) -> Written {
+        let mut shared = self.numbers.natural(value)?;
+        for other in others {
+            let other = self.numbers.natural(other)?;
+            if is_fractional(&other) {
+                shared = shared_type(shared, other);
+            }
+        }
+        Ok(shared)
     }
 
-    /// The right side of a comparison, as the Rust number type its left side is kept in.
-    fn right_side(&self, (left, right): Sides, type_name: &str) -> Written {
-        let written = self.fitted(right, type_name, &self.numbers.natural(left)?)?;
-        Ok(compared(written, right))
+    /// A side of a comparison of numbers compared as `shared`, where a `type_name` is expected.
+    fn side(&self, side: &HywayExpression, type_name: &str, shared: &str) -> Written {
+        Ok(compared(self.fitted(side, type_name, shared)?, side))
     }
 
     /// A value inside the range from one end to the other, or outside it.
     fn range(&self, ends: &Ends, dots: &str, is_inside: impl Fn() -> bool) -> Written {
         let [(_, from), (_, to)] = ends.orders;
-        let from = self.right_side((ends.value, from), "")?;
-        let to = self.right_side((ends.value, to), "")?;
+        let shared = self.shared(ends.value, &[from, to])?;
+        let from = self.side(from, "", &shared)?;
+        let to = self.side(to, "", &shared)?;
         let not = if is_inside() { "" } else { "!" };
-        let value = term(self.fitted(ends.value, "", "")?);
+        let value = term(self.fitted(ends.value, "", &shared)?);
         Ok(format!("{not}({from}{dots}{to}).contains(&{value})"))
     }
 
@@ -225,8 +235,9 @@ impl ExpressionWriter<'_, '_> {
         };
         let left_type = type_of(self.scope, left)?;
         let right_type = type_of(self.scope, right)?;
-        let value = self.left_side(left)?;
-        let other = self.right_side((left, right), &left_type)?;
+        let shared = self.shared(left, &[right])?;
+        let value = self.side(left, "", &shared)?;
+        let other = self.side(right, &left_type, &shared)?;
         let is_optional = [&left_type, &right_type].map(|t| type_names::is_optional(t));
         Ok(match is_optional {
             [true, false] => format!("{value} {operator} Some({other})"),

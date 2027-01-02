@@ -1,3 +1,4 @@
+use super::expression_writer::is_rounded;
 use super::{operand, ExpressionWriter};
 use crate::hyway::maps::mapped_operation;
 use crate::hyway::writing::math_side::MathSide;
@@ -50,10 +51,10 @@ impl ExpressionWriter<'_, '_> {
         (left, right): (&HywayExpression, &HywayExpression),
         target: &str,
     ) -> Written<[String; 2]> {
-        let is_mixed = self.numbers.is_mixed(whole)?;
+        let is_apart = self.is_worked_apart(whole, target)?;
         let side = |side: &HywayExpression| {
             // Digits have no number type of their own, also where one of two is chosen.
-            let is_fitted = is_mixed || self.numbers.natural(side)?.is_empty();
+            let is_fitted = is_apart || self.numbers.natural(side)?.is_empty();
             self.fitted(side, "", if is_fitted { target } else { "" })
         };
         Ok([side(left)?, side(right)?])
@@ -68,10 +69,7 @@ impl ExpressionWriter<'_, '_> {
         [left, right]: &[String; 2],
     ) -> Written {
         let words = operator.words();
-        if !matches!(
-            operator,
-            HywayMathOperator::DividedDownBy | HywayMathOperator::Modulo
-        ) {
+        if !is_rounded(operator) {
             return Ok(format!("{left} {words} {right}"));
         }
         if type_of(self.scope, whole)? != type_names::COUNT {

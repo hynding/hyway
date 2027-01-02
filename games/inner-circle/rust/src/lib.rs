@@ -22,6 +22,12 @@ pub const TICKS_PER_SECOND: usize = 60;
 /// How far the arena reaches from its middle. The view is twice as wide and as high.
 pub const ARENA_RADIUS: f64 = 500.0;
 
+/// The middle of the arena.
+pub const MIDDLE: Vector = Vector {
+    x: ARENA_RADIUS,
+    y: ARENA_RADIUS,
+};
+
 /// The size of the player's ball.
 pub const PLAYER_RADIUS: f64 = 30.0;
 
@@ -163,11 +169,11 @@ impl GameState {
         let mut state = Self {
             options,
             status: Status::Ready,
-            player: Self::middle(),
+            player: MIDDLE,
             velocity: still,
             heading: still,
             target: None,
-            spot: Self::middle(),
+            spot: MIDDLE,
             spot_ticks: 0,
             balls: Vec::new(),
             next_ball_speed: options.ball_speed,
@@ -250,7 +256,7 @@ impl GameState {
 
     /// A random place in the arena for something of a size, nothing when it is too near the player.
     fn tried_place(&self, radius: f64, random: &mut impl Rng) -> Option<Vector> {
-        let place = vector_sum(Self::middle(), random_vector(ARENA_RADIUS - radius, random));
+        let place = vector_sum(MIDDLE, random_vector(ARENA_RADIUS - radius, random));
         if vector_length(vector_difference(place, self.player)) < CLEAR_DISTANCE {
             return None;
         }
@@ -261,7 +267,7 @@ impl GameState {
     fn free_place(&self, radius: f64, random: &mut impl Rng) -> Vector {
         let place = retried_result(PLACE_ATTEMPTS, || self.tried_place(radius, random));
         let Some(place) = place else {
-            return Self::middle();
+            return MIDDLE;
         };
         place
     }
@@ -310,15 +316,6 @@ impl GameState {
         events
     }
 
-    /// The middle of the arena.
-    #[must_use]
-    pub fn middle() -> Vector {
-        Vector {
-            x: ARENA_RADIUS,
-            y: ARENA_RADIUS,
-        }
-    }
-
     /// Brings a ball into the arena, clear of the player, a little faster than the last.
     fn add_ball(&mut self, random: &mut impl Rng) -> Vec<Event> {
         let mut events = Vec::new();
@@ -341,11 +338,8 @@ impl GameState {
 
     /// The place nearest to `place` where something of a size is whole in the arena.
     fn kept_place(place: Vector, radius: f64) -> Vector {
-        let offset = vector_difference(place, Self::middle());
-        vector_sum(
-            Self::middle(),
-            limited_vector(offset, ARENA_RADIUS - radius),
-        )
+        let offset = vector_difference(place, MIDDLE);
+        vector_sum(MIDDLE, limited_vector(offset, ARENA_RADIUS - radius))
     }
 
     /// Whether a ball has stood still for long enough.
@@ -363,7 +357,7 @@ impl GameState {
 
     /// A ball's velocity after the wall and the first other ball it touches.
     fn bounced_velocity(&self, ball: Ball) -> Vector {
-        let inward = vector_difference(Self::middle(), ball.at);
+        let inward = vector_difference(MIDDLE, ball.at);
         let is_at_wall = vector_length(inward) >= ARENA_RADIUS - BALL_RADIUS;
         let off_wall = if is_at_wall {
             bounced_vector(ball.velocity, inward)

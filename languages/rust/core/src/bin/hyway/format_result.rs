@@ -4,17 +4,7 @@ use std::path::Path;
 use hyway_core::hyway::{formatted_hyway, formatted_hyway_game, HywayError, HywayWrittenFile};
 
 use super::command_result::{CommandResult, Mode};
-use super::project::{accessed, failure, hyway_file_names, read_text, WRAPPINGS};
-
-fn read_files(root: &Path, folder: &str) -> Result<Vec<HywayWrittenFile>, HywayError> {
-    let names = hyway_file_names(&root.join(folder))?.into_iter();
-    let files = names.map(|name| {
-        let path = format!("{folder}/{name}");
-        let text = read_text(&root.join(&path))?;
-        Ok(HywayWrittenFile { path, text })
-    });
-    files.collect()
-}
+use super::project::{accessed, failure, read_files, WRAPPINGS};
 
 /// Wrappings are each read alone; the files of a game are read together.
 fn formatted_files(

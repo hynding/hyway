@@ -21,6 +21,12 @@ Feature: The hyway extension for VS Code
       When I change "emit move with head -> next, tail" to "emit moved with head -> next, tail"
       Then the words "emit moved with head -> next, tail" should be marked
 
+    Scenario: a warning
+      Given the hyway file "games/snake/hyway/movement.hyway" is open
+      When I change "set snake to each _offset_ in 0 up to initial length as a grid point with x -> head column - offset, y -> row" to "set snake to each _next head_ in 0 up to initial length as a grid point with x -> head column - next head, y -> row"
+      Then the problems should be:
+        | movement.hyway:14 | Warning: the name "next head" hides the function "next head" here: give it another name |
+
     Scenario: a problem in a file that is not open
       Given the hyway file "games/snake/hyway/game.hyway" is open
       When I change "food: grid point or nothing" to "food: count or nothing"

@@ -9,8 +9,10 @@ const readProblems = () =>
   vscode.languages.getDiagnostics().flatMap(([uri, diagnostics]) =>
     diagnostics
       .filter(({ source }) => source === "hyway")
-      .map(({ range, message }) => {
-        return [`${basename(uri.fsPath)}:${range.start.line + 1}`, message];
+      .map(({ range, message, severity }) => {
+        const isWarning = severity === vscode.DiagnosticSeverity.Warning;
+        const said = isWarning ? `Warning: ${message}` : message;
+        return [`${basename(uri.fsPath)}:${range.start.line + 1}`, said];
       }),
   );
 

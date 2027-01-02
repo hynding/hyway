@@ -5,16 +5,13 @@ import { findReference } from "./findReference.js";
 import { getHandledExpression } from "./getHandledExpression.js";
 import { getTypeOf } from "./getTypeOf.js";
 import type { HywayScope } from "./HywayScope.js";
+import { rustNumberTypes } from "./rustNumberTypes.js";
 import { typeNames } from "./typeNames.js";
 
 type Of<Kind extends HywayExpression["kind"]> = Extract<HywayExpression, { kind: Kind }>;
 
 /** What Rust's `len` gives, whatever the map keeps a count in. */
 const LENGTH_TYPE = "usize";
-/** A whole number type: whether it is signed, and its width in bits or `size`. */
-const WHOLE = /^([iu])(\d+|size)$/;
-/** A number type with a fractional part, which Rust never reads whole digits as. */
-const FRACTIONAL = /^f\d+$/;
 const WHOLE_DIGITS = /^-?\d+$/;
 const PREDICATE = "?";
 const LANGUAGE = "rust";
@@ -22,11 +19,6 @@ const LANGUAGE = "rust";
 const ITEM_PHRASES: ReadonlySet<string> = new Set(["first", "last"]);
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
-
-const getWholeParts = (type: string): { sign: string; bits: number } => {
-  const [, sign = "", bits = ""] = WHOLE.exec(type) ?? [];
-  return { sign, bits: Number(bits) };
-};
 
 /** The two values a number comes of: the sides worked into one, or what is chosen between. */
 const getNumberSides = (expression: HywayExpression): readonly HywayExpression[] => {
@@ -38,20 +30,15 @@ const getNumberSides = (expression: HywayExpression): readonly HywayExpression[]
 /** The first type, or the second where the first is not known. */
 const getEither = (first: string, second: string): string => (first === "" ? second : first);
 
-/** Whether every `from` is a `to`,so that `to::from` turns one into the other. */
-const isLossless = (from: string, to: string): boolean => {
-  const source = getWholeParts(from);
-  const target = getWholeParts(to);
-  // A width of `size` is not a number, so it is neither wider nor narrower than any other.
-  const isWider = source.bits < target.bits;
-  return isWider && (source.sign === target.sign || source.sign === "u");
-};
+/** Whether the expression divides one number by another, which gives a fraction of whole ones too. */
+const isDivision = (expression: HywayExpression): boolean =>
+  expression.kind === "math" && expression.operator === "/";
 
 /**
  * Which Rust number type each value has, and how one is turned into another. A field, an
  * input or what an item provides has the type its language key gives (`rust: u32`), or the
  * one the map gives its hyway type; a name a sentence introduces has the type of its value.
- * A type is "" where it is not a number or is not known, as for a number written in digits.
+ * A type is "" where it is not a number or is not known, as for a whole number written in digits.
  */
 export class RustNumbers {
   /** The type of each name a sentence introduced. */
@@ -68,7 +55,7 @@ export class RustNumbers {
 
   /** The number type a value of the hyway type `type` is kept in; `written` is its language key. */
   getKept(type: string, written: string | undefined): string {
-    if (written !== undefined && WHOLE.test(written)) return written;
+    if (written !== undefined && rustNumberTypes.isWhole(written)) return written;
     const present = typeNames.getPresent(type);
     return typeNames.isNumber(present) ? this.scope.map.types[present] : "";
   }
@@ -77,14 +64,14 @@ export class RustNumbers {
   private getItemKept(item: HywayItem, type: string, written: string | undefined): string {
     const present = typeNames.getPresent(type);
     const isWrapped = Object.keys(item.wraps).length > 0;
-    const isOwnType = written !== undefined && WHOLE.test(written);
+    const isOwnType = written !== undefined && rustNumberTypes.isWhole(written);
     if (!isWrapped || isOwnType || !typeNames.isNumber(present)) return this.getKept(type, written);
     return this.scope.libraryTypes[present];
   }
 
   /**
    * The number type of an expression as it is written with no conversion. Two sides of
-   * different types take the left side's.
+   * different types take the left side's, or the one with a fraction where only one has any.
    */
   getNatural(expression: HywayExpression): string {
     return getHandledExpression(expression, this.handlers);
@@ -95,6 +82,7 @@ export class RustNumbers {
     const sides = getNumberSides(expression);
     const [left = "", right = ""] = sides.map((side) => this.getNatural(side));
     if (left !== "" && right !== "" && left !== right) return true;
+    if (isDivision(expression) && [left, right].some(rustNumberTypes.isWhole)) return true;
     return sides.some((side) => this.isMixed(side));
   }
 
@@ -138,37 +126,32 @@ export class RustNumbers {
   }
 
   /**
-   * `value`, a `from`, as a `to`: with `from` where every value fits and `try_from` where
-   * one might not. Unchanged when either type is not known or they are the same.
+   * A number written in digits where a `wanted` is expected: one with a point has one in Rust too.
+   * Throws a RangeError for one with a fraction where a whole number is wanted.
    */
-  getConverted(value: string, from: string, to: string): string {
-    if (from === "" || to === "" || from === to) return value;
-    if (!WHOLE.test(from) || !WHOLE.test(to)) {
-      throw new RangeError(`hyway cannot turn ${from} into ${to} in rust yet`);
-    }
-    if (isLossless(from, to)) return `${to}::from(${value})`;
-    const article = to.startsWith("i") ? "an" : "a";
-    return `${to}::try_from(${value}).expect("the number fits in ${article} ${to}")`;
-  }
-
-  /** A number written in digits where a `wanted` is expected: one with a point has one in Rust too. */
   getDigits(text: string, wanted: string): string {
-    return FRACTIONAL.test(wanted) && WHOLE_DIGITS.test(text) ? `${text}.0` : text;
+    if (!WHOLE_DIGITS.test(text)) {
+      return rustNumberTypes.getConverted(text, this.scope.map.types.number, wanted);
+    }
+    return rustNumberTypes.isFractional(wanted) ? `${text}.0` : text;
   }
 
   private getHandlers(): ExpressionHandlers<string> {
-    const getSides = (expression: Of<"math" | "pick">): string =>
-      getEither(this.getNatural(expression.left), this.getNatural(expression.right));
+    const getShared = (first: HywayExpression, second: HywayExpression): string =>
+      rustNumberTypes.getShared(this.getNatural(first), this.getNatural(second));
     const none = (): string => "";
     return {
       name: (expression) => this.getNamed(expression.name),
       call: (expression) => this.getCalled(expression),
-      math: getSides,
-      pick: getSides,
+      math: (expression) =>
+        isDivision(expression)
+          ? this.getKept(typeNames.number, undefined)
+          : getShared(expression.left, expression.right),
+      pick: ({ left, right }) => getShared(left, right),
       negate: (expression) => this.getNatural(expression.value),
-      choose: (expression) =>
-        getEither(this.getNatural(expression.chosen), this.getNatural(expression.otherwise)),
-      number: none,
+      choose: ({ chosen, otherwise }) => getShared(chosen, otherwise),
+      number: ({ text }) =>
+        WHOLE_DIGITS.test(text) ? "" : this.getKept(typeNames.number, undefined),
       is: none,
       compare: none,
       not: none,

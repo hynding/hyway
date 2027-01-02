@@ -153,6 +153,39 @@ Feature: The hyway language's pages that are steered and pointed at
             const WIDTH = 40;
             """
 
+    Scenario: a page's own constant may hold a shape, made of its game's constants and its own
+        Given the hyway topic:
+            """
+            # Boat page
+
+            ## Page
+
+                title: Boat
+
+            ## width = 40
+
+            ## height = 20
+
+            ## buoy = a vector with x -> width / 2, y -> boat radius
+
+            ## Board
+
+                Then draw boat at x of buoy across, y of buoy down, boat radius wide
+            """
+        When I write the page file "ui/page.ts" of the game "boat"
+        Then the written text should hold:
+            """
+            const BUOY: Vector = { x: WIDTH / 2, y: BOAT_RADIUS };
+            """
+        And the written text should hold:
+            """
+            import type { Vector } from "hyway/core";
+            """
+        And the written text should hold:
+            """
+            at: { x: BUOY.x, y: BUOY.y }
+            """
+
     Scenario: a page does not use the constants a topic keeps to itself
         Given the hyway topic:
             """

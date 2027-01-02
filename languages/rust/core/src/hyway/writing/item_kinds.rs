@@ -34,7 +34,7 @@ pub fn is_predicate(item: &HywayItem) -> bool {
     item.kind == PREDICATE
 }
 
-/// Whether the item is a name for a number or a table.
+/// Whether the item is a name for a number, a shape or a table.
 pub fn is_constant(item: &HywayItem) -> bool {
     item.kind == CONSTANT
 }

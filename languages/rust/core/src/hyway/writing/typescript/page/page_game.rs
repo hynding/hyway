@@ -97,7 +97,7 @@ impl Beside<'_, '_> {
 
 /// Whether a page may name an item of its game: a type, a wrapping, a constant of the game file, or
 /// a function for all to call that reads no state, since a page has only a snapshot to work with.
-fn is_usable(game: &Game, item: &HywayItem) -> bool {
+pub fn is_usable_on_page(game: &Game, item: &HywayItem) -> bool {
     if !item.wraps.is_empty() {
         return true;
     }
@@ -121,7 +121,10 @@ pub fn page_game(game: &Game, file: &HywayFile, beside: &Beside) -> Game {
     if beside.kept.is_some() || beside.view.is_some() {
         names.insert(SNAPSHOT.to_owned(), FULL_SNAPSHOT.to_owned());
     }
-    let usable = game.items.iter().filter(|item| is_usable(game, item));
+    let usable = game
+        .items
+        .iter()
+        .filter(|item| is_usable_on_page(game, item));
     let added = beside.event_items(game).into_iter();
     let added = added.chain(beside.done_items());
     let items = usable.cloned().chain(added).chain(called).collect();

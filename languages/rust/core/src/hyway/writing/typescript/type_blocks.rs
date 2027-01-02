@@ -64,11 +64,16 @@ impl TypeWriter<'_> {
         let export = if constant.is_public { "export " } else { "" };
         let declared = format!("{export}const {}", constant.name);
         let mut lines = doc_lines(constant.description, "");
+        let type_name = self.expressions.type_name(constant.type_name);
+        if let Some(made) = constant.made {
+            let held = self.expressions.value(made, "")?;
+            lines.push(format!("{declared}: {type_name} = {held};"));
+            return Ok(lines);
+        }
         if constant.rows.is_empty() {
             lines.push(format!("{declared} = {};", constant.value));
             return Ok(lines);
         }
-        let type_name = self.expressions.type_name(constant.type_name);
         lines.push(format!("{declared}: readonly {type_name} = ["));
         for row in &constant.rows {
             lines.push(format!("{INDENT}{},", self.expressions.value(row, "")?));

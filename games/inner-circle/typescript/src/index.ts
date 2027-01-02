@@ -28,6 +28,9 @@ export const TICKS_PER_SECOND = 60;
 /** How far the arena reaches from its middle. The view is twice as wide and as high. */
 export const ARENA_RADIUS = 500.0;
 
+/** The middle of the arena. */
+export const MIDDLE: Vector = { x: ARENA_RADIUS, y: ARENA_RADIUS };
+
 /** The size of the player's ball. */
 export const PLAYER_RADIUS = 30.0;
 
@@ -146,11 +149,11 @@ export function newGame(options: Options, random: Rng): TickResult {
   let game: GameState = {
     options,
     status: "ready",
-    player: getMiddle(),
+    player: MIDDLE,
     velocity: still,
     heading: still,
     target: null,
-    spot: getMiddle(),
+    spot: MIDDLE,
     spotTicks: 0,
     balls: [],
     nextBallSpeed: options.ballSpeed,
@@ -233,7 +236,7 @@ function movePlayer(state: GameState): GameState {
 
 /** A random place in the arena for something of a size, nothing when it is too near the player. */
 function getTriedPlace(state: GameState, radius: number, random: Rng): Vector | null {
-  const place = getVectorSum(getMiddle(), getRandomVector(ARENA_RADIUS - radius, random));
+  const place = getVectorSum(MIDDLE, getRandomVector(ARENA_RADIUS - radius, random));
   if (getVectorLength(getVectorDifference(place, state.player)) < CLEAR_DISTANCE) return null;
   return place;
 }
@@ -241,7 +244,7 @@ function getTriedPlace(state: GameState, radius: number, random: Rng): Vector | 
 /** A random place that is clear of the player, or the middle when none turns up. */
 function getFreePlace(state: GameState, radius: number, random: Rng): Vector {
   const place = getRetriedResult(PLACE_ATTEMPTS, () => getTriedPlace(state, radius, random));
-  if (place === null) return getMiddle();
+  if (place === null) return MIDDLE;
   return place;
 }
 
@@ -274,11 +277,6 @@ function collectSpot(state: GameState, random: Rng): TickResult {
   return { state: game, events };
 }
 
-/** The middle of the arena. */
-export function getMiddle(): Vector {
-  return { x: ARENA_RADIUS, y: ARENA_RADIUS };
-}
-
 /** Brings a ball into the arena, clear of the player, a little faster than the last. */
 function addBall(state: GameState, random: Rng): TickResult {
   const events: GameEvent[] = [];
@@ -300,8 +298,8 @@ function addBall(state: GameState, random: Rng): TickResult {
 
 /** The place nearest to `place` where something of a size is whole in the arena. */
 function getKeptPlace(place: Vector, radius: number): Vector {
-  const offset = getVectorDifference(place, getMiddle());
-  return getVectorSum(getMiddle(), getLimitedVector(offset, ARENA_RADIUS - radius));
+  const offset = getVectorDifference(place, MIDDLE);
+  return getVectorSum(MIDDLE, getLimitedVector(offset, ARENA_RADIUS - radius));
 }
 
 /** Whether a ball has stood still for long enough. */
@@ -317,7 +315,7 @@ function isMeeting(ball: Ball, other: Ball): boolean {
 
 /** A ball's velocity after the wall and the first other ball it touches. */
 function getBouncedVelocity(state: GameState, ball: Ball): Vector {
-  const inward = getVectorDifference(getMiddle(), ball.at);
+  const inward = getVectorDifference(MIDDLE, ball.at);
   const isAtWall = getVectorLength(inward) >= ARENA_RADIUS - BALL_RADIUS;
   const offWall = isAtWall ? getBouncedVector(ball.velocity, inward) : ball.velocity;
   const met = state.balls.filter((other) => isMeeting(ball, other));

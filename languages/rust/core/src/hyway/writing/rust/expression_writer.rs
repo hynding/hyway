@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::numbers::{converted, digits};
+use super::number_types::{converted, is_fractional, is_whole};
 use super::{
     flowing_names, is_collected, snake_name, uncollected, variant, Numbers, Ownership, DEQUE,
     LANGUAGE,
@@ -16,7 +16,8 @@ use crate::hyway::writing::terms::term;
 use crate::hyway::writing::type_of::type_of;
 use crate::hyway::writing::{found, refusal, Written};
 use crate::hyway::{
-    type_names, HywayCall, HywayExpression, HywayGuardWord, HywayInput, HywayItem, HywayPair,
+    type_names, HywayCall, HywayExpression, HywayGuardWord, HywayInput, HywayItem,
+    HywayMathOperator, HywayPair,
 };
 use HywayExpression as E;
 
@@ -41,6 +42,14 @@ pub(super) fn is_deque(state: &HywayItem, field: &str) -> bool {
     let field = state.fields.iter().find(|other| other.name == field);
     let written = field.and_then(|field| field.keys.get(LANGUAGE));
     written.is_some_and(|written| written.starts_with(DEQUE))
+}
+
+/// Whether the operator works two whole numbers into a whole one by rounding down.
+pub(super) fn is_rounded(operator: HywayMathOperator) -> bool {
+    matches!(
+        operator,
+        HywayMathOperator::DividedDownBy | HywayMathOperator::Modulo
+    )
 }
 
 /// A field given a value, which its name alone says where the two read the same.
@@ -127,13 +136,9 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
             E::Number(text) => Ok(text.clone()),
             E::Call(call) => self.call(call),
             E::Choose { .. } => {
-                let is_mixed = self.numbers.is_mixed(expression)?;
-                let target = if is_mixed {
-                    self.numbers.natural(expression)?
-                } else {
-                    String::new()
-                };
-                self.chosen(expression, &target)
+                let natural = self.numbers.natural(expression)?;
+                let is_apart = self.is_worked_apart(expression, &natural)?;
+                self.chosen(expression, if is_apart { &natural } else { "" })
             }
             E::Math { .. } | E::Pick { .. } => {
                 self.worked(expression, &self.numbers.natural(expression)?)
@@ -251,18 +256,24 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
 
     /// A value where the Rust number type `wanted` is expected: turned into it where its own type
     /// is another. Sides of different types and a negated number are turned side by side (into the
-    /// left side's type when none is wanted), and sides of one type as a whole. A number that does
-    /// not fit panics; it is never cut short. "" wants no type.
+    /// left side's type when none is wanted), and sides of one type as a whole, but for whole ones
+    /// that are wanted with a fraction: a difference below zero has one too. A number that does not
+    /// fit panics; it is never cut short. "" wants no type.
     pub fn fitted(&self, expression: &HywayExpression, type_name: &str, wanted: &str) -> Written {
         let natural = self.numbers.natural(expression)?;
         let target = if wanted.is_empty() { &natural } else { wanted };
         if let E::Number(text) = expression {
-            return Ok(digits(text, target));
+            return self.numbers.digits(text, target);
         }
-        let is_worked = matches!(
-            expression,
-            E::Math { .. } | E::Pick { .. } | E::Choose { .. }
-        );
+        if is_fractional(&natural) && is_whole(target) {
+            return converted(String::new(), &natural, target);
+        }
+        let is_worked = match expression {
+            // What is rounded down is worked out in whole numbers, and turned after.
+            E::Math { operator, .. } => !(is_rounded(*operator) && is_fractional(target)),
+            E::Pick { .. } | E::Choose { .. } => true,
+            _ => false,
+        };
         // Numbers written in digits are of the type that is wanted, also where one is chosen.
         if natural.is_empty() && is_worked && !wanted.is_empty() {
             return self.worked(expression, wanted);
@@ -273,10 +284,19 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         if let E::Negate(value) = expression {
             return Ok(format!("-{}", term(self.fitted(value, type_name, target)?)));
         }
-        if self.numbers.is_mixed(expression)? {
+        if is_worked && self.is_worked_apart(expression, target)? {
             return self.worked(expression, target);
         }
         converted(self.value(expression, type_name)?, &natural, target)
+    }
+
+    /// Whether the sides of the expression are each turned into the `target` it is wanted as.
+    pub(super) fn is_worked_apart(
+        &self,
+        expression: &HywayExpression,
+        target: &str,
+    ) -> Written<bool> {
+        Ok(is_fractional(target) || self.numbers.is_mixed(expression)?)
     }
 
     /// A value handed to something that keeps it as the Rust number type `wanted` and expects a
@@ -287,8 +307,13 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         let is_wrapped = type_names::is_optional(type_name)
             && value_type != type_names::NOTHING
             && !type_names::is_optional(&value_type);
-        let value = self.fitted(expression, type_name, wanted)?;
-        let value = self.ownership.owned(value, expression)?;
+        let turned = self.turned_list(expression, type_names::present(type_name))?;
+        let value = if let Some(turned) = turned {
+            turned
+        } else {
+            let value = self.fitted(expression, type_name, wanted)?;
+            self.ownership.owned(value, expression)?
+        };
         Ok(if is_wrapped {
             format!("Some({value})")
         } else {

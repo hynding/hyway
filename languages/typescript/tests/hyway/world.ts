@@ -54,7 +54,7 @@ export const getHywayState = (): HywayState => ({
     folder: "",
     files: [],
     changed: { path: "", line: 0 },
-    report: { files: [], problems: [] },
+    report: { files: [], problems: [], warnings: [] },
     outline: [],
     before: "",
   },

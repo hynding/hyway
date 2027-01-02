@@ -2,7 +2,7 @@
 
 Writes `.hyway` files with the hyway toolchain running beside them, as the [browser editor](https://hynding.github.io/hyway/editor/) does:
 
-- **Mistakes** as you type: everything that keeps a game from being written, underlined at its line and listed under Problems, in every file of the game, open or not.
+- **Mistakes** as you type: everything that keeps a game from being written, underlined at its line and listed under Problems, in every file of the game, open or not. What a build only warns about, such as a name that hides a constant, is a warning there.
 - **Suggestions** that fit where you are: types after `*`, transitions after `do`, events after `emit`, steps in a scenario, and otherwise names, fields and items. What a phrase takes and gives stands beside it, and Tab goes from one name to fill in to the next.
 - **Format Document** lays a file out as `npm run hyway -- format` does.
 - **Colours** for the language, and an **outline** of a file's items.

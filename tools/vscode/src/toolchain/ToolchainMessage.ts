@@ -14,9 +14,10 @@ export interface PlacedProblem extends HywayProblem {
   readonly end: number;
 }
 
-/** What is wrong with a part of a project, and the phrases its files may use. */
+/** What is wrong or seldom meant in a part of a project, and the phrases its files may use. */
 export interface PartReport {
   readonly problems: readonly PlacedProblem[];
+  readonly warnings: readonly PlacedProblem[];
   readonly glossary: readonly HywaySuggestion[];
 }
 

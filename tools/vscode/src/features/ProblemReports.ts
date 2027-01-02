@@ -29,15 +29,31 @@ interface KnownPart {
 /** How long typing rests before a game is written out again. */
 const REST_MS = 200;
 
-const getDiagnostic = ({ line, start, end, message }: PlacedProblem): Diagnostic => {
+const getDiagnostic = (
+  { line, start, end, message }: PlacedProblem,
+  severity: DiagnosticSeverity,
+): Diagnostic => {
   const index = (line ?? 1) - 1;
-  const diagnostic = new Diagnostic(
-    new Range(index, start, index, end),
-    message,
-    DiagnosticSeverity.Error,
-  );
+  const diagnostic = new Diagnostic(new Range(index, start, index, end), message, severity);
   diagnostic.source = "hyway";
   return diagnostic;
+};
+
+/** What a report says of each file, by its path. */
+const getDiagnostics = ({
+  problems,
+  warnings,
+}: PartReport): ReadonlyMap<string, readonly Diagnostic[]> => {
+  const found = [
+    ...problems.map((problem) => ({ problem, severity: DiagnosticSeverity.Error })),
+    ...warnings.map((problem) => ({ problem, severity: DiagnosticSeverity.Warning })),
+  ];
+  const byPath = new Map<string, Diagnostic[]>();
+  for (const { problem, severity } of found) {
+    const diagnostics = byPath.get(problem.path) ?? [];
+    byPath.set(problem.path, [...diagnostics, getDiagnostic(problem, severity)]);
+  }
+  return byPath;
 };
 
 interface ReportsOptions {
@@ -117,12 +133,12 @@ export class ProblemReports {
     }
   }
 
-  private mark(known: KnownPart, { problems }: PartReport): void {
+  private mark(known: KnownPart, report: PartReport): void {
     const { marks } = this.options;
     for (const uri of known.marked) marks.delete(uri);
-    known.marked = [...new Set(problems.map(({ path }) => path))].map((path) => {
+    known.marked = [...getDiagnostics(report)].map(([path, diagnostics]) => {
       const uri = Uri.file(join(known.part.root, path));
-      marks.set(uri, problems.filter((problem) => problem.path === path).map(getDiagnostic));
+      marks.set(uri, diagnostics);
       return uri;
     });
   }

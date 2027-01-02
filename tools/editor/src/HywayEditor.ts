@@ -10,6 +10,7 @@ import type { Highlighter } from "./highlighting/loadHighlighter.ts";
 import type { Drafts } from "./project/Drafts.ts";
 import type { Project, ProjectGame } from "./project/Project.ts";
 import { askToolchain } from "./toolchain/askToolchain.ts";
+import type { Findings } from "./toolchain/Findings.ts";
 import type { GameReport } from "./toolchain/ToolchainMessage.ts";
 import { createListButton } from "./view/createListButton.ts";
 import type { Parts } from "./view/getParts.ts";
@@ -48,7 +49,7 @@ export class HywayEditor {
   private readonly askForReport: () => void;
   private game: ProjectGame;
   private path = "";
-  private problems: readonly HywayProblem[] = [];
+  private findings: Findings = { problems: [], warnings: [] };
   private glossary: readonly HywaySuggestion[] = [];
 
   constructor(tools: EditorTools) {
@@ -161,8 +162,8 @@ export class HywayEditor {
       files: drafts.getFiles(game),
     });
     if (game !== this.game) return;
-    const { problems, files, changed } = report;
-    this.problems = problems;
+    const { problems, warnings, files, changed } = report;
+    this.findings = { problems, warnings };
     this.glossary = report.glossary;
     this.showProblems();
     parts.status.textContent =
@@ -182,13 +183,13 @@ export class HywayEditor {
     const hywayFiles = this.tools.drafts.getFiles(this.game);
     const failed = await this.trial.update({ folder, hywayFiles, files });
     if (failed === null) return;
-    this.problems = failed;
+    this.findings = { ...this.findings, problems: failed };
     this.showProblems();
   }
 
   private showProblems(): void {
-    this.writing.showProblems(this.problems.filter(({ path }) => path === this.path));
-    showProblems(this.tools.parts, this.problems, this.goTo);
+    this.writing.showProblems(this.findings);
+    showProblems(this.tools.parts, this.findings, this.goTo);
   }
 
   private readonly goTo = ({ path, line }: HywayProblem): void => {
@@ -226,6 +227,6 @@ export class HywayEditor {
         ),
     );
     showChanges(parts, drafts, (path) => void this.undo(path));
-    this.writing.showProblems(this.problems.filter(({ path }) => path === this.path));
+    this.writing.showProblems(this.findings);
   }
 }

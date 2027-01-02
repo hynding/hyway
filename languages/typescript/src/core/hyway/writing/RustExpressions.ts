@@ -24,6 +24,7 @@ import { RustConditions } from "./RustConditions.js";
 import { RustLists } from "./RustLists.js";
 import { RustNumbers } from "./RustNumbers.js";
 import { RustOwnership } from "./RustOwnership.js";
+import { rustNumberTypes } from "./rustNumberTypes.js";
 import { typeNames } from "./typeNames.js";
 
 type GuardWord = NonNullable<HywaySentence["guard"]>["word"];
@@ -34,6 +35,9 @@ const getRefusing = (what: string) => (): never => {
   throw new RangeError(`hyway cannot write ${what}`);
 };
 
+/** Whether the operator works two whole numbers into a whole one by rounding down. */
+const isRounded = (operator: Of<"math">["operator"]): operator is "divided down by" | "modulo" =>
+  operator === "divided down by" || operator === "modulo";
 /** How the code of a list made item by item ends. */
 const COLLECTED = /\.collect\(\)$/;
 
@@ -132,7 +136,7 @@ export class RustExpressions {
       choose: (expression) =>
         this.getChosen(
           expression,
-          this.numbers.isMixed(expression) ? this.numbers.getNatural(expression) : "",
+          this.isWorkedApart(expression) ? this.numbers.getNatural(expression) : "",
         ),
       without: (expression) => `${this.lists.getShortened(expression)}.collect()`,
       followed: (expression) => this.lists.getFollowed(expression),
@@ -192,28 +196,50 @@ export class RustExpressions {
   /**
    * A value where the Rust number type `wanted` is expected: turned into it where its own
    * type is another. Sides of different types and a negated number are turned side by side
-   * (into the left side's type when none is wanted), and sides of one type as a whole. A
-   * number that does not fit panics; it is never cut short. "" wants no type.
+   * (into the left side's type when none is wanted), and sides of one type as a whole, but for
+   * whole ones that are wanted with a fraction: a difference below zero has one too. A number
+   * that does not fit panics; it is never cut short. "" wants no type.
    */
   getFitted(expression: HywayExpression, type: string, wanted: string): string {
     const natural = this.numbers.getNatural(expression);
     const target = wanted === "" ? natural : wanted;
     if (expression.kind === "number") return this.numbers.getDigits(expression.text, target);
-    if (natural === "") {
-      // Numbers written in digits are of the type that is wanted, also where one is chosen.
-      const fitted = wanted === "" ? null : this.findMixed(expression, wanted);
-      return fitted ?? this.getValue(expression, type);
+    if (natural === "") return this.getUntyped(expression, type, wanted);
+    if (rustNumberTypes.isFractional(natural) && rustNumberTypes.isWhole(target)) {
+      return rustNumberTypes.getConverted("", natural, target);
     }
     if (expression.kind === "negate") {
       return `-${getTerm(this.getFitted(expression.value, type, target))}`;
     }
-    const mixed = this.numbers.isMixed(expression) ? this.findMixed(expression, target) : null;
-    return mixed ?? this.numbers.getConverted(this.getValue(expression, type), natural, target);
+    const mixed = this.isWorkedApart(expression, target)
+      ? this.findMixed(expression, target)
+      : null;
+    return mixed ?? rustNumberTypes.getConverted(this.getValue(expression, type), natural, target);
   }
 
-  /** Two numbers of different types worked into one `target`; null for any other value. */
+  /** What is no number, or is worked out of digits alone, which are of the type that is wanted. */
+  private getUntyped(expression: HywayExpression, type: string, wanted: string): string {
+    const fitted = wanted === "" ? null : this.findMixed(expression, wanted);
+    return fitted ?? this.getValue(expression, type);
+  }
+
+  /** Whether the sides of the expression are each turned into what it is wanted as. */
+  private isWorkedApart(
+    expression: HywayExpression,
+    target = this.numbers.getNatural(expression),
+  ): boolean {
+    return rustNumberTypes.isFractional(target) || this.numbers.isMixed(expression);
+  }
+
+  /**
+   * Two numbers worked into one `target`, each turned into it first; null for any other value, and
+   * for what is rounded down, which is worked out in whole numbers.
+   */
   private findMixed(expression: HywayExpression, target: string): string | null {
-    if (expression.kind === "math") return this.getMath(expression, target);
+    if (expression.kind === "math") {
+      const isWhole = isRounded(expression.operator) && rustNumberTypes.isFractional(target);
+      return isWhole ? null : this.getMath(expression, target);
+    }
     if (expression.kind === "pick") return this.getPick(expression, target);
     return expression.kind === "choose" ? this.getChosen(expression, target) : null;
   }
@@ -221,7 +247,7 @@ export class RustExpressions {
   /** The side of a sum, product or pick as a `target`; sides of one type stay in it. */
   private getSide(whole: Of<"math" | "pick">, side: HywayExpression, target: string): string {
     // Digits have no number type of their own, also where one of two is chosen.
-    const isFitted = this.numbers.getNatural(side) === "" || this.numbers.isMixed(whole);
+    const isFitted = this.numbers.getNatural(side) === "" || this.isWorkedApart(whole, target);
     return this.getFitted(side, "", isFitted ? target : "");
   }
 
@@ -241,7 +267,7 @@ export class RustExpressions {
     const [left = "", right = ""] = [expression.left, expression.right].map((side) =>
       getRustOperand(this.getSide(expression, side, target), expression, side),
     );
-    if (operator !== "divided down by" && operator !== "modulo") {
+    if (!isRounded(operator)) {
       return `${left} ${operator} ${right}`;
     }
     if (getTypeOf(this.scope, expression) !== typeNames.count) {
@@ -273,7 +299,9 @@ export class RustExpressions {
       typeNames.isOptional(type) &&
       valueType !== typeNames.nothing &&
       !typeNames.isOptional(valueType);
-    const value = this.ownership.getOwned(this.getFitted(expression, type, wanted), expression);
+    const value =
+      this.lists.findTurned(expression, typeNames.getPresent(type)) ??
+      this.ownership.getOwned(this.getFitted(expression, type, wanted), expression);
     return isWrapped ? `Some(${value})` : value;
   }
 

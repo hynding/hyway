@@ -46,6 +46,7 @@ export function getPageItemBlocks(plan: HywayPagePlan): string[] {
   const constants = new TypeScriptTypes(
     {
       ...game,
+      items: scope.items,
       file: { ...game.file, items: [], topics: [] },
       topics: [{ ...file, page: null }],
     },
