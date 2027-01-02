@@ -35,6 +35,7 @@ mod view_lines;
 pub use escaped_html::escaped_html;
 pub use page_board::{PageBoard, PAGE_BOARDS};
 pub use page_code::page_code;
+pub use page_game::is_usable_on_page;
 pub use page_html::page_html;
 pub use page_plan::PagePlan;
 pub use page_writer::PageWriter;

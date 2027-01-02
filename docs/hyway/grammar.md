@@ -62,7 +62,17 @@ It writes only the files that differ, and none of a game's until all of them hav
 
 With `--check` it writes nothing, lists the files that are not as the hyway files say and fails when there are any. The checks on a pull request run it, so a game's committed files are byte for byte what its hyway files write. `features/library/hyway-build.feature` holds the scenarios.
 
-The same can be seen before anything is built: the editor (`tools/editor`, `/editor/` on the site) writes a game out in the browser as its files are typed, and lists what stops it, each problem at its line. It then plays the game and runs its scenarios, so a step that no `## Steps` block gives a meaning is a problem there too. The VS Code extension (`tools/vscode`) lists the same problems of the toolchain there, without playing the game. `getHywayGameReport` finds them, and `features/library/hyway-editing.feature` holds the scenarios.
+#### What a build warns about
+
+A name that a `let`, an `each`, a search (`any`, `every`, `those`) or a rule gives a value comes before an item of the same phrase: after `let _middle_ be ...`, `middle` is that value and no longer the constant `## middle`. That is allowed and seldom meant, so `build` and `build --check` say so, before what they wrote:
+
+```text
+games/inner-circle/hyway/balls.hyway:54: warning: the name "middle" hides the constant "middle" here: give it another name
+```
+
+Only a constant, a function or a predicate that takes no inputs can be hidden: one with inputs is called with them, which a name never is. In a page those are the page's own and the game's that it may use. An input (`Where _middle_`) and a step's placeholder are not warned about, since the line that gives them is the item's own heading or the step's sentence, and neither is a field of the state or the options (`let _width_ be width of options`). A warning stops nothing: the files are written, and the command passes. `getHywayWarnings` finds them, and `features/library/hyway-warnings.feature` holds the scenarios.
+
+The same can be seen before anything is built: the editor (`tools/editor`, `/editor/` on the site) writes a game out in the browser as its files are typed, and lists what stops it, each problem at its line. It then plays the game and runs its scenarios, so a step that no `## Steps` block gives a meaning is a problem there too. The VS Code extension (`tools/vscode`) lists the same problems of the toolchain there, without playing the game. Both show the warnings beside the problems. `getHywayGameReport` finds them, and `features/library/hyway-editing.feature` holds the scenarios.
 
 ### Front matter
 
@@ -83,7 +93,7 @@ File names are the title in kebab-case: `ramped number` is `ramped-number.hyway`
 
 - A wrapping holds one item. Its level-1 title is the item's canonical phrase and kind, `# <canonical phrase> (<kind>)`, and its blocks follow the description.
 - A `game` or `topic` file holds several items. Its level-1 title is the game's or topic's display name. Each item is a level-2 heading, `## <canonical phrase> (<kind>)`, followed by its description and its blocks.
-- A constant is a heading and nothing else: `## coin value = 5`. One that holds a list of a shape's values is a table under its heading (see A table of values).
+- A constant is a heading and nothing else: `## coin value = 5`, or `## middle = a vector with x -> arena radius, y -> arena radius` for one that holds a shape (see A constant that holds a shape). One that holds a list of a shape's values is a table under its heading (see A table of values).
 - `## Steps` and `## Layout` head the file's steps and layout. Any other level-2 heading with no kind (`## Scenarios`, `## Notes`) is a signpost for the reader. `Scenario`, `Steps` and `Layout:` blocks belong to the file wherever they stand.
 
 ### Labels a heading already says
@@ -111,7 +121,7 @@ The kind in an item heading or a wrapping's title is a word or its symbol. `~` b
 | `creation` | `+` | | What starts a new state (see A creation) |
 | `type` | `@` | | A value with named fields |
 | `choice` | `\|` | | One of a fixed set of words |
-| `constant` | `=` | | A named value, written in the heading: `## coin value = 5` |
+| `constant` | `=` | | A named value, a number or a shape, written in the heading: `## coin value = 5` |
 | `options` | `*` | | Named settings with defaults |
 | `state` | `$` | | What a game remembers |
 | `events` | `!` | | What a transition reports |
@@ -250,6 +260,26 @@ In an `events` item each top-level key is one event and its value is that event'
 
 Each language spells a choice word by its map, unless the choice names the spelling and says `why`. Where no heading says the block holds choice words, it starts with a `Choices:` line.
 
+### A constant that holds a shape
+
+A constant may be one value of a shape, made in its heading as the logic makes one:
+
+```text
+## arena radius = 50
+
+## middle = a vector with x -> arena radius, y -> arena radius
+
+The middle of the arena.
+```
+
+Its fields hold numbers, sums and products of them, words (`yes`, `no`, `nothing`, choice words), other shapes, constants and parts of constants (`x of middle`). A constant is known before a game runs, so it reads only constants that stand above it, in its own file or in `game.hyway`, and calls nothing. These fail by name:
+
+- `hyway cannot find a constant called "far" above "start"`
+- `hyway cannot write "start": a constant holds numbers, words, shapes and other constants`
+- `hyway cannot write "start" in rust: a constant cannot turn a whole number into another type`, where a field is kept in another Rust type than the constant it takes. Give both the same type, or write the number in digits.
+
+`features/library/hyway-constants.feature` holds the scenarios.
+
 ### A table of values
 
 A constant may be a list of one shape's values, written as a table under its description. The header row names the shape's fields, in any order, and each row is one value:
@@ -264,7 +294,7 @@ Every side, in the order that breaks ties between equally near ones.
     | bottom | 0      | -1   |
 ```
 
-A cell holds a number or a choice word. Every row has a cell for every column: one too few fails by name (`hyway cannot write the row "1 | pan" of "menu": it needs 3 cells`). The logic reads the table like any list (`those _edge_ in edges where ...`).
+A cell holds a number, a choice word, or anything else a constant that holds a shape may hold in a field, such as a constant above the table. Every row has a cell for every column: one too few fails by name (`hyway cannot write the row "1 | pan" of "menu": it needs 3 cells`). The logic reads the table like any list (`those _edge_ in edges where ...`).
 
 ### Wraps
 
@@ -386,7 +416,7 @@ The logic starts at `Then` and has one sentence per line. A line indented four s
 
 | Sentence | In | Meaning |
 | --- | --- | --- |
-| `let _name_ be <expression>` | all | Names a value. A name is given once and never changes |
+| `let _name_ be <expression>` | all | Names a value. A name is given once and never changes. It comes before an item of the same phrase, which a build warns about (see What a build warns about) |
 | `when <condition>` | all | Runs its indented lines when the condition holds |
 | `otherwise when <condition>` | all | The next branch of the `when` above |
 | `otherwise` | all | The last branch |
@@ -600,7 +630,11 @@ hyway has three kinds of number (`count`, `integer`, `number`) and Rust has many
 - **Sums and products.** Sides of one type are worked out in it and turned as a whole (`usize::try_from(part.y * self.options.width + part.x)`). Sides of different types are each turned into the wanted type first (`i32::try_from(index).expect(...) % self.options.width`), or into the left side's when no type is wanted. A negated number is turned before it is negated (`-i64::from(self.options.speedup_ms)`).
 - **Lists.** A list whose items are of another type than the export takes is made anew, item by item (`occupied.iter().map(|&item| usize::try_from(item).expect(...)).collect::<Vec<_>>()`). An export that takes `impl IntoIterator<...>` is handed the items as they are turned (`occupied.map(|item| usize::try_from(item).expect(...))`).
 
-Whole numbers only: a whole number wanted as an `f64`, or the other way, fails by name (`hyway cannot turn i32 into f64 in rust yet`). Numbers that are compared (`is`) or handed to an `emit` are not turned yet.
+- **Whole numbers as numbers with fractions.** A whole number may stand wherever a `number` is wanted: in a field, a call, an event, a list, a comparison or a sum. Rust writes `f64::from(self.score)` for a type of 32 bits or fewer. An `f64` cannot hold every `i64`, `u64` or `usize`, so these go by way of 32 bits (`f64::from(u32::try_from(self.rows).expect("the number fits in a u32"))`, `i32` for a signed one), and a number beyond those panics. In a sum or product each side is turned first, so `score - limit` may go below zero; `divided down by` and `modulo` are worked out whole and then turned.
+- **`/` always gives a fraction**, of two whole numbers too, in both languages. `divided down by` is the one that gives a whole number.
+- **A number with a fraction is not made whole**, since nothing says how to round it: `hyway cannot turn f64 into usize in rust yet`.
+
+`features/library/hyway-fractions.feature` holds the scenarios of the last three.
 
 ## Steps
 
@@ -1092,7 +1126,7 @@ A line, icon or phrase that is none of these is refused by name, and so are two 
 
 - The title is the game's display name; the prose under it is the game's description (the `//!` comment the site reads).
 - `## options (*)`, `## game state ($)`, `## event (!)` and the game's choice items.
-- `## coin value = 5` style headings for its constants, each with its description beneath. Those of `game.hyway` are the game's to hand on; a topic file's are its own.
+- `## coin value = 5` style headings for its constants, each with its description beneath, one that another reads above it. Those of `game.hyway` are the game's to hand on; a topic file's are its own.
 - `## level (@)` items for the shapes only this game has. What two games share is wrapped from the library instead.
 - `## Steps` for the sentences more than one topic uses.
 - `## Engine` for what a renderer reads from the game and does to it (see Engine).
@@ -1186,7 +1220,7 @@ Ice slide is the second game, and the first whose code came from its hyway files
 - **Rust's feature modules**, from the layout's `features` (`#[cfg(feature = "wasm")] pub mod wasm;`).
 - **What the code names of the wrappings.** Nothing lists the imports: an export is brought in when the written code names it, and so is the export a type's `equal by` line names (taken from the type's own module). An export that several wrappings name is brought in once, and a phrase the game defines itself never brings in the wrapping of that phrase. TypeScript writes one `import { ... }` per module, names in order, and one `import type { ... }` for the wrapped types. Rust writes `use std::collections::VecDeque;` when a field is kept in one, then one `use` per module (`{a, b}` for several), then one `pub use` per wrapped type.
 - **Wrapped types under the game's own names.** A wrapped type the game's layout renames is brought in under that name and handed on: `import type { Direction, GridPoint as Point } from "hyway/core";` with `export type { Direction, Point };`, and `pub use hyway_core::data_structures::grids::GridPoint as Point;`. A type a language writes in its own words is declared (`export type Rng = () => number;` from `In typescript, written as () => number`); where the words are only how it is used (`&mut impl Rng`), the type keeps its own name (`pub use hyway_core::math::random::Rng;`).
-- **The constants**, the game file's and then each topic's, under their descriptions: `export const MAX_GEMS = 12;` / `pub const MAX_GEMS: usize = 12;`, and without `export` / `pub` for a topic's. A whole number of at least 0 is a count, one below 0 an integer and one with a point a number.
+- **The constants**, the game file's and then each topic's, under their descriptions: `export const MAX_GEMS = 12;` / `pub const MAX_GEMS: usize = 12;`, and without `export` / `pub` for a topic's. A whole number of at least 0 is a count, one below 0 an integer and one with a point a number. One that holds a shape is `export const MIDDLE: Vector = { x: ARENA_RADIUS, y: ARENA_RADIUS };` / `pub const MIDDLE: Vector = Vector { x: ARENA_RADIUS, y: ARENA_RADIUS };`.
 - **The types of the game file, in its order.** A shape (`@`) is written as the state is. The options are an `interface` / a `struct` with public fields, each field's `about` its doc comment and its `rust:` key its Rust type; their defaults follow as `export const DEFAULT_OPTIONS: Options = { ... };` (under a fixed doc comment) and `impl Default for Options`, where a `number` such as `8` is `8.0`. A choice is a union of its words (`"ready" | "playing"`) / an `enum`. The events are a union of objects told apart by `type` (`| { type: "eat"; at: Point; score: number }`) / an `enum` whose variants carry their fields (`Eat { at: Point, score: u32 }`). The state is an `interface` / a `struct`. In TypeScript, what a transition with events returns follows the state (`export interface TickResult { state: GameState; events: GameEvent[]; }`, named by the layout's `result`) when the game reports any. An item's description is its doc comment. An option with no `default` fails by name.
 - **Rust's derives** are worked out: `Clone`, `Debug` and `PartialEq` always, `Copy` when the type holds no list and no text, `Eq` when it holds no `number` (an `f64`), looking through the shapes it holds, wrapped ones by the fields their wrappings list. A `type` wrapping that lists no fields (`json value`, `isolation tree`) says nothing of what it holds, so Rust neither copies it nor derives `Copy` or `Eq` for what holds it.
 - **Every creation, transition, function and predicate**, in the order the layout's `topics` gives (for snake `movement`, `steering`, `eating`, `collisions`) and in each topic's own order. TypeScript writes them as functions; Rust writes them as the methods of one `impl` of the state.
@@ -1292,7 +1326,7 @@ A choice word's `about` is not written yet.
 
 Writing snake by hand showed what version 1 did not settle. Each was answered on 2026-12-24, after snake was written out whole: **decided** points are how the format works from here, and **parked** ones wait until a game needs them. A new gap gets the next number.
 
-1. **Numeric width in Rust.** Decided: as written out. Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter (see Number types in Rust): the writer turns a number wherever the type it is kept in differs from the type it is put into, with `from` or `try_from(...).expect("the number fits in a u32")`, and two new lines say the types the fields do not (`taking _width_ as i32` in a wrapping, `In rust, written as u32` under `Providing`). `tick interval ms` and `place food` are written this way, so snake has no native block left. What it leaves as it is: every `expect` has the same message, where hand-written code would say why the number fits (`the ramp stays between two u32 intervals`); a `try_from` is written even where the author knows it cannot fail; and whole numbers and `f64` are not turned into one another.
+1. **Numeric width in Rust.** Decided: as written out. Snake's Rust fields are `i32`, `u32` and `usize` while the library's `ramped_number` takes `i64`. The pilot records each width as a per-field language override and leaves the conversions (`i64::from`, `u32::try_from(...).expect(...)`) to the emitter (see Number types in Rust): the writer turns a number wherever the type it is kept in differs from the type it is put into, with `from` or `try_from(...).expect("the number fits in a u32")`, and two new lines say the types the fields do not (`taking _width_ as i32` in a wrapping, `In rust, written as u32` under `Providing`). `tick interval ms` and `place food` are written this way, so snake has no native block left. What it leaves as it is: every `expect` has the same message, where hand-written code would say why the number fits (`the ramp stays between two u32 intervals`); a `try_from` is written even where the author knows it cannot fail; and an `f64` is not turned into a whole number.
 2. **Borrowing and copying.** Decided: as written out. `random_item` returns `Option<&T>` in Rust and snake calls `.copied()`. The wrapping states that with `providing`. The rule: an export whose `providing` is `Option<&...>` is given `.copied()` wherever it is called. A caller that only looks at the item would not need the copy; none exists yet.
 3. **Collections.** Decided: a hyway file says lists as values, and Rust changes a field in place where that comes to the same (see "Done" in `optimization.md`). Rust's snake and input queue are `VecDeque`; `list of` maps to `Vec`. The pilot overrides the type per field, and only a field kept in a `VecDeque` is changed at its start in place.
 4. **Private helpers differ between the languages.** Decided: the languages get the same ones. Rust now has `take_queued_direction` and `next_head` as TypeScript had, and its `eat` reads the head as TypeScript's does. One source can only write one shape, so each topic's helpers must be brought to the same set first (see the plan, "What exactly the same code means").

@@ -91,6 +91,7 @@ Inner circle, the first game written in hyway from the start, came after those t
 - **A list made only to take its first.** `let _met_ be those _other_ in balls where ...` followed by `first of met` gathers every match, since nothing says "the first of those".
 - **A function called twice in one transition.** `emit collect with worth` and `add worth to score` each work `worth` out, though nothing it reads changed in between. A `let` in the `.hyway` file avoids it, but the writer could see it.
 - **Lists of events made in every frame.** On a steady clock, `tickTimes` makes a list per tick and one of them all, though nearly every tick reports nothing. That is a few short lists 60 times a second, not measured yet. Measure it with the next steady game that reports events, and reuse one empty list if it shows.
+- **A wide whole number used as a number with a fraction, in Rust.** `f64::from(u32::try_from(self.rows).expect(...))` checks that the number fits in 32 bits each time it is read, for a `usize`, `i64` or `u64`, even one that is a constant. It is one comparison, and a field kept in `u32` or `i32` by its `rust:` key has none. Constants could be checked while the code is written. No game says this yet.
 - **An end of a list that is made in the same line.** `first of (those ... where ...)` gathers every match before it reads one, as the `let` before it did, and `last of (those ... where ...)` does so too. TypeScript lists what `length of (those ... where ...)` counts, where Rust only counts. No game says these yet.
 
 ## Tried and left out

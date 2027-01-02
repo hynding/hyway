@@ -34,7 +34,7 @@ Read `docs/hyway/guide.md` for the tour and `docs/hyway/grammar.md` for every ru
 
 ## Trying a change out
 
-The editor (`/editor/` on the site, `tools/editor` here) shows a game's problems at their lines and every file it writes while you type, with nothing installed. It checks what `hyway build` checks, plays the TypeScript game and runs its scenarios; `npm run hyway -- build` still has to write the files you commit.
+The editor (`/editor/` on the site, `tools/editor` here) shows a game's problems and warnings at their lines and every file it writes while you type, with nothing installed. It checks what `hyway build` checks, plays the TypeScript game and runs its scenarios; `npm run hyway -- build` still has to write the files you commit.
 
 In VS Code, the extension in `tools/vscode` marks the same problems, offers phrases and formats as you type; its README says how to build and install it. It is packed with the toolchain it was built from, so build it again after a change to the language.
 
@@ -49,7 +49,9 @@ In VS Code, the extension in `tools/vscode` marks the same problems, offers phra
 - Refuse what a caller may get wrong with `But refuses when <condition> with "<message>"` (then `And when ...`), and what turns up on the way with `refuse with "<message>" when <condition>`. Name the numbers they check as constants in `game.hyway` (`## max gems = 12`) and put them in the message in braces (`{max gems}`). A game with several creations gives them one private creation to begin with (`do start level with level`), so the fields are set once.
 - Ask about a list with `any _item_ in list where ...`, `every _item_ in list where ...` or `those _item_ in list where ...`; each takes the rest of its line, so it comes last in a condition. Write a fixed list of a shape's values as a table under `## <name> = list of *<shape>*`, not as logic.
 - Compare numbers with fractions with `is about` (`expect x of player is about across`), never with `is`: it holds when they are less than 0.001 apart. It is for a *number* only, so compare a place by its `x` and its `y`.
-- Do not introduce a name that one of the game's items has (`_middle_` beside `## middle (%)`): the name hides the item in every step.
+- Give a shape that never changes a constant, not a function: `## middle = a vector with x -> arena radius, y -> arena radius`, under the constants it is made of.
+- Do not introduce a name that one of the game's items has (`_middle_` beside `## middle = ...`): from there on the name hides the item. `build` prints a warning at the line for a `let`, an `each`, a search or a rule, and passes all the same, so read what it prints and rename. It says nothing of an input or a step's placeholder, which hide an item too.
+- Use a whole number where a number with a fraction is wanted as it is (`score / 2`, `x -> rows`); `/` keeps the fraction and `divided down by` gives a whole number. The other way round is refused in Rust.
 - Put a call that has a comma of its own in parentheses inside another call, a sum or the pairs of `a X with ...`: `limited vector of (vector difference of place, middle), grip`. Parentheses also say what is worked out first (`(a + b) * c`) and what `not` and `or` are of (`open and (hens > 3 or nests is empty)`). Use a `let` in their place when the part is read twice, when its name tells the reader something, or when a line would hold more than two calls inside one another.
 - Search and board work with no rule of the game in it (sorting, matching, swapping, solving) belongs in the libraries with a wrapping, even when hyway could say it: it is shorter, faster and shared.
 - Never write a borrow or a clone in the logic: the writer lends lists and shapes to Rust's items and clones only what is kept.

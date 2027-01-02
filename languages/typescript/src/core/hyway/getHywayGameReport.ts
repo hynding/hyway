@@ -1,5 +1,6 @@
 import { getHywayGameFiles } from "./getHywayGameFiles.js";
 import { getHywayPlace } from "./formatting/getHywayPlace.js";
+import { getHywayWarnings } from "./getHywayWarnings.js";
 import type { HywayGameReport } from "./HywayGameReport.js";
 import type { HywayProblem } from "./HywayProblem.js";
 import type { HywaySources } from "./HywaySources.js";
@@ -29,9 +30,15 @@ const getWritingProblems = (
   return problems.length > 0 ? problems : [getPlacedProblem(error.message, files)];
 };
 
+const getFailedReport = (problems: readonly HywayProblem[]): HywayGameReport => ({
+  files: [],
+  problems,
+  warnings: [],
+});
+
 /**
  * The files that the hyway `files` of the game in `folder` (`games/snake`) write, as
- * `getHywayGameFiles` gives them, or, when they cannot be written, every problem that can be
+ * `getHywayGameFiles` gives them, with what to warn about, or, when they cannot be written, every problem that can be
  * told apart, each at its line: the sentences no reader knows, then one for each item that
  * cannot be written, each picture that is shown and not drawn and each step of a scenario that has
  * no meaning, then whatever else stops the game. `library` is what the game may call,
@@ -45,16 +52,17 @@ export function getHywayGameReport(
   const gamePath = `${folder}/hyway/${GAME_FILE}`;
   const game = files.find(({ path }) => path === gamePath);
   if (game === undefined) {
-    return { files: [], problems: [{ path: gamePath, line: null, message: `no ${gamePath}` }] };
+    return getFailedReport([{ path: gamePath, line: null, message: `no ${gamePath}` }]);
   }
   const unread = files.flatMap(getReadingProblems);
-  if (unread.length > 0) return { files: [], problems: unread };
+  if (unread.length > 0) return getFailedReport(unread);
   const topics = files.filter((file) => file !== game);
   const sources = { ...library, game: game.text, topics: topics.map(({ text }) => text) };
   try {
-    return { files: getHywayGameFiles(sources, folder), problems: [] };
+    const written = getHywayGameFiles(sources, folder);
+    return { files: written, problems: [], warnings: getHywayWarnings(files, sources) };
   } catch (error) {
     if (!isHywayProblem(error)) throw error;
-    return { files: [], problems: getWritingProblems([game, ...topics], sources, error) };
+    return getFailedReport(getWritingProblems([game, ...topics], sources, error));
   }
 }

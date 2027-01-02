@@ -98,6 +98,14 @@ Then(
   },
 );
 
+Then(
+  "the game's warnings should be, at the changed line:",
+  function (this: LibraryWorld, message: string) {
+    const { report, changed } = this.hyway.editing;
+    assert.deepEqual(report.warnings, [{ ...changed, message }]);
+  },
+);
+
 Then("the game's problems should be:", function (this: LibraryWorld, table: DataTable) {
   const { folder, report } = this.hyway.editing;
   const expected = table.hashes().map(({ file = "", line = "", problem = "" }) => ({

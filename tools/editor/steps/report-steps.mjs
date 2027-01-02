@@ -84,19 +84,28 @@ Then("there should be no problems", async function () {
   assert.ok(await this.page.locator("#problems").isHidden());
 });
 
-Then("line {int} should be marked", async function (line) {
+/** Waits for the first mark of a severity (`error`, `warning`) to be beside a line. */
+async function expectMark(page, severity, line) {
   // A line's number and its mark are in two gutters, level with each other.
   const read = () =>
-    this.page.locator("#writing").evaluate((area) => {
-      const mark = area.querySelector(".cm-lint-marker-error")?.getBoundingClientRect();
+    page.locator("#writing").evaluate((area, kind) => {
+      const mark = area.querySelector(`.cm-lint-marker-${kind}`)?.getBoundingClientRect();
       const numbers = [...area.querySelectorAll(".cm-lineNumbers .cm-gutterElement")];
       const beside = numbers.find((number) => {
         const { top, bottom } = number.getBoundingClientRect();
         return mark !== undefined && mark.top >= top - 1 && mark.top < bottom;
       });
       return beside?.textContent ?? "";
-    });
+    }, severity);
   await expectSoon(read, String(line));
+}
+
+Then("line {int} should be marked", async function (line) {
+  await expectMark(this.page, "error", line);
+});
+
+Then("line {int} should be marked as a warning", async function (line) {
+  await expectMark(this.page, "warning", line);
 });
 
 Then("the changes should be {string}", async function (paths) {

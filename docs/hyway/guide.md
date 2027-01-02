@@ -138,7 +138,7 @@ What starts a game is a **creation**, marked `(+)`: `## new game (+)`. It is wri
 ```
 
 - `But refuses when` checks what the item is given before anything else, and `refuse with` stops on the way. Both are an error with that message.
-- `max gems` is a constant, `## max gems = 12`. A shape only this game has is an item too, `## level (@)`.
+- `max gems` is a constant, `## max gems = 12`. One may hold a shape, `## middle = a vector with x -> arena radius, y -> arena radius`, made of numbers, words and constants above it. A shape only this game has is an item too, `## level (@)`.
 - `each _cell_ in collected` with lines indented under it runs them once per item.
 - `any _tile_ in tiles where value of tile >= target` and `every _row_ in rows where ...` answer yes or no about a list, and `those _tile_ in tiles where ...` is the part of it that fits.
 
@@ -320,7 +320,7 @@ A name is the canonical phrase itself, spaces included: `tick interval ms`, `inp
 5. Say what a renderer reads from the game and does to it under `## Engine` in `game.hyway`; the adapters between the game and its renderers are written from it (grammar, Engine).
 6. Say what the player sees and does in `page.hyway`, when the board is pictures, on cells or between them, still, moving, posed or playing out one event after another (grammar, Page), and draw its pictures in `pictures.hyway` (grammar, Pictures).
 7. Keep to the limits the code rules already set: at most 3 inputs, no boolean flag inputs, no magic numbers, 40 lines of logic.
-8. Run `npm run hyway -- format` to lay the hyway files out one way (grammar, Formatting), then `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files.
+8. Run `npm run hyway -- format` to lay the hyway files out one way (grammar, Formatting), then `npm run hyway -- build <game>` from the repository's root to write the game's files, and commit them with the hyway files. A build warns where a name hides a constant or a function of the same phrase (grammar, What a build warns about).
 
 ## What comes next
 

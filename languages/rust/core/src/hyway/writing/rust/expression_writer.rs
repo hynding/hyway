@@ -307,12 +307,12 @@ impl<'s, 'g> ExpressionWriter<'s, 'g> {
         let is_wrapped = type_names::is_optional(type_name)
             && value_type != type_names::NOTHING
             && !type_names::is_optional(&value_type);
-        let value = match self.turned_list(expression, type_names::present(type_name))? {
-            Some(turned) => turned,
-            None => {
-                let value = self.fitted(expression, type_name, wanted)?;
-                self.ownership.owned(value, expression)?
-            }
+        let turned = self.turned_list(expression, type_names::present(type_name))?;
+        let value = if let Some(turned) = turned {
+            turned
+        } else {
+            let value = self.fitted(expression, type_name, wanted)?;
+            self.ownership.owned(value, expression)?
         };
         Ok(if is_wrapped {
             format!("Some({value})")

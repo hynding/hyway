@@ -247,8 +247,7 @@ export class RustExpressions {
   /** The side of a sum, product or pick as a `target`; sides of one type stay in it. */
   private getSide(whole: Of<"math" | "pick">, side: HywayExpression, target: string): string {
     // Digits have no number type of their own, also where one of two is chosen.
-    const isFitted =
-      this.numbers.getNatural(side) === "" || this.isWorkedApart(whole, target);
+    const isFitted = this.numbers.getNatural(side) === "" || this.isWorkedApart(whole, target);
     return this.getFitted(side, "", isFitted ? target : "");
   }
 

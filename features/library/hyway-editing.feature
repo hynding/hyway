@@ -14,6 +14,17 @@ Feature: What an editor of hyway files is told
             And the report should hold the file "games/snake/typescript/src/index.ts"
             And the report should hold the file "features/games/snake/movement.feature"
 
+        Scenario: A warning leaves a game's files written
+            Given the hyway files of "games/snake"
+            And the line "set food to spot" of "eating.hyway" is changed to "set food to first of each _next head_ in snake as next head"
+            When I report on the game
+            Then the game should have no problems
+            And the report should hold the file "games/snake/typescript/src/index.ts"
+            And the game's warnings should be, at the changed line:
+                """
+                the name "next head" hides the function "next head" here: give it another name
+                """
+
         Scenario Outline: <what>
             Given the hyway files of "games/snake"
             And the line "<line>" of "<file>" is changed to "<changed>"

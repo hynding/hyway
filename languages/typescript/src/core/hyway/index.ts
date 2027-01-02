@@ -17,6 +17,7 @@ export * from "./getHywayRunnerCode.js";
 export * from "./getHywaySettings.js";
 export * from "./getHywayStepsCode.js";
 export * from "./getHywaySuggestions.js";
+export * from "./getHywayWarnings.js";
 export * from "./getHywayWorldCode.js";
 export * from "./getHywayUnwrappedProblems.js";
 export * from "./getHywayWrappingProblems.js";

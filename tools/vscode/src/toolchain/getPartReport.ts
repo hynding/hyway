@@ -25,12 +25,15 @@ const getPlacedProblem = (
 export function getPartReport(part: ProjectPart): PartReport {
   const wrappings = getTexts(readFiles(part, WRAPPINGS));
   const { root, folder } = part;
-  if (folder === null) return { problems: [], glossary: getHywayGlossary([], wrappings) };
+  if (folder === null) {
+    return { problems: [], warnings: [], glossary: getHywayGlossary([], wrappings) };
+  }
   const files = readFiles(part, `${folder}/hyway`);
   const library = { maps: readHywayMaps(root), wrappings };
-  const { problems } = getHywayGameReport(files, folder, library);
+  const { problems, warnings } = getHywayGameReport(files, folder, library);
   return {
     problems: problems.map((problem) => getPlacedProblem(problem, files)),
+    warnings: warnings.map((warning) => getPlacedProblem(warning, files)),
     glossary: getHywayGlossary(getTexts(files), wrappings),
   };
 }
