@@ -9,12 +9,15 @@ use crate::hyway::parsing::number_type;
 use crate::hyway::{type_names, HywayCall, HywayExpression, HywayMathOperator};
 use HywayExpression as E;
 
-/// One of two values: both types agree, or one is nothing and the whole may be nothing.
+/// One of two values: both types agree, one is nothing and the whole may be nothing, or one may have
+/// a fraction and so may the whole.
 fn either_type(chosen: String, otherwise: &str) -> String {
     if chosen == type_names::NOTHING {
         type_names::optional(otherwise)
     } else if otherwise == type_names::NOTHING {
         type_names::optional(&chosen)
+    } else if type_names::is_number(&chosen) && otherwise == type_names::NUMBER {
+        otherwise.to_owned()
     } else {
         chosen
     }
@@ -139,15 +142,17 @@ pub fn type_of(scope: &Scope, expression: &HywayExpression) -> Written {
         | E::Search { .. } => Ok(type_names::YES_OR_NO.to_owned()),
         E::Call(call) => call_type(scope, call),
         E::Choose {
-            chosen, otherwise, ..
-        } => Ok(either_type(
-            type_of(scope, chosen)?,
-            &type_of(scope, otherwise)?,
-        )),
-        E::Math { .. } | E::Negate(_) | E::Nearest(_) => worked_type(scope, expression),
-        E::Followed { rest: value, .. } | E::Pick { left: value, .. } | E::With { value, .. } => {
-            type_of(scope, value)
+            chosen: one,
+            otherwise: other,
+            ..
         }
+        | E::Pick {
+            left: one,
+            right: other,
+            ..
+        } => Ok(either_type(type_of(scope, one)?, &type_of(scope, other)?)),
+        E::Math { .. } | E::Negate(_) | E::Nearest(_) => worked_type(scope, expression),
+        E::Followed { rest: value, .. } | E::With { value, .. } => type_of(scope, value),
         E::Range { .. } => Ok(type_names::list(type_names::COUNT)),
         E::Playing { .. } => Ok(type_names::COUNT.to_owned()),
         E::Each { list, .. }

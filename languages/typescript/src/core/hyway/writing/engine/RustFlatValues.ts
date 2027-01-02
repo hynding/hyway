@@ -4,6 +4,7 @@ import type { HywayItem } from "../../HywayItem.js";
 import type { HywayGame } from "../HywayGame.js";
 import type { RustExpressions } from "../RustExpressions.js";
 import { isMentioned } from "../steps/isMentioned.js";
+import { rustNumberTypes } from "../rustNumberTypes.js";
 import { typeNames } from "../typeNames.js";
 
 const LANGUAGE = "rust";
@@ -162,7 +163,7 @@ export class RustFlatValues {
       .filter(([kept]) => isMentioned(whole, getNumberName(kept)))
       .map(([kept, narrowed]) => [
         `fn ${getNumberName(kept)}(${EACH}: ${kept}) -> ${FLAT} {`,
-        `${FLAT}::from(${this.expressions.numbers.getConverted(EACH, kept, narrowed)})`,
+        `${FLAT}::from(${rustNumberTypes.getConverted(EACH, kept, narrowed)})`,
         "}",
       ]);
     return [...numbers, ...shared];

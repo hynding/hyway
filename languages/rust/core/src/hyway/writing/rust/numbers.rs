@@ -1,45 +1,18 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use super::number_types::{converted, is_fractional, is_whole, is_whole_digits, shared_type};
 use super::{LANGUAGE, LENGTH};
 use crate::hyway::writing::item_kinds::is_predicate;
 use crate::hyway::writing::reference::{reference, Owner};
 use crate::hyway::writing::scope::Scope;
 use crate::hyway::writing::type_of::type_of;
-use crate::hyway::writing::{refusal, Written};
-use crate::hyway::{type_names, HywayCall, HywayExpression, HywayItem};
+use crate::hyway::writing::Written;
+use crate::hyway::{type_names, HywayCall, HywayExpression, HywayItem, HywayMathOperator};
 use HywayExpression as E;
 
 /// What Rust's `len` gives, whatever the map keeps a count in.
 const LENGTH_TYPE: &str = "usize";
-const SIZE: &str = "size";
-
-/// A whole number type: whether it is signed, and its width in bits; none for `size`, which is
-/// neither wider nor narrower than any other.
-#[derive(Debug, Clone, Copy)]
-struct Whole {
-    is_signed: bool,
-    bits: Option<u32>,
-}
-
-fn whole(type_name: &str) -> Option<Whole> {
-    let is_signed = type_name.starts_with('i');
-    let width = type_name.strip_prefix(['i', 'u'])?;
-    let bits = width.parse().ok();
-    (width == SIZE || bits.is_some()).then_some(Whole { is_signed, bits })
-}
-
-/// Whether the type is a number with a fractional part, which Rust never reads whole digits as.
-fn is_fractional(type_name: &str) -> bool {
-    let width = type_name.strip_prefix('f');
-    width.is_some_and(|width| width.parse::<u32>().is_ok())
-}
-
-/// Whether every `from` is a `to`, so that `to::from` turns one into the other.
-fn is_lossless(from: Whole, to: Whole) -> bool {
-    let is_wider = from.bits.zip(to.bits).is_some_and(|(from, to)| from < to);
-    is_wider && (from.is_signed == to.is_signed || !from.is_signed)
-}
 
 /// The first type, or the second where the first is not known.
 fn either(first: String, second: String) -> String {
@@ -61,10 +34,21 @@ fn number_sides(expression: &HywayExpression) -> Option<[&HywayExpression; 2]> {
     }
 }
 
+/// Whether the expression divides one number by another, which gives a fraction of whole ones too.
+fn is_division(expression: &HywayExpression) -> bool {
+    matches!(
+        expression,
+        E::Math {
+            operator: HywayMathOperator::Over,
+            ..
+        }
+    )
+}
+
 /// Which Rust number type each value has, and how one is turned into another. A field, an input or
 /// what an item provides has the type its language key gives (`rust: u32`), or the one the map
 /// gives its hyway type; a name a sentence introduces has the type of its value. A type is "" where
-/// it is not a number or is not known, as for a number written in digits.
+/// it is not a number or is not known, as for a whole number written in digits.
 #[derive(Debug)]
 pub struct Numbers<'s, 'g> {
     scope: &'s Scope<'g>,
@@ -119,7 +103,7 @@ impl<'s, 'g> Numbers<'s, 'g> {
         type_name: &str,
         written: Option<&str>,
     ) -> String {
-        if let Some(written) = written.filter(|written| whole(written).is_some()) {
+        if let Some(written) = written.filter(|written| is_whole(written)) {
             return written.to_owned();
         }
         let present = type_names::present(type_name);
@@ -146,17 +130,33 @@ impl<'s, 'g> Numbers<'s, 'g> {
     }
 
     /// The number type of an expression as it is written with no conversion. Two sides of different
-    /// types take the left side's.
+    /// types take the left side's, or the one with a fraction where only one has any.
     pub fn natural(&self, expression: &HywayExpression) -> Written {
         match expression {
             E::Name(name) => Ok(self.named(name)),
             E::Call(call) => self.called(call),
             E::Negate(value) => self.natural(value),
+            E::Number(text) if !is_whole_digits(text) => Ok(self.kept(type_names::NUMBER, None)),
+            _ if is_division(expression) => Ok(self.kept(type_names::NUMBER, None)),
             _ => match number_sides(expression) {
-                Some([left, right]) => Ok(either(self.natural(left)?, self.natural(right)?)),
+                Some([left, right]) => Ok(shared_type(self.natural(left)?, self.natural(right)?)),
                 None => Ok(String::new()),
             },
         }
+    }
+
+    /// A number written in digits where a `wanted` is expected: one with a point has one in Rust
+    /// too. Fails for one with a fraction where a whole number is wanted.
+    pub fn digits(&self, text: &str, wanted: &str) -> Written {
+        if !is_whole_digits(text) {
+            return converted(
+                text.to_owned(),
+                &self.kept(type_names::NUMBER, None),
+                wanted,
+            );
+        }
+        let point = if is_fractional(wanted) { ".0" } else { "" };
+        Ok(format!("{text}{point}"))
     }
 
     /// Whether the expression works numbers of different types into one, on any of its sides.
@@ -166,7 +166,10 @@ impl<'s, 'g> Numbers<'s, 'g> {
         };
         let types = [self.natural(left)?, self.natural(right)?];
         let is_known = types.iter().all(|type_name| !type_name.is_empty());
-        Ok((is_known && types[0] != types[1]) || self.is_mixed(left)? || self.is_mixed(right)?)
+        let is_turned =
+            is_division(expression) && types.iter().any(|type_name| is_whole(type_name));
+        let is_mixed = (is_known && types[0] != types[1]) || is_turned;
+        Ok(is_mixed || self.is_mixed(left)? || self.is_mixed(right)?)
     }
 
     /// The number type of the items of a list.
@@ -264,38 +267,5 @@ impl<'s, 'g> Numbers<'s, 'g> {
         }
         let item = items.get(&call.phrase);
         Ok(item.map_or_else(String::new, |item| self.provided(item)))
-    }
-}
-
-/// `value`, a `from`, as a `to`: with `from` where every value fits and `try_from` where one might
-/// not. Unchanged when either type is not known or they are the same.
-pub fn converted(value: String, from: &str, to: &str) -> Written {
-    if from.is_empty() || to.is_empty() || from == to {
-        return Ok(value);
-    }
-    let Some((source, target)) = whole(from).zip(whole(to)) else {
-        return Err(refusal(format!(
-            "hyway cannot turn {from} into {to} in rust yet"
-        )));
-    };
-    if is_lossless(source, target) {
-        return Ok(format!("{to}::from({value})"));
-    }
-    let article = if target.is_signed { "an" } else { "a" };
-    Ok(format!(
-        "{to}::try_from({value}).expect(\"the number fits in {article} {to}\")"
-    ))
-}
-
-/// A number written in digits where a `wanted` is expected: one with a point has one in Rust too.
-pub fn digits(text: &str, wanted: &str) -> String {
-    let is_whole = text
-        .trim_start_matches('-')
-        .bytes()
-        .all(|byte| byte.is_ascii_digit());
-    if is_whole && is_fractional(wanted) {
-        format!("{text}.0")
-    } else {
-        text.to_owned()
     }
 }

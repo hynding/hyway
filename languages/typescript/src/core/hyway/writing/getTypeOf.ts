@@ -25,10 +25,14 @@ const ITEM_PHRASES: ReadonlySet<string> = new Set(["first", "last"]);
 /** The phrase that counts a list's items. */
 const LENGTH = "length";
 
-/** One of two values: both types agree, or one is nothing and the whole may be nothing. */
+/**
+ * One of two values: both types agree, one is nothing and the whole may be nothing, or one may
+ * have a fraction and so may the whole.
+ */
 const getEitherType = (chosen: string, otherwise: string): string => {
   if (chosen === typeNames.nothing) return typeNames.toOptional(otherwise);
-  return otherwise === typeNames.nothing ? typeNames.toOptional(chosen) : chosen;
+  if (otherwise === typeNames.nothing) return typeNames.toOptional(chosen);
+  return typeNames.isNumber(chosen) && otherwise === typeNames.number ? otherwise : chosen;
 };
 
 /** A word's type, a name's in scope, or what one of the game's items that takes no input provides. */
@@ -122,7 +126,8 @@ const getHandlers = (scope: HywayScope): ExpressionHandlers<string> => ({
   math: (expression) => getMathType(scope, expression),
   negate: (expression) =>
     getTypeOf(scope, expression.value) === typeNames.number ? typeNames.number : typeNames.integer,
-  pick: (expression) => getTypeOf(scope, expression.left),
+  pick: (expression) =>
+    getEitherType(getTypeOf(scope, expression.left), getTypeOf(scope, expression.right)),
   range: () => typeNames.toList(typeNames.count),
   each: (expression) => getEachType(scope, expression),
   carried: (expression) =>

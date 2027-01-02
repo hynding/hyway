@@ -1,5 +1,5 @@
 use super::list_items::uncloned;
-use super::numbers::converted;
+use super::number_types::{converted, is_fractional};
 use super::{is_collected, snake_name, ExpressionWriter, ListItem, UNREAD};
 use crate::hyway::writing::expressions::read_names;
 use crate::hyway::writing::type_of::{carried_type, is_joining_lists, type_of};
@@ -54,6 +54,25 @@ impl ExpressionWriter<'_, '_> {
             }
             _ => Ok(format!("{}.collect()", self.iterator(expression, "")?)),
         }
+    }
+
+    /// A list of whole numbers made anew where a list of numbers with a fraction is expected, which
+    /// `type_name` says; `None` for any other. Fails for the other way round.
+    pub(super) fn turned_list(
+        &self,
+        list: &HywayExpression,
+        type_name: &str,
+    ) -> Written<Option<String>> {
+        if !type_names::is_list(type_name) {
+            return Ok(None);
+        }
+        let kept = self.numbers.item_type(list)?;
+        let wanted = self.numbers.kept(type_names::item(type_name), None);
+        let is_known = !kept.is_empty() && !wanted.is_empty();
+        if !is_known || is_fractional(&kept) == is_fractional(&wanted) {
+            return Ok(None);
+        }
+        Ok(Some(format!("{}.collect()", self.iterator(list, &wanted)?)))
     }
 
     /// The items of a list, as an iterator of `wanted` numbers if they are numbers.
